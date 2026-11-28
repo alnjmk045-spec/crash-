@@ -1,0 +1,30 @@
+# FORTRESS V3.0 — Execution Plan
+
+## 1. Foundation
+- [x] Project scaffold (Next.js 14 + TS + Tailwind, black & gold, RTL/LTR)
+- [x] Prisma schema (all domains) + migration + seed
+- [x] Env template, gitignore, config
+
+## 2. Core backend
+- [x] Auth (register/login/logout/me, bcrypt + JWT cookie, rate limit)
+- [x] RBAC + staff permissions + audit log
+- [x] Points ledger + earnings ledger (separate, idempotent)
+- [x] Anti-fraud (views, points, game sessions)
+
+## 3. Features API
+- [x] Shorts: upload signature, CRUD, feed, like, comment, save, follow, report, view
+- [x] Games: list, start session, submit score, leaderboard, achievements
+- [x] Ads: advertiser, campaigns, creatives, serving, events, reports
+- [x] Creator studio, notifications, support tickets
+- [x] Admin console API (users, videos, reports, campaigns, earnings, staff, audit, settings)
+
+## 4. Frontend
+- [x] Layout/shell + i18n + auth pages
+- [x] Home, Shorts feed, Profile, Games, Wallet, Studio, Ads, Admin, Notifications, Support, Settings
+
+## 5. Verification & delivery
+- [x] Build passes (`npm run build`)
+- [x] DB migrate + seed + real smoke tests (API E2E — 50/50 passing)
+- [x] Unit tests (32/32 passing)
+- [x] Arabic docs (run, GitHub, Vercel, DB, storage, API keys)
+- [x] ZIP package
