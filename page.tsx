@@ -1,0 +1,248 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { api, money, ago, ApiClientError } from '@/lib/client';
+import { cn } from '@/lib/utils';
+
+type Points = {
+  balance: number;
+  level: { level: number; current: number; next: number; remaining: number };
+  ledger: { id: string; amount: number; reason: string; balanceAfter: number; createdAt: string }[];
+  achievements: { id: string; unlockedAt: string; achievement: { titleAr: string; description: string; points: number } }[];
+  disclaimer: string;
+};
+
+type Earnings = {
+  summary: {
+    pendingCents: number;
+    verifiedCents: number;
+    approvedCents: number;
+    payableCents: number;
+    paidCents: number;
+    lifetimeCents: number;
+  };
+  ledger: { id: string; amountCents: number; status: string; reason: string; createdAt: string; campaign: { name: string } | null }[];
+  payouts: { id: string; amountCents: number; status: string; requestedAt: string }[];
+  payoutsEnabled: boolean;
+  minPayoutCents: number;
+  notice: string;
+};
+
+const REASON_AR: Record<string, string> = {
+  SIGNUP_BONUS: 'مكافأة التسجيل',
+  DAILY_LOGIN: 'دخول يومي',
+  VIDEO_PUBLISHED: 'نشر فيديو',
+  VIDEO_LIKE_RECEIVED: 'إعجاب على فيديو',
+  COMMENT_RECEIVED: 'تعليق على فيديو',
+  GAME_COMPLETED: 'إكمال لعبة',
+  GAME_ACHIEVEMENT: 'إنجاز في لعبة',
+  DAILY_CHALLENGE: 'تحدي اليوم',
+  REFERRAL: 'إحالة',
+  ADMIN_ADJUSTMENT: 'تعديل إداري',
+  REDEMPTION: 'استبدال'
+};
+
+export default function WalletPage() {
+  const [points, setPoints] = useState<Points | null>(null);
+  const [earnings, setEarnings] = useState<Earnings | null>(null);
+  const [tab, setTab] = useState<'points' | 'earnings'>('points');
+  const [error, setError] = useState('');
+  const [amount, setAmount] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  function load() {
+    api<Points>('/api/points').then(setPoints).catch((e) => setError(e instanceof ApiClientError ? e.message : 'تعذّر التحميل'));
+    api<Earnings>('/api/earnings').then(setEarnings).catch(() => null);
+  }
+
+  useEffect(load, []);
+
+  async function requestPayout(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await api('/api/earnings/payout', { method: 'POST', json: { amountCents: Math.round(Number(amount) * 100) } });
+      setAmount('');
+      load();
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : 'تعذّر إنشاء الطلب');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (error && !points) {
+    return (
+      <div className="panel mx-auto max-w-md p-6 text-center">
+        <p className="text-sm text-red-300">{error}</p>
+        <a href="/login" className="btn-gold mt-4">تسجيل الدخول</a>
+      </div>
+    );
+  }
+
+  if (!points) return <div className="skeleton h-64" />;
+
+  const pct = Math.min(100, Math.round(((points.balance - points.level.current) / Math.max(1, points.level.next - points.level.current)) * 100));
+
+  return (
+    <div className="space-y-6">
+      <h1 className="heading">المحفظة</h1>
+
+      <div className="flex gap-1 rounded-xl border border-white/10 bg-ink-900/60 p-1">
+        <button onClick={() => setTab('points')} className={cn('tab flex-1', tab === 'points' && 'tab-active')}>
+          النقاط
+        </button>
+        <button onClick={() => setTab('earnings')} className={cn('tab flex-1', tab === 'earnings' && 'tab-active')}>
+          الأرباح
+        </button>
+      </div>
+
+      {tab === 'points' ? (
+        <>
+          <section className="panel-gold relative overflow-hidden p-6">
+            <div className="pointer-events-none absolute -end-10 -top-10 h-40 w-40 rounded-full bg-gold-500/20 blur-3xl" />
+            <p className="text-xs text-white/50">رصيد النقاط</p>
+            <p className="mt-1 font-display text-4xl font-black text-gold-300">{points.balance.toLocaleString()} ★</p>
+            <div className="mt-4">
+              <div className="flex items-center justify-between text-[11px] text-white/50">
+                <span>المستوى {points.level.level}</span>
+                <span>{points.level.remaining} نقطة للمستوى التالي</span>
+              </div>
+              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/10">
+                <div className="h-full bg-gold-sheen transition-all" style={{ width: `${pct}%` }} />
+              </div>
+            </div>
+            <p className="mt-4 rounded-xl border border-gold-500/20 bg-ink-950/40 px-3 py-2 text-[11px] leading-relaxed text-gold-200/80">
+              {points.disclaimer}
+            </p>
+          </section>
+
+          {points.achievements.length > 0 && (
+            <section>
+              <h2 className="heading mb-3 text-xl">الإنجازات</h2>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {points.achievements.map((a) => (
+                  <div key={a.id} className="flex items-center gap-3 rounded-xl border border-white/[0.06] bg-ink-850/60 p-3">
+                    <span className="grid h-9 w-9 place-items-center rounded-lg bg-gold-500/12 text-gold-300">🏅</span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-white">{a.achievement.titleAr}</p>
+                      <p className="truncate text-[11px] text-white/40">{a.achievement.description} · +{a.achievement.points}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <section>
+            <h2 className="heading mb-3 text-xl">سجل النقاط</h2>
+            <div className="panel divide-y divide-white/[0.05]">
+              {points.ledger.length === 0 && <p className="p-5 text-center text-xs text-white/40">لا حركات بعد.</p>}
+              {points.ledger.map((l) => (
+                <div key={l.id} className="flex items-center justify-between px-4 py-3">
+                  <div>
+                    <p className="text-sm text-white/85">{REASON_AR[l.reason] || l.reason}</p>
+                    <p className="text-[10px] text-white/35">{ago(l.createdAt)}</p>
+                  </div>
+                  <div className="text-end">
+                    <p className={cn('text-sm font-bold', l.amount >= 0 ? 'text-gold-300' : 'text-red-300')}>
+                      {l.amount >= 0 ? '+' : ''}{l.amount}
+                    </p>
+                    <p className="text-[10px] text-white/30">الرصيد {l.balanceAfter}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        </>
+      ) : (
+        <>
+          {!earnings ? (
+            <div className="skeleton h-40" />
+          ) : (
+            <>
+              <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {[
+                  ['معلّق', earnings.summary.pendingCents],
+                  ['موثّق', earnings.summary.verifiedCents],
+                  ['معتمد', earnings.summary.approvedCents],
+                  ['قابل للصرف', earnings.summary.payableCents],
+                  ['مدفوع', earnings.summary.paidCents],
+                  ['الإجمالي', earnings.summary.lifetimeCents]
+                ].map(([label, cents]) => (
+                  <div key={label as string} className="stat">
+                    <p className="text-[10px] text-white/40">{label}</p>
+                    <p className="mt-1 text-lg font-bold text-gold-300">{money(cents as number)}</p>
+                  </div>
+                ))}
+              </section>
+
+              <section className="panel p-5">
+                <h2 className="font-display text-base font-bold text-white">طلب صرف</h2>
+                <p className="mt-1 text-[11px] leading-relaxed text-white/45">{earnings.notice}</p>
+                {!earnings.payoutsEnabled ? (
+                  <div className="mt-3 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                    الصرف النقدي معطّل حاليًا حتى استكمال المراجعة القانونية وربط مزود دفع مرخّص.
+                  </div>
+                ) : (
+                  <form onSubmit={requestPayout} className="mt-3 flex gap-2">
+                    <input
+                      type="number"
+                      min={earnings.minPayoutCents / 100}
+                      step="0.01"
+                      value={amount}
+                      onChange={(e) => setAmount(e.target.value)}
+                      className="input"
+                      placeholder={`الحد الأدنى ${money(earnings.minPayoutCents)}`}
+                    />
+                    <button disabled={busy || !amount} className="btn-gold">
+                      إرسال
+                    </button>
+                  </form>
+                )}
+                {error && <p className="mt-2 text-xs text-red-300">{error}</p>}
+              </section>
+
+              <section>
+                <h2 className="heading mb-3 text-xl">سجل الأرباح</h2>
+                <div className="panel divide-y divide-white/[0.05]">
+                  {earnings.ledger.length === 0 && <p className="p-5 text-center text-xs text-white/40">لا أرباح مسجّلة بعد.</p>}
+                  {earnings.ledger.map((l) => (
+                    <div key={l.id} className="flex items-center justify-between px-4 py-3">
+                      <div>
+                        <p className="text-sm text-white/85">{l.campaign?.name || l.reason}</p>
+                        <p className="text-[10px] text-white/35">{ago(l.createdAt)}</p>
+                      </div>
+                      <div className="text-end">
+                        <p className="text-sm font-bold text-gold-300">{money(l.amountCents)}</p>
+                        <span className="chip text-[9px]">{l.status}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {earnings.payouts.length > 0 && (
+                <section>
+                  <h2 className="heading mb-3 text-xl">طلبات الصرف</h2>
+                  <div className="panel divide-y divide-white/[0.05]">
+                    {earnings.payouts.map((p) => (
+                      <div key={p.id} className="flex items-center justify-between px-4 py-3">
+                        <div>
+                          <p className="text-sm text-white/85">{money(p.amountCents)}</p>
+                          <p className="text-[10px] text-white/35">{ago(p.requestedAt)}</p>
+                        </div>
+                        <span className="chip text-[9px]">{p.status}</span>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,694 @@
+// FORTRESS V3.0 — Database schema
+// Provider: PostgreSQL (Vercel Postgres / Neon / Supabase / Railway)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================ ENUMS ============================
+
+enum Role {
+  USER
+  CREATOR
+  ADVERTISER
+  STAFF
+  ROOT_ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  BANNED
+  DELETED
+}
+
+enum VideoStatus {
+  PROCESSING
+  PUBLISHED
+  REJECTED
+  BLOCKED
+  DELETED
+}
+
+enum Visibility {
+  PUBLIC
+  FOLLOWERS
+  PRIVATE
+}
+
+enum MediaProvider {
+  CLOUDINARY
+  MUX
+  EXTERNAL
+}
+
+enum ReportStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+  REJECTED
+}
+
+enum ReportTarget {
+  VIDEO
+  COMMENT
+  USER
+  CAMPAIGN
+}
+
+enum CampaignStatus {
+  DRAFT
+  PENDING_REVIEW
+  ACTIVE
+  PAUSED
+  REJECTED
+  COMPLETED
+  OUT_OF_BUDGET
+}
+
+enum AdPlacement {
+  FEED
+  SHORTS
+  BANNER
+  GAME
+  CREATOR
+}
+
+enum AdEventType {
+  IMPRESSION
+  QUALIFIED_VIEW
+  CLICK
+}
+
+enum CreativeType {
+  IMAGE
+  VIDEO
+  HTML
+}
+
+enum PointsReason {
+  SIGNUP_BONUS
+  DAILY_LOGIN
+  VIDEO_PUBLISHED
+  VIDEO_LIKE_RECEIVED
+  COMMENT_RECEIVED
+  GAME_COMPLETED
+  GAME_ACHIEVEMENT
+  DAILY_CHALLENGE
+  REFERRAL
+  ADMIN_ADJUSTMENT
+  REDEMPTION
+}
+
+enum EarningsReason {
+  AD_REVENUE_SHARE
+  BRAND_CAMPAIGN
+  CREATOR_BONUS
+  PARTNERSHIP
+  ADJUSTMENT
+}
+
+enum EarningsStatus {
+  PENDING
+  VERIFIED
+  APPROVED
+  PAYABLE
+  PAID
+  REJECTED
+}
+
+enum PayoutStatus {
+  REQUESTED
+  APPROVED
+  PROCESSING
+  PAID
+  REJECTED
+}
+
+enum TicketStatus {
+  OPEN
+  PENDING_USER
+  RESOLVED
+  CLOSED
+}
+
+enum NotificationType {
+  FOLLOW
+  LIKE
+  COMMENT
+  VIDEO_STATUS
+  CAMPAIGN
+  EARNINGS
+  SYSTEM
+  SUPPORT
+}
+
+enum GameType {
+  QUIZ
+  MEMORY
+  PUZZLE
+  REACTION
+  TRIVIA
+  DAILY_CHALLENGE
+}
+
+enum GameSessionStatus {
+  STARTED
+  SUBMITTED
+  EXPIRED
+  REJECTED
+}
+
+enum AuditAction {
+  LOGIN
+  LOGOUT
+  REGISTER
+  USER_UPDATE
+  USER_SUSPEND
+  VIDEO_MODERATE
+  CAMPAIGN_REVIEW
+  POINTS_ADJUST
+  EARNINGS_UPDATE
+  PAYOUT_REVIEW
+  STAFF_UPDATE
+  SETTINGS_UPDATE
+  REPORT_RESOLVE
+  SUPPORT_REPLY
+}
+
+// ============================ USERS ============================
+
+model User {
+  id            String     @id @default(cuid())
+  email         String     @unique
+  username      String     @unique
+  passwordHash  String
+  role          Role       @default(USER)
+  status        UserStatus @default(ACTIVE)
+  isRoot        Boolean    @default(false)
+  emailVerified Boolean    @default(false)
+  pointsBalance Int        @default(0)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  lastLoginAt   DateTime?
+
+  profile        Profile?
+  videos         Video[]
+  comments       Comment[]
+  likes          Like[]
+  saves          Save[]
+  followsFrom    Follow[]        @relation("follower")
+  followsTo      Follow[]        @relation("following")
+  pointsLedger   PointsLedger[]
+  earningsLedger EarningsLedger[]
+  payouts        Payout[]
+  notifications  Notification[]
+  tickets        SupportTicket[]
+  ticketMessages TicketMessage[]
+  reportsMade    Report[]        @relation("reporter")
+  gameSessions   GameSession[]
+  achievements   UserAchievement[]
+  staff          StaffMember?
+  auditLogs      AuditLog[]
+  campaigns      Campaign[]
+  advertiser     Advertiser?
+  views          ViewEvent[]
+  adEvents       AdEvent[]
+
+  @@index([role, status])
+  @@index([createdAt])
+}
+
+model Profile {
+  userId      String    @id
+  displayName String
+  bio         String?   @db.Text
+  avatarUrl   String?
+  bannerUrl   String?
+  country     String?
+  language    String    @default("ar")
+  website     String?
+  isCreator   Boolean   @default(false)
+  creatorSince DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model StaffMember {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  department  String
+  title       String
+  permissions String[] @default([])
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([department])
+}
+
+// ============================ VIDEO ============================
+
+model Video {
+  id              String        @id @default(cuid())
+  authorId        String
+  caption         String        @db.Text
+  hashtags        String[]      @default([])
+  status          VideoStatus   @default(PROCESSING)
+  visibility      Visibility    @default(PUBLIC)
+  provider        MediaProvider @default(CLOUDINARY)
+  providerAssetId String?
+  playbackUrl     String?
+  thumbnailUrl    String?
+  durationSec     Int           @default(0)
+  width           Int?
+  height          Int?
+  sizeBytes       Int?
+  language        String        @default("ar")
+  allowComments   Boolean       @default(true)
+  allowDuet       Boolean       @default(true)
+  viewCount       Int           @default(0)
+  qualifiedViews  Int           @default(0)
+  likeCount       Int           @default(0)
+  commentCount    Int           @default(0)
+  shareCount      Int           @default(0)
+  saveCount       Int           @default(0)
+  moderationNote  String?
+  publishedAt     DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  author   User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  comments Comment[]
+  likes    Like[]
+  saves    Save[]
+  views    ViewEvent[]
+  reports  Report[]
+
+  @@index([status, visibility, publishedAt])
+  @@index([authorId, status])
+  @@index([viewCount])
+}
+
+model ViewEvent {
+  id             String   @id @default(cuid())
+  videoId        String
+  userId         String?
+  viewerKey      String
+  watchedSeconds Int      @default(0)
+  qualified      Boolean  @default(false)
+  ipHash         String?
+  bucket         String
+  createdAt      DateTime @default(now())
+
+  video Video @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  user  User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([videoId, viewerKey, bucket])
+  @@index([videoId, createdAt])
+  @@index([userId, createdAt])
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  userId    String
+  videoId   String
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  video Video @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, videoId])
+  @@index([videoId])
+}
+
+model Save {
+  id        String   @id @default(cuid())
+  userId    String
+  videoId   String
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  video Video @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, videoId])
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  videoId   String
+  userId    String
+  parentId  String?
+  body      String   @db.Text
+  likeCount Int      @default(0)
+  hidden    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  video  Video     @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  user   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent Comment?  @relation("replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies Comment[] @relation("replies")
+
+  @@index([videoId, createdAt])
+}
+
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  follower  User @relation("follower", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("following", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@index([followingId])
+}
+
+// ============================ GAMES ============================
+
+model Game {
+  id           String   @id @default(cuid())
+  slug         String   @unique
+  titleAr      String
+  titleEn      String
+  description  String   @db.Text
+  type         GameType
+  icon         String   @default("🎮")
+  config       Json
+  pointsReward Int      @default(10)
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  sessions     GameSession[]
+  achievements Achievement[]
+}
+
+model GameSession {
+  id          String            @id @default(cuid())
+  gameId      String
+  userId      String
+  token       String            @unique
+  status      GameSessionStatus @default(STARTED)
+  score       Int               @default(0)
+  maxScore    Int               @default(0)
+  durationMs  Int               @default(0)
+  startedAt   DateTime          @default(now())
+  expiresAt   DateTime
+  submittedAt DateTime?
+  ipHash      String?
+  createdAt   DateTime          @default(now())
+
+  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([gameId, score])
+  @@index([userId, startedAt])
+}
+
+model Achievement {
+  id          String   @id @default(cuid())
+  gameId      String?
+  code        String   @unique
+  titleAr     String
+  titleEn     String
+  description String
+  icon        String   @default("🏆")
+  points      Int      @default(5)
+  threshold   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  game         Game?           @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  userAchieved UserAchievement[]
+}
+
+model UserAchievement {
+  id          String   @id @default(cuid())
+  userId      String
+  achievementId String
+  unlockedAt  DateTime @default(now())
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+}
+
+// ============================ POINTS & EARNINGS ============================
+
+model PointsLedger {
+  id        String       @id @default(cuid())
+  userId    String
+  amount    Int
+  reason    PointsReason
+  refType   String?
+  refId     String?
+  note      String?
+  idempotencyKey String? @unique
+  balanceAfter Int
+  createdAt DateTime     @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model EarningsLedger {
+  id        String         @id @default(cuid())
+  userId    String
+  campaignId String?
+  amountCents Int
+  currency  String         @default("USD")
+  reason    EarningsReason
+  status    EarningsStatus @default(PENDING)
+  refType   String?
+  refId     String?
+  note      String?
+  idempotencyKey String?   @unique
+  verifiedAt DateTime?
+  approvedAt DateTime?
+  paidAt    DateTime?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaign Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status])
+  @@index([status, createdAt])
+}
+
+model Payout {
+  id          String       @id @default(cuid())
+  userId      String
+  amountCents Int
+  currency    String       @default("USD")
+  status      PayoutStatus @default(REQUESTED)
+  method      String?
+  reference   String?
+  requestedAt DateTime     @default(now())
+  reviewedAt  DateTime?
+  paidAt      DateTime?
+  note        String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+}
+
+// ============================ ADS ============================
+
+model Advertiser {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  companyName  String
+  contactEmail String
+  website      String?
+  taxId        String?
+  verified     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaigns Campaign[]
+}
+
+model Campaign {
+  id            String         @id @default(cuid())
+  advertiserId  String
+  ownerId       String
+  name          String
+  objective     String         @default("AWARENESS")
+  status        CampaignStatus @default(DRAFT)
+  placements    AdPlacement[]  @default([FEED])
+  budgetCents   Int
+  spentCents    Int            @default(0)
+  dailyCapCents Int?
+  cpmCents      Int            @default(200)
+  cpcCents      Int            @default(20)
+  startsAt      DateTime
+  endsAt        DateTime
+  targetCountries String[]     @default([])
+  targetLanguages String[]     @default([])
+  reviewNote    String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  advertiser Advertiser  @relation(fields: [advertiserId], references: [id], onDelete: Cascade)
+  owner      User        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  creatives  AdCreative[]
+  events     AdEvent[]
+  earnings   EarningsLedger[]
+
+  @@index([status, startsAt, endsAt])
+  @@index([advertiserId])
+}
+
+model AdCreative {
+  id          String       @id @default(cuid())
+  campaignId  String
+  type        CreativeType @default(IMAGE)
+  headline    String
+  body        String?
+  mediaUrl    String
+  thumbnailUrl String?
+  ctaText     String       @default("Learn more")
+  ctaUrl      String
+  active      Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  events   AdEvent[]
+
+  @@index([campaignId, active])
+}
+
+model AdEvent {
+  id         String      @id @default(cuid())
+  campaignId String
+  creativeId String
+  type       AdEventType
+  userId     String?
+  viewerKey  String
+  qualified  Boolean     @default(false)
+  revenueCents Int       @default(0)
+  ipHash     String?
+  bucket     String
+  createdAt  DateTime    @default(now())
+
+  campaign Campaign   @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  creative AdCreative @relation(fields: [creativeId], references: [id], onDelete: Cascade)
+  user     User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([creativeId, viewerKey, type, bucket])
+  @@index([campaignId, type, createdAt])
+}
+
+// ============================ MODERATION & SUPPORT ============================
+
+model Report {
+  id         String       @id @default(cuid())
+  reporterId String
+  targetType ReportTarget
+  targetId   String
+  reason     String
+  details    String?      @db.Text
+  status     ReportStatus @default(OPEN)
+  resolution String?
+  videoId    String?
+  reviewedBy String?
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  reporter User   @relation("reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  video    Video? @relation(fields: [videoId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([targetType, targetId])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  title     String
+  body      String?
+  link      String?
+  read      Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read, createdAt])
+}
+
+model SupportTicket {
+  id        String       @id @default(cuid())
+  userId    String
+  subject   String
+  category  String       @default("general")
+  status    TicketStatus @default(OPEN)
+  priority  String       @default("normal")
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages TicketMessage[]
+
+  @@index([status, createdAt])
+}
+
+model TicketMessage {
+  id        String   @id @default(cuid())
+  ticketId  String
+  userId    String
+  body      String   @db.Text
+  isStaff   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId, createdAt])
+}
+
+// ============================ SYSTEM ============================
+
+model AuditLog {
+  id         String      @id @default(cuid())
+  actorId    String?
+  action     AuditAction
+  targetType String?
+  targetId   String?
+  metadata   Json?
+  ipHash     String?
+  createdAt  DateTime    @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+  @@index([action])
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+}
+
+model RateLimit {
+  key       String   @id
+  count     Int      @default(0)
+  expiresAt DateTime
+}

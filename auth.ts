@@ -1,0 +1,107 @@
+import bcrypt from 'bcryptjs';
+import { SignJWT, jwtVerify } from 'jose';
+import { cookies } from 'next/headers';
+import { prisma } from './db';
+import { ApiError } from './http';
+import type { Role, User } from '@prisma/client';
+
+export const SESSION_COOKIE = 'fortress_session';
+const SESSION_TTL = Number(process.env.SESSION_TTL || 60 * 60 * 24 * 7);
+
+function secret(): Uint8Array {
+  const s = process.env.AUTH_SECRET;
+  if (!s || s.length < 32) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('AUTH_SECRET must be set to at least 32 characters');
+    }
+    return new TextEncoder().encode('dev-only-insecure-secret-change-me-please-1234567890');
+  }
+  return new TextEncoder().encode(s);
+}
+
+export type SessionPayload = {
+  sub: string;
+  username: string;
+  role: Role;
+  isRoot: boolean;
+};
+
+export async function hashPassword(plain: string) {
+  return bcrypt.hash(plain, 12);
+}
+
+export async function verifyPassword(plain: string, hash: string) {
+  return bcrypt.compare(plain, hash);
+}
+
+export async function createSessionToken(payload: SessionPayload) {
+  return new SignJWT({ ...payload })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setIssuedAt()
+    .setExpirationTime(Math.floor(Date.now() / 1000) + SESSION_TTL)
+    .setIssuer('fortress-v3')
+    .sign(secret());
+}
+
+export async function readSessionToken(token: string): Promise<SessionPayload | null> {
+  try {
+    const { payload } = await jwtVerify(token, secret(), { issuer: 'fortress-v3' });
+    if (!payload.sub) return null;
+    return {
+      sub: payload.sub,
+      username: String(payload.username || ''),
+      role: payload.role as Role,
+      isRoot: Boolean(payload.isRoot)
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function setSessionCookie(token: string) {
+  cookies().set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/',
+    maxAge: SESSION_TTL
+  });
+}
+
+export function clearSessionCookie() {
+  cookies().set(SESSION_COOKIE, '', { httpOnly: true, path: '/', maxAge: 0 });
+}
+
+export type SafeUser = Omit<User, 'passwordHash'> & { passwordHash?: never };
+
+export function toSafeUser(u: User): SafeUser {
+  const { passwordHash: _ignored, ...rest } = u;
+  return rest;
+}
+
+/** Returns the authenticated user or null (never throws). */
+export async function getCurrentUser(): Promise<User | null> {
+  const token = cookies().get(SESSION_COOKIE)?.value;
+  if (!token) return null;
+  const payload = await readSessionToken(token);
+  if (!payload) return null;
+  const user = await prisma.user.findUnique({ where: { id: payload.sub } });
+  if (!user || user.status !== 'ACTIVE') return null;
+  return user;
+}
+
+/** Throws 401 when not authenticated. */
+export async function requireUser(): Promise<User> {
+  const user = await getCurrentUser();
+  if (!user) throw new ApiError(401, 'يجب تسجيل الدخول / Authentication required', 'UNAUTHENTICATED');
+  return user;
+}
+
+/** Throws 403 when the account is not staff/root. */
+export async function requireStaff(): Promise<User> {
+  const user = await requireUser();
+  if (user.role !== 'STAFF' && user.role !== 'ROOT_ADMIN' && !user.isRoot) {
+    throw new ApiError(403, 'صلاحيات غير كافية / Forbidden', 'FORBIDDEN');
+  }
+  return user;
+}

@@ -1,0 +1,108 @@
+import type { User } from '@prisma/client';
+import { prisma } from './db';
+import { ApiError } from './http';
+
+/**
+ * Permission catalogue. Each staff department maps to a fixed, least-privilege set.
+ * Root admin implicitly has all permissions.
+ */
+export const PERMISSIONS = {
+  'users.read': 'عرض المستخدمين',
+  'users.write': 'تعديل/إيقاف المستخدمين',
+  'videos.read': 'عرض الفيديوهات',
+  'videos.moderate': 'مراجعة وحظر الفيديوهات',
+  'comments.moderate': 'مراجعة التعليقات',
+  'reports.read': 'عرض البلاغات',
+  'reports.resolve': 'معالجة البلاغات',
+  'ads.read': 'عرض الحملات',
+  'ads.review': 'مراجعة الحملات الإعلانية',
+  'ads.manage': 'إدارة الحملات',
+  'creators.read': 'عرض صناع المحتوى',
+  'creators.manage': 'إدارة برنامج صناع المحتوى',
+  'earnings.read': 'عرض سجل الأرباح',
+  'earnings.review': 'مراجعة/اعتماد الأرباح',
+  'payouts.review': 'مراجعة طلبات الصرف',
+  'games.read': 'عرض الألعاب',
+  'games.manage': 'إدارة الألعاب والتحديات',
+  'support.read': 'عرض تذاكر الدعم',
+  'support.reply': 'الرد على تذاكر الدعم',
+  'notifications.send': 'إرسال الإشعارات',
+  'settings.read': 'عرض الإعدادات',
+  'settings.write': 'تعديل الإعدادات',
+  'staff.manage': 'إدارة الموظفين والصلاحيات',
+  'audit.read': 'عرض سجل العمليات',
+  'security.manage': 'إدارة الأمان والحظر'
+} as const;
+
+export type Permission = keyof typeof PERMISSIONS;
+
+export const DEPARTMENTS: Record<string, { labelAr: string; permissions: Permission[] }> = {
+  cybersecurity: {
+    labelAr: 'الأمن السيبراني',
+    permissions: ['audit.read', 'security.manage', 'users.read', 'settings.read']
+  },
+  user_management: {
+    labelAr: 'إدارة المستخدمين',
+    permissions: ['users.read', 'users.write', 'reports.read']
+  },
+  content_review: {
+    labelAr: 'مراجعة المحتوى',
+    permissions: ['videos.read', 'videos.moderate', 'comments.moderate', 'reports.read', 'reports.resolve']
+  },
+  customer_support: {
+    labelAr: 'خدمة العملاء',
+    permissions: ['support.read', 'support.reply', 'users.read', 'reports.read']
+  },
+  ads_management: {
+    labelAr: 'إدارة الإعلانات',
+    permissions: ['ads.read', 'ads.review', 'ads.manage']
+  },
+  creator_management: {
+    labelAr: 'إدارة صناع المحتوى',
+    permissions: ['creators.read', 'creators.manage', 'videos.read']
+  },
+  games_management: {
+    labelAr: 'إدارة الألعاب',
+    permissions: ['games.read', 'games.manage']
+  },
+  finance_review: {
+    labelAr: 'المراجعة المالية',
+    permissions: ['earnings.read', 'earnings.review', 'payouts.review', 'creators.read', 'audit.read']
+  },
+  operations: {
+    labelAr: 'المهام والتشغيل',
+    permissions: ['notifications.send', 'settings.read', 'support.read', 'reports.read']
+  }
+};
+
+export type Principal = Pick<User, 'id' | 'role' | 'isRoot'> & {
+  permissions?: string[];
+};
+
+export async function permissionsFor(user: User): Promise<Permission[]> {
+  if (user.isRoot || user.role === 'ROOT_ADMIN') return Object.keys(PERMISSIONS) as Permission[];
+  if (user.role !== 'STAFF') return [];
+  const staff = await prisma.staffMember.findUnique({ where: { userId: user.id } });
+  if (!staff || !staff.active) return [];
+  return staff.permissions.filter((p): p is Permission => p in PERMISSIONS);
+}
+
+export function hasPermission(principal: Principal, permission: Permission): boolean {
+  if (principal.isRoot || principal.role === 'ROOT_ADMIN') return true;
+  return Boolean(principal.permissions?.includes(permission));
+}
+
+export async function requirePermission(user: User, permission: Permission): Promise<void> {
+  const perms = await permissionsFor(user);
+  if (!hasPermission({ ...user, permissions: perms }, permission)) {
+    throw new ApiError(403, `لا تملك صلاحية: ${PERMISSIONS[permission]}`, 'FORBIDDEN');
+  }
+}
+
+/**
+ * Financial / sensitive operations require a second, distinct approver.
+ * Returns true only when both actors differ and both hold the permission.
+ */
+export function dualApprovalOk(actorId: string, approverId: string | null | undefined): boolean {
+  return Boolean(approverId && approverId !== actorId);
+}

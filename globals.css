@@ -1,0 +1,138 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --gold: #d4af37;
+  --gold-soft: #f5dd8a;
+  --bg: #050505;
+  --panel: #101012;
+  --line: rgba(212, 175, 55, 0.16);
+  --muted: #9a9aa5;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: #f4f4f6;
+  min-height: 100%;
+}
+
+body {
+  font-feature-settings: 'ss01';
+  background-image:
+    radial-gradient(70% 40% at 50% -10%, rgba(212, 175, 55, 0.12), transparent 60%),
+    radial-gradient(40% 30% at 100% 0%, rgba(212, 175, 55, 0.06), transparent 60%);
+  background-attachment: fixed;
+}
+
+::selection {
+  background: rgba(212, 175, 55, 0.35);
+  color: #fff;
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-track {
+  background: #0a0a0b;
+}
+::-webkit-scrollbar-thumb {
+  background: #2a2a31;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #8f6f1f;
+}
+
+@layer components {
+  .container-fx {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+
+  .panel {
+    @apply rounded-2xl border border-white/[0.06] bg-ink-850/80 backdrop-blur-xl;
+  }
+
+  .panel-gold {
+    @apply rounded-2xl border border-gold-500/25 bg-gradient-to-b from-gold-500/[0.08] to-transparent;
+  }
+
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-gold {
+    @apply btn bg-gold-sheen text-ink-950 shadow-gold hover:brightness-110;
+  }
+
+  .btn-ghost {
+    @apply btn border border-white/10 bg-white/[0.03] text-white/90 hover:border-gold-500/40 hover:text-gold-200;
+  }
+
+  .btn-danger {
+    @apply btn border border-red-500/30 bg-red-500/10 text-red-300 hover:bg-red-500/20;
+  }
+
+  .input {
+    @apply w-full rounded-xl border border-white/10 bg-ink-900/80 px-4 py-2.5 text-sm text-white placeholder:text-white/30 outline-none transition focus:border-gold-500/60 focus:ring-2 focus:ring-gold-500/20;
+  }
+
+  .label {
+    @apply mb-1.5 block text-xs font-medium uppercase tracking-wide text-white/50;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs text-white/70;
+  }
+
+  .chip-gold {
+    @apply chip border-gold-500/30 bg-gold-500/10 text-gold-200;
+  }
+
+  .heading {
+    @apply font-display text-2xl font-bold tracking-tight text-white sm:text-3xl;
+  }
+
+  .muted {
+    @apply text-sm text-white/50;
+  }
+
+  .gold-text {
+    @apply bg-gold-sheen bg-clip-text text-transparent;
+  }
+
+  .stat {
+    @apply rounded-2xl border border-white/[0.06] bg-ink-850/70 p-4;
+  }
+
+  .tab {
+    @apply rounded-lg px-3 py-1.5 text-sm text-white/60 transition hover:text-white;
+  }
+  .tab-active {
+    @apply bg-gold-500/15 text-gold-200;
+  }
+
+  .skeleton {
+    @apply animate-pulse rounded-xl bg-white/[0.06];
+  }
+}
+
+[dir='rtl'] .flip-x {
+  transform: scaleX(-1);
+}
+
+/* Hide scrollbar for shorts */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
