@@ -40,3 +40,15 @@
 - [x] Referral engine: codes, two-stage payout, /join landing, /invite dashboard
 - [x] Telegram /invite command + menu button
 - [ ] Real growth: creator discovery page + SEO/OG share cards + weekly leaderboard push
+
+## Revenue layer (shipped)
+- [x] Membership enums + Subscription/PaymentOrder models pushed to Neon
+- [x] src/lib/membership.ts — PRO 99 EGP (x2 points) / ELITE 249 EGP (x3 points)
+- [x] /api/membership (plans, methods, payee details, my orders, create order)
+- [x] /api/admin/orders (review queue, approve -> activate, reject)
+- [x] /api/admin/revenue (revenue KPIs, memberships, queue, creators, 14-day chart, top buyers)
+- [x] /premium page + nav link, /admin/orders + /admin/revenue in admin nav
+- [x] Membership multiplier applied in awardPoints (watch, games, casino daily bonus)
+- [x] Payee settings (Vodafone Cash / InstaPay / bank / PayPal) in admin settings
+- [x] End-to-end verified on production: order -> approve -> PRO active x2 -> 4 pts per watch
+- [x] Test order/subscription removed; live revenue starts at zero
