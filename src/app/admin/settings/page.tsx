@@ -6,7 +6,7 @@ import { api, ApiClientError } from '@/lib/client';
 
 type Row = { key: string; value: unknown };
 
-const BOOLEAN_KEYS = ['maintenanceMode', 'registrationOpen', 'adsEnabled', 'gamesEnabled', 'uploadsEnabled', 'payoutsEnabled'];
+const BOOLEAN_KEYS = ['maintenanceMode', 'registrationOpen', 'adsEnabled', 'gamesEnabled', 'casinoEnabled', 'uploadsEnabled', 'payoutsEnabled'];
 const NUMBER_KEYS = ['minPayoutCents', 'revenueSharePercent'];
 const TEXT_KEYS = ['supportEmail', 'vodafoneCashNumber', 'instapayHandle', 'bankDetails', 'paypalEmail'];
 
@@ -15,6 +15,7 @@ const LABELS: Record<string, string> = {
   registrationOpen: 'فتح التسجيل',
   adsEnabled: 'تفعيل الإعلانات',
   gamesEnabled: 'تفعيل الألعاب',
+  casinoEnabled: 'تفعيل الكازينو (رهان بالنقاط) — أوقفه قبل التقديم على AdSense',
   uploadsEnabled: 'تفعيل رفع الفيديوهات',
   payoutsEnabled: 'تفعيل الصرف النقدي',
   minPayoutCents: 'الحد الأدنى للصرف (سنت)',

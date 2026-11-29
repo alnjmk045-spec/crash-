@@ -18,7 +18,8 @@ export default async function CasinoGamePage({ params }: { params: { slug: strin
   if (!me) redirect(`/login?next=/casino/${params.slug}`);
 
   const settings = await getSettings().catch(() => null);
-  if (settings?.gamesEnabled === false) redirect('/casino');
+  if (settings?.casinoEnabled !== true) redirect('/games');
+  if (settings?.gamesEnabled === false) redirect('/games');
 
   const seed = await getOrCreateSeed(me.id);
 

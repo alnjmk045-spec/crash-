@@ -40,6 +40,7 @@ export function Shell({ lang, children }: { lang: Lang; children: React.ReactNod
   const [ready, setReady] = useState(false);
   const [menu, setMenu] = useState(false);
   const [q, setQ] = useState('');
+  const [flags, setFlags] = useState<{ casinoEnabled: boolean } | null>(null);
 
   useEffect(() => {
     api<Me>('/api/auth/me')
@@ -51,6 +52,12 @@ export function Shell({ lang, children }: { lang: Lang; children: React.ReactNod
   useEffect(() => {
     setMenu(false);
   }, [pathname]);
+
+  useEffect(() => {
+    api<{ casinoEnabled: boolean }>('/api/platform/flags')
+      .then((r) => setFlags(r))
+      .catch(() => setFlags({ casinoEnabled: false }));
+  }, []);
 
   function switchLang() {
     const next = lang === 'ar' ? 'en' : 'ar';
@@ -65,6 +72,10 @@ export function Shell({ lang, children }: { lang: Lang; children: React.ReactNod
     router.refresh();
   }
 
+  // Hide the points casino until an admin re-enables it (AdSense policy).
+  const nav = flags?.casinoEnabled ? NAV : NAV.filter((n) => n.key !== 'casino');
+  const mobile = flags?.casinoEnabled ? MOBILE : MOBILE.filter((n) => n.key !== 'casino');
+
   const isStaff = me && (me.role === 'STAFF' || me.role === 'ROOT_ADMIN' || me.isRoot);
   const displayName = me?.profile?.displayName || me?.username || '';
 
@@ -76,7 +87,7 @@ export function Shell({ lang, children }: { lang: Lang; children: React.ReactNod
           <Logo />
 
           <nav className="mx-2 hidden items-center gap-1 lg:flex">
-            {NAV.map((n) => {
+            {nav.map((n) => {
               const active = n.href === '/' ? pathname === '/' : pathname.startsWith(n.href);
               return (
                 <Link
@@ -185,7 +196,7 @@ export function Shell({ lang, children }: { lang: Lang; children: React.ReactNod
       {/* Mobile bottom nav */}
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.06] bg-ink-950/95 backdrop-blur-xl lg:hidden">
         <div className="mx-auto flex max-w-md items-stretch justify-between px-2">
-          {MOBILE.map((n) => {
+          {mobile.map((n) => {
             const active = n.href === '/' ? pathname === '/' : pathname.startsWith(n.href);
             return (
               <Link

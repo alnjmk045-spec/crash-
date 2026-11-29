@@ -5,6 +5,12 @@ export type PlatformSettings = {
   registrationOpen: boolean;
   adsEnabled: boolean;
   gamesEnabled: boolean;
+  /**
+   * Points-based betting games ("casino"). Off by default: Google AdSense
+   * prohibits gambling content, so the lobby stays hidden until an admin
+   * explicitly turns it back on.
+   */
+  casinoEnabled: boolean;
   uploadsEnabled: boolean;
   payoutsEnabled: boolean;
   minPayoutCents: number;
@@ -22,6 +28,7 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
   registrationOpen: true,
   adsEnabled: true,
   gamesEnabled: true,
+  casinoEnabled: false,
   uploadsEnabled: true,
   payoutsEnabled: true,
   minPayoutCents: 5000,

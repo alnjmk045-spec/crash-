@@ -3,13 +3,24 @@ import { AdSlot } from '@/components/AdSlot';
 import { AdSenseUnit } from '@/components/AdSense';
 import { cookies } from 'next/headers';
 import { prisma } from '@/lib/db';
+import type { GameType } from '@prisma/client';
 import { getCurrentUser } from '@/lib/auth';
+import { getSettings } from '@/lib/settings';
 import { Avatar } from '@/components/Avatar';
 import { fmt } from '@/lib/utils';
 import { pointsToEgp } from '@/lib/points';
 import type { Lang } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
+
+const CASINO_TYPES: GameType[] = [
+  'CASINO_SLOTS',
+  'CASINO_ROULETTE',
+  'CASINO_DICE',
+  'CASINO_CRASH',
+  'CASINO_PLINKO',
+  'CASINO_BLACKJACK'
+];
 
 const TYPE_LABEL: Record<string, { ar: string; en: string }> = {
   QUIZ: { ar: 'ذكاء', en: 'Quiz' },
@@ -30,9 +41,17 @@ export default async function GamesPage() {
   const lang: Lang = cookies().get('fortress_lang')?.value === 'en' ? 'en' : 'ar';
   const me = await getCurrentUser().catch(() => null);
 
+  const settings = await getSettings().catch(() => null);
+  const casinoOn = settings?.casinoEnabled === true;
+
   const weekStart = new Date(Date.now() - 7 * 24 * 3600 * 1000);
   const [games, top] = await Promise.all([
-    prisma.game.findMany({ where: { active: true }, orderBy: { createdAt: 'asc' } }),
+    prisma.game.findMany({
+      where: casinoOn
+        ? { active: true }
+        : { active: true, type: { notIn: CASINO_TYPES } },
+      orderBy: { createdAt: 'asc' }
+    }),
     prisma.gameSession.groupBy({
       by: ['userId'],
       where: { status: 'SUBMITTED', submittedAt: { gte: weekStart } },
