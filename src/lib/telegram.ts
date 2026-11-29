@@ -1,5 +1,6 @@
 import { prisma } from './db';
 
+import { SITE_URL } from './site';
 /**
  * Telegram bot plumbing.
  *
@@ -44,7 +45,7 @@ export function clearTelegramCache() {
 
 /** Public base URL of the platform (used for deep links in buttons). */
 export function appUrl(path = ''): string {
-  const base = (process.env.NEXT_PUBLIC_APP_URL || 'https://kemo-vip-predictor-crash22.vercel.app').replace(/\/$/, '');
+  const base = SITE_URL;
   if (!path) return base;
   return `${base}${path.startsWith('/') ? path : `/${path}`}`;
 }
