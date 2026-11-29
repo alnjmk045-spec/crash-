@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api, ApiClientError } from '@/lib/client';
 import { Logo } from '@/components/Logo';
 
@@ -12,6 +12,14 @@ export default function RegisterPage() {
   const [accept, setAccept] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // Invite code arrives as ?ref=CODE from /join/[code]. Read it from the URL
+  // rather than useSearchParams so this page stays statically renderable.
+  const [ref, setRef] = useState('');
+
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get('ref');
+    if (code) setRef(code.trim().slice(0, 40));
+  }, []);
 
   function set(k: keyof typeof form, v: string) {
     setForm((f) => ({ ...f, [k]: v }));
@@ -32,7 +40,8 @@ export default function RegisterPage() {
           email: form.email,
           username: form.username,
           password: form.password,
-          displayName: form.displayName || form.username
+          displayName: form.displayName || form.username,
+          ...(ref ? { ref } : {})
         }
       });
       router.push('/');
@@ -50,6 +59,13 @@ export default function RegisterPage() {
       <div className="panel mt-6 w-full p-6 sm:p-8">
         <h1 className="heading text-center">إنشاء حساب</h1>
         <p className="muted mt-1 text-center">Create your FORTRESS account</p>
+
+        {ref ? (
+          <div className="mt-4 rounded-xl border border-gold-500/30 bg-gold-500/10 px-4 py-3 text-center text-xs text-gold-200">
+            🎁 أنت مسجّل عبر رابط دعوة <span className="font-bold" dir="ltr">{ref}</span> — ستحصل على
+            نقاط إضافية بعد إنشاء الحساب.
+          </div>
+        ) : null}
 
         <form onSubmit={submit} className="mt-6 space-y-4">
           <div>

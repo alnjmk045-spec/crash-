@@ -160,6 +160,7 @@ export function Shell({ lang, children }: { lang: Lang; children: React.ReactNod
                     <MenuLink href={`/u/${me.username}`}>{labels[lang].profile}</MenuLink>
                     <MenuLink href="/studio">{labels[lang].studio}</MenuLink>
                     <MenuLink href="/wallet">{labels[lang].wallet}</MenuLink>
+                    <MenuLink href="/invite">{labels[lang].invite}</MenuLink>
                     <MenuLink href="/settings">{labels[lang].settings}</MenuLink>
                     <MenuLink href="/support">{labels[lang].support}</MenuLink>
                     {isStaff && <MenuLink href="/admin">{labels[lang].admin}</MenuLink>}
@@ -236,6 +237,7 @@ const labels = {
     games: 'الألعاب',
     casino: 'الكازينو',
     wallet: 'المحفظة',
+    invite: 'ادعُ أصدقاءك',
     ads: 'الإعلانات',
     profile: 'حسابي',
     studio: 'الاستوديو',
@@ -250,6 +252,7 @@ const labels = {
     games: 'Games',
     casino: 'Casino',
     wallet: 'Wallet',
+    invite: 'Invite friends',
     ads: 'Ads',
     profile: 'Profile',
     studio: 'Studio',

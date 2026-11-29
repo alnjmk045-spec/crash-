@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/db';
+import { referralStats, REFERRAL_SIGNUP_POINTS, REFERRAL_ACTIVE_POINTS, REFERRAL_JOINEE_POINTS } from '@/lib/referral';
 import { awardPoints, pointsToEgp, MIN_REDEEM_POINTS, levelForPoints } from '@/lib/points';
 import { notify } from '@/lib/notify';
 import { audit } from '@/lib/audit';
@@ -46,6 +47,7 @@ const HELP_USER = [
   '🎮 /games — ألعاب النقاط',
   '🎰 /casino — طاولات الكازينو',
   '🏆 /top — المتصدرون',
+  '🎁 /invite — رابط دعوة أصدقائك',
   '🔗 /link &lt;كود&gt; — ربط حسابك',
   '🆘 /support — الدعم',
   '📋 /menu — القائمة بالأزرار',
@@ -297,6 +299,45 @@ async function linkScreen(telegramId: number) {
   };
 }
 
+async function inviteScreen(telegramId: number) {
+  const u = await linkedUser(telegramId);
+  if (!u) {
+    return {
+      text: [
+        '🔗 <b>اربط حسابك الأول</b>',
+        '',
+        'عشان أقدر أطلعلك رابط الدعوة الخاص بك، اربط حسابك:',
+        '<code>/link الكود</code>'
+      ].join('\n'),
+      keyboard: [[{ text: BTN.link, callback_data: 'menu:link' }], [{ text: BTN.back, callback_data: 'menu:home' }]]
+    };
+  }
+
+  const s = await referralStats(u.id);
+  const link = appUrl(`/join/${s.code}`);
+  return {
+    text: [
+      '🎁 <b>ادعُ أصدقاءك واكسب نقاطًا</b>',
+      '',
+      `كودك: <code>${s.code}</code>`,
+      `رابطك: ${link}`,
+      '',
+      `👥 دعوات مسجّلة: <b>${fmt(s.total)}</b>`,
+      `⚡ أعضاء نشطون: <b>${fmt(s.active)}</b>`,
+      `⭐ نقاط كسبتها من الدعوات: <b>${fmt(s.pointsEarned)}</b>`,
+      '',
+      `<b>النقاط:</b> +${REFERRAL_SIGNUP_POINTS} عند تسجيل صديقك، +${REFERRAL_ACTIVE_POINTS} لما يبدأ يتفرّج أو يلعب، وهو بياخد +${REFERRAL_JOINEE_POINTS} هدية.`,
+      '',
+      'شارك الرابط على واتساب أو تلجرام 👇'
+    ].join('\n'),
+    keyboard: [
+      [{ text: '📤 مشاركة الرابط', url: `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent('انضم إليّ على FORTRESS واحصل على نقاط هدية 🎁')}` }],
+      [{ text: '🔗 فتح صفحة الدعوات', url: appUrl('/invite') }],
+      [{ text: BTN.back, callback_data: 'menu:home' }]
+    ]
+  };
+}
+
 function supportScreen() {
   return {
     text: [
@@ -448,6 +489,8 @@ async function handleCallback(cq: NonNullable<TgUpdate['callback_query']>) {
     screen = await leaderboardScreen();
   } else if (data === 'menu:link') {
     screen = await linkScreen(cq.from.id);
+  } else if (data === 'menu:invite') {
+    screen = await inviteScreen(cq.from.id);
   } else if (data === 'menu:support') {
     screen = supportScreen();
   } else if (data === 'owner:stats' && owner) {
@@ -592,6 +635,13 @@ export async function POST(req: Request) {
 
       case '/top': {
         const screen = await leaderboardScreen();
+        await sendTelegramMessage(chatId, screen.text, { markdown: true, keyboard: screen.keyboard });
+        break;
+      }
+
+      case '/invite':
+      case '/referral': {
+        const screen = await inviteScreen(fromId);
         await sendTelegramMessage(chatId, screen.text, { markdown: true, keyboard: screen.keyboard });
         break;
       }

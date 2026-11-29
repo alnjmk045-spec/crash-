@@ -6,6 +6,7 @@ import { checkRateLimit } from '@/lib/rate-limit';
 import { awardPoints, POINTS_RULES } from '@/lib/points';
 import { getSettings } from '@/lib/settings';
 import { audit } from '@/lib/audit';
+import { attachReferral } from '@/lib/referral';
 
 export const runtime = 'nodejs';
 
@@ -61,6 +62,17 @@ export async function POST(req: Request) {
       idempotencyKey: `signup:${user.id}`
     });
 
+    // Attribution happens after the account exists so a bad invite code can
+    // never block a signup. Failures are swallowed on purpose.
+    let referral: { attached: boolean; referrer?: { id: string; username: string } } = { attached: false };
+    if (body.ref) {
+      try {
+        referral = await attachReferral(user.id, body.ref);
+      } catch (e) {
+        console.error('[register] referral attach failed', e);
+      }
+    }
+
     const token = await createSessionToken({
       sub: user.id,
       username: user.username,
@@ -72,7 +84,7 @@ export async function POST(req: Request) {
 
     // Re-read so the response reflects the signup bonus just awarded.
     const fresh = (await prisma.user.findUnique({ where: { id: user.id } })) ?? user;
-    return ok({ user: toSafeUser(fresh) }, { status: 201 });
+    return ok({ user: toSafeUser(fresh), referral: referral.attached }, { status: 201 });
   } catch (e) {
     return handleError(e);
   }

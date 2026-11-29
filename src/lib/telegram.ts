@@ -162,6 +162,7 @@ export const BTN = {
   reports: '🚩 البلاغات',
   payouts: '💸 طلبات الصرف',
   broadcast: '📣 رسالة جماعية',
+  invite: '🎁 دعوة أصدقاء',
   site: '🌐 فتح المنصة'
 } as const;
 
@@ -171,6 +172,7 @@ export function userMenu(): InlineKeyboard {
     [{ text: BTN.balance, callback_data: 'menu:balance' }, { text: BTN.daily, callback_data: 'menu:daily' }],
     [{ text: BTN.games, callback_data: 'menu:games' }, { text: BTN.casino, callback_data: 'menu:casino' }],
     [{ text: BTN.redeem, callback_data: 'menu:redeem' }, { text: BTN.leaderboard, callback_data: 'menu:leaderboard' }],
+    [{ text: BTN.invite, callback_data: 'menu:invite' }],
     [{ text: BTN.link, callback_data: 'menu:link' }, { text: BTN.support, callback_data: 'menu:support' }],
     [{ text: BTN.site, url: appUrl('/') }]
   ];

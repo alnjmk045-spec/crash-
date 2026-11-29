@@ -5,6 +5,7 @@ import { viewSchema } from '@/lib/validation';
 import { isQualifiedView, viewerKey, bucketFor, hashIp, looksLikeViewFarming } from '@/lib/antifraud';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { isPrismaUniqueError, awardPoints, earnedToday, POINTS_RULES } from '@/lib/points';
+import { creditReferrerForActivity } from '@/lib/referral';
 
 export const runtime = 'nodejs';
 
@@ -89,6 +90,12 @@ export async function POST(req: Request, { params }: Params) {
         } catch {
           /* points are best-effort; a view still counts */
         }
+      }
+
+      // A real watch is proof the invited account is a person, so this is the
+      // moment the inviter's "active" bonus is unlocked. Idempotent.
+      if (qualified) {
+        await creditReferrerForActivity(viewer.id).catch(() => null);
       }
     }
 

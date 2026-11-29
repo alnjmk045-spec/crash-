@@ -11,7 +11,9 @@ export const registerSchema = z.object({
   username: usernameSchema,
   password: z.string().min(8).max(128),
   displayName: z.string().min(2).max(50),
-  language: z.enum(['ar', 'en']).default('ar')
+  language: z.enum(['ar', 'en']).default('ar'),
+  /** Invite code or @username of the person who referred this signup. */
+  ref: z.string().trim().max(40).optional()
 });
 
 export const loginSchema = z.object({

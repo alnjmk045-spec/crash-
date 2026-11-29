@@ -226,6 +226,10 @@ model User {
   verified      Boolean    @default(false)
   pointsBalance Int        @default(0)
   telegramId    String?    @unique
+  // Short, human-shareable invite handle. Lazily created on first use.
+  referralCode  String?    @unique
+  // Who invited this account. Set once at signup, never rewritten.
+  referredById  String?
   telegramLinkCode String?
   telegramLinkExpires DateTime?
   createdAt     DateTime   @default(now())
@@ -239,6 +243,8 @@ model User {
   saves          Save[]
   followsFrom    Follow[]        @relation("follower")
   followsTo      Follow[]        @relation("following")
+  referredBy     User?           @relation("Referrals", fields: [referredById], references: [id], onDelete: SetNull)
+  referrals      User[]          @relation("Referrals")
   pointsLedger   PointsLedger[]
   earningsLedger EarningsLedger[]
   payouts        Payout[]
@@ -261,6 +267,7 @@ model User {
 
   @@index([role, status])
   @@index([createdAt])
+  @@index([referredById])
 }
 
 model Profile {
