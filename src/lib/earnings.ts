@@ -111,6 +111,46 @@ export function isPayoutsEnabled(): boolean {
   return process.env.PAYOUTS_ENABLED === 'true' && Boolean(process.env.PAYMENT_PROVIDER);
 }
 
+/** Payouts that are still open and therefore hold a claim on the payable balance. */
+const OPEN_PAYOUT_STATUSES = ['REQUESTED', 'APPROVED', 'PROCESSING'] as const;
+
+/**
+ * Cents already promised to an in-flight payout request.
+ * Without this the same earnings could be requested (and paid) repeatedly.
+ */
+export async function reservedCents(userId: string): Promise<number> {
+  const agg = await prisma.payout.aggregate({
+    where: { userId, status: { in: [...OPEN_PAYOUT_STATUSES] } },
+    _sum: { amountCents: true }
+  });
+  return agg._sum.amountCents ?? 0;
+}
+
+/** Payable minus anything already reserved by a pending payout request. */
+export async function availableCents(userId: string): Promise<number> {
+  const [summary, reserved] = await Promise.all([earningsSummary(userId), reservedCents(userId)]);
+  return Math.max(0, summary.payableCents - reserved);
+}
+
+/**
+ * Marks PAYABLE ledger entries as PAID (oldest first) once real money has left
+ * the platform, so the balance cannot be withdrawn twice.
+ */
+export async function consumePayable(userId: string, amountCents: number, actorId: string) {
+  let remaining = amountCents;
+  const rows = await prisma.earningsLedger.findMany({
+    where: { userId, status: 'PAYABLE' },
+    orderBy: { createdAt: 'asc' },
+    select: { id: true, amountCents: true }
+  });
+  for (const row of rows) {
+    if (remaining <= 0) break;
+    await transitionEarning(row.id, 'PAID', { actorId, note: 'تم الصرف' });
+    remaining -= row.amountCents;
+  }
+  return { consumedCents: amountCents - Math.max(0, remaining), shortfallCents: Math.max(0, remaining) };
+}
+
 export function centsToUsd(cents: number): string {
   return (cents / 100).toFixed(2);
 }

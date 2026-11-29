@@ -23,6 +23,7 @@ type Earnings = {
   };
   ledger: { id: string; amountCents: number; status: string; reason: string; createdAt: string; campaign: { name: string } | null }[];
   payouts: { id: string; amountCents: number; status: string; requestedAt: string }[];
+  availableCents: number;
   payoutsEnabled: boolean;
   minPayoutCents: number;
   notice: string;
@@ -48,6 +49,7 @@ export default function WalletPage() {
   const [tab, setTab] = useState<'points' | 'earnings'>('points');
   const [error, setError] = useState('');
   const [amount, setAmount] = useState('');
+  const [method, setMethod] = useState<'vodafone_cash' | 'instapay' | 'bank_transfer' | 'wise' | 'paypal'>('vodafone_cash');
   const [busy, setBusy] = useState(false);
 
   function load() {
@@ -62,7 +64,10 @@ export default function WalletPage() {
     setBusy(true);
     setError('');
     try {
-      await api('/api/earnings/payout', { method: 'POST', json: { amountCents: Math.round(Number(amount) * 100) } });
+      await api('/api/earnings/payout', {
+        method: 'POST',
+        json: { amountCents: Math.round(Number(amount) * 100), method }
+      });
       setAmount('');
       load();
     } catch (err) {
@@ -186,20 +191,40 @@ export default function WalletPage() {
                     الصرف النقدي معطّل حاليًا حتى استكمال المراجعة القانونية وربط مزود دفع مرخّص.
                   </div>
                 ) : (
-                  <form onSubmit={requestPayout} className="mt-3 flex gap-2">
-                    <input
-                      type="number"
-                      min={earnings.minPayoutCents / 100}
-                      step="0.01"
-                      value={amount}
-                      onChange={(e) => setAmount(e.target.value)}
-                      className="input"
-                      placeholder={`الحد الأدنى ${money(earnings.minPayoutCents)}`}
-                    />
-                    <button disabled={busy || !amount} className="btn-gold">
-                      إرسال
-                    </button>
-                  </form>
+                  <>
+                    <p className="mt-2 text-xs text-white/60">
+                      المتاح للسحب الآن: <span className="font-bold text-gold-300">{money(earnings.availableCents)}</span>
+                    </p>
+                    <form onSubmit={requestPayout} className="mt-3 space-y-2">
+                      <select value={method} onChange={(e) => setMethod(e.target.value as typeof method)} className="input">
+                        <option value="vodafone_cash">فودافون كاش</option>
+                        <option value="instapay">إنستاباي</option>
+                        <option value="bank_transfer">تحويل بنكي</option>
+                        <option value="wise">Wise</option>
+                        <option value="paypal">PayPal</option>
+                      </select>
+                      <div className="flex gap-2">
+                        <input
+                          type="number"
+                          min={earnings.minPayoutCents / 100}
+                          max={earnings.availableCents / 100}
+                          step="0.01"
+                          value={amount}
+                          onChange={(e) => setAmount(e.target.value)}
+                          className="input"
+                          placeholder={`الحد الأدنى ${money(earnings.minPayoutCents)}`}
+                        />
+                        <button disabled={busy || !amount || earnings.availableCents < earnings.minPayoutCents} className="btn-gold">
+                          إرسال
+                        </button>
+                      </div>
+                    </form>
+                    {earnings.availableCents < earnings.minPayoutCents && (
+                      <p className="mt-2 text-[11px] text-white/40">
+                        تحتاج {money(earnings.minPayoutCents - earnings.availableCents)} إضافية للوصول للحد الأدنى.
+                      </p>
+                    )}
+                  </>
                 )}
                 {error && <p className="mt-2 text-xs text-red-300">{error}</p>}
               </section>

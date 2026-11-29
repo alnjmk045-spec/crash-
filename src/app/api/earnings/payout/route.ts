@@ -2,7 +2,7 @@ import { prisma } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
 import { ok, handleError, readJson, ApiError } from '@/lib/http';
 import { payoutSchema } from '@/lib/validation';
-import { earningsSummary, isPayoutsEnabled } from '@/lib/earnings';
+import { earningsSummary, availableCents, isPayoutsEnabled } from '@/lib/earnings';
 import { getSettings } from '@/lib/settings';
 
 export const runtime = 'nodejs';
@@ -26,8 +26,15 @@ export async function POST(req: Request) {
       throw new ApiError(422, `الحد الأدنى للصرف ${settings.minPayoutCents / 100} USD`, 'BELOW_MINIMUM');
     }
     const summary = await earningsSummary(user.id);
-    if (body.amountCents > summary.payableCents) {
-      throw new ApiError(422, 'المبلغ يتجاوز الأرباح القابلة للصرف', 'INSUFFICIENT_PAYABLE');
+    const available = await availableCents(user.id);
+    if (body.amountCents > available) {
+      throw new ApiError(
+        422,
+        summary.payableCents > available
+          ? 'المبلغ يتجاوز الأرباح المتاحة (لديك طلب صرف قيد المعالجة)'
+          : 'المبلغ يتجاوز الأرباح القابلة للصرف',
+        'INSUFFICIENT_PAYABLE'
+      );
     }
     const pending = await prisma.payout.count({
       where: { userId: user.id, status: { in: ['REQUESTED', 'APPROVED', 'PROCESSING'] } }

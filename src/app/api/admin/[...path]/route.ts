@@ -4,7 +4,7 @@ import { ok, handleError, readJson, clientIp, ApiError } from '@/lib/http';
 import { requirePermission, DEPARTMENTS, PERMISSIONS, dualApprovalOk } from '@/lib/rbac';
 import { audit } from '@/lib/audit';
 import { notify } from '@/lib/notify';
-import { transitionEarning, canTransition, isPayoutsEnabled } from '@/lib/earnings';
+import { transitionEarning, canTransition, isPayoutsEnabled, consumePayable } from '@/lib/earnings';
 import { awardPoints } from '@/lib/points';
 import { setSetting } from '@/lib/settings';
 import { hashPassword } from '@/lib/auth';
@@ -253,6 +253,12 @@ export async function POST(req: Request, { params }: Ctx) {
           where: { id },
           data: { status, reviewedAt: new Date(), paidAt: status === 'PAID' ? new Date() : null }
         });
+        // Money left the platform: burn the matching PAYABLE ledger entries so
+        // the same earnings can never be requested again.
+        if (status === 'PAID') {
+          const payout = await prisma.payout.findUnique({ where: { id }, select: { userId: true, amountCents: true } });
+          if (payout) await consumePayable(payout.userId, payout.amountCents, actor.id);
+        }
         await audit({ actorId: actor.id, action: 'PAYOUT_REVIEW', targetType: 'payout', targetId: id, metadata: { status }, ip });
         return ok({ updated: true });
       }

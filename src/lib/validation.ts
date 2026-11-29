@@ -107,6 +107,6 @@ export const staffCreateSchema = z.object({
 
 export const payoutSchema = z.object({
   amountCents: z.number().int().min(100),
-  method: z.enum(['bank_transfer', 'wise', 'paypal']).optional(),
+  method: z.enum(['vodafone_cash', 'instapay', 'bank_transfer', 'wise', 'paypal']).optional(),
   note: z.string().max(300).optional()
 });
