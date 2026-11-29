@@ -7,6 +7,7 @@ import { isSafeMediaUrl, storageConfigured } from '@/lib/storage';
 import { getSettings } from '@/lib/settings';
 import { awardPoints, POINTS_RULES } from '@/lib/points';
 import { alertAdmins } from '@/lib/admin-alerts';
+import { announceVideo } from '@/lib/autopilot';
 import { checkRateLimit } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';

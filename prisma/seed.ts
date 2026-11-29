@@ -440,6 +440,30 @@ async function main() {
     console.log('  ✓ sample advertiser + campaign');
   }
 
+  // ---- AutoPilot: default rule so the engine is live immediately ----
+  const autoPilotExists = await prisma.autoPilot.findFirst({
+    where: { name: 'بث الفيديوهات التلقائي' }
+  });
+  if (!autoPilotExists) {
+    await prisma.autoPilot.create({
+      data: {
+        name: 'بث الفيديوهات التلقائي',
+        kind: 'VIDEO',
+        status: 'ACTIVE',
+        minFollowers: 1000,
+        includeAdmins: true,
+        toChannel: true,
+        toInApp: true,
+        toPush: false,
+        toTelegramDm: false,
+        everyHours: 6,
+        maxPerDay: 6,
+        nextRunAt: new Date()
+      }
+    });
+    console.log('  ✓ default AutoPilot rule');
+  }
+
   console.log('✅ Seed complete.');
   console.log(`   Root admin: ${rootEmail} / ${rootPassword}`);
   console.log('   Staff: staff.<department>@fortress.local / FortressStaff!2026');
