@@ -42,6 +42,13 @@ export function clearTelegramCache() {
   cache = null;
 }
 
+/** Public base URL of the platform (used for deep links in buttons). */
+export function appUrl(path = ''): string {
+  const base = (process.env.NEXT_PUBLIC_APP_URL || 'https://kemo-vip-predictor-crash22.vercel.app').replace(/\/$/, '');
+  if (!path) return base;
+  return `${base}${path.startsWith('/') ? path : `/${path}`}`;
+}
+
 /** Low-level Bot API call. Returns `null` when the bot is not configured. */
 export async function tgCall<T = unknown>(method: string, payload?: Record<string, unknown>): Promise<T | null> {
   const { token } = await getTelegramConfig();
@@ -60,16 +67,48 @@ export async function tgCall<T = unknown>(method: string, payload?: Record<strin
   }
 }
 
-export async function sendTelegramMessage(
-  chatId: string | number,
-  text: string,
-  opts?: { markdown?: boolean; disablePreview?: boolean }
-) {
+export type InlineButton = { text: string; callback_data?: string; url?: string };
+export type InlineKeyboard = InlineButton[][];
+
+export type SendOpts = {
+  markdown?: boolean;
+  disablePreview?: boolean;
+  keyboard?: InlineKeyboard;
+};
+
+export async function sendTelegramMessage(chatId: string | number, text: string, opts?: SendOpts) {
   return tgCall('sendMessage', {
     chat_id: chatId,
     text,
-    parse_mode: opts?.markdown ? 'HTML' : undefined,
-    disable_web_page_preview: opts?.disablePreview ?? true
+    parse_mode: opts?.markdown === false ? undefined : 'HTML',
+    disable_web_page_preview: opts?.disablePreview ?? true,
+    reply_markup: opts?.keyboard ? { inline_keyboard: opts.keyboard } : undefined
+  });
+}
+
+/** Edit an existing bot message (used for menu navigation via callback buttons). */
+export async function editTelegramMessage(
+  chatId: string | number,
+  messageId: number,
+  text: string,
+  opts?: SendOpts
+) {
+  return tgCall('editMessageText', {
+    chat_id: chatId,
+    message_id: messageId,
+    text,
+    parse_mode: opts?.markdown === false ? undefined : 'HTML',
+    disable_web_page_preview: opts?.disablePreview ?? true,
+    reply_markup: opts?.keyboard ? { inline_keyboard: opts.keyboard } : undefined
+  });
+}
+
+/** Acknowledge a button tap so Telegram stops the loading spinner. */
+export async function answerCallback(callbackQueryId: string, text?: string, showAlert = false) {
+  return tgCall('answerCallbackQuery', {
+    callback_query_id: callbackQueryId,
+    text,
+    show_alert: showAlert
   });
 }
 
@@ -80,7 +119,7 @@ export async function isTelegramOwner(telegramUserId: string | number): Promise<
 
 /** Escape user-supplied text for Telegram's HTML parse mode. */
 export function esc(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 /** Find a platform user by @username, username, email, or id. */
@@ -99,4 +138,53 @@ export function makeLinkCode(): string {
   let out = '';
   for (let i = 0; i < 8; i++) out += alphabet[Math.floor(Math.random() * alphabet.length)];
   return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Menus                                                              */
+/* ------------------------------------------------------------------ */
+
+export const BTN = {
+  balance: '💰 رصيدي',
+  daily: '🎁 مكافأة اليوم',
+  games: '🎮 ألعاب النقاط',
+  casino: '🎰 الكازينو',
+  redeem: '🏦 تحويل نقاط',
+  leaderboard: '🏆 المتصدرون',
+  support: '🆘 الدعم',
+  link: '🔗 ربط الحساب',
+  help: 'ℹ️ المساعدة',
+  back: '⬅️ رجوع',
+  refresh: '🔄 تحديث',
+  stats: '📊 الإحصائيات',
+  credit: '➕ إضافة نقاط',
+  cash: '💵 إضافة رصيد',
+  reports: '🚩 البلاغات',
+  payouts: '💸 طلبات الصرف',
+  broadcast: '📣 رسالة جماعية',
+  site: '🌐 فتح المنصة'
+} as const;
+
+/** Main menu for regular users. */
+export function userMenu(): InlineKeyboard {
+  return [
+    [{ text: BTN.balance, callback_data: 'menu:balance' }, { text: BTN.daily, callback_data: 'menu:daily' }],
+    [{ text: BTN.games, callback_data: 'menu:games' }, { text: BTN.casino, callback_data: 'menu:casino' }],
+    [{ text: BTN.redeem, callback_data: 'menu:redeem' }, { text: BTN.leaderboard, callback_data: 'menu:leaderboard' }],
+    [{ text: BTN.link, callback_data: 'menu:link' }, { text: BTN.support, callback_data: 'menu:support' }],
+    [{ text: BTN.site, url: appUrl('/') }]
+  ];
+}
+
+/** Extra rows appended for the owner. */
+export function ownerRows(): InlineKeyboard {
+  return [
+    [{ text: BTN.stats, callback_data: 'owner:stats' }, { text: BTN.reports, callback_data: 'owner:reports' }],
+    [{ text: BTN.payouts, callback_data: 'owner:payouts' }, { text: BTN.broadcast, callback_data: 'owner:broadcast' }],
+    [{ text: BTN.credit, callback_data: 'owner:credit' }, { text: BTN.cash, callback_data: 'owner:cash' }]
+  ];
+}
+
+export function menuFor(isOwner: boolean): InlineKeyboard {
+  return isOwner ? [...userMenu(), ...ownerRows()] : userMenu();
 }

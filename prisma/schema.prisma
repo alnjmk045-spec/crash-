@@ -104,6 +104,11 @@ enum PointsReason {
   REFERRAL
   ADMIN_ADJUSTMENT
   REDEMPTION
+  CASINO_BET
+  CASINO_WIN
+  CASINO_REFUND
+  DAILY_BONUS
+  PASSWORD_RESET
 }
 
 enum EarningsReason {
@@ -156,6 +161,27 @@ enum GameType {
   REACTION
   TRIVIA
   DAILY_CHALLENGE
+  CASINO_SLOTS
+  CASINO_ROULETTE
+  CASINO_DICE
+  CASINO_CRASH
+  CASINO_PLINKO
+  CASINO_BLACKJACK
+}
+
+enum CasinoGameKind {
+  SLOTS
+  ROULETTE
+  DICE
+  CRASH
+  PLINKO
+  BLACKJACK
+}
+
+enum CasinoBetStatus {
+  ACTIVE
+  SETTLED
+  CANCELLED
 }
 
 enum GameSessionStatus {
@@ -182,6 +208,8 @@ enum AuditAction {
   REPORT_RESOLVE
   SUPPORT_REPLY
   BROADCAST_SEND
+  PASSWORD_RESET
+  CASINO_PLAY
 }
 
 // ============================ USERS ============================
@@ -195,6 +223,7 @@ model User {
   status        UserStatus @default(ACTIVE)
   isRoot        Boolean    @default(false)
   emailVerified Boolean    @default(false)
+  verified      Boolean    @default(false)
   pointsBalance Int        @default(0)
   telegramId    String?    @unique
   telegramLinkCode String?
@@ -219,6 +248,9 @@ model User {
   reportsMade    Report[]        @relation("reporter")
   gameSessions   GameSession[]
   achievements   UserAchievement[]
+  casinoBets     CasinoBet[]
+  casinoSeeds    CasinoSeed[]
+  passwordResets PasswordResetToken[]
   staff          StaffMember?
   auditLogs      AuditLog[]
   campaigns      Campaign[]
@@ -449,6 +481,67 @@ model UserAchievement {
   achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
 
   @@unique([userId, achievementId])
+}
+
+// ============================ CASINO (points only) ============================
+
+/// A single casino round. Points are the only stake — never money.
+/// Every round stores the provably-fair triple (server seed hash, client seed,
+/// nonce) so players can verify the result after the fact.
+model CasinoBet {
+  id             String          @id @default(cuid())
+  userId         String
+  game           CasinoGameKind
+  betPoints      Int
+  payoutPoints   Int             @default(0)
+  multiplier     Float           @default(0)
+  status         CasinoBetStatus @default(SETTLED)
+  outcome        Json
+  state          Json?
+  serverSeedHash String
+  clientSeed     String
+  nonce          Int
+  createdAt      DateTime        @default(now())
+  settledAt      DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([game, payoutPoints])
+  @@index([status])
+}
+
+/// Per-user provably-fair seed pair. Rotating the server seed reveals the old
+/// one so the player can recompute every previous round.
+model CasinoSeed {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  serverSeed     String
+  serverSeedHash String
+  clientSeed     String
+  nonce          Int      @default(0)
+  previousSeed   String?
+  previousHash   String?
+  rotatedAt      DateTime @default(now())
+  createdAt      DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ============================ PASSWORD RESET ============================
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  channel   String    @default("email")
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 // ============================ POINTS & EARNINGS ============================

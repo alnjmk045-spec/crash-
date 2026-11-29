@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { api, ago, fmt } from '@/lib/client';
 import { Avatar } from '@/components/Avatar';
 import { AdSlot } from '@/components/AdSlot';
+import { ReportButton } from '@/components/ReportButton';
 import { cn } from '@/lib/utils';
 
 type Short = {
@@ -214,6 +215,7 @@ export default function ShortsPage() {
                       label={fmt(s.saveCount)}
                       icon="M6 4h12v16l-6-4-6 4V4Z"
                     />
+                    <ReportButton targetType="VIDEO" targetId={s.id} lang="ar" />
                   </div>
                 </div>
               </div>
@@ -317,7 +319,10 @@ function CommentsDrawer({ video, onClose }: { video: Short; onClose: () => void 
                   {c.user.profile?.displayName || c.user.username}
                 </p>
                 <p className="break-words text-xs text-white/70">{c.body}</p>
-                <p className="mt-0.5 text-[10px] text-white/30">{ago(c.createdAt)}</p>
+                <div className="mt-0.5 flex items-center gap-2">
+                  <span className="text-[10px] text-white/30">{ago(c.createdAt)}</span>
+                  <ReportButton targetType="COMMENT" targetId={c.id} lang="ar" variant="small" />
+                </div>
               </div>
             </div>
           ))}

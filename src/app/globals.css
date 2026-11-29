@@ -122,6 +122,58 @@ body {
   .skeleton {
     @apply animate-pulse rounded-xl bg-white/[0.06];
   }
+
+  /* ---------------------------- Casino UI ---------------------------- */
+  .casino-shell {
+    @apply relative overflow-hidden rounded-3xl border border-white/10 bg-casino-royal p-5 sm:p-7;
+  }
+
+  .casino-shell::before {
+    content: '';
+    @apply pointer-events-none absolute inset-0 bg-casino-neon opacity-70;
+  }
+
+  .casino-card {
+    @apply relative overflow-hidden rounded-2xl border border-white/10 bg-ink-850/80 backdrop-blur-xl transition duration-300;
+  }
+
+  .casino-card:hover {
+    @apply -translate-y-0.5 border-white/20;
+    box-shadow: 0 24px 60px -30px rgba(139, 92, 246, 0.65);
+  }
+
+  .casino-table {
+    @apply relative overflow-hidden rounded-3xl border border-emerald-400/20 bg-felt-green p-5;
+    box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.55), 0 20px 60px -30px rgba(16, 185, 129, 0.4);
+  }
+
+  .glass {
+    @apply rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-xl;
+  }
+
+  .neon-ring {
+    box-shadow: 0 0 0 1px rgba(255, 47, 185, 0.35), 0 0 28px -6px rgba(139, 92, 246, 0.75);
+  }
+
+  .chip-btn {
+    @apply inline-flex select-none items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-xs font-bold text-white/85 transition hover:border-gold-400/50 hover:bg-white/[0.09] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .chip-btn-active {
+    @apply border-gold-400/70 bg-gold-500/20 text-gold-100;
+  }
+
+  .bet-chip {
+    @apply rounded-full border border-gold-500/30 bg-gold-500/10 px-3 py-1 text-xs font-bold text-gold-200 transition hover:bg-gold-500/25 active:scale-95;
+  }
+
+  .paytable-cell {
+    @apply flex items-center justify-between rounded-lg border border-white/[0.06] bg-black/25 px-2.5 py-1.5 text-[11px] text-white/70;
+  }
+
+  .casino-stat {
+    @apply rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-center backdrop-blur;
+  }
 }
 
 [dir='rtl'] .flip-x {
