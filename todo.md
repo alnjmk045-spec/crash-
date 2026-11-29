@@ -1,17 +1,26 @@
-# AdSense integration
+# إشعارات المسؤولين والمالك
 
-## Code (done)
-- [x] src/lib/adsense.ts — env-driven publisher/slot config
-- [x] src/components/AdSense.tsx — AdSenseScript + AdSenseUnit + AdSenseGate
-- [x] src/app/ads.txt/route.ts — dynamic ads.txt from env
-- [x] Script loaded once in src/app/layout.tsx
-- [x] Units placed: home sidebar, /games, /u/[username], /shorts (2 spots)
-- [x] tsc --noEmit clean
-- [x] npm run build clean
-- [x] pushed to main (c9b0f1b) + deployed to production
+## الكود (مكتمل)
+- [x] src/lib/admin-alerts.ts — alertAdmins() يوزّع على المالك + الموظفين أصحاب الصلاحية
+- [x] طلب سحب → تنبيه فوري (EARNINGS + تلجرام)
+- [x] تذكرة جديدة → تنبيه
+- [x] رد مستخدم على تذكرة → تنبيه
+- [x] رد الموظف على تذكرة → إشعار لصاحب التذكرة
+- [x] بلاغ جديد → تنبيه
+- [x] طلب توثيق حساب → تنبيه
+- [x] انضمام لبرنامج صنّاع المحتوى → تنبيه
+- [x] حملة إعلانية بانتظار المراجعة → تنبيه
+- [x] فيديو جديد → تنبيه
+- [x] عضو جديد → تنبيه
+- [x] تغيير حالة طلب السحب → إشعار للمستخدم
+- [x] /admin/alerts — مركز التنبيهات + عدّادات الطوابير + شارة حمراء في القائمة
+- [x] إصلاح توكن تلجرام ليُقرأ من قاعدة البيانات
+- [x] tsc + build نظيفان
+- [x] نشر على الإنتاج والتحقق الحيّ (تذكرة/بلاغ/رد/تسجيل)
 
-## Waiting on the owner
-- [ ] AdSense publisher id (ca-pub-…)
-- [ ] ad unit slot id
-- [ ] set NEXT_PUBLIC_ADSENSE_CLIENT + NEXT_PUBLIC_ADSENSE_SLOT in Vercel
-- [ ] redeploy + verify script tag & /ads.txt live
+## التحقق الحيّ
+- [x] unread 13 → 15 بعد تذكرة + تسجيل
+- [x] queues.tickets 0 → 1
+- [x] بلاغ: queues.reports 0 → 1
+- [x] رد على تذكرة: تنبيه ظهر في الأعلى
+- [x] تنظيف بيانات الاختبار
