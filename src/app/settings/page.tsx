@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { api, ApiClientError } from '@/lib/client';
 import { Avatar } from '@/components/Avatar';
+import { ImageUploader } from '@/components/ImageUploader';
+import { TelegramLinkCard } from '@/components/TelegramLinkCard';
 
 type Me = {
   user: {
@@ -111,14 +113,25 @@ export default function SettingsPage() {
             <textarea className="input min-h-24" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={300} />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="label">رابط الصورة الرمزية</label>
-              <input className="input" value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} placeholder="https://..." />
-            </div>
-            <div>
-              <label className="label">رابط الغلاف</label>
-              <input className="input" value={bannerUrl} onChange={(e) => setBannerUrl(e.target.value)} placeholder="https://..." />
-            </div>
+            <ImageUploader
+              label="الصورة الرمزية"
+              hint="صورة مربعة — هتظهر دائرية. من معرض صورك أو الكاميرا."
+              value={avatarUrl}
+              onChange={setAvatarUrl}
+              width={512}
+              height={512}
+              shape="circle"
+              name={displayName || me.username}
+            />
+            <ImageUploader
+              label="صورة الغلاف"
+              hint="صورة عريضة تظهر أعلى صفحتك."
+              value={bannerUrl}
+              onChange={setBannerUrl}
+              width={1200}
+              height={400}
+              shape="banner"
+            />
             <div>
               <label className="label">الموقع الإلكتروني</label>
               <input className="input" value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="https://..." />
@@ -147,6 +160,8 @@ export default function SettingsPage() {
               <div className="flex justify-between"><dt className="muted">النقاط</dt><dd className="gold-text font-semibold">{me.pointsBalance}</dd></div>
             </dl>
           </div>
+
+          <TelegramLinkCard />
 
           <div className="panel p-5">
             <h2 className="mb-3 font-semibold">اللغة</h2>

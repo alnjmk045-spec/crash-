@@ -87,8 +87,16 @@ export default async function ProfilePage({ params }: { params: { username: stri
 
           <div className="mt-4 flex flex-wrap gap-2 text-center">
             <Stat value={fmt(videoAgg._count)} label={lang === 'ar' ? 'فيديو' : 'Videos'} />
-            <Stat value={fmt(followers)} label={lang === 'ar' ? 'متابع' : 'Followers'} />
-            <Stat value={fmt(following)} label={lang === 'ar' ? 'يتابع' : 'Following'} />
+            <Stat
+              value={fmt(followers)}
+              label={lang === 'ar' ? 'متابع' : 'Followers'}
+              href={`/u/${user.username}/followers`}
+            />
+            <Stat
+              value={fmt(following)}
+              label={lang === 'ar' ? 'يتابع' : 'Following'}
+              href={`/u/${user.username}/following`}
+            />
             <Stat value={fmt(videoAgg._sum.viewCount || 0)} label={lang === 'ar' ? 'مشاهدة' : 'Views'} />
             <Stat value={fmt(likesReceived._sum.likeCount || 0)} label={lang === 'ar' ? 'إعجاب' : 'Likes'} />
             {isMe && (
@@ -126,11 +134,20 @@ export default async function ProfilePage({ params }: { params: { username: stri
   );
 }
 
-function Stat({ value, label }: { value: string; label: string }) {
-  return (
-    <div className="rounded-xl border border-white/[0.06] bg-ink-900/50 px-3 py-2">
+function Stat({ value, label, href }: { value: string; label: string; href?: string }) {
+  const inner = (
+    <>
       <p className="text-sm font-bold text-gold-300">{value}</p>
       <p className="text-[10px] text-white/40">{label}</p>
-    </div>
+    </>
   );
+  const base = 'rounded-xl border border-white/[0.06] bg-ink-900/50 px-3 py-2';
+  if (href) {
+    return (
+      <Link href={href} className={`${base} transition hover:border-gold-500/40 hover:bg-white/[0.04]`}>
+        {inner}
+      </Link>
+    );
+  }
+  return <div className={base}>{inner}</div>;
 }

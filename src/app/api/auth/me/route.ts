@@ -3,15 +3,24 @@ import { getCurrentUser, requireUser, toSafeUser } from '@/lib/auth';
 import { ok, handleError, readJson } from '@/lib/http';
 import { permissionsFor } from '@/lib/rbac';
 import { pointsToNextLevel } from '@/lib/points';
+import { isAllowedImageValue, MAX_INLINE_IMAGE_CHARS } from '@/lib/media';
 import { z } from 'zod';
 
 export const runtime = 'nodejs';
 
+/** Accepts a hosted https URL or an inline image the browser already resized. */
+const imageValue = z
+  .string()
+  .max(MAX_INLINE_IMAGE_CHARS + 1000)
+  .refine((v) => isAllowedImageValue(v), {
+    message: 'الصورة غير صالحة — اختر صورة JPG أو PNG أو WebP'
+  });
+
 const updateSchema = z.object({
   displayName: z.string().min(2).max(50).optional(),
   bio: z.string().max(300).optional(),
-  avatarUrl: z.string().url().max(500).optional().nullable(),
-  bannerUrl: z.string().url().max(500).optional().nullable(),
+  avatarUrl: imageValue.optional().nullable(),
+  bannerUrl: imageValue.optional().nullable(),
   country: z.string().max(2).optional().nullable(),
   language: z.enum(['ar', 'en']).optional(),
   website: z.string().url().max(200).optional().nullable()

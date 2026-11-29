@@ -133,6 +133,24 @@ export async function GET(req: Request, { params }: Ctx) {
         const rows = await prisma.setting.findMany();
         return ok({ items: rows });
       }
+      case 'balance': {
+        await requirePermission(actor, 'users.read');
+        const [recentPoints, recentCash] = await Promise.all([
+          prisma.pointsLedger.findMany({
+            where: { reason: 'ADMIN_ADJUSTMENT' },
+            orderBy: { createdAt: 'desc' },
+            take: 25,
+            include: { user: { select: { username: true, profile: { select: { displayName: true } } } } }
+          }),
+          prisma.earningsLedger.findMany({
+            where: { refType: 'admin_credit' },
+            orderBy: { createdAt: 'desc' },
+            take: 25,
+            include: { user: { select: { username: true, profile: { select: { displayName: true } } } } }
+          })
+        ]);
+        return ok({ recentPoints, recentCash });
+      }
       case 'tickets': {
         await requirePermission(actor, 'support.read');
         const items = await prisma.supportTicket.findMany({
@@ -307,6 +325,82 @@ export async function POST(req: Request, { params }: Ctx) {
         await awardPoints({ userId, amount, reason: 'ADMIN_ADJUSTMENT', note, idempotencyKey: `admin:${actor.id}:${Date.now()}` });
         await audit({ actorId: actor.id, action: 'POINTS_ADJUST', targetType: 'user', targetId: userId, metadata: { amount, note }, ip });
         return ok({ updated: true });
+      }
+      case 'balance': {
+        await requirePermission(actor, 'users.write');
+        const kind = z.enum(['points', 'cash']).parse(body.kind);
+        const amount = z.number().positive().max(1_000_000).parse(body.amount);
+        const note = typeof body.note === 'string' && body.note.trim() ? body.note.trim().slice(0, 300) : 'إضافة رصيد من الإدارة';
+
+        // Resolve the target by id, username, or email so the admin can type either.
+        const rawTarget = z.string().min(1).parse(body.target);
+        const target = await prisma.user.findFirst({
+          where: {
+            OR: [{ id: rawTarget }, { username: rawTarget.replace(/^@/, '') }, { email: rawTarget }]
+          },
+          select: { id: true, username: true, pointsBalance: true }
+        });
+        if (!target) throw new ApiError(404, 'المستخدم غير موجود — راجع الآيدي أو اليوزر', 'NOT_FOUND');
+
+        if (kind === 'points') {
+          const pts = Math.round(amount);
+          if (pts < 1) throw new ApiError(422, 'عدد النقاط لازم يكون 1 على الأقل', 'BAD_AMOUNT');
+          await awardPoints({
+            userId: target.id,
+            amount: pts,
+            reason: 'ADMIN_ADJUSTMENT',
+            note,
+            idempotencyKey: `admin-credit:${actor.id}:${Date.now()}`
+          });
+          await notify({
+            userId: target.id,
+            type: 'SYSTEM',
+            title: 'تمت إضافة نقاط لرصيدك 🎁',
+            body: `أضافت الإدارة ${pts.toLocaleString('en-US')} نقطة لرصيدك. ${note}`,
+            link: '/wallet'
+          });
+          await audit({
+            actorId: actor.id,
+            action: 'BALANCE_CREDIT',
+            targetType: 'user',
+            targetId: target.id,
+            metadata: { kind, points: pts, note },
+            ip
+          });
+          return ok({ updated: true, kind, points: pts, username: target.username });
+        }
+
+        // Cash credit lands straight in the earnings ledger as PAYABLE (EGP).
+        const egpCents = Math.round(amount * 100);
+        if (egpCents < 100) throw new ApiError(422, 'أقل مبلغ 1 جنيه', 'BAD_AMOUNT');
+        const entry = await prisma.earningsLedger.create({
+          data: {
+            userId: target.id,
+            amountCents: egpCents,
+            currency: 'EGP',
+            reason: 'ADJUSTMENT',
+            status: 'PAYABLE',
+            refType: 'admin_credit',
+            note,
+            idempotencyKey: `admin-cash:${actor.id}:${Date.now()}`
+          }
+        });
+        await notify({
+          userId: target.id,
+          type: 'EARNINGS',
+          title: 'تمت إضافة رصيد مالي 💰',
+          body: `أضافت الإدارة ${amount.toLocaleString('en-US')} جنيه لأرباحك القابلة للسحب. ${note}`,
+          link: '/wallet'
+        });
+        await audit({
+          actorId: actor.id,
+          action: 'BALANCE_CREDIT',
+          targetType: 'user',
+          targetId: target.id,
+          metadata: { kind, egp: amount, note },
+          ip
+        });
+        return ok({ updated: true, kind, egp: amount, entryId: entry.id, username: target.username });
       }
       case 'notifications': {
         await requirePermission(actor, 'notifications.send');

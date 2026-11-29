@@ -8,7 +8,7 @@ export async function notify(args: {
   body?: string;
   link?: string;
 }) {
-  return prisma.notification.create({
+  const notification = await prisma.notification.create({
     data: {
       userId: args.userId,
       type: args.type,
@@ -17,6 +17,23 @@ export async function notify(args: {
       link: args.link
     }
   });
+
+  // Mirror to Telegram when the user has linked their account. Fire-and-forget
+  // so a Telegram hiccup never blocks the in-app notification.
+  void mirrorToTelegram(args).catch(() => null);
+
+  return notification;
+}
+
+async function mirrorToTelegram(args: { userId: string; title: string; body?: string; link?: string }) {
+  const user = await prisma.user.findUnique({ where: { id: args.userId }, select: { telegramId: true } });
+  if (!user?.telegramId) return;
+  const { sendTelegramMessage, esc } = await import('./telegram');
+  const base = process.env.NEXT_PUBLIC_APP_URL || 'https://kemo-vip-predictor-crash22.vercel.app';
+  const lines = [`<b>${esc(args.title)}</b>`];
+  if (args.body) lines.push(esc(args.body));
+  if (args.link) lines.push(`${base}${args.link.startsWith('/') ? '' : '/'}${args.link}`);
+  await sendTelegramMessage(user.telegramId, lines.join('\n'), { markdown: true });
 }
 
 /** Optional Telegram push for admins (no-op when not configured). */
