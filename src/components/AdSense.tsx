@@ -1,6 +1,5 @@
 'use client';
 
-import Script from 'next/script';
 import { useEffect, useRef } from 'react';
 
 /**
@@ -31,11 +30,13 @@ declare global {
  */
 export function AdSenseScript() {
   if (!adsenseReady()) return null;
+  // A plain <script> tag is used on purpose: next/script adds a `data-nscript`
+  // attribute that AdSense rejects with "AdSense head tag doesn't support
+  // data-nscript attribute" in the console, and the loader must stay verbatim
+  // so Google's crawler recognises it during site verification.
   return (
-    <Script
-      id="adsbygoogle-init"
+    <script
       async
-      strategy="afterInteractive"
       crossOrigin="anonymous"
       src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
     />
