@@ -28,6 +28,7 @@ const NAV = [
   { href: '/games', key: 'games', icon: 'M7 8h10a4 4 0 0 1 4 4v1a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4v-1a4 4 0 0 1 4-4Zm2 3v4m-2-2h4m6-1h.01M17 14h.01' },
   { href: '/casino', key: 'casino', icon: 'M12 3 4 7v5c0 5 3.4 8.4 8 9 4.6-.6 8-4 8-9V7l-8-4Zm0 5.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7Z' },
   { href: '/wallet', key: 'wallet', icon: 'M3 7h18v12H3V7Zm0 0 3-3h12l3 3M16 13h2' },
+  { href: '/vip', key: 'vip', icon: 'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9L12 3Z' },
   { href: '/ads', key: 'ads', icon: 'M4 5h16v10H4V5Zm0 14h16M8 9h5m-5 3h8' }
 ] as const;
 
@@ -281,6 +282,7 @@ const labels = {
     games: 'الألعاب',
     casino: 'الكازينو',
     wallet: 'المحفظة',
+    vip: 'مستويات VIP',
     premium: '⭐ الباقات',
     invite: 'ادعُ أصدقاءك',
     ads: 'الإعلانات',
@@ -297,6 +299,7 @@ const labels = {
     games: 'Games',
     casino: 'Casino',
     wallet: 'Wallet',
+    vip: 'VIP',
     premium: '⭐ Plans',
     invite: 'Invite friends',
     ads: 'Ads',

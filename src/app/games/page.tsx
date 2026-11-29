@@ -29,6 +29,7 @@ const TYPE_LABEL: Record<string, { ar: string; en: string }> = {
   REACTION: { ar: 'سرعة', en: 'Reaction' },
   PUZZLE: { ar: 'ألغاز', en: 'Puzzle' },
   DAILY_CHALLENGE: { ar: 'تحدي اليوم', en: 'Daily' },
+  ARCADE: { ar: 'أركيد', en: 'Arcade' },
   CASINO_SLOTS: { ar: 'كازينو', en: 'Casino' },
   CASINO_ROULETTE: { ar: 'كازينو', en: 'Casino' },
   CASINO_DICE: { ar: 'كازينو', en: 'Casino' },
@@ -36,6 +37,22 @@ const TYPE_LABEL: Record<string, { ar: string; en: string }> = {
   CASINO_PLINKO: { ar: 'كازينو', en: 'Casino' },
   CASINO_BLACKJACK: { ar: 'كازينو', en: 'Casino' }
 };
+
+const ACCENTS: Record<string, string> = {
+  runner: 'rgba(232,182,76,0.55)',
+  shooter: 'rgba(127,209,224,0.5)',
+  stack: 'rgba(167,139,250,0.5)',
+  breaker: 'rgba(255,140,90,0.5)',
+  serpent: 'rgba(120,255,180,0.45)'
+};
+
+function accentOf(g: { type: string; config: unknown }): string {
+  const cfg = (g.config ?? {}) as { engine?: string; accent?: string };
+  if (cfg.accent) return cfg.accent;
+  if (cfg.engine && ACCENTS[cfg.engine]) return ACCENTS[cfg.engine];
+  if (g.type === 'QUIZ') return 'rgba(232,182,76,0.45)';
+  return 'rgba(255,255,255,0.16)';
+}
 
 export default async function GamesPage() {
   const lang: Lang = cookies().get('fortress_lang')?.value === 'en' ? 'en' : 'ar';
@@ -107,25 +124,35 @@ export default async function GamesPage() {
               <Link
                 key={g.id}
                 href={g.type.startsWith('CASINO_') ? `/casino/${g.slug}` : `/games/${g.slug}`}
-                className="group rounded-2xl border border-white/[0.06] bg-ink-850/70 p-5 transition hover:border-gold-500/35 hover:shadow-card"
+                className="group relative overflow-hidden rounded-3xl border border-white/[0.07] bg-ink-850/70 transition hover:-translate-y-0.5 hover:border-gold-500/40 hover:shadow-[0_20px_60px_-30px_rgba(232,182,76,0.6)]"
               >
-                <div className="flex items-start justify-between">
-                  <div className="grid h-11 w-11 place-items-center rounded-xl bg-gold-500/12 text-2xl">
+                <div
+                  className="relative h-28 overflow-hidden"
+                  style={{
+                    background: `radial-gradient(120% 140% at 15% 0%, ${accentOf(g)} 0%, rgba(7,8,12,0.9) 62%, #07080c 100%)`
+                  }}
+                >
+                  <div className="absolute inset-0 opacity-[0.18] [background-image:linear-gradient(rgba(255,255,255,.6)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.6)_1px,transparent_1px)] [background-size:22px_22px]" />
+                  <span className="absolute bottom-2 end-3 text-4xl drop-shadow-[0_0_18px_rgba(0,0,0,0.6)]">
                     {g.icon || '🎮'}
-                  </div>
-                  <span className="chip text-[10px]">{TYPE_LABEL[g.type]?.[lang] || g.type}</span>
+                  </span>
+                  <span className="absolute start-3 top-3 chip-gold text-[10px]">
+                    {TYPE_LABEL[g.type]?.[lang] || g.type}
+                  </span>
                 </div>
-                <h3 className="mt-3 font-display text-lg font-bold text-white">
-                  {lang === 'ar' ? g.titleAr : g.titleEn}
-                </h3>
-                <p className="mt-1 line-clamp-2 text-xs text-white/50">{g.description}</p>
-                <div className="mt-3 flex items-center justify-between text-[11px]">
-                  <span className="text-gold-300">
-                    {g.type.startsWith('CASINO_') ? (lang === 'ar' ? 'بالنقاط ★' : 'Play with points ★') : `+${g.pointsReward} ★`}
-                  </span>
-                  <span className="font-semibold text-white/50 group-hover:text-gold-300">
-                    {lang === 'ar' ? 'العب الآن →' : 'Play now →'}
-                  </span>
+                <div className="p-5">
+                  <h3 className="font-display text-lg font-bold text-white">
+                    {lang === 'ar' ? g.titleAr : g.titleEn}
+                  </h3>
+                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-white/50">{g.description}</p>
+                  <div className="mt-3 flex items-center justify-between text-[11px]">
+                    <span className="text-gold-300">
+                      {g.type.startsWith('CASINO_') ? (lang === 'ar' ? 'بالنقاط ★' : 'Play with points ★') : `+${g.pointsReward} ★`}
+                    </span>
+                    <span className="font-semibold text-white/50 transition group-hover:text-gold-300">
+                      {lang === 'ar' ? 'العب الآن →' : 'Play now →'}
+                    </span>
+                  </div>
                 </div>
               </Link>
             ))}

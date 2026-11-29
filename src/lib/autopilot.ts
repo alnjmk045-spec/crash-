@@ -214,7 +214,19 @@ export async function loadContext(): Promise<PlatformContext> {
 // The copywriter
 // ---------------------------------------------------------------------------
 
-export type Copy = { title: string; body: string; link: string };
+export type Copy = {
+  title: string;
+  body: string;
+  link: string;
+  /** Public URL of the branded card that ships with the message. */
+  image?: string;
+  /** Creator handle shown on the card, when the message is about a video. */
+  author?: string;
+  /** Big number on the card (views, followers, points...). */
+  stat?: string;
+  /** Caption under the big number. */
+  statLabel?: string;
+};
 
 const TONE_OPENERS: Record<string, string[]> = {
   energetic: ['🔥', '⚡', '🚀', '💥'],
@@ -248,127 +260,274 @@ function nfmt(n: number): string {
  * and the generator always grounds the message in real platform numbers — that
  * is what makes it feel written by a human editor rather than a bot.
  */
-export function composeCopy(kind: AutoPilotKind, ctx: PlatformContext, variant: number, ctaText: string, ctaLink: string): Copy {
+/** Escapes the few characters Telegram's HTML parser cares about. */
+function esc(value: string): string {
+  return value.replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>');
+}
+
+/** Builds the branded card URL for a message. */
+function cardUrl(args: {
+  title: string;
+  author?: string;
+  stat?: string;
+  statLabel?: string;
+  kind: string;
+}): string {
+  const base = (process.env.NEXT_PUBLIC_SITE_URL || 'https://kemo-vip-predictor.vercel.app').replace(/\/+$/, '');
+  const q = new URLSearchParams();
+  q.set('title', args.title);
+  if (args.author) q.set('author', args.author);
+  if (args.stat) q.set('stat', args.stat);
+  if (args.statLabel) q.set('label', args.statLabel);
+  q.set('kind', args.kind);
+  return `${base}/api/og/autopilot?${q.toString()}`;
+}
+
+/**
+ * Deterministic copywriter.
+ *
+ * Every message is built as a small, readable block: a bold hook, the real
+ * numbers, one line of context, then a call to action. No filler, no fake
+ * claims — the numbers always come from `PlatformContext`, which is loaded
+ * straight from the database.
+ */
+export function composeCopy(
+  kind: AutoPilotKind,
+  ctx: PlatformContext,
+  variant: number,
+  ctaText: string,
+  ctaLink: string
+): Copy {
   const opener = pick(TONE_OPENERS.energetic, variant) || '🔥';
   const hype = pick(HYPE, variant + 3);
 
   if (kind === 'VIDEO') {
     const v = ctx.trending[variant % Math.max(ctx.trending.length, 1)];
     if (v) {
-      const templates = [
-        {
-          title: `${opener} فيديو كسر الدنيا: ${v.author}`,
-          body: `«${v.caption.slice(0, 90)}»\nوصل ${nfmt(v.views)} مشاهدة في أقل من 48 ساعة.\nلو لسه مشفتوش، إنت فايتك حاجة.`
-        },
-        {
-          title: `${opener} الأكثر مشاهدةً الآن على FORTRESS`,
-          body: `${v.author} بياخد الترند بفيديو واحد — ${nfmt(v.views)} مشاهدة.\n${hype}.\nشوفه قبل ما الناس تخلص عليه.`
-        },
-        {
-          title: `${opener} ${v.author} عملها تاني`,
-          body: `فيديو جديد + ${nfmt(v.views)} مشاهدة.\n«${v.caption.slice(0, 80)}»\nدوس وشوف بنفسك.`
-        }
+      const hooks = [
+        `فيديو كسر المنصة`,
+        `الأكثر مشاهدةً الآن`,
+        `رقم مش طبيعي على FORTRESS`
       ];
-      const t = templates[variant % templates.length];
-      return { title: t.title, body: t.body, link: `/shorts?v=${v.id}` };
+      const hook = hooks[variant % hooks.length];
+      const views = nfmt(v.views);
+      const caption = v.caption.trim().replace(/\s+/g, ' ').slice(0, 110);
+      const title = `${opener} ${hook} — @${v.author}`;
+      const body = [
+        `👤 <b>@${esc(v.author)}</b>`,
+        ``,
+        `«${esc(caption)}»`,
+        ``,
+        `👀 <b>${views}</b> مشاهدة`,
+        ``,
+        `${hype}.`,
+        `افتح الفيديو قبل ما الترند يتغيّر.`
+      ].join('\n');
+      return {
+        title,
+        body,
+        link: `/shorts?v=${v.id}`,
+        author: v.author,
+        stat: views,
+        statLabel: 'مشاهدة',
+        image: cardUrl({ title: hook, author: v.author, stat: views, statLabel: 'مشاهدة', kind: 'video' })
+      };
     }
+    const title = `${opener} فيديوهات جديدة كل ساعة`;
+    const body = [
+      `📊 <b>${nfmt(ctx.totals.videos)}</b> فيديو · <b>${nfmt(ctx.totals.users)}</b> مستخدم`,
+      ``,
+      `${hype}.`,
+      `اختار فيديو وابدأ — كل مشاهدة بتقرّبك لمستوى VIP جديد.`
+    ].join('\n');
     return {
-      title: `${opener} فيديوهات جديدة كل ساعة`,
-      body: `المنصة فيها ${nfmt(ctx.totals.videos)} فيديو و${nfmt(ctx.totals.users)} مستخدم.\n${hype} — اختار فيديو وابدأ.`,
-      link: '/shorts'
+      title,
+      body,
+      link: '/shorts',
+      stat: nfmt(ctx.totals.videos),
+      statLabel: 'فيديو على المنصة',
+      image: cardUrl({ title: 'فيديوهات جديدة', stat: nfmt(ctx.totals.videos), statLabel: 'فيديو', kind: 'video' })
     };
   }
 
   if (kind === 'OFFER') {
     const tier = ctx.offers.length ? ` (${ctx.offers.join(' / ')})` : '';
-    const templates = [
-      {
-        title: `${opener} عرض محدود للأعضاء${tier}`,
-        body: `ميزات حصرية + شارة على حسابك + أولوية في الظهور.\nالعرض متاح لفترة قصيرة بس.`
-      },
-      {
-        title: `${opener} ترقية الحساب بأقل سعر`,
-        body: `افتح كل الميزات: بث أسرع، تحليلات كاملة، وبدون إعلانات.\n${hype}.`
-      },
-      {
-        title: `${opener} ليه تفضل عضو عادي؟`,
-        body: `الأعضاء بيوصلوا لـ${nfmt(ctx.totals.users)} مستخدم بميزات إضافية.\nالترقية بتاخد دقيقة واحدة.`
-      }
+    const titles = [
+      `عرض محدود للأعضاء${tier}`,
+      `ترقية الحساب بأقل سعر`,
+      `ليه تفضل عضو عادي؟`
     ];
-    const t = templates[variant % templates.length];
-    return { title: t.title, body: t.body, link: '/premium' };
+    const title = `${opener} ${titles[variant % titles.length]}`;
+    const body = [
+      `⭐ <b>مزايا حصرية</b> + شارة على حسابك + أولوية في الظهور.`,
+      ``,
+      `📈 المنصة فيها <b>${nfmt(ctx.totals.users)}</b> مستخدم — الأعضاء بيوصلوا لهم بمزايا إضافية.`,
+      ``,
+      `⏳ العرض متاح لفترة قصيرة بس.`,
+      `الترقية بتاخد دقيقة واحدة.`
+    ].join('\n');
+    return {
+      title,
+      body,
+      link: '/premium',
+      stat: nfmt(ctx.totals.users),
+      statLabel: 'مستخدم على المنصة',
+      image: cardUrl({ title: 'عرض حصري للأعضاء', stat: nfmt(ctx.totals.users), statLabel: 'مستخدم', kind: 'offer' })
+    };
   }
 
   if (kind === 'MILESTONE') {
     const top = ctx.topCreator;
+    const title = `${opener} أرقام المنصة النهاردة`;
+    const body = [
+      `👥 <b>${nfmt(ctx.totals.users)}</b> مستخدم`,
+      `🎬 <b>${nfmt(ctx.totals.videos)}</b> فيديو`,
+      `👀 <b>${nfmt(ctx.totals.views)}</b> مشاهدة`,
+      top ? `` : null,
+      top ? `🏆 المتصدّر: <b>@${esc(top.username)}</b> بـ ${nfmt(top.followers)} متابع` : null
+    ]
+      .filter(Boolean)
+      .join('\n');
     return {
-      title: `${opener} أرقام المنصة النهاردة`,
-      body: `${nfmt(ctx.totals.users)} مستخدم · ${nfmt(ctx.totals.videos)} فيديو · ${nfmt(ctx.totals.views)} مشاهدة.${
-        top ? `\nالمتصدّر: ${top.displayName} بـ${nfmt(top.followers)} متابع.` : ''
-      }`,
-      link: '/'
+      title,
+      body,
+      link: '/',
+      author: top?.username,
+      stat: nfmt(ctx.totals.users),
+      statLabel: 'مستخدم',
+      image: cardUrl({
+        title: 'أرقام المنصة',
+        author: top?.username,
+        stat: nfmt(ctx.totals.users),
+        statLabel: 'مستخدم',
+        kind: 'milestone'
+      })
     };
   }
 
   // TIP
   const tips = [
     {
-      title: `${opener} نصيحة تخلّي فيديوهاتك تنتشر`,
-      body: `أول 3 ثواني هي كل حاجة. ابدأ بأقوى لحظة عندك، وسيب التفاصيل بعدين.\nالفيديوهات اللي بتوصل ${nfmt(Math.max(...ctx.trending.map((v) => v.views), 100))} مشاهدة كلها بتبدأ كده.`
+      title: `نصيحة تخلي فيديوهاتك تنتشر`,
+      body: `أول 3 ثواني هي كل حاجة. ابدأ بأقوى لحظة عندك، وسيب التفاصيل بعدين.`
     },
     {
-      title: `${opener} إزاي تجيب 1000 متابع`,
+      title: `إزاي تجيب 1000 متابع`,
       body: `انشر بانتظام، ردّ على كل تعليق في أول ساعة، واستخدم هاشتاج واحد قوي بدل عشرة ضعيف.`
     },
     {
-      title: `${opener} الغلطة اللي بتقتل الفيديو`,
+      title: `الغلطة اللي بتقتل الفيديو`,
       body: `متسيبش الفيديو من غير مقدمة واضحة. الناس بتقرّر تكمّل أو تخرج في أول ثانيتين.`
     }
   ];
   const t = tips[variant % tips.length];
-  return { title: t.title, body: t.body, link: '/studio' };
+  return {
+    title: `${opener} ${t.title}`,
+    body: [
+      `💡 <b>${esc(t.title)}</b>`,
+      ``,
+      esc(t.body),
+      ``,
+      `🎯 جرّبها في الفيديو الجاي وشوف الفرق.`
+    ].join('\n'),
+    link: '/studio',
+    stat: nfmt(Math.max(...ctx.trending.map((v) => v.views), 100)),
+    statLabel: 'مشاهدة لأقوى فيديو',
+    image: cardUrl({
+      title: t.title,
+      stat: nfmt(Math.max(...ctx.trending.map((v) => v.views), 100)),
+      statLabel: 'مشاهدة',
+      kind: 'tip'
+    })
+  };
 }
 
 /**
- * Optional LLM upgrade: when OPENAI_API_KEY is present we ask a model to rewrite
- * the deterministic draft in the rule's tone. Any failure silently falls back to
- * the draft, so the engine never depends on an external service being up.
+ * AI editor pass.
+ *
+ * The draft already carries verified numbers, the creator handle and a branded
+ * card URL, so this step is only allowed to rewrite the *wording* — never the
+ * facts. Every field the model is not supposed to touch is copied back from the
+ * draft, which makes a bad or missing model response harmless.
  */
 export async function enhanceCopy(draft: Copy, tone: string): Promise<Copy> {
   const key = process.env.OPENAI_API_KEY;
   if (!key) return draft;
+
+  const system = [
+    'أنت محرّر محتوى عربي محترف لقناة تيليجرام تابعة لمنصة FORTRESS (منصة فيديو قصير عربية).',
+    'المطلوب: إعادة صياغة العنوان والنص فقط، بنفس المعنى والأرقام الموجودة حرفيًا.',
+    `الأسلوب المطلوب: ${tone}.`,
+    'قواعد صارمة:',
+    '1) لا تخترع أي رقم أو اسم حساب أو ادعاء غير موجود في المسودة.',
+    '2) حافظ على وسوم HTML المسموحة فقط: <b> و <i> و <a href="...">. لا تستخدم Markdown ولا وسوم أخرى.',
+    '3) النص من 3 إلى 6 أسطر قصيرة، كل سطر فكرة واحدة، بدون حشو أو كلام بلا معنى.',
+    '4) ابدأ النص بفائدة واضحة للقارئ (ماذا يشاهد/يكسب/يتعلم) واختم بدعوة واحدة فقط.',
+    '5) لا تستخدم أكثر من 3 إيموجي في النص كله، وفي بداية السطر فقط.',
+    '6) العنوان 60 حرفًا كحد أقصى، والنص 700 حرف كحد أقصى.',
+    'أعد JSON فقط بالشكل: {"title":"...","body":"..."}'
+  ].join('\n');
+
   try {
     const res = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
       body: JSON.stringify({
         model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
-        temperature: 0.8,
-        max_tokens: 220,
+        temperature: 0.7,
+        max_tokens: 500,
         messages: [
+          { role: 'system', content: system },
           {
-            role: 'system',
-            content:
-              'أنت محرّر محتوى عربي لمنصة فيديو قصير اسمها FORTRESS. أعد صياغة الرسالة بأسلوب ' +
-              tone +
-              '، بحد أقصى 3 أسطر، بدون مبالغة كاذبة وبدون رموز زائدة. أعد JSON فقط بالشكل {"title":"...","body":"..."}.'
-          },
-          { role: 'user', content: `العنوان: ${draft.title}\nالنص: ${draft.body}` }
+            role: 'user',
+            content: [
+              `العنوان الحالي: ${draft.title}`,
+              `النص الحالي:\n${draft.body}`,
+              draft.author ? `اسم الحساب (لا تغيّره): @${draft.author}` : '',
+              draft.stat ? `الرقم الحقيقي (لا تغيّره): ${draft.stat} ${draft.statLabel ?? ''}` : ''
+            ]
+              .filter(Boolean)
+              .join('\n')
+          }
         ],
         response_format: { type: 'json_object' }
       }),
-      signal: AbortSignal.timeout(8000)
+      signal: AbortSignal.timeout(12000)
     });
     if (!res.ok) return draft;
+
     const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
     const raw = json.choices?.[0]?.message?.content;
     if (!raw) return draft;
+
     const parsed = JSON.parse(raw) as { title?: string; body?: string };
-    if (!parsed.title || !parsed.body) return draft;
-    return { title: parsed.title.slice(0, 120), body: parsed.body.slice(0, 600), link: draft.link };
+    const title = (parsed.title ?? '').trim();
+    const body = (parsed.body ?? '').trim();
+
+    // Reject thin or obviously broken rewrites instead of shipping them.
+    if (title.length < 8 || body.length < 30) return draft;
+
+    return {
+      // Facts and assets always come from the draft, never from the model.
+      ...draft,
+      title: sanitizeHtml(title).slice(0, 120),
+      body: sanitizeHtml(body).slice(0, 900)
+    };
   } catch {
     return draft;
   }
+}
+
+/** Strip every tag except the three Telegram understands. */
+function sanitizeHtml(input: string): string {
+  const allowed = /<\/?(b|i)>|<a\s+href="[^"]*">|<\/a>/gi;
+  const kept: string[] = [];
+  const masked = input.replace(allowed, (m) => {
+    kept.push(m);
+    return `\u0000${kept.length - 1}\u0000`;
+  });
+  const stripped = masked.replace(/<[^>]*>/g, '');
+  return stripped.replace(/\u0000(\d+)\u0000/g, (_, i) => kept[Number(i)] ?? '');
 }
 
 // ---------------------------------------------------------------------------
@@ -383,17 +542,46 @@ export type DeliveryResult = {
   channelSent: boolean;
 };
 
-/** Post to the Telegram channel. Returns the message id, or null on failure. */
-export async function postToChannel(text: string, link?: string): Promise<number | null> {
+/**
+ * Post to the Telegram channel.
+ *
+ * When `image` is present the message ships as a real photo post with the copy
+ * as its caption, so the channel feed looks like a designed publication and not
+ * like a wall of plain text. Falls back to a text message if Telegram cannot
+ * fetch the image. Returns the message id, or null on failure.
+ */
+export async function postToChannel(
+  text: string,
+  link?: string,
+  image?: string
+): Promise<number | null> {
   const chat = await getChannelId();
   if (!chat) return null;
-  const { sendTelegramMessage, appUrl } = await import('./telegram');
+  const { sendTelegramMessage, sendTelegramPhoto, appUrl } = await import('./telegram');
   const keyboard = link
-    ? [[{ text: 'افتح المنصة', url: appUrl(link) }]]
+    ? [[{ text: '🚀 افتح المنصة', url: appUrl(link) }]]
     : undefined;
+
+  if (image) {
+    const photo = await sendTelegramPhoto(chat, image, text, { markdown: true, keyboard });
+    const photoId = (photo as { message_id?: number } | null)?.message_id;
+    if (typeof photoId === 'number') return photoId;
+  }
+
   const res = await sendTelegramMessage(chat, text, { markdown: true, keyboard });
   const id = (res as { message_id?: number } | null)?.message_id;
   return typeof id === 'number' ? id : null;
+}
+
+/**
+ * Build the final channel post: a bold headline, the body, and a signature line
+ * that ties the message back to the platform and (when relevant) the creator.
+ */
+function formatChannelPost(args: { title: string; body: string; author?: string; kind: AutoPilotKind }): string {
+  const sig = args.author
+    ? `\n\n— على منصة <b>FORTRESS</b> · <b>@${args.author}</b>`
+    : `\n\n— على منصة <b>FORTRESS</b>`;
+  return `<b>${args.title}</b>\n\n${args.body}${sig}`;
 }
 
 /**
@@ -409,6 +597,10 @@ export async function deliver(args: {
   body: string;
   link: string;
   kind: AutoPilotKind;
+  /** Branded card URL rendered by /api/og/autopilot. */
+  image?: string;
+  /** Creator handle the message is about, if any. */
+  author?: string;
 }): Promise<DeliveryResult> {
   const result: DeliveryResult = {
     audience: args.audience.length,
@@ -473,7 +665,7 @@ export async function deliver(args: {
   }
 
   if (args.rule.toChannel) {
-    const id = await postToChannel(`<b>${args.title}</b>\n${args.body}`, args.link);
+    const id = await postToChannel(formatChannelPost(args), args.link, args.image);
     result.channelSent = id !== null;
   }
 
@@ -541,7 +733,9 @@ export async function runRule(ruleId: string, trigger: 'cron' | 'manual' | 'vide
     title: copy.title,
     body: copy.body,
     link: copy.link || rule.ctaLink,
-    kind: rule.kind
+    kind: rule.kind,
+    image: copy.image,
+    author: copy.author
   });
 
   const log = await prisma.autoPilotLog.create({
@@ -628,6 +822,12 @@ export async function announceVideo(videoId: string) {
   const title = `🎬 فيديو جديد من ${author}`;
   const body = `«${video.caption.slice(0, 120)}»\nشوفه الآن على FORTRESS.`;
   const link = `/shorts?v=${video.id}`;
+  const image = cardUrl({
+    title: video.caption.slice(0, 90) || 'فيديو جديد',
+    author: video.author.username,
+    statLabel: 'فيديو جديد',
+    kind: 'video'
+  });
 
   const delivered = await deliver({
     rule: {
@@ -640,7 +840,9 @@ export async function announceVideo(videoId: string) {
     title,
     body,
     link,
-    kind: 'VIDEO'
+    kind: 'VIDEO',
+    image,
+    author: video.author.username
   });
 
   await prisma.autoPilotLog.create({

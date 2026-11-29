@@ -35,8 +35,8 @@ describe('points / levels', () => {
   it('pointsToNextLevel reports remaining correctly', () => {
     const p = pointsToNextLevel(0);
     expect(p.level).toBe(1);
-    expect(p.remaining).toBe(p.next);
-    expect(pointsToNextLevel(p.next).level).toBe(2);
+    expect(p.remaining).toBe(p.nextThreshold - p.currentFloor);
+    expect(pointsToNextLevel(p.nextThreshold).level).toBe(2);
   });
 
   it('daily game cap is a fixed rule', () => {
