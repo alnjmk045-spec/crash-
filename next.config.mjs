@@ -1,9 +1,11 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  // Ship the Arabic font with the OG image function bundle.
-  outputFileTracingIncludes: {
-    '/api/og/autopilot': ['./src/app/api/og/autopilot/fonts/**']
+  experimental: {
+    // Ship the Arabic font with the OG image function bundle.
+    outputFileTracingIncludes: {
+      '/api/og/autopilot': ['./src/app/api/og/autopilot/fonts/**']
+    }
   },
   images: {
     remotePatterns: [

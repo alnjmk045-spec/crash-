@@ -29,6 +29,47 @@ const KIND_META: Record<string, { tag: string; accent: string }> = {
   vip: { tag: 'مستوى VIP', accent: '#ffb020' }
 };
 
+const ARABIC = /[\u0600-\u06FF]/;
+
+/**
+ * Satori does not run the Unicode bidi algorithm, so a plain Arabic sentence
+ * comes out with its words in the wrong order. Rendering every word as its own
+ * flex item inside a `row-reverse` container gives exact right-to-left order
+ * (and still wraps correctly on long headlines).
+ */
+function Rtl({
+  text,
+  gap = 14,
+  style
+}: {
+  text: string;
+  gap?: number;
+  style?: React.CSSProperties;
+}) {
+  if (!ARABIC.test(text)) {
+    return <div style={{ display: 'flex', ...style }}>{text}</div>;
+  }
+  const words = text.split(/\s+/).filter(Boolean).reverse();
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'flex-end',
+        gap,
+        ...style
+      }}
+    >
+      {words.map((word, i) => (
+        <div key={`${word}-${i}`} style={{ display: 'flex' }}>
+          {word}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /**
  * Satori (the renderer behind ImageResponse) needs a real Arabic-capable font —
  * the built-in Noto subset cannot shape Arabic ligatures and throws
@@ -45,17 +86,55 @@ async function loadFont(): Promise<ArrayBuffer> {
   return fontCache;
 }
 
+
+/** Greedy wrap that keeps logical word order, so RTL lines stack top-to-bottom. */
+function wrapWords(text: string, maxChars: number): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let current = '';
+  for (const word of words) {
+    if (!current) {
+      current = word;
+    } else if (`${current} ${word}`.length <= maxChars) {
+      current = `${current} ${word}`;
+    } else {
+      lines.push(current);
+      current = word;
+    }
+  }
+  if (current) lines.push(current);
+  return lines;
+}
+
+/** Pick a font size + line breaks that always fit the 1200x630 card. */
+function layoutTitle(title: string): { lines: string[]; size: number } {
+  const plans = [
+    { size: 62, chars: 24 },
+    { size: 52, chars: 28 },
+    { size: 44, chars: 34 },
+    { size: 36, chars: 41 },
+    { size: 30, chars: 50 }
+  ];
+  for (const plan of plans) {
+    const lines = wrapWords(title, plan.chars);
+    if (lines.length <= 2) return { lines, size: plan.size };
+  }
+  const last = plans[plans.length - 1];
+  return { lines: wrapWords(title, last.chars).slice(0, 3), size: last.size };
+}
+
 const row: React.CSSProperties = { display: 'flex', alignItems: 'center' };
 const col: React.CSSProperties = { display: 'flex', flexDirection: 'column' };
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const title = clamp(url.searchParams.get('title'), 90, 'FORTRESS');
+  const title = clamp(url.searchParams.get('title'), 80, 'FORTRESS');
   const author = clamp(url.searchParams.get('author'), 34);
   const stat = clamp(url.searchParams.get('stat'), 16);
-  const label = clamp(url.searchParams.get('label'), 24);
+  const label = clamp(url.searchParams.get('label'), 24, 'مشاهدة');
   const kind = (url.searchParams.get('kind') || 'video').toLowerCase();
   const meta = KIND_META[kind] ?? KIND_META.video;
+  const titleLayout = layoutTitle(title);
   const font = await loadFont();
 
   return new ImageResponse(
@@ -72,23 +151,76 @@ export async function GET(req: Request) {
           fontFamily: 'Cairo'
         }}
       >
+        {/* accent halo */}
         <div
           style={{
             display: 'flex',
             position: 'absolute',
-            top: -180,
-            right: -140,
-            width: 520,
-            height: 520,
-            borderRadius: 520,
+            top: -190,
+            left: -150,
+            width: 540,
+            height: 540,
+            borderRadius: 540,
             background: meta.accent,
-            opacity: 0.16
+            opacity: 0.15
+          }}
+        />
+        <div
+          style={{
+            display: 'flex',
+            position: 'absolute',
+            bottom: -220,
+            right: -120,
+            width: 460,
+            height: 460,
+            borderRadius: 460,
+            background: '#d4af37',
+            opacity: 0.07
           }}
         />
 
-        {/* header: wordmark + tag */}
-        <div style={{ ...row, justifyContent: 'space-between' }}>
+        {/* header: tag (left) + wordmark (right) */}
+        <div style={{ ...row, justifyContent: 'space-between', width: '100%' }}>
+          <div
+            style={{
+              display: 'flex',
+              padding: '12px 26px',
+              borderRadius: 999,
+              background: `${meta.accent}22`,
+              border: `2px solid ${meta.accent}66`,
+              color: meta.accent,
+              fontSize: 24,
+              fontWeight: 700
+            }}
+          >
+            <Rtl text={meta.tag} gap={10} />
+          </div>
+
           <div style={{ ...row, gap: 18 }}>
+            <div style={col}>
+              <div
+                style={{
+                  display: 'flex',
+                  fontSize: 40,
+                  fontWeight: 800,
+                  color: '#ffffff',
+                  letterSpacing: 6
+                }}
+              >
+                FORTRESS
+              </div>
+              <div
+                style={{
+                  display: 'flex',
+                  fontSize: 18,
+                  color: meta.accent,
+                  letterSpacing: 8,
+                  fontWeight: 700
+                }}
+              >
+                V3.0
+              </div>
+            </div>
             <div
               style={{
                 display: 'flex',
@@ -105,48 +237,52 @@ export async function GET(req: Request) {
             >
               F
             </div>
-            <div style={col}>
-              <div style={{ display: 'flex', fontSize: 40, fontWeight: 800, color: '#ffffff', letterSpacing: 6 }}>
-                FORTRESS
-              </div>
-              <div style={{ display: 'flex', fontSize: 18, color: meta.accent, letterSpacing: 8, fontWeight: 700 }}>
-                V3.0
-              </div>
-            </div>
-          </div>
-          <div
-            style={{
-              display: 'flex',
-              padding: '12px 26px',
-              borderRadius: 999,
-              background: `${meta.accent}22`,
-              border: `2px solid ${meta.accent}66`,
-              color: meta.accent,
-              fontSize: 24,
-              fontWeight: 700
-            }}
-          >
-            {meta.tag}
           </div>
         </div>
 
-        {/* title + author */}
-        <div style={{ ...col, gap: 22 }}>
-          <div
-            style={{
-              display: 'flex',
-              fontSize: 62,
-              fontWeight: 800,
-              color: '#ffffff',
-              lineHeight: 1.3,
-              letterSpacing: -1
-            }}
-          >
-            {title}
+        {/* title + author, right aligned */}
+        <div style={{ ...col, gap: 24, width: '100%', alignItems: 'flex-end' }}>
+          <div style={{ ...col, gap: 4, alignItems: 'flex-end', width: '100%' }}>
+            {titleLayout.lines.map((line, i) => (
+              <Rtl
+                key={`${line}-${i}`}
+                text={line}
+                gap={10}
+                style={{
+                  fontSize: titleLayout.size,
+                  fontWeight: 800,
+                  color: '#ffffff',
+                  lineHeight: 1.3
+                }}
+              />
+            ))}
           </div>
 
           {author ? (
             <div style={{ ...row, gap: 16 }}>
+              <div style={col}>
+                <div
+                  style={{
+                    display: 'flex',
+                    fontSize: 30,
+                    color: '#ffffff',
+                    fontWeight: 700,
+                    justifyContent: 'flex-end'
+                  }}
+                >
+                  @{author}
+                </div>
+                <div
+                  style={{
+                    display: 'flex',
+                    fontSize: 20,
+                    color: 'rgba(255,255,255,0.5)',
+                    justifyContent: 'flex-end'
+                  }}
+                >
+                  <Rtl text="على منصة FORTRESS" gap={6} style={{ justifyContent: 'flex-end' }} />
+                </div>
+              </div>
               <div
                 style={{
                   display: 'flex',
@@ -164,30 +300,14 @@ export async function GET(req: Request) {
               >
                 {author.slice(0, 1).toUpperCase()}
               </div>
-              <div style={col}>
-                <div style={{ display: 'flex', fontSize: 30, color: '#ffffff', fontWeight: 700 }}>@{author}</div>
-                <div style={{ display: 'flex', fontSize: 20, color: 'rgba(255,255,255,0.5)' }}>
-                  على منصة FORTRESS
-                </div>
-              </div>
             </div>
           ) : (
             <div style={{ display: 'flex' }} />
           )}
         </div>
 
-        {/* footer: stat + cta */}
-        <div style={{ ...row, alignItems: 'flex-end', justifyContent: 'space-between' }}>
-          {stat ? (
-            <div style={col}>
-              <div style={{ display: 'flex', fontSize: 54, fontWeight: 800, color: meta.accent }}>{stat}</div>
-              <div style={{ display: 'flex', fontSize: 22, color: 'rgba(255,255,255,0.55)' }}>
-                {label || 'مشاهدة'}
-              </div>
-            </div>
-          ) : (
-            <div style={{ display: 'flex' }} />
-          )}
+        {/* footer: cta (left) + stat (right) */}
+        <div style={{ ...row, alignItems: 'flex-end', justifyContent: 'space-between', width: '100%' }}>
           <div
             style={{
               display: 'flex',
@@ -199,8 +319,23 @@ export async function GET(req: Request) {
               fontWeight: 800
             }}
           >
-            افتح المنصة
+            <Rtl text="افتح المنصة" gap={10} />
           </div>
+
+          {stat ? (
+            <div style={{ ...col, alignItems: 'flex-end' }}>
+              <div style={{ display: 'flex', fontSize: 54, fontWeight: 800, color: meta.accent }}>
+                {stat}
+              </div>
+              <Rtl
+                text={label}
+                gap={8}
+                style={{ fontSize: 22, color: 'rgba(255,255,255,0.55)' }}
+              />
+            </div>
+          ) : (
+            <div style={{ display: 'flex' }} />
+          )}
         </div>
       </div>
     ),
