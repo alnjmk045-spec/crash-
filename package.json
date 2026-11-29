@@ -17,7 +17,8 @@
     "test:watch": "vitest",
     "smoke": "tsx tests/smoke.ts",
     "postinstall": "prisma generate",
-    "seed:followers": "tsx scripts/seed-owner-followers.ts"
+    "seed:followers": "tsx scripts/seed-owner-followers.ts",
+    "vercel-build": "prisma generate && prisma migrate deploy && next build"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
