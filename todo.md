@@ -37,3 +37,6 @@
 - [x] Resend wired in production (`RESEND_API_KEY`), delivery probe endpoint
 - [x] Alert owner on Telegram when reset email fails
 - [ ] Verify a sender domain in Resend so mail reaches every user (needs DNS access)
+- [x] Referral engine: codes, two-stage payout, /join landing, /invite dashboard
+- [x] Telegram /invite command + menu button
+- [ ] Real growth: creator discovery page + SEO/OG share cards + weekly leaderboard push
