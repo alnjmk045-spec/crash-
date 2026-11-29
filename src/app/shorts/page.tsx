@@ -1,0 +1,332 @@
+'use client';
+
+import Link from 'next/link';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { api, ago, fmt } from '@/lib/client';
+import { Avatar } from '@/components/Avatar';
+import { AdSlot } from '@/components/AdSlot';
+import { cn } from '@/lib/utils';
+
+type Short = {
+  id: string;
+  caption: string;
+  hashtags: string[];
+  playbackUrl: string;
+  thumbnailUrl: string | null;
+  viewCount: number;
+  likeCount: number;
+  commentCount: number;
+  saveCount: number;
+  liked?: boolean;
+  saved?: boolean;
+  publishedAt: string | null;
+  createdAt: string;
+  author: { id: string; username: string; displayName: string; avatarUrl: string | null; isCreator: boolean };
+};
+
+type Comment = {
+  id: string;
+  body: string;
+  createdAt: string;
+  user: { username: string; profile: { displayName: string; avatarUrl: string | null } | null };
+};
+
+export default function ShortsPage() {
+  const params = useSearchParams();
+  const sort = params.get('sort') === 'latest' ? 'latest' : 'trending';
+  const startId = params.get('v');
+  const [items, setItems] = useState<Short[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [active, setActive] = useState(0);
+  const [muted, setMuted] = useState(true);
+  const [commentsFor, setCommentsFor] = useState<Short | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const load = useCallback(
+    async (next?: string | null) => {
+      const res = await api<{ items: Short[]; nextCursor: string | null }>(
+        `/api/videos?sort=${sort}&limit=8${next ? `&cursor=${next}` : ''}`
+      );
+      setItems((prev) => (next ? [...prev, ...res.items] : res.items));
+      setCursor(res.nextCursor);
+      setLoading(false);
+    },
+    [sort]
+  );
+
+  useEffect(() => {
+    load().catch(() => setLoading(false));
+  }, [load]);
+
+  useEffect(() => {
+    if (!startId || items.length === 0) return;
+    const idx = items.findIndex((v) => v.id === startId);
+    if (idx > 0) {
+      setActive(idx);
+      containerRef.current?.children[idx]?.scrollIntoView({ block: 'start' });
+    }
+  }, [startId, items.length]);
+
+  useEffect(() => {
+    const root = containerRef.current;
+    if (!root) return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            const idx = Number((e.target as HTMLElement).dataset.index);
+            setActive(idx);
+            if (idx >= items.length - 2 && cursor) load(cursor).catch(() => null);
+          }
+        });
+      },
+      { root, threshold: 0.6 }
+    );
+    Array.from(root.children).forEach((c) => obs.observe(c));
+    return () => obs.disconnect();
+  }, [items.length, cursor, load]);
+
+  async function toggleLike(s: Short) {
+    try {
+      const r = await api<{ liked: boolean; likeCount: number }>(`/api/videos/${s.id}/like`, {
+        method: 'POST',
+        json: {}
+      });
+      setItems((prev) => prev.map((v) => (v.id === s.id ? { ...v, liked: r.liked, likeCount: r.likeCount } : v)));
+    } catch {
+      /* auth */
+    }
+  }
+
+  async function toggleSave(s: Short) {
+    try {
+      const r = await api<{ saved: boolean; saveCount: number }>(`/api/videos/${s.id}/save`, {
+        method: 'POST',
+        json: {}
+      });
+      setItems((prev) => prev.map((v) => (v.id === s.id ? { ...v, saved: r.saved, saveCount: r.saveCount } : v)));
+    } catch {
+      /* auth */
+    }
+  }
+
+  function share(s: Short) {
+    const url = `${window.location.origin}/shorts?v=${s.id}`;
+    if (navigator.share) navigator.share({ title: 'FORTRESS', url }).catch(() => null);
+    else navigator.clipboard?.writeText(url).catch(() => null);
+  }
+
+  return (
+    <div className="-mx-4 -my-6 sm:mx-0 sm:my-0">
+      <div className="mb-3 flex items-center justify-between px-4 sm:px-0">
+        <h1 className="heading">FORTRESS SHORTS</h1>
+        <div className="flex gap-1">
+          <Link href="/shorts?sort=trending" className={cn('tab', sort === 'trending' && 'tab-active')}>
+            الرائج
+          </Link>
+          <Link href="/shorts?sort=latest" className={cn('tab', sort === 'latest' && 'tab-active')}>
+            الأحدث
+          </Link>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="grid h-[70vh] place-items-center text-sm text-white/40">جارٍ التحميل…</div>
+      ) : items.length === 0 ? (
+        <div className="grid h-[60vh] place-items-center rounded-2xl border border-dashed border-white/10 text-center">
+          <div>
+            <p className="text-sm text-white/50">لا توجد فيديوهات بعد.</p>
+            <Link href="/upload" className="btn-gold mt-4">
+              ارفع أول فيديو
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <div
+          ref={containerRef}
+          className="no-scrollbar h-[calc(100vh-9rem)] snap-y snap-mandatory overflow-y-scroll rounded-2xl"
+        >
+          {items.map((s, i) => (
+            <section
+              key={s.id}
+              data-index={i}
+              className="relative flex h-full snap-start items-center justify-center overflow-hidden bg-ink-950"
+            >
+              <video
+                src={s.playbackUrl}
+                poster={s.thumbnailUrl || undefined}
+                className="h-full w-full object-contain"
+                loop
+                playsInline
+                muted={muted}
+                autoPlay={i === active}
+                preload={Math.abs(i - active) <= 1 ? 'auto' : 'none'}
+                onClick={() => setMuted((m) => !m)}
+              />
+
+              <button
+                onClick={() => setMuted((m) => !m)}
+                className="absolute end-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-ink-950/60 text-white/80 backdrop-blur"
+                aria-label="mute"
+              >
+                {muted ? '🔇' : '🔊'}
+              </button>
+
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink-950 via-ink-950/40 to-transparent p-4 pb-6">
+                <div className="pointer-events-auto flex items-end gap-3">
+                  <div className="min-w-0 flex-1">
+                    <Link href={`/u/${s.author.username}`} className="flex items-center gap-2">
+                      <Avatar src={s.author.avatarUrl} name={s.author.displayName} size={34} />
+                      <span className="text-sm font-semibold text-white">@{s.author.username}</span>
+                      {s.author.isCreator && <span className="chip-gold text-[10px]">Creator</span>}
+                    </Link>
+                    <p className="mt-2 line-clamp-2 text-sm text-white/90">{s.caption}</p>
+                    <p className="mt-1 text-[11px] text-gold-300/90">
+                      {s.hashtags.slice(0, 4).map((h) => `#${h} `)}
+                    </p>
+                    <p className="mt-1 text-[10px] text-white/40">
+                      {fmt(s.viewCount)} مشاهدة · {ago(s.publishedAt || s.createdAt)}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-col items-center gap-3">
+                    <ActionBtn
+                      onClick={() => toggleLike(s)}
+                      active={s.liked}
+                      label={fmt(s.likeCount)}
+                      icon="M12 20s-7-4.3-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.7-7 9-7 9Z"
+                    />
+                    <ActionBtn
+                      onClick={() => setCommentsFor(s)}
+                      label={fmt(s.commentCount)}
+                      icon="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12Z"
+                    />
+                    <ActionBtn
+                      onClick={() => share(s)}
+                      label="مشاركة"
+                      icon="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 16V3m0 0L7 8m5-5 5 5"
+                    />
+                    <ActionBtn
+                      onClick={() => toggleSave(s)}
+                      active={s.saved}
+                      label={fmt(s.saveCount)}
+                      icon="M6 4h12v16l-6-4-6 4V4Z"
+                    />
+                  </div>
+                </div>
+              </div>
+            </section>
+          ))}
+          <div className="grid h-40 place-items-center bg-ink-950">
+            <div className="w-64">
+              <AdSlot placement="SHORTS" compact />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {commentsFor && <CommentsDrawer video={commentsFor} onClose={() => setCommentsFor(null)} />}
+    </div>
+  );
+}
+
+function ActionBtn({
+  icon,
+  label,
+  onClick,
+  active
+}: {
+  icon: string;
+  label: string;
+  onClick: () => void;
+  active?: boolean;
+}) {
+  return (
+    <button onClick={onClick} className="flex flex-col items-center gap-1 text-white/85">
+      <span
+        className={cn(
+          'grid h-10 w-10 place-items-center rounded-full border border-white/10 bg-ink-950/50 backdrop-blur transition',
+          active && 'border-gold-500/50 bg-gold-500/20 text-gold-300'
+        )}
+      >
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill={active ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+          <path d={icon} />
+        </svg>
+      </span>
+      <span className="text-[10px]">{label}</span>
+    </button>
+  );
+}
+
+function CommentsDrawer({ video, onClose }: { video: Short; onClose: () => void }) {
+  const [items, setItems] = useState<Comment[]>([]);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    api<{ items: Comment[] }>(`/api/videos/${video.id}/comments`)
+      .then((r) => setItems(r.items))
+      .catch(() => null);
+  }, [video.id]);
+
+  async function send(e: React.FormEvent) {
+    e.preventDefault();
+    if (!text.trim() || busy) return;
+    setBusy(true);
+    try {
+      const r = await api<{ comment: Comment }>(`/api/videos/${video.id}/comments`, {
+        method: 'POST',
+        json: { body: text.trim() }
+      });
+      setItems((prev) => [r.comment, ...prev]);
+      setText('');
+    } catch {
+      /* auth */
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center" onClick={onClose}>
+      <div
+        className="flex h-[70vh] w-full max-w-lg flex-col rounded-t-2xl border border-white/10 bg-ink-850 sm:rounded-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-3">
+          <h3 className="text-sm font-semibold text-white">التعليقات ({items.length})</h3>
+          <button onClick={onClose} className="text-white/50 hover:text-white">✕</button>
+        </div>
+        <div className="flex-1 space-y-3 overflow-y-auto p-4">
+          {items.length === 0 && <p className="text-center text-xs text-white/40">لا توجد تعليقات بعد.</p>}
+          {items.map((c) => (
+            <div key={c.id} className="flex gap-2">
+              <Avatar src={c.user.profile?.avatarUrl} name={c.user.profile?.displayName || c.user.username} size={30} />
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-white">
+                  {c.user.profile?.displayName || c.user.username}
+                </p>
+                <p className="break-words text-xs text-white/70">{c.body}</p>
+                <p className="mt-0.5 text-[10px] text-white/30">{ago(c.createdAt)}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+        <form onSubmit={send} className="flex gap-2 border-t border-white/[0.06] p-3">
+          <input
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="أضف تعليقًا…"
+            className="input"
+            maxLength={500}
+          />
+          <button disabled={busy || !text.trim()} className="btn-gold px-4">
+            إرسال
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}

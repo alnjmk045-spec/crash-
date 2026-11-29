@@ -1,0 +1,116 @@
+import { prisma } from '@/lib/db';
+import { requireUser } from '@/lib/auth';
+import { ok, handleError, readJson, ApiError } from '@/lib/http';
+import { gameSubmitSchema } from '@/lib/validation';
+import { validateGameSubmission, gamePointsForScore } from '@/lib/antifraud';
+import { minDurationMsFor, scoreQuiz, maxScoreFor } from '@/lib/games';
+import { awardPoints, POINTS_RULES } from '@/lib/points';
+import { notify } from '@/lib/notify';
+
+export const runtime = 'nodejs';
+
+type Params = { params: { slug: string } };
+
+export async function POST(req: Request, { params }: Params) {
+  try {
+    const user = await requireUser();
+    const body = gameSubmitSchema.parse(await readJson(req));
+
+    const session = await prisma.gameSession.findUnique({ where: { token: body.token }, include: { game: true } });
+    if (!session || session.userId !== user.id || session.game.slug !== params.slug) {
+      throw new ApiError(404, 'جلسة اللعبة غير موجودة', 'SESSION_NOT_FOUND');
+    }
+
+    const now = new Date();
+    const validation = validateGameSubmission({
+      startedAt: session.startedAt,
+      submittedAt: now,
+      expiresAt: session.expiresAt,
+      score: body.score,
+      maxScore: session.maxScore,
+      minDurationMs: minDurationMsFor(session.game),
+      alreadySubmitted: session.status !== 'STARTED'
+    });
+    if (!validation.ok) throw new ApiError(422, validation.message, validation.code);
+
+    // Quiz games are scored on the server; client score is ignored.
+    const serverScore = scoreQuiz(session.game, body.answers ?? []);
+    const finalScore = serverScore ?? body.score;
+    if (finalScore > session.maxScore) throw new ApiError(422, 'النتيجة أكبر من الحد الأقصى', 'BAD_SCORE');
+
+    // Daily cap for game points.
+    const dayStart = new Date();
+    dayStart.setUTCHours(0, 0, 0, 0);
+    const todayPoints = await prisma.pointsLedger.aggregate({
+      where: {
+        userId: user.id,
+        createdAt: { gte: dayStart },
+        reason: { in: ['GAME_COMPLETED', 'GAME_ACHIEVEMENT', 'DAILY_CHALLENGE'] }
+      },
+      _sum: { amount: true }
+    });
+    const remainingCap = Math.max(0, POINTS_RULES.MAX_DAILY_GAME_POINTS - (todayPoints._sum.amount ?? 0));
+    const base = session.game.type === 'DAILY_CHALLENGE' ? POINTS_RULES.DAILY_CHALLENGE : session.game.pointsReward;
+    const points = Math.min(remainingCap, gamePointsForScore(finalScore, session.maxScore, base, base));
+
+    await prisma.gameSession.update({
+      where: { id: session.id },
+      data: {
+        status: 'SUBMITTED',
+        score: finalScore,
+        submittedAt: now,
+        durationMs: now.getTime() - session.startedAt.getTime()
+      }
+    });
+
+    if (points > 0) {
+      await awardPoints({
+        userId: user.id,
+        amount: points,
+        reason: session.game.type === 'DAILY_CHALLENGE' ? 'DAILY_CHALLENGE' : 'GAME_COMPLETED',
+        refType: 'game_session',
+        refId: session.id,
+        idempotencyKey: `game:${session.id}`
+      });
+    }
+
+    // Unlock achievements (idempotent by unique constraint).
+    const unlocked: string[] = [];
+    const achievements = await prisma.achievement.findMany({
+      where: { OR: [{ gameId: session.game.id }, { gameId: null }] }
+    });
+    for (const a of achievements) {
+      const shouldUnlock =
+        (a.code === 'first_game') ||
+        (a.code === 'perfect_score' && finalScore >= session.maxScore) ||
+        (a.code === 'high_score' && finalScore >= a.threshold);
+      if (!shouldUnlock) continue;
+      try {
+        await prisma.userAchievement.create({ data: { userId: user.id, achievementId: a.id } });
+        await awardPoints({
+          userId: user.id,
+          amount: a.points,
+          reason: 'GAME_ACHIEVEMENT',
+          refType: 'achievement',
+          refId: a.id,
+          idempotencyKey: `achievement:${user.id}:${a.id}`
+        });
+        unlocked.push(a.code);
+      } catch {
+        /* already unlocked */
+      }
+    }
+
+    await notify({
+      userId: user.id,
+      type: 'SYSTEM',
+      title: `أنهيت ${session.game.titleAr}`,
+      body: `النتيجة ${finalScore}/${session.maxScore} — +${points} نقطة`,
+      link: '/games'
+    });
+
+    return ok({ score: finalScore, maxScore: session.maxScore, pointsAwarded: points, unlocked });
+  } catch (e) {
+    return handleError(e);
+  }
+}

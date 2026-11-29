@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+build/
+.env
+.env.local
+.env*.local
+*.log
+.DS_Store
+coverage/
+.vercel
+prisma/dev.db
+tests/.tmp/
+fortress-v3.zip

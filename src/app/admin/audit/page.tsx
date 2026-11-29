@@ -1,0 +1,47 @@
+'use client';
+
+import { useAdminData, AdminHeading, Panel, State, Th, Td } from '@/components/admin/AdminUI';
+import { ago } from '@/lib/client';
+
+type Row = {
+  id: string;
+  action: string;
+  targetType: string | null;
+  targetId: string | null;
+  metadata: unknown;
+  ip: string | null;
+  createdAt: string;
+  actor: { username: string } | null;
+};
+
+export default function AdminAudit() {
+  const { data, loading, error } = useAdminData<{ items: Row[] }>('/api/admin/audit');
+
+  return (
+    <div>
+      <AdminHeading title="سجل العمليات" subtitle="تتبّع كل إجراء إداري حساس" />
+      <State loading={loading} error={error} empty={!data?.items.length} />
+      {data && data.items.length > 0 && (
+        <Panel>
+          <table className="w-full">
+            <thead><tr className="border-b border-[color:var(--line)]">
+              <Th>الوقت</Th><Th>المنفّذ</Th><Th>الإجراء</Th><Th>الهدف</Th><Th>تفاصيل</Th><Th>IP</Th>
+            </tr></thead>
+            <tbody>
+              {data.items.map((r) => (
+                <tr key={r.id} className="border-b border-[color:var(--line)]/50">
+                  <Td className="text-xs">{ago(r.createdAt)}</Td>
+                  <Td className="text-xs">{r.actor ? `@${r.actor.username}` : '—'}</Td>
+                  <Td><span className="chip text-[10px]">{r.action}</span></Td>
+                  <Td className="text-xs">{r.targetType}{r.targetId ? `:${r.targetId.slice(0, 8)}` : ''}</Td>
+                  <Td><span className="muted block max-w-[240px] truncate text-xs">{r.metadata ? JSON.stringify(r.metadata) : '—'}</span></Td>
+                  <Td className="muted text-xs">{r.ip || '—'}</Td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Panel>
+      )}
+    </div>
+  );
+}

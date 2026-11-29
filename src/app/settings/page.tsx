@@ -1,0 +1,171 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { api, ApiClientError } from '@/lib/client';
+import { Avatar } from '@/components/Avatar';
+
+type Me = {
+  user: {
+    id: string;
+    username: string;
+    email: string;
+    role: string;
+    pointsBalance: number;
+    profile: {
+      displayName: string;
+      bio: string | null;
+      avatarUrl: string | null;
+      bannerUrl: string | null;
+      country: string | null;
+      language: string;
+      website: string | null;
+    } | null;
+  } | null;
+};
+
+export default function SettingsPage() {
+  const [me, setMe] = useState<Me['user']>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  const [displayName, setDisplayName] = useState('');
+  const [bio, setBio] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState('');
+  const [bannerUrl, setBannerUrl] = useState('');
+  const [website, setWebsite] = useState('');
+  const [country, setCountry] = useState('');
+
+  useEffect(() => {
+    api<Me>('/api/auth/me')
+      .then((r) => {
+        setMe(r.user);
+        const p = r.user?.profile;
+        if (p) {
+          setDisplayName(p.displayName || '');
+          setBio(p.bio || '');
+          setAvatarUrl(p.avatarUrl || '');
+          setBannerUrl(p.bannerUrl || '');
+          setWebsite(p.website || '');
+          setCountry(p.country || '');
+        }
+      })
+      .catch(() => setErr('تعذّر تحميل الإعدادات'))
+      .finally(() => setLoading(false));
+  }, []);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setErr(null);
+    setMsg(null);
+    try {
+      await api('/api/auth/me', {
+        method: 'PATCH',
+        json: {
+          displayName,
+          bio,
+          avatarUrl: avatarUrl || null,
+          bannerUrl: bannerUrl || null,
+          website: website || null,
+          country: country || null
+        }
+      });
+      setMsg('تم حفظ التغييرات.');
+    } catch (e2) {
+      setErr(e2 instanceof ApiClientError ? e2.message : 'تعذّر الحفظ');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function setLang(lang: 'ar' | 'en') {
+    document.cookie = `fortress_lang=${lang}; path=/; max-age=31536000; samesite=lax`;
+    window.location.reload();
+  }
+
+  if (loading) return <main className="container-fx py-16"><div className="skeleton h-40 w-full" /></main>;
+  if (!me) return <main className="container-fx py-16 text-center"><p className="muted">يجب تسجيل الدخول للوصول إلى الإعدادات.</p></main>;
+
+  return (
+    <main className="container-fx py-8">
+      <h1 className="heading text-2xl sm:text-3xl">الإعدادات</h1>
+      <p className="muted mt-1 text-sm">إدارة ملفك الشخصي وتفضيلاتك.</p>
+
+      {(msg || err) && (
+        <p className={`mt-4 rounded-lg p-3 text-sm ${err ? 'bg-red-500/10 text-red-300' : 'bg-emerald-500/10 text-emerald-300'}`}>
+          {err || msg}
+        </p>
+      )}
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
+        <form onSubmit={save} className="panel space-y-4 p-5">
+          <h2 className="font-semibold">الملف الشخصي</h2>
+          <div>
+            <label className="label">الاسم الظاهر</label>
+            <input className="input" value={displayName} onChange={(e) => setDisplayName(e.target.value)} minLength={2} maxLength={50} required />
+          </div>
+          <div>
+            <label className="label">نبذة</label>
+            <textarea className="input min-h-24" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={300} />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="label">رابط الصورة الرمزية</label>
+              <input className="input" value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} placeholder="https://..." />
+            </div>
+            <div>
+              <label className="label">رابط الغلاف</label>
+              <input className="input" value={bannerUrl} onChange={(e) => setBannerUrl(e.target.value)} placeholder="https://..." />
+            </div>
+            <div>
+              <label className="label">الموقع الإلكتروني</label>
+              <input className="input" value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="https://..." />
+            </div>
+            <div>
+              <label className="label">الدولة (رمز)</label>
+              <input className="input" value={country} onChange={(e) => setCountry(e.target.value.toUpperCase().slice(0, 2))} placeholder="SA" maxLength={2} />
+            </div>
+          </div>
+          <button className="btn btn-gold" disabled={saving}>{saving ? 'جارٍ الحفظ...' : 'حفظ التغييرات'}</button>
+        </form>
+
+        <div className="space-y-4">
+          <div className="panel p-5">
+            <h2 className="mb-3 font-semibold">الحساب</h2>
+            <div className="flex items-center gap-3">
+              <Avatar src={me.profile?.avatarUrl} name={me.profile?.displayName || me.username} size={48} />
+              <div className="min-w-0">
+                <p className="truncate font-semibold">{me.profile?.displayName || me.username}</p>
+                <p className="muted truncate text-xs">@{me.username}</p>
+              </div>
+            </div>
+            <dl className="mt-4 space-y-2 text-sm">
+              <div className="flex justify-between"><dt className="muted">البريد</dt><dd className="truncate">{me.email}</dd></div>
+              <div className="flex justify-between"><dt className="muted">الدور</dt><dd>{me.role}</dd></div>
+              <div className="flex justify-between"><dt className="muted">النقاط</dt><dd className="gold-text font-semibold">{me.pointsBalance}</dd></div>
+            </dl>
+          </div>
+
+          <div className="panel p-5">
+            <h2 className="mb-3 font-semibold">اللغة</h2>
+            <div className="flex gap-2">
+              <button onClick={() => setLang('ar')} className="btn btn-ghost flex-1">العربية</button>
+              <button onClick={() => setLang('en')} className="btn btn-ghost flex-1">English</button>
+            </div>
+          </div>
+
+          <div className="panel p-5">
+            <h2 className="mb-2 font-semibold">الأمان</h2>
+            <ul className="muted space-y-2 text-xs leading-relaxed">
+              <li>• الجلسات محمية بكوكيز httpOnly موقّعة (JWT) ولا يمكن قراءتها من جافاسكربت.</li>
+              <li>• كلمات المرور مخزّنة بتشفير bcrypt ولا تُحفظ كنص صريح.</li>
+              <li>• تغيير كلمة المرور واستعادة الحساب عبر البريد يتطلبان تفعيل خدمة بريد (SMTP) — غير مفعّلة في هذه النسخة.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+}

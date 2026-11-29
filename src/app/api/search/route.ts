@@ -1,0 +1,40 @@
+import { prisma } from '@/lib/db';
+import { getCurrentUser } from '@/lib/auth';
+import { ok, handleError } from '@/lib/http';
+import { videoInclude, decorateForViewer } from '@/lib/videos';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+export async function GET(req: Request) {
+  try {
+    const viewer = await getCurrentUser();
+    const q = (new URL(req.url).searchParams.get('q') || '').trim().slice(0, 60);
+    if (q.length < 2) return ok({ users: [], videos: [] });
+
+    const [users, videos] = await Promise.all([
+      prisma.user.findMany({
+        where: {
+          status: 'ACTIVE',
+          OR: [{ username: { contains: q, mode: 'insensitive' } }, { profile: { displayName: { contains: q, mode: 'insensitive' } } }]
+        },
+        select: { id: true, username: true, profile: { select: { displayName: true, avatarUrl: true, isCreator: true } } },
+        take: 10
+      }),
+      prisma.video.findMany({
+        where: {
+          status: 'PUBLISHED',
+          visibility: 'PUBLIC',
+          OR: [{ caption: { contains: q, mode: 'insensitive' } }, { hashtags: { has: q.replace(/^#/, '') } }]
+        },
+        include: videoInclude,
+        orderBy: { viewCount: 'desc' },
+        take: 12
+      })
+    ]);
+
+    return ok({ users, videos: await decorateForViewer(videos, viewer?.id) });
+  } catch (e) {
+    return handleError(e);
+  }
+}
