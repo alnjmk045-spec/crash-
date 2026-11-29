@@ -58,13 +58,6 @@ export async function POST(req: Request) {
 
     const settings = await getSettings();
     if (!settings.uploadsEnabled) throw new ApiError(403, 'رفع الفيديوهات متوقف حاليًا', 'UPLOADS_DISABLED');
-    if (!storageConfigured()) {
-      throw new ApiError(
-        503,
-        'خدمة تخزين الفيديو غير مُعدّة. أضف مفاتيح Cloudinary في متغيرات البيئة.',
-        'STORAGE_NOT_CONFIGURED'
-      );
-    }
 
     const body = videoCreateSchema.parse(await readJson(req));
     if (!isSafeMediaUrl(body.playbackUrl)) {
@@ -72,6 +65,16 @@ export async function POST(req: Request) {
     }
     if (body.thumbnailUrl && !isSafeMediaUrl(body.thumbnailUrl)) {
       throw new ApiError(422, 'رابط الصورة المصغرة غير معتمد', 'UNSAFE_URL');
+    }
+    // Only require local storage credentials when the caller relies on us to
+    // host the file. A video that already lives on an approved provider
+    // (uploaded straight to Cloudinary/Mux) can be published without keys.
+    if (!storageConfigured() && !body.playbackUrl) {
+      throw new ApiError(
+        503,
+        'خدمة تخزين الفيديو غير مُعدّة. أضف مفاتيح Cloudinary في متغيرات البيئة.',
+        'STORAGE_NOT_CONFIGURED'
+      );
     }
 
     const video = await prisma.video.create({
