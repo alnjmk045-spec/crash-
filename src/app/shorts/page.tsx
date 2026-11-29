@@ -89,6 +89,45 @@ export default function ShortsPage() {
     return () => obs.disconnect();
   }, [items.length, cursor, load]);
 
+  // --- View tracking -------------------------------------------------------
+  // A view is registered once the clip has actually been watched for a few
+  // seconds, and again on swipe-away if it was left early. The server dedupes
+  // per viewer per 6-hour bucket, so re-sending is harmless.
+  const activeId = items[active]?.id;
+
+  useEffect(() => {
+    if (!activeId) return;
+    const id = activeId;
+    const startedAt = Date.now();
+    let sent = false;
+
+    const send = (seconds: number) => {
+      const watchedSeconds = Math.max(0, Math.min(3600, Math.round(seconds)));
+      api<{ counted: boolean; qualified: boolean }>(`/api/videos/${id}/view`, {
+        method: 'POST',
+        json: { watchedSeconds }
+      })
+        .then((r) => {
+          if (r?.counted) {
+            setItems((prev) => prev.map((v) => (v.id === id ? { ...v, viewCount: v.viewCount + 1 } : v)));
+          }
+        })
+        .catch(() => null);
+    };
+
+    const timer = setTimeout(() => {
+      sent = true;
+      send(4);
+    }, 4000);
+
+    return () => {
+      clearTimeout(timer);
+      if (sent) return;
+      const elapsed = (Date.now() - startedAt) / 1000;
+      if (elapsed >= 1) send(elapsed);
+    };
+  }, [activeId]);
+
   async function toggleLike(s: Short) {
     try {
       const r = await api<{ liked: boolean; likeCount: number }>(`/api/videos/${s.id}/like`, {

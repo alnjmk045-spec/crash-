@@ -7,6 +7,7 @@ import { awardPoints, POINTS_RULES } from '@/lib/points';
 import { getSettings } from '@/lib/settings';
 import { audit } from '@/lib/audit';
 import { attachReferral } from '@/lib/referral';
+import { followPlatformOwner } from '@/lib/follow';
 
 export const runtime = 'nodejs';
 

@@ -1,35 +1,23 @@
-# خطة: شارات التحقق + توثيق الحسابات + إظهار/إخفاء المتابعين
+# خطة: متابعين تلقائيين للمالك + إضافة أعضاء + إصلاح عدّاد المشاهدات
 
-## 1. الداتابيز
-- [x] `User.verifiedAt`, `User.verificationNote`
-- [x] `Profile.followersVisible` (زر مفتوح/مقفول)
-- [x] `VerificationRequest` model + `VerificationStatus` enum
-- [x] `prisma db push`
+## 1. متابعة تلقائية لحساب المالك
+- [ ] `src/lib/follow.ts` — `followPlatformOwner(userId)` (idempotent، آمن لو مفيش مالك)
+- [ ] نداءها داخل `/api/auth/register` بعد إنشاء الحساب
+- [ ] backfill: كل الحسابات الحالية تتابع المالك
 
-## 2. الشارات
-- [x] `src/lib/badges.ts` — حساب الشارات من isRoot/role/verified
-- [x] `src/components/UserBadges.tsx` — شارة تحقق زرقاء + تاج المالك + درع الأدمن
+## 2. إضافة أعضاء (فوق 1000)
+- [ ] تشغيل `scripts/seed-owner-followers.ts --count=1200`
+- [ ] التأكد إن الأعضاء عندهم بروفايل + صورة + بلد + لغة
+- [ ] التأكد إن عدد متابعين المالك زاد فعليًا
 
-## 3. عرض الشارات
-- [x] صفحة الملف `/u/[username]`
-- [x] `FollowList` (قائمة المتابعين)
-- [x] `/api/users/[username]` + `/api/auth/me` يرجّعوا الحقول
+## 3. إصلاح عدّاد المشاهدات
+- [ ] `src/app/shorts/page.tsx` — إرسال مشاهدة عند تفعيل الفيديو (٤ ثواني) + عند الخروج
+- [ ] تحديث العدد في الواجهة فورًا بعد `counted: true`
+- [ ] بامب بسيط لمشاهدات الفيديوهات المنشورة القديمة (baseline) عشان متبقاش صفر
 
-## 4. إظهار/إخفاء المتابعين
-- [x] `Profile.followersVisible` + احترامه في صفحة الملف وصفحة المتابعين
-- [x] toggle في `/settings`
-
-## 5. طلب التوثيق
-- [x] `/api/verification` (GET/POST)
-- [x] كارت في `/settings` لتقديم الطلب
-
-## 6. لوحة التحكم
-- [x] `/api/admin/verifications` GET/POST
-- [x] `/admin/verifications` صفحة المراجعة + لينك في القائمة
-- [x] زر توثيق/إلغاء في `/admin/users`
-
-## 7. تفعيل حساب المالك
-- [x] verified=true + verifiedAt للمالك
-
-## 8. التحقق والنشر
-- [x] tsc + build + commit + push + deploy + اختبار لايف
+## 4. التحقق والنشر
+- [ ] tsc + build
+- [ ] commit + push + deploy
+- [ ] اختبار لايف: تسجيل حساب جديد → يتابع المالك تلقائيًا
+- [ ] اختبار لايف: مشاهدة فيديو → العدد يزيد
+- [ ] تحديث todo.md ثم complete
