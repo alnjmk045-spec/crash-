@@ -1,4 +1,9 @@
-import webpush from 'web-push';
+import * as webPushModule from 'web-push';
+
+// `web-push` is CommonJS; depending on the bundler the callable API lands on
+// the namespace itself or on `.default`.
+const webpush = ((webPushModule as unknown as { default?: typeof webPushModule }).default ??
+  webPushModule) as typeof webPushModule;
 import { prisma } from './db';
 
 /**
