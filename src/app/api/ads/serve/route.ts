@@ -5,6 +5,16 @@ import { getSettings } from '@/lib/settings';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+const PLACEMENTS = ['FEED', 'SHORTS', 'BANNER', 'GAME', 'CREATOR'] as const;
+type Placement = (typeof PLACEMENTS)[number];
+
+/** Accepts any casing (feed / Feed) and rejects unknown values instead of
+ *  letting Prisma throw on an invalid enum member. */
+function normalizePlacement(raw: string | null): Placement | null {
+  const value = (raw || 'FEED').trim().toUpperCase();
+  return (PLACEMENTS as readonly string[]).includes(value) ? (value as Placement) : null;
+}
+
 /** Returns one eligible creative for a placement. Never returns an unapproved campaign. */
 export async function GET(req: Request) {
   try {
@@ -12,13 +22,14 @@ export async function GET(req: Request) {
     if (!settings.adsEnabled) return ok({ ad: null, reason: 'ADS_DISABLED' });
 
     const url = new URL(req.url);
-    const placement = url.searchParams.get('placement') || 'FEED';
+    const placement = normalizePlacement(url.searchParams.get('placement'));
+    if (!placement) return ok({ ad: null, reason: 'INVALID_PLACEMENT' });
     const now = new Date();
 
     const campaign = await prisma.campaign.findFirst({
       where: {
         status: 'ACTIVE',
-        placements: { has: placement as never },
+        placements: { has: placement },
         startsAt: { lte: now },
         endsAt: { gte: now },
         advertiser: { verified: true }

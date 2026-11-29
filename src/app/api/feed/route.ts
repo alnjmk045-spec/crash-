@@ -25,7 +25,20 @@ export async function GET(req: Request) {
       orderBy: { publishedAt: 'desc' },
       take: limit
     });
-    return ok({ items: await decorateForViewer(videos, me.id) });
+
+    // New users follow nobody, so the following-feed would be empty.
+    // Fall back to trending public videos instead of showing a blank page.
+    if (videos.length === 0) {
+      const trending = await prisma.video.findMany({
+        where: { status: 'PUBLISHED', visibility: 'PUBLIC' },
+        include: videoInclude,
+        orderBy: [{ qualifiedViews: 'desc' }, { viewCount: 'desc' }, { publishedAt: 'desc' }],
+        take: limit
+      });
+      return ok({ items: await decorateForViewer(trending, me.id), source: 'trending' });
+    }
+
+    return ok({ items: await decorateForViewer(videos, me.id), source: 'following' });
   } catch (e) {
     return handleError(e);
   }
