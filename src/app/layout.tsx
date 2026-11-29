@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { cookies } from 'next/headers';
 import './globals.css';
 import { Shell } from '@/components/Shell';
+import { AdSenseScript } from '@/components/AdSense';
 import { dir, type Lang } from '@/lib/i18n';
 import { getSettings } from '@/lib/settings';
 
@@ -53,6 +54,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </div>
         )}
         <Shell lang={lang}>{children}</Shell>
+        <AdSenseScript />
       </body>
     </html>
   );

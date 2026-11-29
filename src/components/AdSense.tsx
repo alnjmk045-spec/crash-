@@ -1,0 +1,114 @@
+'use client';
+
+import Script from 'next/script';
+import { useEffect, useRef } from 'react';
+
+/**
+ * Google AdSense integration.
+ *
+ * Everything is driven by environment variables so the same build works in
+ * development, on preview deployments and in production without code changes:
+ *
+ *   NEXT_PUBLIC_ADSENSE_CLIENT   ca-pub-XXXXXXXXXXXXXXXX   (publisher id)
+ *   NEXT_PUBLIC_ADSENSE_SLOT     numeric ad-unit id used as the default slot
+ *
+ * When NEXT_PUBLIC_ADSENSE_CLIENT is missing the components render nothing at
+ * all, so the platform keeps working exactly as before until the account is
+ * approved by Google and the ids are configured.
+ */
+
+import { ADSENSE_CLIENT, ADSENSE_DEFAULT_SLOT, adsenseReady } from '@/lib/adsense';
+
+declare global {
+  interface Window {
+    adsbygoogle?: unknown[];
+  }
+}
+
+/**
+ * Loads the AdSense library once, in the root layout. Kept separate from the
+ * unit component so a page can render several units with a single script tag.
+ */
+export function AdSenseScript() {
+  if (!adsenseReady()) return null;
+  return (
+    <Script
+      id="adsbygoogle-init"
+      async
+      strategy="afterInteractive"
+      crossOrigin="anonymous"
+      src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
+    />
+  );
+}
+
+type AdSenseUnitProps = {
+  /** Ad-unit id from AdSense → Ads → By ad unit. Falls back to the env default. */
+  slot?: string;
+  /** auto | horizontal | vertical | rectangle */
+  format?: string;
+  /** Let Google stretch the unit to the container width. */
+  responsive?: boolean;
+  /** Label shown above the unit; set to '' to hide it. */
+  label?: string;
+  className?: string;
+  /** In-feed units need the layout key + a bit of extra markup. */
+  inFeed?: boolean;
+  style?: React.CSSProperties;
+};
+
+/**
+ * A single responsive AdSense placement. Renders nothing when AdSense is not
+ * configured, which keeps layouts clean before approval.
+ */
+export function AdSenseUnit({
+  slot,
+  format = 'auto',
+  responsive = true,
+  label = 'إعلان',
+  className = '',
+  inFeed = false,
+  style
+}: AdSenseUnitProps) {
+  const resolvedSlot = (slot || ADSENSE_DEFAULT_SLOT).trim();
+  const ready = adsenseReady() && /^\d{6,20}$/.test(resolvedSlot);
+  const pushed = useRef(false);
+
+  useEffect(() => {
+    if (!ready || pushed.current) return;
+    pushed.current = true;
+    try {
+      (window.adsbygoogle = window.adsbygoogle || []).push({});
+    } catch {
+      /* AdSense throws when the same <ins> is filled twice — safe to ignore. */
+    }
+  }, [ready, resolvedSlot]);
+
+  if (!ready) return null;
+
+  return (
+    <div className={`w-full ${className}`}>
+      {label ? (
+        <div className="mb-1 text-[10px] uppercase tracking-widest text-white/30">{label}</div>
+      ) : null}
+      <ins
+        className="adsbygoogle block w-full"
+        style={{ display: 'block', ...(inFeed ? { minHeight: 250 } : {}), ...style }}
+        data-ad-client={ADSENSE_CLIENT}
+        data-ad-slot={resolvedSlot}
+        data-ad-format={format}
+        data-full-width-responsive={responsive ? 'true' : 'false'}
+        {...(inFeed ? { 'data-ad-layout-key': '-fb+5w+4e-db+86' } : {})}
+      />
+    </div>
+  );
+}
+
+/**
+ * Wrapper that only renders its children when AdSense is live. Handy for
+ * reserving space in grids without leaving empty gaps before approval.
+ */
+export function AdSenseGate({ children }: { children: React.ReactNode }) {
+  if (!adsenseReady()) return null;
+  return <>{children}</>;
+}

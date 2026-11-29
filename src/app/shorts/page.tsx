@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { api, ago, fmt } from '@/lib/client';
 import { Avatar } from '@/components/Avatar';
 import { AdSlot } from '@/components/AdSlot';
+import { AdSenseUnit } from '@/components/AdSense';
 import { ReportButton } from '@/components/ReportButton';
 import { cn } from '@/lib/utils';
 
@@ -263,6 +264,7 @@ export default function ShortsPage() {
               <section className="relative flex h-full snap-start items-center justify-center bg-ink-950 p-4">
                 <div className="w-full max-w-sm">
                   <AdSlot placement="SHORTS" />
+                  <AdSenseUnit format="rectangle" className="mt-3" />
                 </div>
               </section>
             )}
@@ -271,6 +273,7 @@ export default function ShortsPage() {
           <div className="grid h-40 place-items-center bg-ink-950">
             <div className="w-64">
               <AdSlot placement="SHORTS" compact />
+              <AdSenseUnit format="horizontal" className="mt-3" />
             </div>
           </div>
         </div>
