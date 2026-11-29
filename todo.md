@@ -28,3 +28,12 @@
 - [x] Unit tests (32/32 passing)
 - [x] Arabic docs (run, GitHub, Vercel, DB, storage, API keys)
 - [x] ZIP package
+
+## 6. Production hardening (live on Vercel + Neon)
+- [x] Link Vercel project, env vars, Neon Postgres, schema push, seed
+- [x] Fix casino boards not rendering (UPPERCASE enum vs lowercase UI keys)
+- [x] Re-register Telegram webhook on the current domain
+- [x] Password recovery: Telegram → email → staff-minted link
+- [x] Resend wired in production (`RESEND_API_KEY`), delivery probe endpoint
+- [x] Alert owner on Telegram when reset email fails
+- [ ] Verify a sender domain in Resend so mail reaches every user (needs DNS access)
