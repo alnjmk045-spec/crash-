@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
 import { ok, handleError } from '@/lib/http';
-import { pointsToNextLevel } from '@/lib/points';
+import { pointsToNextLevel, pointsToEgp, POINTS_PER_EGP, MIN_REDEEM_POINTS } from '@/lib/points';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,7 +22,10 @@ export async function GET() {
       level: pointsToNextLevel(user.pointsBalance),
       ledger,
       achievements,
-      disclaimer: 'النقاط مكافآت داخلية وليست أموالًا ولا تُحوّل إلى رصيد نقدي.'
+      egpValue: pointsToEgp(user.pointsBalance),
+      pointsPerEgp: POINTS_PER_EGP,
+      minRedeemPoints: MIN_REDEEM_POINTS,
+      disclaimer: `كل ${POINTS_PER_EGP} نقطة = 1 جنيه. الحد الأدنى للتحويل ${MIN_REDEEM_POINTS.toLocaleString('en-US')} نقطة (${pointsToEgp(MIN_REDEEM_POINTS)} جنيه).`
     });
   } catch (e) {
     return handleError(e);

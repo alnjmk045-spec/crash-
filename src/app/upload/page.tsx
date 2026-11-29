@@ -32,7 +32,7 @@ export default function UploadPage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    api<{ upload: Sig }>('/api/upload/signature')
+    api<{ upload: Sig }>('/api/upload/signature', { method: 'POST' })
       .then((r) => setSig(r.upload))
       .catch((e) => setSigError(e instanceof ApiClientError ? e.message : 'تعذّر تهيئة الرفع'));
   }, []);
@@ -175,13 +175,14 @@ export default function UploadPage() {
         {mode === 'file' && (
           <div>
             {sigError ? (
-              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs leading-relaxed text-amber-200">
-                <p className="font-semibold">خدمة التخزين غير مُعدّة على هذا النشر.</p>
-                <p className="mt-1">{sigError}</p>
-                <p className="mt-2 text-amber-200/70">
-                  أضف CLOUDINARY_CLOUD_NAME و CLOUDINARY_API_KEY و CLOUDINARY_API_SECRET في متغيرات البيئة،
-                  أو استخدم تبويب «رابط فيديو مباشر».
+              <div className="rounded-xl border border-gold-500/25 bg-gold-500/[0.07] p-4 text-xs leading-relaxed text-white/70">
+                <p className="font-semibold text-gold-200">الرفع المباشر غير متاح حاليًا</p>
+                <p className="mt-1">
+                  يمكنك مع ذلك نشر فيديوك الآن باستخدام تبويب «رابط فيديو مباشر» — النتيجة واحدة.
                 </p>
+                <button type="button" onClick={() => setMode('url')} className="btn-gold mt-3 h-8 px-4 text-[11px]">
+                  استخدم رابط مباشر
+                </button>
               </div>
             ) : (
               <div

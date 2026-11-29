@@ -88,7 +88,9 @@ export async function pushToUser(userId: string, payload: PushPayload): Promise<
       } catch (err) {
         failed += 1;
         const status = (err as { statusCode?: number }).statusCode;
-        if (status === 404 || status === 410) {
+        // 403 = the device was subscribed with a different VAPID key. Drop it so
+        // the client re-subscribes with the current key on its next visit.
+        if (status === 403 || status === 404 || status === 410) {
           await prisma.pushSubscription.delete({ where: { id: sub.id } }).catch(() => null);
         }
       }

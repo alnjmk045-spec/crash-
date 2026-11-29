@@ -67,6 +67,7 @@ export async function awardPoints(input: AwardInput) {
 }
 
 export const POINTS_RULES = {
+  VIDEO_WATCHED: 2,
   SIGNUP_BONUS: 50,
   DAILY_LOGIN: 5,
   VIDEO_PUBLISHED: 20,
@@ -74,8 +75,28 @@ export const POINTS_RULES = {
   COMMENT_RECEIVED: 1,
   GAME_COMPLETED: 10,
   DAILY_CHALLENGE: 25,
-  MAX_DAILY_GAME_POINTS: 150
+  MAX_DAILY_GAME_POINTS: 150,
+  MAX_DAILY_WATCH_POINTS: 400
 } as const;
+
+/** 1 point = 0.01 EGP. 1,000 points = 10 EGP. */
+export const POINTS_PER_EGP = 100;
+export const MIN_REDEEM_POINTS = 5000;
+
+export function pointsToEgp(points: number): number {
+  return Math.round((points / POINTS_PER_EGP) * 100) / 100;
+}
+
+/** Points earned today for a given reason family (used for daily caps). */
+export async function earnedToday(userId: string, reasons: PointsReason[]): Promise<number> {
+  const since = new Date();
+  since.setHours(0, 0, 0, 0);
+  const rows = await prisma.pointsLedger.aggregate({
+    where: { userId, reason: { in: reasons }, createdAt: { gte: since }, amount: { gt: 0 } },
+    _sum: { amount: true }
+  });
+  return rows._sum.amount ?? 0;
+}
 
 export function isPrismaUniqueError(e: unknown): boolean {
   return e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';

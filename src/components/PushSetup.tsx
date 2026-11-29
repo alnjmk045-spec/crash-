@@ -14,6 +14,12 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
   return output;
 }
 
+function b64url(bytes: Uint8Array): string {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 1) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
 function supported() {
   return (
     typeof window !== 'undefined' &&
@@ -43,22 +49,37 @@ export function PushSetup() {
       try {
         const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
         const existing = await reg.pushManager.getSubscription();
+
+        // The server may have rotated its VAPID keys. A subscription created
+        // with an old key can never be delivered to (the push service answers
+        // 403), so detect the mismatch and start over.
         if (existing) {
-          // Keep the server in sync even after a re-install.
-          await api('/api/notifications/subscribe', {
-            method: 'POST',
-            json: {
-              endpoint: existing.endpoint,
-              keys: {
-                p256dh: btoa(String.fromCharCode(...new Uint8Array(existing.getKey('p256dh') as ArrayBuffer))),
-                auth: btoa(String.fromCharCode(...new Uint8Array(existing.getKey('auth') as ArrayBuffer)))
+          const current = await api<{ publicKey: string }>('/api/notifications/vapid').catch(() => null);
+          const usedKey = existing.options?.applicationServerKey
+            ? b64url(new Uint8Array(existing.options.applicationServerKey as ArrayBuffer))
+            : '';
+          if (current && usedKey && usedKey !== current.publicKey) {
+            await existing.unsubscribe().catch(() => null);
+          } else {
+            await api('/api/notifications/subscribe', {
+              method: 'POST',
+              json: {
+                endpoint: existing.endpoint,
+                keys: {
+                  p256dh: btoa(String.fromCharCode(...new Uint8Array(existing.getKey('p256dh') as ArrayBuffer))),
+                  auth: btoa(String.fromCharCode(...new Uint8Array(existing.getKey('auth') as ArrayBuffer)))
+                }
               }
-            }
-          }).catch(() => null);
-          if (alive) setDone(true);
-          return;
+            }).catch(() => null);
+            if (alive) setDone(true);
+            return;
+          }
         }
-        if (Notification.permission === 'default' && alive) setShow(true);
+
+        // Permission already granted but no live subscription (e.g. the device
+        // was reset) — offer the one-tap re-subscribe.
+        if (Notification.permission === 'granted' && alive) setShow(true);
+        else if (Notification.permission === 'default' && alive) setShow(true);
       } catch {
         /* service workers unavailable (private mode) — fail silently */
       }
@@ -73,7 +94,8 @@ export function PushSetup() {
     setBusy(true);
     setError(null);
     try {
-      const permission = await Notification.requestPermission();
+      const permission =
+        Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
       if (permission !== 'granted') {
         setError('لم يتم منح الإذن. يمكنك تفعيله من إعدادات المتصفح.');
         setBusy(false);

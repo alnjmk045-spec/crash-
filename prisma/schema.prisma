@@ -92,6 +92,7 @@ enum CreativeType {
 }
 
 enum PointsReason {
+  VIDEO_WATCHED
   SIGNUP_BONUS
   DAILY_LOGIN
   VIDEO_PUBLISHED

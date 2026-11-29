@@ -4,7 +4,7 @@ import { ok, handleError, readJson, clientIp, ApiError } from '@/lib/http';
 import { viewSchema } from '@/lib/validation';
 import { isQualifiedView, viewerKey, bucketFor, hashIp, looksLikeViewFarming } from '@/lib/antifraud';
 import { checkRateLimit } from '@/lib/rate-limit';
-import { isPrismaUniqueError } from '@/lib/points';
+import { isPrismaUniqueError, awardPoints, earnedToday, POINTS_RULES } from '@/lib/points';
 
 export const runtime = 'nodejs';
 
@@ -69,7 +69,30 @@ export async function POST(req: Request, { params }: Params) {
       throw e;
     }
 
-    return ok({ counted: true, qualified });
+    // Reward the viewer for a genuine watch. One reward per video per day,
+    // capped daily so nobody can farm points by looping the same clip.
+    let awarded = 0;
+    if (qualified && viewer) {
+      const day = new Date().toISOString().slice(0, 10);
+      const today = await earnedToday(viewer.id, ['VIDEO_WATCHED']).catch(() => 0);
+      if (today + POINTS_RULES.VIDEO_WATCHED <= POINTS_RULES.MAX_DAILY_WATCH_POINTS) {
+        try {
+          const res = await awardPoints({
+            userId: viewer.id,
+            amount: POINTS_RULES.VIDEO_WATCHED,
+            reason: 'VIDEO_WATCHED',
+            refType: 'video',
+            refId: video.id,
+            idempotencyKey: `watch:${viewer.id}:${video.id}:${day}`
+          });
+          if (!res.duplicate) awarded = POINTS_RULES.VIDEO_WATCHED;
+        } catch {
+          /* points are best-effort; a view still counts */
+        }
+      }
+    }
+
+    return ok({ counted: true, qualified, pointsAwarded: awarded });
   } catch (e) {
     return handleError(e);
   }

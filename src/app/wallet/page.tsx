@@ -10,6 +10,9 @@ type Points = {
   ledger: { id: string; amount: number; reason: string; balanceAfter: number; createdAt: string }[];
   achievements: { id: string; unlockedAt: string; achievement: { titleAr: string; description: string; points: number } }[];
   disclaimer: string;
+  egpValue: number;
+  pointsPerEgp: number;
+  minRedeemPoints: number;
 };
 
 type Earnings = {
@@ -51,6 +54,7 @@ export default function WalletPage() {
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState<'vodafone_cash' | 'instapay' | 'bank_transfer' | 'wise' | 'paypal'>('vodafone_cash');
   const [busy, setBusy] = useState(false);
+  const [redeemed, setRedeemed] = useState('');
 
   function load() {
     api<Points>('/api/points').then(setPoints).catch((e) => setError(e instanceof ApiClientError ? e.message : 'تعذّر التحميل'));
@@ -58,6 +62,26 @@ export default function WalletPage() {
   }
 
   useEffect(load, []);
+
+  async function redeem() {
+    if (!points) return;
+    setBusy(true);
+    setError('');
+    setRedeemed('');
+    try {
+      const r = await api<{ creditedEgp: number }>('/api/points/redeem', {
+        method: 'POST',
+        json: { points: points.balance }
+      });
+      setRedeemed(`تم تحويل ${r.creditedEgp} جنيه إلى الأرباح — اطلب الصرف من تبويب «الأرباح».`);
+      load();
+      setTab('earnings');
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : 'تعذّر التحويل');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function requestPayout(e: React.FormEvent) {
     e.preventDefault();
@@ -109,6 +133,9 @@ export default function WalletPage() {
             <div className="pointer-events-none absolute -end-10 -top-10 h-40 w-40 rounded-full bg-gold-500/20 blur-3xl" />
             <p className="text-xs text-white/50">رصيد النقاط</p>
             <p className="mt-1 font-display text-4xl font-black text-gold-300">{points.balance.toLocaleString()} ★</p>
+            <p className="mt-1 text-sm font-semibold text-white/70">
+              = {points.egpValue.toLocaleString('ar-EG')} جنيه مصري
+            </p>
             <div className="mt-4">
               <div className="flex items-center justify-between text-[11px] text-white/50">
                 <span>المستوى {points.level.level}</span>
@@ -120,6 +147,45 @@ export default function WalletPage() {
             </div>
             <p className="mt-4 rounded-xl border border-gold-500/20 bg-ink-950/40 px-3 py-2 text-[11px] leading-relaxed text-gold-200/80">
               {points.disclaimer}
+            </p>
+            <button
+              onClick={redeem}
+              disabled={busy || points.balance < points.minRedeemPoints}
+              className="btn-gold mt-3 w-full"
+            >
+              {busy
+                ? 'جارٍ التحويل…'
+                : points.balance < points.minRedeemPoints
+                  ? `يحتاج ${(points.minRedeemPoints - points.balance).toLocaleString()} نقطة أكثر للتحويل`
+                  : `حوّل ${points.balance.toLocaleString()} نقطة إلى ${points.egpValue} جنيه`}
+            </button>
+            {redeemed && (
+              <p className="mt-2 text-center text-[11px] text-emerald-300">{redeemed}</p>
+            )}
+          </section>
+
+          <section className="panel p-5">
+            <h2 className="heading text-lg">إزاي تزوّد رصيدك؟</h2>
+            <p className="mt-1 text-[11px] text-white/45">
+              كل حركة بتتسجّل في سجل النقاط تحت، والرصيد بيتحدّث فورًا.
+            </p>
+            <div className="mt-4 space-y-2">
+              {[
+                ['شاهد فيديو لمدة 15 ثانية أو أكثر', '+2 ★'],
+                ['الدخول اليومي', '+5 ★'],
+                ['انشر فيديو', '+20 ★'],
+                ['التعليقات والإعجابات على فيديوهاتك', '+1 ★ لكل واحد'],
+                ['أكمل لعبة أو تحدي اليوم', '+10 إلى +25 ★'],
+                ['دعوة صديق للمنصة', '+50 ★']
+              ].map(([label, value]) => (
+                <div key={label} className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-ink-900/50 px-3 py-2.5">
+                  <span className="text-[12px] text-white/70">{label}</span>
+                  <span className="shrink-0 text-[12px] font-bold text-gold-300">{value}</span>
+                </div>
+              ))}
+            </div>
+            <p className="mt-3 text-[10px] leading-relaxed text-white/35">
+              الحد اليومي للمشاهدة 400 نقطة، وللألعاب 150 نقطة — عشان المكافأة تفضل متاحة للجميع وماتتستغلّش.
             </p>
           </section>
 

@@ -107,8 +107,13 @@ export async function earningsSummary(userId: string): Promise<EarningsSummary> 
   };
 }
 
+/**
+ * Payouts run in manual mode by default: the admin reviews each request and
+ * transfers through Vodafone Cash / InstaPay / bank. Setting
+ * PAYOUTS_ENABLED=false disables withdrawals entirely.
+ */
 export function isPayoutsEnabled(): boolean {
-  return process.env.PAYOUTS_ENABLED === 'true' && Boolean(process.env.PAYMENT_PROVIDER);
+  return process.env.PAYOUTS_ENABLED !== 'false';
 }
 
 /** Payouts that are still open and therefore hold a claim on the payable balance. */

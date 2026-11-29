@@ -25,7 +25,7 @@ export async function POST() {
     if (!sig) {
       throw new ApiError(
         503,
-        'خدمة تخزين الفيديو غير مُعدّة. أضف مفاتيح Cloudinary في متغيرات البيئة.',
+        'الرفع المباشر غير متاح حاليًا. جرّب نشر فيديوك برابط مباشر — النتيجة واحدة.',
         'STORAGE_NOT_CONFIGURED'
       );
     }

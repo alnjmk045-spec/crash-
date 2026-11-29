@@ -5,6 +5,7 @@ import { prisma } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
 import { Avatar } from '@/components/Avatar';
 import { fmt } from '@/lib/utils';
+import { pointsToEgp } from '@/lib/points';
 import type { Lang } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
@@ -44,18 +45,21 @@ export default async function GamesPage() {
     <div className="space-y-8">
       <header className="relative overflow-hidden rounded-3xl border border-gold-500/25 bg-ink-fade p-6 sm:p-8">
         <div className="pointer-events-none absolute -end-16 -top-16 h-56 w-56 rounded-full bg-gold-500/15 blur-3xl" />
-        <span className="chip-gold">{lang === 'ar' ? 'ترفيه مجاني — بلا رهان أو دفع' : 'Free play — no betting, no pay-to-win'}</span>
+        <span className="chip-gold">{lang === 'ar' ? 'مكافآت حقيقية — بلا رهان أو دفع' : 'Real rewards — no betting, no pay-to-win'}</span>
         <h1 className="mt-3 font-display text-3xl font-black text-white sm:text-4xl">
           {lang === 'ar' ? 'ألعاب وتحديات' : 'Games & challenges'}
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-white/60">
           {lang === 'ar'
-            ? 'ألعاب ذكاء وذاكرة وسرعة وتحديات يومية. النتائج تُحسب على الخادم، والنقاط مكافآت داخلية فقط.'
-            : 'Brain, memory, speed and daily challenge games. Scores are verified server-side; points are in-app rewards only.'}
+            ? 'العب، اجمع نقاط، وحوّلها فلوس في المحفظة. كل 100 نقطة = 1 جنيه — والنتائج متحقّقة على الخادم.'
+            : 'Play, collect points, cash them out in the wallet. 100 points = 1 EGP; scores are verified server-side.'}
         </p>
         {me && (
           <p className="mt-3 text-xs text-gold-300">
             {lang === 'ar' ? 'رصيدك:' : 'Your balance:'} {fmt(me.pointsBalance)} ★
+            <span className="ms-2 text-white/40">
+              (≈ {pointsToEgp(me.pointsBalance).toLocaleString('ar-EG')} جنيه)
+            </span>
           </p>
         )}
       </header>

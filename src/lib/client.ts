@@ -41,7 +41,12 @@ function errorMessage(payload: unknown, status: number): string {
     if (typeof p.message === 'string' && p.message.trim()) return p.message;
   }
   if (typeof payload === 'string' && payload.trim()) return payload;
-  return `HTTP ${status}`;
+  if (status === 401) return 'لازم تسجّل الدخول الأول';
+  if (status === 403) return 'مش مسموح لك بالخطوة دي';
+  if (status === 404) return 'الصفحة أو العنصر مش موجود';
+  if (status === 429) return 'محاولات كتير — استنى شوية وجرّب تاني';
+  if (status >= 500) return 'حصلت مشكلة عندنا — جرّب تاني بعد لحظة';
+  return 'حصل خطأ غير متوقع — جرّب تاني';
 }
 
 function errorCode(payload: unknown): string | undefined {

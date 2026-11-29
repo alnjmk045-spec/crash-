@@ -18,7 +18,7 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
   adsEnabled: true,
   gamesEnabled: true,
   uploadsEnabled: true,
-  payoutsEnabled: false,
+  payoutsEnabled: true,
   minPayoutCents: 5000,
   revenueSharePercent: 55,
   supportEmail: 'support@fortress.example'
@@ -31,8 +31,10 @@ export async function getSettings(): Promise<PlatformSettings> {
     if (row.key in merged) merged[row.key] = row.value;
   }
   const settings = merged as PlatformSettings;
-  // Env flag can only *disable*, never enable, payouts.
-  if (process.env.PAYOUTS_ENABLED !== 'true') settings.payoutsEnabled = false;
+  // Manual payouts (Vodafone Cash / InstaPay / bank transfer) are the default:
+  // the admin approves each request and transfers by hand. Set
+  // PAYOUTS_ENABLED=false to hard-disable withdrawals at any time.
+  if (process.env.PAYOUTS_ENABLED === 'false') settings.payoutsEnabled = false;
   return settings;
 }
 
