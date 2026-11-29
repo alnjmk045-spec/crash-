@@ -75,6 +75,10 @@ export function CasinoClient({
   const [last, setLast] = useState<PlayRes | null>(null);
   const [history, setHistory] = useState<{ id: string; label: string; win: boolean; amount: number }[]>([]);
 
+  // The API speaks UPPERCASE enums (DICE, CRASH...), the UI keys are lowercase.
+  // Normalising here is what makes the game boards actually render.
+  const g = game.toLowerCase();
+
   async function play(params: Record<string, unknown>): Promise<PlayRes | null> {
     setBusy(true);
     setError('');
@@ -105,11 +109,11 @@ export function CasinoClient({
         <div className="relative flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/10 text-2xl backdrop-blur">
-              {GAME_META[game]?.icon ?? '🎰'}
+              {GAME_META[g]?.icon ?? '🎰'}
             </span>
             <div>
               <p className="text-[11px] uppercase tracking-widest text-white/45">FORTRESS CASINO</p>
-              <h1 className="font-display text-xl font-black text-white sm:text-2xl">{GAME_META[game]?.ar ?? game}</h1>
+              <h1 className="font-display text-xl font-black text-white sm:text-2xl">{GAME_META[g]?.ar ?? game}</h1>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -164,12 +168,12 @@ export function CasinoClient({
 
       <div className="grid gap-5 lg:grid-cols-[1fr_280px]">
         <div className="casino-card p-4 sm:p-6">
-          {game === 'slots' && <Slots bet={bet} busy={busy} onPlay={play} last={last} />}
-          {game === 'roulette' && <Roulette busy={busy} onPlay={play} last={last} />}
-          {game === 'dice' && <Dice busy={busy} onPlay={play} last={last} />}
-          {game === 'crash' && <Crash busy={busy} onPlay={play} last={last} />}
-          {game === 'plinko' && <Plinko busy={busy} onPlay={play} last={last} />}
-          {game === 'blackjack' && (
+          {g === 'slots' && <Slots bet={bet} busy={busy} onPlay={play} last={last} />}
+          {g === 'roulette' && <Roulette busy={busy} onPlay={play} last={last} />}
+          {g === 'dice' && <Dice busy={busy} onPlay={play} last={last} />}
+          {g === 'crash' && <Crash busy={busy} onPlay={play} last={last} />}
+          {g === 'plinko' && <Plinko busy={busy} onPlay={play} last={last} />}
+          {g === 'blackjack' && (
             <Blackjack
               bet={bet}
               busy={busy}
