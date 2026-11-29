@@ -3,7 +3,7 @@ import { requireUser } from '@/lib/auth';
 import { ok, handleError, readJson } from '@/lib/http';
 import { ticketSchema } from '@/lib/validation';
 import { checkRateLimit } from '@/lib/rate-limit';
-import { telegramAdminAlert } from '@/lib/notify';
+import { alertAdmins } from '@/lib/admin-alerts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -36,7 +36,13 @@ export async function POST(req: Request) {
       },
       include: { messages: true }
     });
-    await telegramAdminAlert(`🎫 تذكرة دعم جديدة من ${user.username}: ${body.subject}`);
+    await alertAdmins({
+      kind: 'TICKET',
+      title: `تذكرة جديدة من @${user.username}: ${body.subject}`,
+      body: `التصنيف: ${body.category} · ${body.body.slice(0, 160)}`,
+      link: `/admin/tickets`,
+      excludeUserIds: [user.id]
+    });
     return ok({ ticket }, { status: 201 });
   } catch (e) {
     return handleError(e);

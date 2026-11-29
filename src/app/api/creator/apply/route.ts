@@ -2,6 +2,7 @@ import { prisma } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
 import { ok, handleError, ApiError } from '@/lib/http';
 import { notify } from '@/lib/notify';
+import { alertAdmins } from '@/lib/admin-alerts';
 
 export const runtime = 'nodejs';
 
@@ -32,6 +33,14 @@ export async function POST() {
       body: 'يمكنك الآن متابعة أرباحك من استوديو المبدع.',
       link: '/studio'
     });
+    await alertAdmins({
+      kind: 'CREATOR',
+      title: `@${user.username} انضم لبرنامج صنّاع المحتوى`,
+      body: `${published} فيديو منشور · يمكنه الآن تحقيق أرباح من الإعلانات`,
+      link: '/admin/users',
+      excludeUserIds: [user.id]
+    });
+
     return ok({ isCreator: true });
   } catch (e) {
     return handleError(e);

@@ -312,6 +312,26 @@ export async function POST(req: Request, { params }: Ctx) {
           const payout = await prisma.payout.findUnique({ where: { id }, select: { userId: true, amountCents: true } });
           if (payout) await consumePayable(payout.userId, payout.amountCents, actor.id);
         }
+        // The requester must always know where their money stands.
+        const reviewed = await prisma.payout.findUnique({
+          where: { id },
+          select: { userId: true, amountCents: true }
+        });
+        if (reviewed) {
+          const STATUS_AR: Record<string, string> = {
+            APPROVED: 'تمت الموافقة على طلب السحب',
+            PROCESSING: 'طلب السحب قيد التنفيذ',
+            PAID: 'تم تحويل أرباحك',
+            REJECTED: 'تم رفض طلب السحب'
+          };
+          await notify({
+            userId: reviewed.userId,
+            type: 'EARNINGS',
+            title: STATUS_AR[status] ?? `حالة طلب السحب: ${status}`,
+            body: `المبلغ: ${(reviewed.amountCents / 100).toFixed(2)} ج.م`,
+            link: '/wallet'
+          }).catch(() => null);
+        }
         await audit({ actorId: actor.id, action: 'PAYOUT_REVIEW', targetType: 'payout', targetId: id, metadata: { status }, ip });
         return ok({ updated: true });
       }

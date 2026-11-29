@@ -3,6 +3,7 @@ import { requireUser } from '@/lib/auth';
 import { ok, handleError, readJson, ApiError } from '@/lib/http';
 import { reportSchema } from '@/lib/validation';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { alertAdmins } from '@/lib/admin-alerts';
 
 export const runtime = 'nodejs';
 
@@ -72,6 +73,14 @@ export async function POST(req: Request) {
         videoId
       }
     });
+    await alertAdmins({
+      kind: 'REPORT',
+      title: `بلاغ جديد على ${body.targetType} من @${user.username}`,
+      body: `السبب: ${body.reason}${body.details ? ` · ${body.details.slice(0, 160)}` : ''}`,
+      link: '/admin/reports',
+      excludeUserIds: [user.id]
+    });
+
     return ok({ report }, { status: 201 });
   } catch (e) {
     return handleError(e);

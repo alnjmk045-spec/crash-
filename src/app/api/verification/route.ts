@@ -2,6 +2,7 @@ import { prisma } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
 import { ok, handleError, readJson, ApiError } from '@/lib/http';
 import { z } from 'zod';
+import { alertAdmins } from '@/lib/admin-alerts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -62,6 +63,14 @@ export async function POST(req: Request) {
         proofUrl: body.proofUrl ? body.proofUrl : null
       }
     });
+    await alertAdmins({
+      kind: 'VERIFICATION',
+      title: `طلب توثيق جديد من @${user.username}`,
+      body: body.reason.slice(0, 200),
+      link: '/admin/verifications',
+      excludeUserIds: [user.id]
+    });
+
     return ok({ request: created }, { status: 201 });
   } catch (e) {
     return handleError(e);

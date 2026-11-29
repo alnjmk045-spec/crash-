@@ -19,6 +19,7 @@ type NavItem = { href: string; label: string; perm: string };
 
 const NAV: NavItem[] = [
   { href: '/admin', label: 'لوحة التحكم', perm: 'users.read' },
+  { href: '/admin/alerts', label: 'مركز التنبيهات', perm: 'users.read' },
   { href: '/admin/users', label: 'المستخدمون', perm: 'users.read' },
   { href: '/admin/verifications', label: 'توثيق الحسابات', perm: 'users.read' },
   { href: '/admin/balance', label: 'إضافة رصيد', perm: 'users.read' },
@@ -41,6 +42,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [me, setMe] = useState<Me['user']>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [alertCount, setAlertCount] = useState(0);
 
   useEffect(() => {
     api<Me>('/api/auth/me')
@@ -48,6 +50,24 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       .catch(() => setError('تعذّر التحقق من الصلاحيات'))
       .finally(() => setReady(true));
   }, []);
+
+  useEffect(() => {
+    if (!me) return;
+    const isStaff = me.role === 'STAFF' || me.role === 'ADMIN' || me.isRoot;
+    if (!isStaff) return;
+    let alive = true;
+    const pull = () =>
+      api<{ unread: number }>('/api/admin/alerts')
+        .then((r) => alive && setAlertCount(r.unread))
+        .catch(() => null);
+    pull();
+    // Poll so a new withdrawal request surfaces without a manual refresh.
+    const timer = setInterval(pull, 60_000);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [me]);
 
   if (!ready) return <main className="container-fx py-16"><div className="skeleton h-40 w-full" /></main>;
   if (error) return <main className="container-fx py-16 text-center text-red-300">{error}</main>;
@@ -100,7 +120,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                       active ? 'bg-gold-500/15 text-gold-300' : 'hover:bg-ink-700'
                     }`}
                   >
-                    {n.label}
+                    <span className="flex items-center justify-between gap-2">
+                      <span>{n.label}</span>
+                      {n.href === '/admin/alerts' && alertCount > 0 && (
+                        <span className="rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                          {alertCount > 99 ? '99+' : alertCount}
+                        </span>
+                      )}
+                    </span>
                   </Link>
                 </li>
               );

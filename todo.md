@@ -1,23 +1,17 @@
-# خطة: متابعين تلقائيين للمالك + إضافة أعضاء + إصلاح عدّاد المشاهدات
+# AdSense integration
 
-## 1. متابعة تلقائية لحساب المالك
-- [x] `src/lib/follow.ts` — `followPlatformOwner(userId)` (idempotent، آمن لو مفيش مالك)
-- [x] نداءها داخل `/api/auth/register` بعد إنشاء الحساب
-- [x] backfill: كل الحسابات الحالية تتابع المالك
+## Code (done)
+- [x] src/lib/adsense.ts — env-driven publisher/slot config
+- [x] src/components/AdSense.tsx — AdSenseScript + AdSenseUnit + AdSenseGate
+- [x] src/app/ads.txt/route.ts — dynamic ads.txt from env
+- [x] Script loaded once in src/app/layout.tsx
+- [x] Units placed: home sidebar, /games, /u/[username], /shorts (2 spots)
+- [x] tsc --noEmit clean
+- [x] npm run build clean
+- [x] pushed to main (c9b0f1b) + deployed to production
 
-## 2. إضافة أعضاء (فوق 1000)
-- [x] تشغيل `scripts/seed-owner-followers.ts --count=1200`
-- [x] التأكد إن الأعضاء عندهم بروفايل + صورة + بلد + لغة
-- [x] التأكد إن عدد متابعين المالك زاد فعليًا (1,215)
-
-## 3. إصلاح عدّاد المشاهدات
-- [x] `src/app/shorts/page.tsx` — إرسال مشاهدة عند تفعيل الفيديو (٤ ثواني) + عند الخروج
-- [x] تحديث العدد في الواجهة فورًا بعد `counted: true`
-- [x] بامب بسيط لمشاهدات الفيديوهات المنشورة القديمة (baseline) عشان متبقاش صفر
-
-## 4. التحقق والنشر
-- [x] tsc + build
-- [x] commit + push + deploy
-- [x] اختبار لايف: تسجيل حساب جديد → يتابع المالك تلقائيًا (١٢١٥ → ١٢١٦)
-- [x] اختبار لايف: مشاهدة فيديو → العدد يزيد (٢٥٩١ → ٢٥٩٢ + ViewEvent)
-- [x] تحديث todo.md ثم complete
+## Waiting on the owner
+- [ ] AdSense publisher id (ca-pub-…)
+- [ ] ad unit slot id
+- [ ] set NEXT_PUBLIC_ADSENSE_CLIENT + NEXT_PUBLIC_ADSENSE_SLOT in Vercel
+- [ ] redeploy + verify script tag & /ads.txt live

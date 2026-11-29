@@ -6,6 +6,7 @@ import { videoInclude, visibilityWhere, decorateForViewer } from '@/lib/videos';
 import { isSafeMediaUrl, storageConfigured } from '@/lib/storage';
 import { getSettings } from '@/lib/settings';
 import { awardPoints, POINTS_RULES } from '@/lib/points';
+import { alertAdmins } from '@/lib/admin-alerts';
 import { checkRateLimit } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
@@ -107,6 +108,15 @@ export async function POST(req: Request) {
       refId: video.id,
       idempotencyKey: `video-published:${video.id}`
     }).catch(() => null);
+
+    // Moderation awareness: the owner sees every new clip the moment it lands.
+    await alertAdmins({
+      kind: 'VIDEO',
+      title: `فيديو جديد من @${user.username}`,
+      body: (body.caption || 'بدون وصف').slice(0, 160),
+      link: `/v/${video.id}`,
+      excludeUserIds: [user.id]
+    });
 
     return ok({ video: await decorateForViewer([video], user.id).then((v) => v[0]) }, { status: 201 });
   } catch (e) {

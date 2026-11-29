@@ -4,6 +4,7 @@ import { ok, handleError, readJson, ApiError } from '@/lib/http';
 import { campaignSchema } from '@/lib/validation';
 import { getSettings } from '@/lib/settings';
 import { permissionsFor } from '@/lib/rbac';
+import { alertAdmins, egp } from '@/lib/admin-alerts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -65,6 +66,14 @@ export async function POST(req: Request) {
         status: 'PENDING_REVIEW'
       }
     });
+    await alertAdmins({
+      kind: 'CAMPAIGN',
+      title: `حملة بانتظار المراجعة: ${campaign.name}`,
+      body: `الميزانية ${egp(campaign.budgetCents)} · المواضع: ${(campaign.placements || []).join(', ')}`,
+      link: '/admin/campaigns',
+      excludeUserIds: [user.id]
+    });
+
     return ok({ campaign }, { status: 201 });
   } catch (e) {
     return handleError(e);

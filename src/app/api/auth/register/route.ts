@@ -8,6 +8,7 @@ import { getSettings } from '@/lib/settings';
 import { audit } from '@/lib/audit';
 import { attachReferral } from '@/lib/referral';
 import { followPlatformOwner } from '@/lib/follow';
+import { alertAdmins } from '@/lib/admin-alerts';
 
 export const runtime = 'nodejs';
 
@@ -86,6 +87,16 @@ export async function POST(req: Request) {
     });
     setSessionCookie(token);
     await audit({ actorId: user.id, action: 'REGISTER', targetType: 'user', targetId: user.id, ip });
+
+    // The owner is told about every new member — real signups are rare enough
+    // that this stays useful rather than noisy.
+    await alertAdmins({
+      kind: 'SIGNUP',
+      title: `عضو جديد: @${user.username}`,
+      body: referral.attached ? `جاء عبر دعوة @${referral.referrer?.username ?? 'مجهول'}` : 'تسجيل مباشر',
+      link: `/u/${user.username}`,
+      excludeUserIds: [user.id]
+    });
 
     // Re-read so the response reflects the signup bonus just awarded.
     const fresh = (await prisma.user.findUnique({ where: { id: user.id } })) ?? user;
