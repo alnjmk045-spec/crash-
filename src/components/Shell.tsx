@@ -178,6 +178,8 @@ export function Shell({ lang, children }: { lang: Lang; children: React.ReactNod
 
       <main className="container-fx py-6 pb-24 lg:pb-10">{children}</main>
 
+      <Footer lang={lang} />
+
       {me && <PushSetup />}
 
       {/* Mobile bottom nav */}
@@ -215,8 +217,38 @@ export function Shell({ lang, children }: { lang: Lang; children: React.ReactNod
   );
 }
 
-function MenuLink({ href, children }: { href: string; children: React.ReactNode }) {
+const LEGAL_LINKS = [
+  { href: '/about', ar: 'من نحن', en: 'About' },
+  { href: '/contact', ar: 'اتصل بنا', en: 'Contact' },
+  { href: '/privacy', ar: 'سياسة الخصوصية', en: 'Privacy Policy' },
+  { href: '/terms', ar: 'الشروط والأحكام', en: 'Terms' },
+  { href: '/disclaimer', ar: 'إخلاء المسؤولية', en: 'Disclaimer' }
+] as const;
+
+function Footer({ lang }: { lang: Lang }) {
   return (
+    <footer className="mt-10 border-t border-white/[0.06] pb-24 lg:pb-8">
+      <div className="container-fx py-8">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-white/45">
+            {LEGAL_LINKS.map((l) => (
+              <Link key={l.href} href={l.href} className="transition hover:text-gold-300">
+                {lang === 'ar' ? l.ar : l.en}
+              </Link>
+            ))}
+          </div>
+          <p className="text-xs text-white/35">
+            {lang === 'ar'
+              ? '© FORTRESS — منصة ترفيهية. جميع الحقوق محفوظة.'
+              : '© FORTRESS — entertainment platform. All rights reserved.'}
+          </p>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+function MenuLink({ href, children }: { href: string; children: React.ReactNode }) {  return (
     <Link href={href} className="block px-4 py-2.5 text-sm text-white/75 hover:bg-white/[0.04] hover:text-gold-200">
       {children}
     </Link>
