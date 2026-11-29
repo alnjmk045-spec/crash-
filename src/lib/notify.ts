@@ -36,16 +36,27 @@ async function mirrorToTelegram(args: { userId: string; title: string; body?: st
   await sendTelegramMessage(user.telegramId, lines.join('\n'), { markdown: true });
 }
 
-/** Optional Telegram push for admins (no-op when not configured). */
+/**
+ * Telegram push for the admin channel.
+ *
+ * The bot token and the owner's chat id are normally stored in the Setting
+ * table (so they can be rotated without a redeploy), so we resolve them through
+ * `getTelegramConfig` instead of reading the environment directly — otherwise
+ * alerts would silently disappear on any deployment that configures the bot
+ * from the admin panel rather than from env vars.
+ */
 export async function telegramAdminAlert(text: string) {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-  const chat = process.env.TELEGRAM_ADMIN_CHAT_ID;
-  if (!token || !chat) return false;
   try {
+    const { getTelegramConfig } = await import('./telegram');
+    const config = await getTelegramConfig();
+    const token = config.token;
+    const chat = process.env.TELEGRAM_ADMIN_CHAT_ID || config.ownerId;
+    if (!token || !chat) return false;
+
     const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ chat_id: chat, text, parse_mode: 'HTML' })
+      body: JSON.stringify({ chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: true })
     });
     return res.ok;
   } catch {
