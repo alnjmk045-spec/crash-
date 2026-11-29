@@ -2,7 +2,8 @@ import { prisma } from '@/lib/db';
 import { ok, handleError, readJson, clientIp } from '@/lib/http';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { createResetToken } from '@/lib/password-reset';
-import { sendTelegramMessage, appUrl, esc } from '@/lib/telegram';
+import { audit } from '@/lib/audit';
+import { sendTelegramMessage, appUrl, esc, getTelegramConfig } from '@/lib/telegram';
 import { sendEmail, resetPasswordEmail, emailConfigured } from '@/lib/email';
 import { z } from 'zod';
 
@@ -66,6 +67,34 @@ export async function POST(req: Request) {
           mail.text
         );
         if (res.delivered) delivered = 'email';
+        else {
+          // Delivery failed (usually an unverified sender domain). Record it and
+          // ping the owner so support can hand the link over manually instead of
+          // the request silently vanishing.
+          await audit({
+            actorId: user.id,
+            action: 'PASSWORD_RESET',
+            targetType: 'user',
+            targetId: user.id,
+            metadata: { channel: 'email', failed: true, error: res.error ?? 'unknown' },
+            ip
+          });
+          const { ownerId } = await getTelegramConfig();
+          if (ownerId) {
+            await sendTelegramMessage(
+              ownerId,
+              [
+                '⚠️ <b>فشل إرسال رابط استعادة بالبريد</b>',
+                '',
+                `حساب: <b>@${esc(user.username)}</b>`,
+                `بريد: <code>${esc(user.email)}</code>`,
+                '',
+                'افتح لوحة الإدارة ← المستخدمون ← 🔑 استعادة لإصدار رابط يدوي.'
+              ].join('\n'),
+              { markdown: true }
+            );
+          }
+        }
       }
 
       if (process.env.NODE_ENV !== 'production') devLink = link;
