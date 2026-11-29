@@ -63,6 +63,10 @@ export async function POST(req: Request) {
       idempotencyKey: `signup:${user.id}`
     });
 
+    // Every new member follows the platform owner on day one, so the owner's
+    // follower count grows by itself with each signup. Best-effort only.
+    await followPlatformOwner(user.id);
+
     // Attribution happens after the account exists so a bad invite code can
     // never block a signup. Failures are swallowed on purpose.
     let referral: { attached: boolean; referrer?: { id: string; username: string } } = { attached: false };
