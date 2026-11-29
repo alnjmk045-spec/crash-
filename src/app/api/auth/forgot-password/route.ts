@@ -3,6 +3,7 @@ import { ok, handleError, readJson, clientIp } from '@/lib/http';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { createResetToken } from '@/lib/password-reset';
 import { sendTelegramMessage, appUrl, esc } from '@/lib/telegram';
+import { sendEmail, resetPasswordEmail, emailConfigured } from '@/lib/email';
 import { z } from 'zod';
 
 export const runtime = 'nodejs';
@@ -26,10 +27,10 @@ export async function POST(req: Request) {
 
     const user = await prisma.user.findFirst({
       where: { email: { equals: normalized, mode: 'insensitive' } },
-      select: { id: true, username: true, telegramId: true, status: true }
+      select: { id: true, username: true, email: true, telegramId: true, status: true }
     });
 
-    let delivered: 'telegram' | 'none' = 'none';
+    let delivered: 'telegram' | 'email' | 'none' = 'none';
     let devLink: string | undefined;
 
     if (user && user.status === 'ACTIVE') {
@@ -53,6 +54,18 @@ export async function POST(req: Request) {
           }
         );
         if (sent) delivered = 'telegram';
+      }
+
+      // No Telegram link? Deliver by email so recovery never dead-ends.
+      if (delivered === 'none' && user.email && emailConfigured()) {
+        const mail = resetPasswordEmail({ username: user.username, link, minutes: 60 });
+        const res = await sendEmail(
+          user.email,
+          'استعادة كلمة المرور — FORTRESS',
+          mail.html,
+          mail.text
+        );
+        if (res.delivered) delivered = 'email';
       }
 
       if (process.env.NODE_ENV !== 'production') devLink = link;

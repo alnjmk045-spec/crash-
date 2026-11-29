@@ -23,6 +23,23 @@ export default function AdminUsers() {
   const { data, loading, error, reload } = useAdminData<{ items: Row[] }>(`/api/admin/users?q=${encodeURIComponent(q)}`);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [resetLink, setResetLink] = useState<{ username: string; link: string; emailed: boolean } | null>(null);
+
+  async function makeResetLink(id: string, sendEmail: boolean) {
+    setBusy(id);
+    setMsg(null);
+    try {
+      const r = await api<{ link: string; username: string; emailed: boolean }>('/api/admin/reset-link', {
+        method: 'POST',
+        json: { userId: id, sendEmail }
+      });
+      setResetLink({ username: r.username, link: r.link, emailed: r.emailed });
+    } catch (e) {
+      setMsg(e instanceof ApiClientError ? e.message : 'تعذّر إنشاء الرابط');
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function setStatus(id: string, status: string) {
     setBusy(id);
@@ -73,6 +90,7 @@ export default function AdminUsers() {
                   <Td>{u._count.videos}</Td>
                   <Td>{u.lastLoginAt ? ago(u.lastLoginAt) : '—'}</Td>
                   <Td>
+                    <div className="flex items-center gap-1.5">
                     {u.isRoot ? (
                       <span className="muted text-xs">محمي</span>
                     ) : (
@@ -87,12 +105,43 @@ export default function AdminUsers() {
                         <option value="BANNED">محظور</option>
                       </select>
                     )}
+                    <button
+                      className="btn btn-ghost h-8 px-2 text-[11px]"
+                      disabled={busy === u.id}
+                      onClick={() => makeResetLink(u.id, true)}
+                      title="إنشاء رابط استعادة كلمة المرور وإرساله بالبريد إن أمكن"
+                    >
+                      🔑 استعادة
+                    </button>
+                    </div>
                   </Td>
                 </tr>
               ))}
             </tbody>
           </table>
         </Panel>
+      )}
+
+      {resetLink && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => setResetLink(null)}>
+          <div className="w-full max-w-lg rounded-2xl border border-[color:var(--line)] bg-[color:var(--panel)] p-5" onClick={(e) => e.stopPropagation()}>
+            <h3 className="mb-1 text-base font-bold">رابط استعادة كلمة المرور</h3>
+            <p className="muted mb-3 text-xs">
+              @{resetLink.username} · صالح لمدة ساعة · يُستخدم مرة واحدة
+              {resetLink.emailed ? ' · أُرسل بالبريد ✅' : ' · لم يُرسل بالبريد (لا يوجد مزوّد مفعّل) — انسخه وأرسله يدويًا'}
+            </p>
+            <textarea readOnly value={resetLink.link} rows={3} className="input w-full text-xs" />
+            <div className="mt-3 flex gap-2">
+              <button
+                className="btn btn-gold flex-1"
+                onClick={() => navigator.clipboard?.writeText(resetLink.link)}
+              >
+                نسخ الرابط
+              </button>
+              <button className="btn btn-ghost flex-1" onClick={() => setResetLink(null)}>إغلاق</button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
