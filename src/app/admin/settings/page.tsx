@@ -8,7 +8,7 @@ type Row = { key: string; value: unknown };
 
 const BOOLEAN_KEYS = ['maintenanceMode', 'registrationOpen', 'adsEnabled', 'gamesEnabled', 'uploadsEnabled', 'payoutsEnabled'];
 const NUMBER_KEYS = ['minPayoutCents', 'revenueSharePercent'];
-const TEXT_KEYS = ['supportEmail'];
+const TEXT_KEYS = ['supportEmail', 'vodafoneCashNumber', 'instapayHandle', 'bankDetails', 'paypalEmail'];
 
 const LABELS: Record<string, string> = {
   maintenanceMode: 'وضع الصيانة',
@@ -19,7 +19,11 @@ const LABELS: Record<string, string> = {
   payoutsEnabled: 'تفعيل الصرف النقدي',
   minPayoutCents: 'الحد الأدنى للصرف (سنت)',
   revenueSharePercent: 'نسبة حصة المبدع %',
-  supportEmail: 'بريد الدعم'
+  supportEmail: 'بريد الدعم',
+  vodafoneCashNumber: 'رقم فودافون كاش للاشتراكات',
+  instapayHandle: 'حساب إنستاباي (IPA)',
+  bankDetails: 'بيانات التحويل البنكي',
+  paypalEmail: 'بريد باي بال'
 };
 
 export default function AdminSettings() {

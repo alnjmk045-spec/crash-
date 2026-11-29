@@ -264,6 +264,8 @@ model User {
   views          ViewEvent[]
   adEvents       AdEvent[]
   pushSubs       PushSubscription[]
+  subscriptions  Subscription[]
+  orders         PaymentOrder[]
 
   @@index([role, status])
   @@index([createdAt])
@@ -813,4 +815,80 @@ model RateLimit {
   key       String   @id
   count     Int      @default(0)
   expiresAt DateTime
+}
+
+// ============================ MEMBERSHIP / REVENUE ============================
+// The platform's actual income: paid memberships. Points stay points; money is
+// tracked separately in cents so nothing can be confused with the game economy.
+
+enum MembershipTier {
+  FREE
+  PRO
+  ELITE
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  EXPIRED
+  CANCELED
+}
+
+enum PaymentMethod {
+  VODAFONE_CASH
+  INSTAPAY
+  BANK_TRANSFER
+  PAYPAL
+  STRIPE
+  CRYPTO
+}
+
+enum OrderStatus {
+  PENDING
+  AWAITING_REVIEW
+  PAID
+  REJECTED
+  EXPIRED
+}
+
+model Subscription {
+  id        String             @id @default(cuid())
+  userId    String
+  tier      MembershipTier
+  status    SubscriptionStatus @default(ACTIVE)
+  priceCents Int
+  currency  String             @default("EGP")
+  startsAt  DateTime           @default(now())
+  endsAt    DateTime
+  autoRenew Boolean            @default(false)
+  orderId   String?            @unique
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([endsAt])
+}
+
+model PaymentOrder {
+  id          String        @id @default(cuid())
+  userId      String
+  tier        MembershipTier
+  months      Int           @default(1)
+  amountCents Int
+  currency    String        @default("EGP")
+  method      PaymentMethod
+  status      OrderStatus   @default(PENDING)
+  reference   String?
+  proofUrl    String?
+  note        String?
+  reviewedBy  String?
+  reviewedAt  DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([userId])
 }

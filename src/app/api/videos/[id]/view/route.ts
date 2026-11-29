@@ -84,9 +84,10 @@ export async function POST(req: Request, { params }: Params) {
             reason: 'VIDEO_WATCHED',
             refType: 'video',
             refId: video.id,
-            idempotencyKey: `watch:${viewer.id}:${video.id}:${day}`
+            idempotencyKey: `watch:${viewer.id}:${video.id}:${day}`,
+            boost: true
           });
-          if (!res.duplicate) awarded = POINTS_RULES.VIDEO_WATCHED;
+          if (!res.duplicate) awarded = res.amount;
         } catch {
           /* points are best-effort; a view still counts */
         }

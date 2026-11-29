@@ -29,6 +29,12 @@ export type AwardInput = {
   refId?: string;
   note?: string;
   idempotencyKey?: string;
+  /**
+   * Apply the user's paid-membership multiplier (PRO x2 / ELITE x3).
+   * Only earnings should set this — refunds, admin adjustments and referral
+   * bonuses are paid at face value so the multiplier can never be farmed.
+   */
+  boost?: boolean;
 };
 
 /**
@@ -40,29 +46,43 @@ export async function awardPoints(input: AwardInput) {
   if (!Number.isInteger(input.amount) || input.amount === 0) {
     throw new Error('Points amount must be a non-zero integer');
   }
+
+  // Resolve the multiplier before opening the transaction so the ledger row and
+  // the cached balance always agree on the exact amount awarded.
+  let amount = input.amount;
+  let multiplier = 1;
+  if (input.boost && input.amount > 0) {
+    const { getMembership } = await import('./membership');
+    const membership = await getMembership(input.userId);
+    multiplier = membership.multiplier;
+    if (multiplier > 1) amount = Math.round(input.amount * multiplier);
+  }
+  const note =
+    multiplier > 1 ? [input.note, `membership x${multiplier}`].filter(Boolean).join(' · ') : input.note;
+
   return prisma.$transaction(async (tx) => {
     if (input.idempotencyKey) {
       const existing = await tx.pointsLedger.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
-      if (existing) return { entry: existing, duplicate: true };
+      if (existing) return { entry: existing, duplicate: true, multiplier, amount: existing.amount };
     }
     const user = await tx.user.update({
       where: { id: input.userId },
-      data: { pointsBalance: { increment: input.amount } },
+      data: { pointsBalance: { increment: amount } },
       select: { pointsBalance: true }
     });
     const entry = await tx.pointsLedger.create({
       data: {
         userId: input.userId,
-        amount: input.amount,
+        amount,
         reason: input.reason,
         refType: input.refType,
         refId: input.refId,
-        note: input.note,
+        note,
         idempotencyKey: input.idempotencyKey,
         balanceAfter: user.pointsBalance
       }
     });
-    return { entry, duplicate: false };
+    return { entry, duplicate: false, multiplier, amount };
   });
 }
 

@@ -70,7 +70,8 @@ export async function POST(req: Request, { params }: Params) {
         reason: session.game.type === 'DAILY_CHALLENGE' ? 'DAILY_CHALLENGE' : 'GAME_COMPLETED',
         refType: 'game_session',
         refId: session.id,
-        idempotencyKey: `game:${session.id}`
+        idempotencyKey: `game:${session.id}`,
+        boost: true
       });
     }
 

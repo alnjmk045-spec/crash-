@@ -10,6 +10,11 @@ export type PlatformSettings = {
   minPayoutCents: number;
   revenueSharePercent: number;
   supportEmail: string;
+  // Where buyers actually send money for a paid membership.
+  vodafoneCashNumber: string;
+  instapayHandle: string;
+  bankDetails: string;
+  paypalEmail: string;
 };
 
 export const DEFAULT_SETTINGS: PlatformSettings = {
@@ -21,7 +26,11 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
   payoutsEnabled: true,
   minPayoutCents: 5000,
   revenueSharePercent: 55,
-  supportEmail: 'support@fortress.example'
+  supportEmail: 'support@fortress.example',
+  vodafoneCashNumber: '',
+  instapayHandle: '',
+  bankDetails: '',
+  paypalEmail: ''
 };
 
 export async function getSettings(): Promise<PlatformSettings> {

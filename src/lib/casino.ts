@@ -823,13 +823,14 @@ export async function claimDailyBonus(userId: string) {
     const nextAt = new Date(recent.createdAt.getTime() + 24 * 3600 * 1000);
     return { claimed: false, amount: 0, nextAt };
   }
-  const amount = 250;
-  await awardPoints({
+  const base = 250;
+  const res = await awardPoints({
     userId,
-    amount,
+    amount: base,
     reason: 'DAILY_BONUS',
     refType: 'casino_daily',
-    note: 'مكافأة يومية للكازينو'
+    note: 'مكافأة يومية للكازينو',
+    boost: true
   });
-  return { claimed: true, amount, nextAt: new Date(Date.now() + 24 * 3600 * 1000) };
+  return { claimed: true, amount: res.amount, nextAt: new Date(Date.now() + 24 * 3600 * 1000) };
 }
