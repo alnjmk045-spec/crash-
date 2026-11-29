@@ -5,8 +5,21 @@ import { Shell } from '@/components/Shell';
 import { AdSenseScript } from '@/components/AdSense';
 import { dir, type Lang } from '@/lib/i18n';
 import { getSettings } from '@/lib/settings';
+import { SITE_URL } from '@/lib/site';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 }
+  },
+  openGraph: {
+    type: 'website',
+    siteName: 'FORTRESS',
+    url: SITE_URL,
+    locale: 'ar_AR'
+  },
   title: {
     default: 'FORTRESS V3.0 — منصة اجتماعية وترفيهية وإعلانية',
     template: '%s · FORTRESS'
