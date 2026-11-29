@@ -45,10 +45,10 @@ export default function AdminVideos() {
         action={
           <select className="input h-9 text-sm" value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">الكل</option>
-            <option value="PUBLISHED">PUBLISHED</option>
-            <option value="PENDING">PENDING</option>
-            <option value="BLOCKED">BLOCKED</option>
-            <option value="REJECTED">REJECTED</option>
+            <option value="PUBLISHED">منشور</option>
+            <option value="PENDING">قيد المراجعة</option>
+            <option value="BLOCKED">محظور</option>
+            <option value="REJECTED">مرفوض</option>
           </select>
         }
       />

@@ -82,9 +82,9 @@ export default function AdminUsers() {
                         disabled={busy === u.id}
                         onChange={(e) => setStatus(u.id, e.target.value)}
                       >
-                        <option value="ACTIVE">ACTIVE</option>
-                        <option value="SUSPENDED">SUSPENDED</option>
-                        <option value="BANNED">BANNED</option>
+                        <option value="ACTIVE">نشط</option>
+                        <option value="SUSPENDED">موقوف مؤقتًا</option>
+                        <option value="BANNED">محظور</option>
                       </select>
                     )}
                   </Td>
