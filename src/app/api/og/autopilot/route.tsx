@@ -45,6 +45,9 @@ async function loadFont(): Promise<ArrayBuffer> {
   return fontCache;
 }
 
+const row: React.CSSProperties = { display: 'flex', alignItems: 'center' };
+const col: React.CSSProperties = { display: 'flex', flexDirection: 'column' };
+
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const title = clamp(url.searchParams.get('title'), 90, 'FORTRESS');
@@ -59,10 +62,9 @@ export async function GET(req: Request) {
     (
       <div
         style={{
+          ...col,
           width: '100%',
           height: '100%',
-          display: 'flex',
-          flexDirection: 'column',
           justifyContent: 'space-between',
           background: 'linear-gradient(135deg, #0a0a0b 0%, #141110 45%, #1c1610 100%)',
           padding: 64,
@@ -70,9 +72,9 @@ export async function GET(req: Request) {
           fontFamily: 'Cairo'
         }}
       >
-        {/* gold glow */}
         <div
           style={{
+            display: 'flex',
             position: 'absolute',
             top: -180,
             right: -140,
@@ -80,33 +82,36 @@ export async function GET(req: Request) {
             height: 520,
             borderRadius: 520,
             background: meta.accent,
-            opacity: 0.16,
-            filter: 'blur(90px)',
-            display: 'flex'
+            opacity: 0.16
           }}
         />
 
         {/* header: wordmark + tag */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
+        <div style={{ ...row, justifyContent: 'space-between' }}>
+          <div style={{ ...row, gap: 18 }}>
             <div
               style={{
+                display: 'flex',
                 width: 64,
                 height: 64,
                 borderRadius: 18,
                 background: 'linear-gradient(135deg, #f5d67b 0%, #d4af37 55%, #a8842a 100%)',
-                display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: 34,
+                fontSize: 36,
+                fontWeight: 800,
                 color: '#0a0a0b'
               }}
             >
               F
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <div style={{ fontSize: 40, fontWeight: 800, color: '#ffffff', letterSpacing: 6 }}>FORTRESS</div>
-              <div style={{ fontSize: 18, color: meta.accent, letterSpacing: 8, fontWeight: 600 }}>V3.0</div>
+            <div style={col}>
+              <div style={{ display: 'flex', fontSize: 40, fontWeight: 800, color: '#ffffff', letterSpacing: 6 }}>
+                FORTRESS
+              </div>
+              <div style={{ display: 'flex', fontSize: 18, color: meta.accent, letterSpacing: 8, fontWeight: 700 }}>
+                V3.0
+              </div>
             </div>
           </div>
           <div
@@ -126,14 +131,14 @@ export async function GET(req: Request) {
         </div>
 
         {/* title + author */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+        <div style={{ ...col, gap: 22 }}>
           <div
             style={{
               display: 'flex',
               fontSize: 62,
               fontWeight: 800,
               color: '#ffffff',
-              lineHeight: 1.25,
+              lineHeight: 1.3,
               letterSpacing: -1
             }}
           >
@@ -141,15 +146,15 @@ export async function GET(req: Request) {
           </div>
 
           {author ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+            <div style={{ ...row, gap: 16 }}>
               <div
                 style={{
+                  display: 'flex',
                   width: 58,
                   height: 58,
                   borderRadius: 999,
                   background: 'linear-gradient(135deg, #2a2622, #141110)',
                   border: `2px solid ${meta.accent}88`,
-                  display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   fontSize: 28,
@@ -159,20 +164,26 @@ export async function GET(req: Request) {
               >
                 {author.slice(0, 1).toUpperCase()}
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <div style={{ fontSize: 30, color: '#ffffff', fontWeight: 700 }}>@{author}</div>
-                <div style={{ fontSize: 20, color: 'rgba(255,255,255,0.5)' }}>على منصة FORTRESS</div>
+              <div style={col}>
+                <div style={{ display: 'flex', fontSize: 30, color: '#ffffff', fontWeight: 700 }}>@{author}</div>
+                <div style={{ display: 'flex', fontSize: 20, color: 'rgba(255,255,255,0.5)' }}>
+                  على منصة FORTRESS
+                </div>
               </div>
             </div>
-          ) : null}
+          ) : (
+            <div style={{ display: 'flex' }} />
+          )}
         </div>
 
         {/* footer: stat + cta */}
-        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+        <div style={{ ...row, alignItems: 'flex-end', justifyContent: 'space-between' }}>
           {stat ? (
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <div style={{ fontSize: 54, fontWeight: 800, color: meta.accent }}>{stat}</div>
-              <div style={{ fontSize: 22, color: 'rgba(255,255,255,0.55)' }}>{label || 'مشاهدة'}</div>
+            <div style={col}>
+              <div style={{ display: 'flex', fontSize: 54, fontWeight: 800, color: meta.accent }}>{stat}</div>
+              <div style={{ display: 'flex', fontSize: 22, color: 'rgba(255,255,255,0.55)' }}>
+                {label || 'مشاهدة'}
+              </div>
             </div>
           ) : (
             <div style={{ display: 'flex' }} />
@@ -188,7 +199,7 @@ export async function GET(req: Request) {
               fontWeight: 800
             }}
           >
-            افتح المنصة ←
+            افتح المنصة
           </div>
         </div>
       </div>
