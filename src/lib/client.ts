@@ -23,8 +23,45 @@ export async function api<T = unknown>(
     payload = null;
   }
   if (!res.ok) {
-    const err = payload as { error?: string; code?: string } | null;
-    throw new ApiClientError(err?.error || `HTTP ${res.status}`, res.status, err?.code);
+    throw new ApiClientError(errorMessage(payload, res.status), res.status, errorCode(payload));
+  }
+  return unwrap<T>(payload);
+}
+
+/** Extract a human readable message from any API error shape. */
+function errorMessage(payload: unknown, status: number): string {
+  if (payload && typeof payload === 'object') {
+    const p = payload as Record<string, unknown>;
+    const err = p.error;
+    if (typeof err === 'string' && err.trim()) return err;
+    if (err && typeof err === 'object') {
+      const e = err as Record<string, unknown>;
+      if (typeof e.message === 'string' && e.message.trim()) return e.message;
+    }
+    if (typeof p.message === 'string' && p.message.trim()) return p.message;
+  }
+  if (typeof payload === 'string' && payload.trim()) return payload;
+  return `HTTP ${status}`;
+}
+
+function errorCode(payload: unknown): string | undefined {
+  if (payload && typeof payload === 'object') {
+    const p = payload as Record<string, unknown>;
+    const err = p.error;
+    if (err && typeof err === 'object') {
+      const code = (err as Record<string, unknown>).code;
+      if (typeof code === 'string') return code;
+    }
+    if (typeof p.code === 'string') return p.code;
+  }
+  return undefined;
+}
+
+/** Unwrap the `{ ok: true, data }` envelope returned by the API layer. */
+function unwrap<T>(payload: unknown): T {
+  if (payload && typeof payload === 'object' && 'ok' in (payload as object)) {
+    const p = payload as { ok?: unknown; data?: unknown };
+    if (p.ok === true) return p.data as T;
   }
   return payload as T;
 }
