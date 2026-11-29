@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
 
 export const runtime = 'nodejs';
@@ -27,6 +29,22 @@ const KIND_META: Record<string, { tag: string; accent: string }> = {
   vip: { tag: 'مستوى VIP', accent: '#ffb020' }
 };
 
+/**
+ * Satori (the renderer behind ImageResponse) needs a real Arabic-capable font —
+ * the built-in Noto subset cannot shape Arabic ligatures and throws
+ * `lookupType: 5 - substFormat: 3 is not yet supported`. Cairo Bold ships with
+ * the function bundle and is cached for the lifetime of the instance.
+ */
+let fontCache: ArrayBuffer | null = null;
+
+async function loadFont(): Promise<ArrayBuffer> {
+  if (fontCache) return fontCache;
+  const path = join(process.cwd(), 'src/app/api/og/autopilot/fonts/cairo-bold.ttf');
+  const buf = await readFile(path);
+  fontCache = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer;
+  return fontCache;
+}
+
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const title = clamp(url.searchParams.get('title'), 90, 'FORTRESS');
@@ -35,6 +53,7 @@ export async function GET(req: Request) {
   const label = clamp(url.searchParams.get('label'), 24);
   const kind = (url.searchParams.get('kind') || 'video').toLowerCase();
   const meta = KIND_META[kind] ?? KIND_META.video;
+  const font = await loadFont();
 
   return new ImageResponse(
     (
@@ -48,7 +67,7 @@ export async function GET(req: Request) {
           background: 'linear-gradient(135deg, #0a0a0b 0%, #141110 45%, #1c1610 100%)',
           padding: 64,
           position: 'relative',
-          fontFamily: 'sans-serif'
+          fontFamily: 'Cairo'
         }}
       >
         {/* gold glow */}
@@ -83,7 +102,7 @@ export async function GET(req: Request) {
                 color: '#0a0a0b'
               }}
             >
-              🛡
+              F
             </div>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               <div style={{ fontSize: 40, fontWeight: 800, color: '#ffffff', letterSpacing: 6 }}>FORTRESS</div>
@@ -174,6 +193,10 @@ export async function GET(req: Request) {
         </div>
       </div>
     ),
-    { width: 1200, height: 630 }
+    {
+      width: 1200,
+      height: 630,
+      fonts: [{ name: 'Cairo', data: font, style: 'normal', weight: 700 }]
+    }
   );
 }
