@@ -149,8 +149,8 @@ export default function ShortsPage() {
           className="no-scrollbar h-[calc(100vh-9rem)] snap-y snap-mandatory overflow-y-scroll rounded-2xl"
         >
           {items.map((s, i) => (
+            <div key={s.id} className="contents">
             <section
-              key={s.id}
               data-index={i}
               className="relative flex h-full snap-start items-center justify-center overflow-hidden bg-ink-950"
             >
@@ -218,6 +218,14 @@ export default function ShortsPage() {
                 </div>
               </div>
             </section>
+            {(i + 1) % 4 === 0 && (
+              <section className="relative flex h-full snap-start items-center justify-center bg-ink-950 p-4">
+                <div className="w-full max-w-sm">
+                  <AdSlot placement="SHORTS" />
+                </div>
+              </section>
+            )}
+            </div>
           ))}
           <div className="grid h-40 place-items-center bg-ink-950">
             <div className="w-64">

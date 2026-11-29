@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { AdSlot } from '@/components/AdSlot';
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
@@ -116,6 +117,10 @@ export default async function ProfilePage({ params }: { params: { username: stri
             ))}
           </div>
         )}
+      </section>
+
+      <section className="mx-auto max-w-md">
+        <AdSlot placement="CREATOR" />
       </section>
     </div>
   );

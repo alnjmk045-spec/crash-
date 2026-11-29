@@ -1,0 +1,142 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { api } from '@/lib/client';
+
+const DISMISS_KEY = 'fortress_push_dismissed';
+
+function urlBase64ToUint8Array(base64String: string): Uint8Array {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(base64);
+  const output = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i += 1) output[i] = raw.charCodeAt(i);
+  return output;
+}
+
+function supported() {
+  return (
+    typeof window !== 'undefined' &&
+    'serviceWorker' in navigator &&
+    'PushManager' in window &&
+    'Notification' in window
+  );
+}
+
+/**
+ * Registers the service worker and asks the visitor for permission to receive
+ * notifications while the site is closed. Renders a small dismissible prompt
+ * instead of hijacking the page with a modal.
+ */
+export function PushSetup() {
+  const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!supported()) return;
+    if (localStorage.getItem(DISMISS_KEY) === '1') return;
+
+    let alive = true;
+    (async () => {
+      try {
+        const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+        const existing = await reg.pushManager.getSubscription();
+        if (existing) {
+          // Keep the server in sync even after a re-install.
+          await api('/api/notifications/subscribe', {
+            method: 'POST',
+            json: {
+              endpoint: existing.endpoint,
+              keys: {
+                p256dh: btoa(String.fromCharCode(...new Uint8Array(existing.getKey('p256dh') as ArrayBuffer))),
+                auth: btoa(String.fromCharCode(...new Uint8Array(existing.getKey('auth') as ArrayBuffer)))
+              }
+            }
+          }).catch(() => null);
+          if (alive) setDone(true);
+          return;
+        }
+        if (Notification.permission === 'default' && alive) setShow(true);
+      } catch {
+        /* service workers unavailable (private mode) — fail silently */
+      }
+    })();
+
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  async function enable() {
+    setBusy(true);
+    setError(null);
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') {
+        setError('لم يتم منح الإذن. يمكنك تفعيله من إعدادات المتصفح.');
+        setBusy(false);
+        return;
+      }
+
+      const reg = await navigator.serviceWorker.ready;
+      const { publicKey } = await api<{ publicKey: string }>('/api/notifications/vapid');
+      const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(publicKey)
+      });
+
+      const json = sub.toJSON() as { endpoint?: string; keys?: { p256dh?: string; auth?: string } };
+      await api('/api/notifications/subscribe', {
+        method: 'POST',
+        json: {
+          endpoint: json.endpoint,
+          keys: { p256dh: json.keys?.p256dh, auth: json.keys?.auth }
+        }
+      });
+
+      setDone(true);
+      setShow(false);
+    } catch (e) {
+      setError('تعذّر تفعيل الإشعارات. جرّب متصفحًا آخر أو امسح بيانات الموقع.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function dismiss() {
+    localStorage.setItem(DISMISS_KEY, '1');
+    setShow(false);
+  }
+
+  if (!show || done) return null;
+
+  return (
+    <div className="fixed bottom-20 left-3 z-40 w-[min(340px,calc(100vw-24px))] rounded-2xl border border-gold-500/30 bg-ink-900/95 p-4 shadow-card backdrop-blur sm:bottom-6">
+      <div className="flex items-start gap-3">
+        <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gold-500/15 text-gold-300">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" />
+            <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+          </svg>
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-white">فعّل الإشعارات</p>
+          <p className="mt-1 text-[11px] leading-relaxed text-white/55">
+            نبلغك بالفيديوهات الجديدة، الأرباح، والرسائل حتى لو كان الموقع مغلقًا.
+          </p>
+          {error && <p className="mt-2 text-[11px] text-red-300">{error}</p>}
+          <div className="mt-3 flex gap-2">
+            <button onClick={enable} disabled={busy} className="btn-gold h-8 flex-1 text-[11px]">
+              {busy ? 'جارٍ التفعيل…' : 'تفعيل'}
+            </button>
+            <button onClick={dismiss} className="btn-ghost h-8 px-3 text-[11px]">
+              لاحقًا
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

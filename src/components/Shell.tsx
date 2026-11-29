@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Logo } from './Logo';
+import { PushSetup } from './PushSetup';
 import { Avatar } from './Avatar';
 import { api, fmt } from '@/lib/client';
 import { cn } from '@/lib/utils';
@@ -173,6 +174,8 @@ export function Shell({ lang, children }: { lang: Lang; children: React.ReactNod
       </header>
 
       <main className="container-fx py-6 pb-24 lg:pb-10">{children}</main>
+
+      {me && <PushSetup />}
 
       {/* Mobile bottom nav */}
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.06] bg-ink-950/95 backdrop-blur-xl lg:hidden">

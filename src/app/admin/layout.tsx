@@ -25,6 +25,7 @@ const NAV: NavItem[] = [
   { href: '/admin/campaigns', label: 'الحملات', perm: 'ads.read' },
   { href: '/admin/earnings', label: 'الأرباح', perm: 'earnings.read' },
   { href: '/admin/payouts', label: 'طلبات الصرف', perm: 'payouts.review' },
+  { href: '/admin/broadcast', label: 'إشعارات جماعية', perm: 'users.read' },
   { href: '/admin/tickets', label: 'تذاكر الدعم', perm: 'support.read' },
   { href: '/admin/staff', label: 'الموظفون', perm: 'staff.manage' },
   { href: '/admin/audit', label: 'سجل العمليات', perm: 'audit.read' },

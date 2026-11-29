@@ -35,10 +35,12 @@ export async function GET(req: Request) {
         advertiser: { verified: true }
       },
       orderBy: { cpmCents: 'desc' },
-      include: { creatives: { where: { active: true }, take: 1 }, advertiser: { select: { companyName: true } } }
+      include: { creatives: { where: { active: true } }, advertiser: { select: { companyName: true } } }
     });
 
-    const creative = campaign?.creatives[0];
+    // Rotate between the campaign's creatives so one ad is not shown forever.
+    const pool = campaign?.creatives ?? [];
+    const creative = pool.length > 0 ? pool[Math.floor(Math.random() * pool.length)] : undefined;
     if (!campaign || !creative || campaign.spentCents >= campaign.budgetCents) {
       return ok({ ad: null, reason: 'NO_ELIGIBLE_CAMPAIGN' });
     }

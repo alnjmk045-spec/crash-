@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { AdSlot } from '@/components/AdSlot';
 import { cookies } from 'next/headers';
 import { prisma } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
@@ -58,6 +59,10 @@ export default async function GamesPage() {
           </p>
         )}
       </header>
+
+      <section className="mx-auto max-w-md">
+        <AdSlot placement="GAME" />
+      </section>
 
       <section>
         <h2 className="heading mb-3">{lang === 'ar' ? 'اختر لعبة' : 'Pick a game'}</h2>

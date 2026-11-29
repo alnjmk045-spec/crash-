@@ -179,6 +179,7 @@ enum AuditAction {
   SETTINGS_UPDATE
   REPORT_RESOLVE
   SUPPORT_REPLY
+  BROADCAST_SEND
 }
 
 // ============================ USERS ============================
@@ -219,6 +220,7 @@ model User {
   advertiser     Advertiser?
   views          ViewEvent[]
   adEvents       AdEvent[]
+  pushSubs       PushSubscription[]
 
   @@index([role, status])
   @@index([createdAt])
@@ -678,6 +680,21 @@ model AuditLog {
   @@index([createdAt])
   @@index([actorId, createdAt])
   @@index([action])
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime @default(now())
+  lastUsedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model Setting {
