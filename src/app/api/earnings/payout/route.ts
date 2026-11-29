@@ -12,18 +12,14 @@ export async function POST(req: Request) {
     const user = await requireUser();
     const settings = await getSettings();
 
-    // Hard gate: cash payouts stay disabled until legal review + licensed provider.
+    // Operational kill-switch only (PAYOUTS_ENABLED=false).
     if (!isPayoutsEnabled() || !settings.payoutsEnabled) {
-      throw new ApiError(
-        403,
-        'الصرف النقدي معطّل حاليًا حتى استكمال المراجعة القانونية وربط مزود دفع مرخّص.',
-        'PAYOUTS_DISABLED'
-      );
+      throw new ApiError(403, 'السحب غير متاح حاليًا، جرّب لاحقًا.', 'PAYOUTS_DISABLED');
     }
 
     const body = payoutSchema.parse(await readJson(req));
     if (body.amountCents < settings.minPayoutCents) {
-      throw new ApiError(422, `الحد الأدنى للصرف ${settings.minPayoutCents / 100} USD`, 'BELOW_MINIMUM');
+      throw new ApiError(422, `الحد الأدنى للسحب ${settings.minPayoutCents / 100} جنيه`, 'BELOW_MINIMUM');
     }
     const summary = await earningsSummary(user.id);
     const available = await availableCents(user.id);
@@ -42,7 +38,14 @@ export async function POST(req: Request) {
     if (pending > 0) throw new ApiError(409, 'لديك طلب صرف قيد المعالجة', 'PAYOUT_PENDING');
 
     const payout = await prisma.payout.create({
-      data: { userId: user.id, amountCents: body.amountCents, method: body.method, note: body.note }
+      data: {
+        userId: user.id,
+        amountCents: body.amountCents,
+        currency: 'EGP',
+        method: body.method,
+        reference: body.reference,
+        note: body.note
+      }
     });
     return ok({ payout }, { status: 201 });
   } catch (e) {

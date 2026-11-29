@@ -242,7 +242,9 @@ export async function POST(req: Request, { params }: Ctx) {
         // Sensitive money states require a second, different approver.
         if (to === 'PAYABLE' || to === 'PAID') {
           const approverId = typeof body.approverId === 'string' ? body.approverId : null;
-          if (!dualApprovalOk(actor.id, approverId)) {
+          // The root owner runs the platform alone, so they may confirm alone.
+          // Any other staff member still needs a second, different approver.
+          if (!actor.isRoot && !dualApprovalOk(actor.id, approverId)) {
             throw new ApiError(403, 'هذه العملية تتطلب موافقة مزدوجة من موظف آخر', 'DUAL_APPROVAL_REQUIRED');
           }
         }
@@ -263,7 +265,9 @@ export async function POST(req: Request, { params }: Ctx) {
         const status = z.enum(['APPROVED', 'PROCESSING', 'PAID', 'REJECTED']).parse(body.status);
         if (status === 'PAID') {
           const approverId = typeof body.approverId === 'string' ? body.approverId : null;
-          if (!dualApprovalOk(actor.id, approverId)) {
+          // The root owner runs the platform alone, so they may confirm alone.
+          // Any other staff member still needs a second, different approver.
+          if (!actor.isRoot && !dualApprovalOk(actor.id, approverId)) {
             throw new ApiError(403, 'تأكيد الدفع يتطلب موافقة مزدوجة', 'DUAL_APPROVAL_REQUIRED');
           }
         }

@@ -67,7 +67,7 @@ export const dict = {
     displayName: 'الاسم الظاهر',
     welcome: 'أهلًا بك في فورتريس',
     pointsDisclaimer: 'النقاط مكافآت داخلية وليست أموالًا ولا تُصرف نقديًا.',
-    payoutDisabled: 'الصرف النقدي معطّل حتى استكمال المراجعة القانونية وربط مزود دفع مرخّص.'
+    payoutDisabled: 'السحب غير متاح حاليًا.'
   },
   en: {
     brand: 'FORTRESS',

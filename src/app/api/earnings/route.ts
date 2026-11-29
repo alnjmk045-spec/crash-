@@ -28,9 +28,7 @@ export async function GET() {
       ledger,
       payouts,
       payoutsEnabled: isPayoutsEnabled() && settings.payoutsEnabled,
-      minPayoutCents: settings.minPayoutCents,
-      notice:
-        'الأرباح منفصلة تمامًا عن النقاط. الصرف النقدي لا يعمل إلا بعد ربط مزود دفع مرخّص وتفعيل PAYOUTS_ENABLED.'
+      minPayoutCents: settings.minPayoutCents
     });
   } catch (e) {
     return handleError(e);

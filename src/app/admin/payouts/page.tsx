@@ -9,6 +9,7 @@ type Row = {
   amountCents: number;
   status: string;
   method: string | null;
+  reference: string | null;
   requestedAt: string;
   paidAt: string | null;
   user: { username: string };
@@ -40,9 +41,8 @@ export default function AdminPayouts() {
   return (
     <div>
       <AdminHeading title="طلبات الصرف" subtitle="مراجعة طلبات السحب النقدي" />
-      <div className="mb-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-200">
-        الصرف النقدي معطّل افتراضيًا حتى استكمال المراجعة القانونية وربط مزوّد دفع مرخّص. تفعيله يتطلّب ضبط <code>PAYOUTS_ENABLED=true</code> في بيئة الخادم.
-        تأكيد الدفع (PAID) يتطلّب موافقة مزدوجة.
+      <div className="mb-3 rounded-lg border border-emerald-500/25 bg-emerald-500/10 p-3 text-xs leading-relaxed text-emerald-200">
+        راجع الطلب، حوّل المبلغ على بيانات المستلم، ثم اضغط «مدفوع». المالك يؤكّد الدفع مباشرة، وأي موظف آخر يحتاج موافقة زميل ثانٍ.
       </div>
       <div className="panel mb-3 flex flex-wrap items-center gap-2 p-3 text-xs">
         <span className="muted">معرّف الموظف الموافق الثاني (للدّفع):</span>
@@ -54,14 +54,25 @@ export default function AdminPayouts() {
         <Panel>
           <table className="w-full">
             <thead><tr className="border-b border-[color:var(--line)]">
-              <Th>المستخدم</Th><Th>المبلغ</Th><Th>الطريقة</Th><Th>الحالة</Th><Th>الطلب</Th><Th>إجراء</Th>
+              <Th>المستخدم</Th><Th>المبلغ</Th><Th>الطريقة</Th><Th>بيانات الاستلام</Th><Th>الحالة</Th><Th>الطلب</Th><Th>إجراء</Th>
             </tr></thead>
             <tbody>
               {data.items.map((r) => (
                 <tr key={r.id} className="border-b border-[color:var(--line)]/50">
                   <Td>@{r.user.username}</Td>
-                  <Td className="font-semibold">{money(r.amountCents)}</Td>
+                  <Td className="font-semibold">{money(r.amountCents, 'EGP')}</Td>
                   <Td className="text-xs">{r.method || '—'}</Td>
+                  <Td className="text-xs">
+                    {r.reference ? (
+                      <button
+                        onClick={() => navigator.clipboard?.writeText(r.reference as string)}
+                        className="font-mono text-gold-300 hover:underline"
+                        title="نسخ"
+                      >
+                        {r.reference}
+                      </button>
+                    ) : '—'}
+                  </Td>
                   <Td><Badge tone={r.status === 'PAID' ? 'green' : r.status === 'REJECTED' ? 'red' : 'amber'}>{r.status}</Badge></Td>
                   <Td>{ago(r.requestedAt)}</Td>
                   <Td>

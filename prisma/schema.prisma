@@ -601,7 +601,7 @@ model Payout {
   id          String       @id @default(cuid())
   userId      String
   amountCents Int
-  currency    String       @default("USD")
+  currency    String       @default("EGP")
   status      PayoutStatus @default(REQUESTED)
   method      String?
   reference   String?

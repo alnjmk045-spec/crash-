@@ -109,7 +109,7 @@ export default function AdminSettings() {
       )}
 
       <p className="muted mt-4 text-xs leading-relaxed">
-        ملاحظة: تفعيل الصرف النقدي لا يعمل إلا إذا ضُبط <code>PAYOUTS_ENABLED=true</code> في بيئة الخادم، وذلك لحماية المنصة حتى استكمال المراجعة القانونية.
+        السحب يعمل مباشرة بعد حفظ «تفعيل الصرف النقدي».
       </p>
     </div>
   );

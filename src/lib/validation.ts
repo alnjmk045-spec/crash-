@@ -110,5 +110,7 @@ export const staffCreateSchema = z.object({
 export const payoutSchema = z.object({
   amountCents: z.number().int().min(100),
   method: z.enum(['vodafone_cash', 'instapay', 'bank_transfer', 'wise', 'paypal']).optional(),
+  // Where the money should actually be sent: wallet number, IPA, IBAN or PayPal email.
+  reference: z.string().trim().min(3, 'اكتب رقم/حساب الاستلام').max(120),
   note: z.string().max(300).optional()
 });

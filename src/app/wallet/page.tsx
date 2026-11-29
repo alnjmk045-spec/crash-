@@ -29,7 +29,6 @@ type Earnings = {
   availableCents: number;
   payoutsEnabled: boolean;
   minPayoutCents: number;
-  notice: string;
 };
 
 const REASON_AR: Record<string, string> = {
@@ -53,8 +52,10 @@ export default function WalletPage() {
   const [error, setError] = useState('');
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState<'vodafone_cash' | 'instapay' | 'bank_transfer' | 'wise' | 'paypal'>('vodafone_cash');
+  const [reference, setReference] = useState('');
   const [busy, setBusy] = useState(false);
   const [redeemed, setRedeemed] = useState('');
+  const [payoutMsg, setPayoutMsg] = useState('');
 
   function load() {
     api<Points>('/api/points').then(setPoints).catch((e) => setError(e instanceof ApiClientError ? e.message : 'تعذّر التحميل'));
@@ -87,12 +88,18 @@ export default function WalletPage() {
     e.preventDefault();
     setBusy(true);
     setError('');
+    setPayoutMsg('');
     try {
       await api('/api/earnings/payout', {
         method: 'POST',
-        json: { amountCents: Math.round(Number(amount) * 100), method }
+        json: {
+          amountCents: Math.round(Number(amount) * 100),
+          method,
+          reference: reference.trim()
+        }
       });
       setAmount('');
+      setPayoutMsg('تم إرسال طلب السحب ✅ هيتم التحويل خلال ٢٤–٤٨ ساعة.');
       load();
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'تعذّر إنشاء الطلب');
@@ -244,53 +251,63 @@ export default function WalletPage() {
                 ].map(([label, cents]) => (
                   <div key={label as string} className="stat">
                     <p className="text-[10px] text-white/40">{label}</p>
-                    <p className="mt-1 text-lg font-bold text-gold-300">{money(cents as number)}</p>
+                    <p className="mt-1 text-lg font-bold text-gold-300">{money(cents as number, 'EGP')}</p>
                   </div>
                 ))}
               </section>
 
               <section className="panel p-5">
-                <h2 className="font-display text-base font-bold text-white">طلب صرف</h2>
-                <p className="mt-1 text-[11px] leading-relaxed text-white/45">{earnings.notice}</p>
-                {!earnings.payoutsEnabled ? (
-                  <div className="mt-3 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
-                    الصرف النقدي معطّل حاليًا حتى استكمال المراجعة القانونية وربط مزود دفع مرخّص.
+                <h2 className="font-display text-base font-bold text-white">طلب سحب</h2>
+                <p className="mt-1 text-[11px] leading-relaxed text-white/45">
+                  اكتب المبلغ واختار طريقة الاستلام، وفريق الدفع يحوّلك خلال ٢٤–٤٨ ساعة.
+                </p>
+                <p className="mt-2 text-xs text-white/60">
+                  المتاح للسحب الآن: <span className="font-bold text-gold-300">{money(earnings.availableCents, 'EGP')}</span>
+                </p>
+                <form onSubmit={requestPayout} className="mt-3 space-y-2">
+                  <select value={method} onChange={(e) => setMethod(e.target.value as typeof method)} className="input">
+                    <option value="vodafone_cash">فودافون كاش</option>
+                    <option value="instapay">إنستاباي</option>
+                    <option value="bank_transfer">تحويل بنكي</option>
+                    <option value="wise">Wise</option>
+                    <option value="paypal">PayPal</option>
+                  </select>
+                  <input
+                    value={reference}
+                    onChange={(e) => setReference(e.target.value)}
+                    className="input"
+                    placeholder={
+                      method === 'vodafone_cash' ? 'رقم فودافون كاش'
+                      : method === 'instapay' ? 'عنوان إنستاباي (IPA)'
+                      : method === 'bank_transfer' ? 'رقم الحساب / IBAN'
+                      : method === 'wise' ? 'بريد Wise'
+                      : 'بريد PayPal'
+                    }
+                  />
+                  <div className="flex gap-2">
+                    <input
+                      type="number"
+                      min={earnings.minPayoutCents / 100}
+                      max={earnings.availableCents / 100}
+                      step="0.01"
+                      value={amount}
+                      onChange={(e) => setAmount(e.target.value)}
+                      className="input"
+                      placeholder={`الحد الأدنى ${money(earnings.minPayoutCents, 'EGP')}`}
+                    />
+                    <button
+                      disabled={busy || !amount || reference.trim().length < 3 || earnings.availableCents < earnings.minPayoutCents}
+                      className="btn-gold"
+                    >
+                      إرسال
+                    </button>
                   </div>
-                ) : (
-                  <>
-                    <p className="mt-2 text-xs text-white/60">
-                      المتاح للسحب الآن: <span className="font-bold text-gold-300">{money(earnings.availableCents)}</span>
-                    </p>
-                    <form onSubmit={requestPayout} className="mt-3 space-y-2">
-                      <select value={method} onChange={(e) => setMethod(e.target.value as typeof method)} className="input">
-                        <option value="vodafone_cash">فودافون كاش</option>
-                        <option value="instapay">إنستاباي</option>
-                        <option value="bank_transfer">تحويل بنكي</option>
-                        <option value="wise">Wise</option>
-                        <option value="paypal">PayPal</option>
-                      </select>
-                      <div className="flex gap-2">
-                        <input
-                          type="number"
-                          min={earnings.minPayoutCents / 100}
-                          max={earnings.availableCents / 100}
-                          step="0.01"
-                          value={amount}
-                          onChange={(e) => setAmount(e.target.value)}
-                          className="input"
-                          placeholder={`الحد الأدنى ${money(earnings.minPayoutCents)}`}
-                        />
-                        <button disabled={busy || !amount || earnings.availableCents < earnings.minPayoutCents} className="btn-gold">
-                          إرسال
-                        </button>
-                      </div>
-                    </form>
-                    {earnings.availableCents < earnings.minPayoutCents && (
-                      <p className="mt-2 text-[11px] text-white/40">
-                        تحتاج {money(earnings.minPayoutCents - earnings.availableCents)} إضافية للوصول للحد الأدنى.
-                      </p>
-                    )}
-                  </>
+                  {payoutMsg && <p className="text-[11px] text-emerald-300">{payoutMsg}</p>}
+                </form>
+                {earnings.availableCents < earnings.minPayoutCents && (
+                  <p className="mt-2 text-[11px] text-white/40">
+                    تحتاج {money(earnings.minPayoutCents - earnings.availableCents, 'EGP')} إضافية للوصول للحد الأدنى.
+                  </p>
                 )}
                 {error && <p className="mt-2 text-xs text-red-300">{error}</p>}
               </section>
@@ -306,7 +323,7 @@ export default function WalletPage() {
                         <p className="text-[10px] text-white/35">{ago(l.createdAt)}</p>
                       </div>
                       <div className="text-end">
-                        <p className="text-sm font-bold text-gold-300">{money(l.amountCents)}</p>
+                        <p className="text-sm font-bold text-gold-300">{money(l.amountCents, 'EGP')}</p>
                         <span className="chip text-[9px]">{l.status}</span>
                       </div>
                     </div>
@@ -321,7 +338,7 @@ export default function WalletPage() {
                     {earnings.payouts.map((p) => (
                       <div key={p.id} className="flex items-center justify-between px-4 py-3">
                         <div>
-                          <p className="text-sm text-white/85">{money(p.amountCents)}</p>
+                          <p className="text-sm text-white/85">{money(p.amountCents, 'EGP')}</p>
                           <p className="text-[10px] text-white/35">{ago(p.requestedAt)}</p>
                         </div>
                         <span className="chip text-[9px]">{p.status}</span>
