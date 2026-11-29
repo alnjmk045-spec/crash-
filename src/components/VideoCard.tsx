@@ -77,7 +77,7 @@ export function VideoCard({ video, lang }: { video: FeedVideo; lang: Lang }) {
 
   return (
     <article className="group overflow-hidden rounded-2xl border border-white/[0.06] bg-ink-850/70 transition hover:border-gold-500/30 hover:shadow-card">
-      <Link href={`/shorts?v=${video.id}`} className="relative block aspect-[9/13] overflow-hidden bg-ink-900">
+      <Link href={`/v/${video.id}`} className="relative block aspect-[9/13] overflow-hidden bg-ink-900">
         {video.thumbnailUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img

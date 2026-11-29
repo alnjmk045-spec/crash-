@@ -30,6 +30,8 @@ export default function UploadPage() {
   const [progress, setProgress] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiNote, setAiNote] = useState('');
 
   useEffect(() => {
     api<{ upload: Sig }>('/api/upload/signature', { method: 'POST' })
@@ -241,7 +243,34 @@ export default function UploadPage() {
         )}
 
         <div>
-          <label className="label">الوصف</label>
+          <div className="flex items-center justify-between gap-2">
+            <label className="label">الوصف</label>
+            <button
+              type="button"
+              disabled={aiBusy}
+              onClick={async () => {
+                setAiBusy(true);
+                setAiNote('');
+                try {
+                  const r = await api<{ caption: string; hashtags: string[] }>('/api/ai/caption', {
+                    method: 'POST',
+                    json: { draft: caption, kind: 'video' }
+                  });
+                  setCaption(r.caption.slice(0, 600));
+                  if (r.hashtags.length) setHashtags(r.hashtags.join(' '));
+                  setAiNote('تم توليد وصف وهاشتاقات جاهزة ✨');
+                } catch (e) {
+                  setAiNote(e instanceof ApiClientError ? e.message : 'تعذّر توليد الوصف');
+                } finally {
+                  setAiBusy(false);
+                }
+              }}
+              className="mb-1 flex items-center gap-1.5 rounded-full border border-gold-500/40 bg-gold-500/10 px-2.5 py-1 text-[11px] font-semibold text-gold-200 transition hover:bg-gold-500/20 disabled:opacity-50"
+            >
+              <span>✨</span>
+              {aiBusy ? 'بيجهّز…' : 'اقترح وصف بالـ AI'}
+            </button>
+          </div>
           <textarea
             value={caption}
             onChange={(e) => setCaption(e.target.value)}
@@ -250,6 +279,7 @@ export default function UploadPage() {
             className="input resize-none"
             placeholder="اكتب وصفًا جذابًا…"
           />
+          {aiNote && <p className="mt-1 text-[11px] text-gold-300/80">{aiNote}</p>}
         </div>
 
         <div>

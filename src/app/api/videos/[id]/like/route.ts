@@ -42,7 +42,7 @@ export async function POST(_req: Request, { params }: Params) {
           userId: video.authorId,
           type: 'LIKE',
           title: `أعجب ${user.username} بفيديوك`,
-          link: `/shorts?v=${video.id}`
+          link: `/v/${video.id}`
         }),
         awardPoints({
           userId: video.authorId,

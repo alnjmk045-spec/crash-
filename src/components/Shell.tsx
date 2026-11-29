@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Logo } from './Logo';
+import { Assistant } from '@/components/Assistant';
 import { PushSetup } from './PushSetup';
 import { Avatar } from './Avatar';
 import { api, fmt } from '@/lib/client';
@@ -191,6 +192,9 @@ export function Shell({ lang, children }: { lang: Lang; children: React.ReactNod
       <main className="container-fx py-6 pb-24 lg:pb-10">{children}</main>
 
       <Footer lang={lang} />
+
+      {/* Platform AI — available on every page except the immersive shorts feed */}
+      {!pathname.startsWith('/shorts') && <Assistant />}
 
       {me && <PushSetup />}
 

@@ -64,7 +64,7 @@ export async function POST(req: Request, { params }: Params) {
           type: 'COMMENT',
           title: `علّق ${user.username} على فيديوك`,
           body: body.body.slice(0, 120),
-          link: `/shorts?v=${video.id}`
+          link: `/v/${video.id}`
         }),
         awardPoints({
           userId: video.authorId,

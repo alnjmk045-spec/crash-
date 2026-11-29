@@ -8,6 +8,7 @@ import { Avatar } from '@/components/Avatar';
 import { AdSlot } from '@/components/AdSlot';
 import { AdSenseUnit } from '@/components/AdSense';
 import { ReportButton } from '@/components/ReportButton';
+import { clearWatched, getWatched, markWatched } from '@/lib/watch-history';
 import { cn } from '@/lib/utils';
 
 type Short = {
@@ -46,30 +47,47 @@ export default function ShortsPage() {
   const [commentsFor, setCommentsFor] = useState<Short | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
+  // Every request carries the device's watch history so a clip never shows up
+  // twice. Signed-in viewers also get server-side `unseen=1` filtering.
   const load = useCallback(
     async (next?: string | null) => {
-      const res = await api<{ items: Short[]; nextCursor: string | null }>(
-        `/api/videos?sort=${sort}&limit=8${next ? `&cursor=${next}` : ''}`
-      );
-      setItems((prev) => (next ? [...prev, ...res.items] : res.items));
+      const qs = new URLSearchParams({ sort, limit: '8', unseen: '1' });
+      if (next) qs.set('cursor', next);
+      const watched = getWatched();
+      if (watched.length) qs.set('exclude', watched.slice(0, 200).join(','));
+      const res = await api<{ items: Short[]; nextCursor: string | null }>(`/api/videos?${qs.toString()}`);
+      setItems((prev) => {
+        const merged = next ? [...prev, ...res.items] : res.items;
+        const seen = new Set<string>();
+        return merged.filter((v) => (seen.has(v.id) ? false : (seen.add(v.id), true)));
+      });
       setCursor(res.nextCursor);
       setLoading(false);
     },
     [sort]
   );
 
+  // Boot: if a specific clip was requested, fetch it directly and pin it as the
+  // first item — the old code only searched the first page of 8, which is why
+  // tapping a video used to drop you at the top of the old feed.
+  const bootedRef = useRef(false);
   useEffect(() => {
-    load().catch(() => setLoading(false));
-  }, [load]);
-
-  useEffect(() => {
-    if (!startId || items.length === 0) return;
-    const idx = items.findIndex((v) => v.id === startId);
-    if (idx > 0) {
-      setActive(idx);
-      containerRef.current?.children[idx]?.scrollIntoView({ block: 'start' });
-    }
-  }, [startId, items.length]);
+    if (bootedRef.current) return;
+    bootedRef.current = true;
+    (async () => {
+      const pinned = startId
+        ? await api<{ video: Short }>(`/api/videos/${startId}`)
+            .then((r) => r.video)
+            .catch(() => null)
+        : null;
+      await load().catch(() => setLoading(false));
+      if (pinned) {
+        setItems((prev) => [pinned, ...prev.filter((v) => v.id !== pinned.id)]);
+        setActive(0);
+        containerRef.current?.scrollTo({ top: 0 });
+      }
+    })().catch(() => setLoading(false));
+  }, [load, startId]);
 
   useEffect(() => {
     const root = containerRef.current;
@@ -95,6 +113,14 @@ export default function ShortsPage() {
   // seconds, and again on swipe-away if it was left early. The server dedupes
   // per viewer per 6-hour bucket, so re-sending is harmless.
   const activeId = items[active]?.id;
+
+  // Marking locally means the very next feed request already excludes it.
+  useEffect(() => {
+    if (activeId) markWatched(activeId);
+  }, [activeId]);
+
+  const [progress, setProgress] = useState(0);
+  useEffect(() => setProgress(0), [activeId]);
 
   useEffect(() => {
     if (!activeId) return;
@@ -154,7 +180,7 @@ export default function ShortsPage() {
   }
 
   function share(s: Short) {
-    const url = `${window.location.origin}/shorts?v=${s.id}`;
+    const url = `${window.location.origin}/v/${s.id}`;
     if (navigator.share) navigator.share({ title: 'FORTRESS', url }).catch(() => null);
     else navigator.clipboard?.writeText(url).catch(() => null);
   }
@@ -177,11 +203,27 @@ export default function ShortsPage() {
         <div className="grid h-[70vh] place-items-center text-sm text-white/40">جارٍ التحميل…</div>
       ) : items.length === 0 ? (
         <div className="grid h-[60vh] place-items-center rounded-2xl border border-dashed border-white/10 text-center">
-          <div>
-            <p className="text-sm text-white/50">لا توجد فيديوهات بعد.</p>
-            <Link href="/upload" className="btn-gold mt-4">
-              ارفع أول فيديو
-            </Link>
+          <div className="max-w-xs px-4">
+            <p className="text-3xl">👑</p>
+            <p className="mt-3 text-sm font-semibold text-white">شاهدت كل الفيديوهات المتاحة</p>
+            <p className="mt-1 text-xs text-white/45">
+              مفيش فيديو جديد لسه ما شفتهوش. تقدر تعيد من الأول أو ترفع فيديو بنفسك.
+            </p>
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              <button
+                onClick={() => {
+                  clearWatched();
+                  setLoading(true);
+                  load().catch(() => setLoading(false));
+                }}
+                className="btn-ghost text-xs"
+              >
+                إعادة العرض من الأول
+              </button>
+              <Link href="/upload" className="btn-gold text-xs">
+                ارفع فيديو
+              </Link>
+            </div>
           </div>
         </div>
       ) : (
@@ -205,7 +247,21 @@ export default function ShortsPage() {
                 autoPlay={i === active}
                 preload={Math.abs(i - active) <= 1 ? 'auto' : 'none'}
                 onClick={() => setMuted((m) => !m)}
+                onTimeUpdate={(e) => {
+                  if (i !== active) return;
+                  const el = e.currentTarget;
+                  if (el.duration > 0) setProgress((el.currentTime / el.duration) * 100);
+                }}
               />
+
+              {i === active && (
+                <div className="absolute inset-x-0 top-0 h-0.5 bg-white/10">
+                  <div
+                    className="h-full bg-gold-sheen transition-[width] duration-200"
+                    style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
+                  />
+                </div>
+              )}
 
               <button
                 onClick={() => setMuted((m) => !m)}

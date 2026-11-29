@@ -22,7 +22,17 @@ export async function GET(req: Request) {
     const limit = Math.min(50, Math.max(1, Number(url.searchParams.get('limit') || 12)));
     const cursor = url.searchParams.get('cursor');
 
-    const where = {
+    // `unseen=1` — never show a clip this viewer has already watched.
+    // `exclude=a,b,c` — device-local history for guests (and an instant hide
+    // for signed-in users before the next round-trip).
+    const unseen = url.searchParams.get('unseen') === '1';
+    const exclude = (url.searchParams.get('exclude') || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0 && s.length < 64)
+      .slice(0, 200);
+
+    const base: Record<string, unknown> = {
       ...visibilityWhere(viewer?.id),
       ...(q
         ? {
@@ -31,22 +41,47 @@ export async function GET(req: Request) {
               { hashtags: { has: q.replace(/^#/, '') } }
             ]
           }
-        : {})
+        : {}),
+      ...(exclude.length ? { id: { notIn: exclude } } : {})
     };
 
-    const videos = await prisma.video.findMany({
-      where,
-      include: videoInclude,
-      orderBy: sort === 'latest' ? { publishedAt: 'desc' } : [{ viewCount: 'desc' }, { likeCount: 'desc' }],
-      take: limit + 1,
-      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {})
-    });
+    const watchedFilter =
+      unseen && viewer?.id ? { views: { none: { userId: viewer.id } } } : {};
+
+    const orderBy =
+      sort === 'latest'
+        ? ({ publishedAt: 'desc' } as const)
+        : ([{ viewCount: 'desc' }, { likeCount: 'desc' }] as const);
+
+    const query = (where: Record<string, unknown>, take: number) =>
+      prisma.video.findMany({
+        where: where as never,
+        include: videoInclude,
+        orderBy: orderBy as never,
+        take,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {})
+      });
+
+    let videos = await query({ ...base, ...watchedFilter }, limit + 1);
+
+    // A brand-new viewer who has already seen everything would otherwise get an
+    // empty feed. Top the page up with previously-watched clips instead of
+    // showing a dead end — the client still hides the ones it knows about.
+    if (unseen && !cursor && videos.length < 4) {
+      const seenIds = videos.map((v) => v.id);
+      const topUp = await query(
+        { ...base, ...(seenIds.length ? { id: { notIn: [...exclude, ...seenIds] } } : {}) },
+        limit + 1 - videos.length
+      );
+      videos = [...videos, ...topUp];
+    }
 
     const hasMore = videos.length > limit;
     const page = hasMore ? videos.slice(0, limit) : videos;
     return ok({
       items: await decorateForViewer(page, viewer?.id),
-      nextCursor: hasMore ? page[page.length - 1]?.id : null
+      nextCursor: hasMore ? page[page.length - 1]?.id : null,
+      unseen: unseen && Boolean(viewer?.id)
     });
   } catch (e) {
     return handleError(e);

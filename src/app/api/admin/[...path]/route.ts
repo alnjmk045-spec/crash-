@@ -232,7 +232,7 @@ export async function POST(req: Request, { params }: Ctx) {
           type: 'VIDEO_STATUS',
           title: status === 'PUBLISHED' ? 'تم نشر فيديوك' : 'تحديث حالة فيديو',
           body: note,
-          link: `/shorts?v=${video.id}`
+          link: `/v/${video.id}`
         });
         await audit({ actorId: actor.id, action: 'VIDEO_MODERATE', targetType: 'video', targetId: id, metadata: { status, note }, ip });
         return ok({ updated: true });

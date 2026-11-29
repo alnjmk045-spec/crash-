@@ -1,0 +1,156 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import type { Metadata } from 'next';
+import { prisma } from '@/lib/db';
+import { getCurrentUser } from '@/lib/auth';
+import { videoInclude, decorateForViewer, visibilityWhere } from '@/lib/videos';
+import { WatchStage, type WatchVideo } from '@/components/WatchStage';
+import { VideoCard, type FeedVideo } from '@/components/VideoCard';
+import { AdSlot } from '@/components/AdSlot';
+
+export const dynamic = 'force-dynamic';
+
+type Params = { params: { id: string } };
+
+async function loadVideo(id: string) {
+  const viewer = await getCurrentUser().catch(() => null);
+  const video = await prisma.video.findUnique({ where: { id }, include: videoInclude }).catch(() => null);
+
+  if (!video || video.status === 'DELETED') return null;
+  if (video.visibility === 'PRIVATE' && video.authorId !== viewer?.id) return null;
+
+  return { video, viewer };
+}
+
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const found = await loadVideo(params.id);
+  if (!found) return { title: 'الفيديو غير موجود' };
+
+  const { video } = found;
+  const title = video.caption?.slice(0, 70) || `فيديو @${video.author.username}`;
+  const description = video.caption?.slice(0, 160) || 'شاهد الفيديو على FORTRESS V3.0';
+  const image = video.thumbnailUrl || undefined;
+
+  return {
+    title,
+    description,
+    alternates: { canonical: `/v/${video.id}` },
+    openGraph: {
+      type: 'video.other',
+      title,
+      description,
+      url: `/v/${video.id}`,
+      images: image ? [{ url: image }] : undefined
+    },
+    twitter: { card: 'summary_large_image', title, description, images: image ? [image] : undefined }
+  };
+}
+
+export default async function WatchPage({ params }: Params) {
+  const found = await loadVideo(params.id);
+  if (!found) notFound();
+
+  const { video, viewer } = found;
+  const [decorated] = await decorateForViewer([video], viewer?.id);
+  const watch = decorated as unknown as WatchVideo;
+
+  // Related clips: never the clip itself, and never something this viewer has
+  // already watched. Falls back to the plain ranking if everything is seen.
+  const unseenFilter = viewer?.id ? { views: { none: { userId: viewer.id } } } : {};
+  const base = { ...visibilityWhere(viewer?.id), id: { not: video.id } };
+
+  let related = await prisma.video
+    .findMany({
+      where: { ...base, ...unseenFilter } as never,
+      include: videoInclude,
+      orderBy: [{ viewCount: 'desc' }, { likeCount: 'desc' }],
+      take: 8
+    })
+    .catch(() => []);
+
+  if (related.length === 0) {
+    related = await prisma.video
+      .findMany({
+        where: base as never,
+        include: videoInclude,
+        orderBy: [{ viewCount: 'desc' }, { likeCount: 'desc' }],
+        take: 8
+      })
+      .catch(() => []);
+  }
+
+  const relatedVideos = (await decorateForViewer(related, viewer?.id)) as unknown as FeedVideo[];
+
+  return (
+    <div className="container-fx py-6">
+      <nav className="mb-4 flex items-center gap-2 text-[11px] text-white/40">
+        <Link href="/" className="hover:text-gold-300">الرئيسية</Link>
+        <span>/</span>
+        <Link href="/shorts" className="hover:text-gold-300">شورتس</Link>
+        <span>/</span>
+        <span className="truncate text-white/60">@{watch.author.username}</span>
+      </nav>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0">
+          <WatchStage video={watch} />
+        </div>
+
+        <aside className="space-y-4">
+          <div className="panel p-4">
+            <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-white">
+              <span className="h-1.5 w-1.5 rounded-full bg-gold-400" />
+              فيديوهات جديدة لك
+            </h2>
+            {relatedVideos.length === 0 ? (
+              <p className="py-6 text-center text-xs text-white/40">
+                شاهدت كل الفيديوهات المتاحة 👑 ارجع بعد شوية.
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {relatedVideos.slice(0, 5).map((v) => (
+                  <Link
+                    key={v.id}
+                    href={`/v/${v.id}`}
+                    className="flex gap-2.5 rounded-xl p-1.5 transition hover:bg-white/[0.04]"
+                  >
+                    <span className="relative block h-16 w-12 shrink-0 overflow-hidden rounded-lg bg-ink-900">
+                      {v.thumbnailUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={v.thumbnailUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
+                      ) : (
+                        <video src={v.playbackUrl} muted playsInline preload="metadata" className="h-full w-full object-cover" />
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="line-clamp-2 text-xs font-medium leading-snug text-white/90">{v.caption}</span>
+                      <span className="mt-1 block text-[10px] text-white/40">
+                        @{v.author.username} · {v.viewCount.toLocaleString('ar-EG')} مشاهدة
+                      </span>
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <AdSlot placement="FEED" />
+        </aside>
+      </div>
+
+      {relatedVideos.length > 0 && (
+        <section className="mt-10">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="heading text-lg">اكتشف المزيد</h2>
+            <Link href="/shorts" className="text-xs text-gold-300 hover:underline">كل الشورتس ←</Link>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {relatedVideos.slice(0, 8).map((v) => (
+              <VideoCard key={v.id} video={v} lang="ar" />
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

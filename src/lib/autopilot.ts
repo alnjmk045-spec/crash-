@@ -326,7 +326,7 @@ export function composeCopy(
       return {
         title,
         body,
-        link: `/shorts?v=${v.id}`,
+        link: `/v/${v.id}`,
         author: v.author,
         stat: views,
         statLabel: 'مشاهدة',
@@ -821,7 +821,7 @@ export async function announceVideo(videoId: string) {
 
   const title = `🎬 فيديو جديد من ${author}`;
   const body = `«${video.caption.slice(0, 120)}»\nشوفه الآن على FORTRESS.`;
-  const link = `/shorts?v=${video.id}`;
+  const link = `/v/${video.id}`;
   const image = cardUrl({
     title: video.caption.slice(0, 90) || 'فيديو جديد',
     author: video.author.username,
