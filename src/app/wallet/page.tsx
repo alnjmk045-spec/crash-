@@ -284,7 +284,7 @@ export default function WalletPage() {
                       : 'بريد PayPal'
                     }
                   />
-                  <div className="flex gap-2">
+                  <div className="grid grid-cols-[1fr_auto] gap-2">
                     <input
                       type="number"
                       min={earnings.minPayoutCents / 100}
@@ -315,7 +315,17 @@ export default function WalletPage() {
               <section>
                 <h2 className="heading mb-3 text-xl">سجل الأرباح</h2>
                 <div className="panel divide-y divide-white/[0.05]">
-                  {earnings.ledger.length === 0 && <p className="p-5 text-center text-xs text-white/40">لا أرباح مسجّلة بعد.</p>}
+                  {earnings.ledger.length === 0 && (
+                    <div className="p-6 text-center">
+                      <p className="text-xs text-white/40">لا أرباح مسجّلة بعد.</p>
+                      <p className="mt-1 text-[11px] text-white/30">
+                        حوّل نقاطك إلى أرباح من تبويب «النقاط» — كل ١٠٠ نقطة = ١ جنيه.
+                      </p>
+                      <button onClick={() => setTab('points')} className="btn btn-ghost mt-3 h-8 px-3 text-xs">
+                        الذهاب إلى النقاط
+                      </button>
+                    </div>
+                  )}
                   {earnings.ledger.map((l) => (
                     <div key={l.id} className="flex items-center justify-between px-4 py-3">
                       <div>
