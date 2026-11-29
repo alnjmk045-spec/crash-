@@ -222,7 +222,7 @@ const RULES: Rule[] = [
     }
   },
   {
-    test: /(نقط|points|رصيد|كسب|اكسب|أكسب|زياده|زيادة)/i,
+    test: /(نقاط|نقطة|نقطه|نقط|points|رصيد|كسب|اكسب|أكسب|زياده|زيادة|فلوس|جنيه)/i,
     answer: (ctx) => {
       const me = ctx.viewer ? `\n\nرصيدك الحالي: ${ctx.viewer.points} نقطة.` : '';
       return `أسرع طرق تجميع النقاط:\n1) شاهد فيديو مؤهل: ${POINTS_RULES.VIDEO_WATCHED} نقاط (حتى ${POINTS_RULES.MAX_DAILY_WATCH_POINTS} يوميًا)\n2) العب وأنهِ لعبة: ${POINTS_RULES.GAME_COMPLETED} نقاط (حتى ${POINTS_RULES.MAX_DAILY_GAME_POINTS} يوميًا)\n3) انشر فيديو: ${POINTS_RULES.VIDEO_PUBLISHED} نقطة\n4) الإعجابات والتعليقات اللي بتستلمها بتضيف نقاط كمان\n\nكل ${POINTS_PER_EGP} نقطة = 1 جنيه، والحد الأدنى للتحويل ${MIN_REDEEM_POINTS} نقطة.${me}`;
@@ -269,7 +269,15 @@ export function fallbackAnswer(question: string, ctx: PlatformContext): string {
   const me = ctx.viewer
     ? `رصيدك ${ctx.viewer.points} نقطة ومستواك ${ctx.viewer.levelName}.`
     : 'سجّل دخولك عشان أقدر أتابع نقاطك ومستواك.';
-  return `أنا «فورتريس»، مساعد المنصة. أقدر أساعدك في: مستويات VIP، تجميع النقاط، نشر فيديو، الألعاب، والمحفظة.\n${me}\n\nاسألني مثلًا: «إزاي أوصل VIP 3؟» أو «إزاي أكسب نقاط أسرع؟»`;
+  return [
+    `أنا «فورتريس» — مساعد المنصة الذكي. عندنا ${ctx.videos} فيديو و${ctx.games} لعبة و${ctx.creators} صانع محتوى.`,
+    me,
+    'أقدر أساعدك في:',
+    `1) النقاط: ${POINTS_RULES.VIDEO_WATCHED} نقطة لكل فيديو مؤهل، ${POINTS_RULES.GAME_COMPLETED} لكل لعبة، ${POINTS_RULES.VIDEO_PUBLISHED} لكل فيديو تنشره.`,
+    `2) VIP: 6 مستويات تبدأ من ${VIP_TIERS[0]?.threshold ?? 1000} نقطة.`,
+    `3) المحفظة: كل ${POINTS_PER_EGP} نقطة = 1 جنيه، والحد الأدنى ${MIN_REDEEM_POINTS} نقطة.`,
+    'اسألني مثلًا: «إزاي أوصل VIP 3؟» أو «إزاي أكسب نقاط أسرع؟» أو «إزاي أرفع فيديو؟»'
+  ].join('\n');
 }
 
 /* ------------------------------------------------------------------------- */
