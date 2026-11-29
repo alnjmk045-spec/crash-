@@ -16,7 +16,13 @@ const TYPE_LABEL: Record<string, { ar: string; en: string }> = {
   MEMORY: { ar: 'ذاكرة', en: 'Memory' },
   REACTION: { ar: 'سرعة', en: 'Reaction' },
   PUZZLE: { ar: 'ألغاز', en: 'Puzzle' },
-  DAILY_CHALLENGE: { ar: 'تحدي اليوم', en: 'Daily' }
+  DAILY_CHALLENGE: { ar: 'تحدي اليوم', en: 'Daily' },
+  CASINO_SLOTS: { ar: 'كازينو', en: 'Casino' },
+  CASINO_ROULETTE: { ar: 'كازينو', en: 'Casino' },
+  CASINO_DICE: { ar: 'كازينو', en: 'Casino' },
+  CASINO_CRASH: { ar: 'كازينو', en: 'Casino' },
+  CASINO_PLINKO: { ar: 'كازينو', en: 'Casino' },
+  CASINO_BLACKJACK: { ar: 'كازينو', en: 'Casino' }
 };
 
 export default async function GamesPage() {
@@ -79,7 +85,7 @@ export default async function GamesPage() {
             {games.map((g) => (
               <Link
                 key={g.id}
-                href={`/games/${g.slug}`}
+                href={g.type.startsWith('CASINO_') ? `/casino/${g.slug}` : `/games/${g.slug}`}
                 className="group rounded-2xl border border-white/[0.06] bg-ink-850/70 p-5 transition hover:border-gold-500/35 hover:shadow-card"
               >
                 <div className="flex items-start justify-between">
@@ -93,7 +99,9 @@ export default async function GamesPage() {
                 </h3>
                 <p className="mt-1 line-clamp-2 text-xs text-white/50">{g.description}</p>
                 <div className="mt-3 flex items-center justify-between text-[11px]">
-                  <span className="text-gold-300">+{g.pointsReward} ★</span>
+                  <span className="text-gold-300">
+                    {g.type.startsWith('CASINO_') ? (lang === 'ar' ? 'بالنقاط ★' : 'Play with points ★') : `+${g.pointsReward} ★`}
+                  </span>
                   <span className="font-semibold text-white/50 group-hover:text-gold-300">
                     {lang === 'ar' ? 'العب الآن →' : 'Play now →'}
                   </span>

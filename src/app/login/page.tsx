@@ -59,6 +59,11 @@ export default function LoginPage() {
               className="input"
               placeholder="••••••••"
             />
+            <div className="mt-2 text-end">
+              <Link href="/forgot-password" className="text-xs font-semibold text-gold-300 hover:text-gold-200">
+                نسيت كلمة المرور؟
+              </Link>
+            </div>
           </div>
 
           {error && (

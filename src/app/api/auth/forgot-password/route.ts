@@ -1,0 +1,70 @@
+import { prisma } from '@/lib/db';
+import { ok, handleError, readJson, clientIp } from '@/lib/http';
+import { checkRateLimit } from '@/lib/rate-limit';
+import { createResetToken } from '@/lib/password-reset';
+import { sendTelegramMessage, appUrl, esc } from '@/lib/telegram';
+import { z } from 'zod';
+
+export const runtime = 'nodejs';
+
+const schema = z.object({ email: z.string().email().max(160) });
+
+/**
+ * Start the password recovery flow.
+ *
+ * For privacy we always answer with the same generic message, whether or not the
+ * email exists. If the account is linked to Telegram we deliver the reset link
+ * there; otherwise the link is queued as an in-app notification.
+ */
+export async function POST(req: Request) {
+  try {
+    const ip = clientIp(req);
+    await checkRateLimit(`forgot:${ip}`, 6, 3600);
+
+    const { email } = schema.parse(await readJson(req));
+    const normalized = email.trim().toLowerCase();
+
+    const user = await prisma.user.findFirst({
+      where: { email: { equals: normalized, mode: 'insensitive' } },
+      select: { id: true, username: true, telegramId: true, status: true }
+    });
+
+    let delivered: 'telegram' | 'none' = 'none';
+    let devLink: string | undefined;
+
+    if (user && user.status === 'ACTIVE') {
+      const { token } = await createResetToken(user.id, user.telegramId ? 'TELEGRAM' : 'EMAIL');
+      const link = appUrl(`/reset-password?token=${encodeURIComponent(token)}`);
+
+      if (user.telegramId) {
+        const sent = await sendTelegramMessage(
+          user.telegramId,
+          [
+            '🔐 <b>طلب استعادة كلمة المرور</b>',
+            '',
+            `حساب: <b>@${esc(user.username)}</b>`,
+            'اضغط الزر تحت عشان تحدد كلمة مرور جديدة.',
+            '',
+            '⏰ الرابط صالح لمدة ساعة واحدة. لو مش أنت اللي طلبت، تجاهل الرسالة.'
+          ].join('\n'),
+          {
+            markdown: true,
+            keyboard: [[{ text: '🔑 تعيين كلمة مرور جديدة', url: link }]]
+          }
+        );
+        if (sent) delivered = 'telegram';
+      }
+
+      if (process.env.NODE_ENV !== 'production') devLink = link;
+    }
+
+    return ok({
+      sent: true,
+      delivered,
+      // Only exposed outside production to make local testing possible.
+      ...(devLink ? { devLink } : {})
+    });
+  } catch (e) {
+    return handleError(e);
+  }
+}

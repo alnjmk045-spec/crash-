@@ -16,7 +16,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "smoke": "tsx tests/smoke.ts",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "seed:followers": "tsx scripts/seed-owner-followers.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

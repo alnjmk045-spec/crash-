@@ -26,6 +26,7 @@ const NAV = [
   { href: '/', key: 'home', icon: 'M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9Z' },
   { href: '/shorts', key: 'shorts', icon: 'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm4 4v8l6-4-6-4Z' },
   { href: '/games', key: 'games', icon: 'M7 8h10a4 4 0 0 1 4 4v1a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4v-1a4 4 0 0 1 4-4Zm2 3v4m-2-2h4m6-1h.01M17 14h.01' },
+  { href: '/casino', key: 'casino', icon: 'M12 3 4 7v5c0 5 3.4 8.4 8 9 4.6-.6 8-4 8-9V7l-8-4Zm0 5.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7Z' },
   { href: '/wallet', key: 'wallet', icon: 'M3 7h18v12H3V7Zm0 0 3-3h12l3 3M16 13h2' },
   { href: '/ads', key: 'ads', icon: 'M4 5h16v10H4V5Zm0 14h16M8 9h5m-5 3h8' }
 ] as const;
@@ -233,6 +234,7 @@ const labels = {
     home: 'الرئيسية',
     shorts: 'شورتس',
     games: 'الألعاب',
+    casino: 'الكازينو',
     wallet: 'المحفظة',
     ads: 'الإعلانات',
     profile: 'حسابي',
@@ -246,6 +248,7 @@ const labels = {
     home: 'Home',
     shorts: 'Shorts',
     games: 'Games',
+    casino: 'Casino',
     wallet: 'Wallet',
     ads: 'Ads',
     profile: 'Profile',

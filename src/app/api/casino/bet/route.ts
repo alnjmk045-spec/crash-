@@ -1,0 +1,35 @@
+import { requireUser } from '@/lib/auth';
+import { ok, handleError, readJson, ApiError } from '@/lib/http';
+import { checkRateLimit } from '@/lib/rate-limit';
+import { getSettings } from '@/lib/settings';
+import { playInstant, type CasinoGameKind } from '@/lib/casino';
+import { z } from 'zod';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+const schema = z.object({
+  game: z.enum(['SLOTS', 'ROULETTE', 'DICE', 'CRASH', 'PLINKO']),
+  bet: z.number().int(),
+  params: z.record(z.unknown()).optional()
+});
+
+export async function POST(req: Request) {
+  try {
+    const user = await requireUser();
+    const settings = await getSettings();
+    if (!settings.gamesEnabled) throw new ApiError(403, 'قسم الألعاب متوقف حاليًا', 'GAMES_DISABLED');
+    await checkRateLimit(`casino-bet:${user.id}`, 240, 3600);
+
+    const body = schema.parse(await readJson(req));
+    const result = await playInstant({
+      userId: user.id,
+      game: body.game as CasinoGameKind,
+      bet: body.bet,
+      params: body.params ?? {}
+    });
+    return ok(result);
+  } catch (e) {
+    return handleError(e);
+  }
+}

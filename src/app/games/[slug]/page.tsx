@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { publicConfig } from '@/lib/games';
@@ -10,6 +10,7 @@ export const dynamic = 'force-dynamic';
 export default async function GamePage({ params }: { params: { slug: string } }) {
   const game = await prisma.game.findUnique({ where: { slug: params.slug } });
   if (!game || !game.active) notFound();
+  if (game.type.startsWith('CASINO_')) redirect(`/casino/${game.slug}`);
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">

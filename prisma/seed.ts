@@ -32,7 +32,7 @@ async function main() {
   const rootPassword = process.env.ROOT_ADMIN_PASSWORD || 'FortressOwner!2026';
   const root = await prisma.user.upsert({
     where: { email: rootEmail },
-    update: { isRoot: true, role: 'ROOT_ADMIN', status: 'ACTIVE' },
+    update: { isRoot: true, role: 'ROOT_ADMIN', status: 'ACTIVE', verified: true },
     create: {
       email: rootEmail,
       username: 'owner',
@@ -40,6 +40,7 @@ async function main() {
       role: 'ROOT_ADMIN',
       isRoot: true,
       emailVerified: true,
+      verified: true,
       profile: { create: { displayName: 'مالك المنصة', bio: 'الحساب الجذري لإدارة FORTRESS.' } }
     }
   });
@@ -195,7 +196,68 @@ async function main() {
       icon: '🧩',
       pointsReward: 30,
       config: { questions: puzzleQuestions, timeLimitSec: 180 }
+    },
+    {
+      slug: 'slots',
+      titleAr: 'ماكينة الحظ',
+      titleEn: 'Lucky Reels',
+      description: '3 بكرات و6 رموز — حتى 60 ضعف. العب بنقاطك.',
+      type: 'CASINO_SLOTS' as const,
+      icon: '🎰',
+      pointsReward: 0,
+      config: {}
+    },
+    {
+      slug: 'roulette',
+      titleAr: 'الروليت الأوروبي',
+      titleEn: 'European Roulette',
+      description: '37 رقمًا ورهانات داخلية وخارجية — حتى 36 ضعف.',
+      type: 'CASINO_ROULETTE' as const,
+      icon: '🎡',
+      pointsReward: 0,
+      config: {}
+    },
+    {
+      slug: 'dice',
+      titleAr: 'النرد',
+      titleEn: 'Dice',
+      description: 'تحكم في نسبة الفوز والمضاعف — حتى 49.5 ضعف.',
+      type: 'CASINO_DICE' as const,
+      icon: '🎲',
+      pointsReward: 0,
+      config: {}
+    },
+    {
+      slug: 'crash',
+      titleAr: 'كراش',
+      titleEn: 'Crash',
+      description: 'المضاعف يطير — اسحب قبل الانفجار.',
+      type: 'CASINO_CRASH' as const,
+      icon: '🚀',
+      pointsReward: 0,
+      config: {}
+    },
+    {
+      slug: 'plinko',
+      titleAr: 'بلينكو',
+      titleEn: 'Plinko',
+      description: '8 / 12 / 16 صفًا — حتى 150 ضعف.',
+      type: 'CASINO_PLINKO' as const,
+      icon: '🔻',
+      pointsReward: 0,
+      config: {}
+    },
+    {
+      slug: 'blackjack',
+      titleAr: 'بلاك جاك',
+      titleEn: 'Blackjack',
+      description: 'اقترب من 21 بدون ما تعديها — بلاك جاك يدفع 2.5 ضعف.',
+      type: 'CASINO_BLACKJACK' as const,
+      icon: '🃏',
+      pointsReward: 0,
+      config: {}
     }
+
   ];
 
   const gameIds: Record<string, string> = {};

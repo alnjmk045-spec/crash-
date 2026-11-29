@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Avatar } from './Avatar';
+import { ReportButton } from './ReportButton';
 import { api, ago, fmt } from '@/lib/client';
 import { cn } from '@/lib/utils';
 import type { Lang } from '@/lib/i18n';
@@ -150,6 +151,7 @@ export function VideoCard({ video, lang }: { video: FeedVideo; lang: Lang }) {
             <path d="M6 4h12v16l-6-4-6 4V4Z" />
           </svg>
         </button>
+        <ReportButton targetType="VIDEO" targetId={video.id} lang={lang} variant="small" label={lang === 'ar' ? 'بلاغ' : 'Report'} />
       </div>
     </article>
   );

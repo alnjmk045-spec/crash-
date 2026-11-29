@@ -5,6 +5,7 @@ import { api, ApiClientError } from '@/lib/client';
 import { Avatar } from '@/components/Avatar';
 import { ImageUploader } from '@/components/ImageUploader';
 import { TelegramLinkCard } from '@/components/TelegramLinkCard';
+import { ChangePasswordCard } from '@/components/ChangePasswordCard';
 
 type Me = {
   user: {
@@ -163,6 +164,8 @@ export default function SettingsPage() {
 
           <TelegramLinkCard />
 
+          <ChangePasswordCard />
+
           <div className="panel p-5">
             <h2 className="mb-3 font-semibold">اللغة</h2>
             <div className="flex gap-2">
@@ -176,7 +179,7 @@ export default function SettingsPage() {
             <ul className="muted space-y-2 text-xs leading-relaxed">
               <li>• الجلسات محمية بكوكيز httpOnly موقّعة (JWT) ولا يمكن قراءتها من جافاسكربت.</li>
               <li>• كلمات المرور مخزّنة بتشفير bcrypt ولا تُحفظ كنص صريح.</li>
-              <li>• تغيير كلمة المرور واستعادة الحساب عبر البريد يتطلبان تفعيل خدمة بريد (SMTP) — غير مفعّلة في هذه النسخة.</li>
+              <li>• استعادة كلمة المرور متاحة عبر رابط مؤقت (ساعة واحدة) يوصل على تليجرام لو الحساب مربوط، والتغيير من هنا متاح دائمًا.</li>
             </ul>
           </div>
         </div>
