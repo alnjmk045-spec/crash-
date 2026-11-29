@@ -6,9 +6,15 @@
  *
  *   NEXT_PUBLIC_ADSENSE_CLIENT   ca-pub-XXXXXXXXXXXXXXXX   (publisher id)
  *   NEXT_PUBLIC_ADSENSE_SLOT     numeric ad-unit id used as the default slot
+ *
+ * The publisher id below is the account default and is public information (it
+ * is served in /ads.txt anyway). The env var still wins when present so a
+ * different account can be used on preview deployments.
  */
 
-export const ADSENSE_CLIENT = (process.env.NEXT_PUBLIC_ADSENSE_CLIENT || '').trim();
+const FALLBACK_CLIENT = 'ca-pub-5883534617644283';
+
+export const ADSENSE_CLIENT = (process.env.NEXT_PUBLIC_ADSENSE_CLIENT || FALLBACK_CLIENT).trim();
 export const ADSENSE_DEFAULT_SLOT = (process.env.NEXT_PUBLIC_ADSENSE_SLOT || '').trim();
 
 /** True when a publisher id looks like a real AdSense client id. */
