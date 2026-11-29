@@ -1,0 +1,79 @@
+import { prisma } from '@/lib/db';
+import { hashPassword, createSessionToken, setSessionCookie, toSafeUser } from '@/lib/auth';
+import { ok, handleError, readJson, clientIp, ApiError } from '@/lib/http';
+import { registerSchema } from '@/lib/validation';
+import { checkRateLimit } from '@/lib/rate-limit';
+import { awardPoints, POINTS_RULES } from '@/lib/points';
+import { getSettings } from '@/lib/settings';
+import { audit } from '@/lib/audit';
+
+export const runtime = 'nodejs';
+
+export async function POST(req: Request) {
+  try {
+    const ip = clientIp(req);
+    await checkRateLimit(`register:${ip}`, 8, 3600);
+
+    const settings = await getSettings();
+    if (!settings.registrationOpen) {
+      throw new ApiError(403, 'التسجيل مغلق حاليًا / Registration is closed', 'REGISTRATION_CLOSED');
+    }
+
+    const body = registerSchema.parse(await readJson(req));
+    const email = body.email.toLowerCase().trim();
+    const username = body.username.trim();
+
+    const existing = await prisma.user.findFirst({
+      where: { OR: [{ email }, { username: { equals: username, mode: 'insensitive' } }] },
+      select: { email: true, username: true }
+    });
+    if (existing) {
+      throw new ApiError(
+        409,
+        existing.email === email ? 'البريد مستخدم بالفعل' : 'اسم المستخدم محجوز',
+        'ALREADY_EXISTS'
+      );
+    }
+
+    const isRoot = Boolean(process.env.ROOT_ADMIN_EMAIL) && email === process.env.ROOT_ADMIN_EMAIL!.toLowerCase();
+    const passwordHash = await hashPassword(body.password);
+
+    const user = await prisma.user.create({
+      data: {
+        email,
+        username,
+        passwordHash,
+        role: isRoot ? 'ROOT_ADMIN' : 'USER',
+        isRoot,
+        profile: {
+          create: {
+            displayName: body.displayName,
+            language: body.language
+          }
+        }
+      }
+    });
+
+    await awardPoints({
+      userId: user.id,
+      amount: POINTS_RULES.SIGNUP_BONUS,
+      reason: 'SIGNUP_BONUS',
+      idempotencyKey: `signup:${user.id}`
+    });
+
+    const token = await createSessionToken({
+      sub: user.id,
+      username: user.username,
+      role: user.role,
+      isRoot: user.isRoot
+    });
+    setSessionCookie(token);
+    await audit({ actorId: user.id, action: 'REGISTER', targetType: 'user', targetId: user.id, ip });
+
+    // Re-read so the response reflects the signup bonus just awarded.
+    const fresh = (await prisma.user.findUnique({ where: { id: user.id } })) ?? user;
+    return ok({ user: toSafeUser(fresh) }, { status: 201 });
+  } catch (e) {
+    return handleError(e);
+  }
+}

@@ -1,0 +1,131 @@
+import { notFound } from 'next/navigation';
+import Link from 'next/link';
+import { prisma } from '@/lib/db';
+import { getCurrentUser } from '@/lib/auth';
+import { decorateForViewer, videoInclude } from '@/lib/videos';
+import { Avatar } from '@/components/Avatar';
+import { FollowButton } from '@/components/FollowButton';
+import { VideoCard, type FeedVideo } from '@/components/VideoCard';
+import { fmt } from '@/lib/utils';
+import { cookies } from 'next/headers';
+import type { Lang } from '@/lib/i18n';
+
+export const dynamic = 'force-dynamic';
+
+export default async function ProfilePage({ params }: { params: { username: string } }) {
+  const lang: Lang = cookies().get('fortress_lang')?.value === 'en' ? 'en' : 'ar';
+  const me = await getCurrentUser().catch(() => null);
+
+  const user = await prisma.user.findUnique({
+    where: { username: params.username },
+    include: { profile: true }
+  });
+  if (!user) notFound();
+
+  const isMe = me?.id === user.id;
+  const visibility = isMe ? {} : { visibility: 'PUBLIC' as const };
+
+  const [videos, followers, following, videoAgg, isFollowing, likesReceived] = await Promise.all([
+    prisma.video.findMany({
+      where: { authorId: user.id, status: 'PUBLISHED', ...visibility },
+      include: videoInclude,
+      orderBy: { publishedAt: 'desc' },
+      take: 24
+    }),
+    prisma.follow.count({ where: { followingId: user.id } }),
+    prisma.follow.count({ where: { followerId: user.id } }),
+    prisma.video.aggregate({
+      where: { authorId: user.id, status: 'PUBLISHED' },
+      _sum: { viewCount: true, likeCount: true },
+      _count: true
+    }),
+    me ? prisma.follow.findUnique({ where: { followerId_followingId: { followerId: me.id, followingId: user.id } } }) : null,
+    prisma.video.aggregate({ where: { authorId: user.id, status: 'PUBLISHED' }, _sum: { likeCount: true } })
+  ]);
+
+  const decorated = (await decorateForViewer(videos, me?.id)) as unknown as FeedVideo[];
+  const displayName = user.profile?.displayName || user.username;
+
+  return (
+    <div className="space-y-6">
+      <section className="overflow-hidden rounded-3xl border border-white/[0.06] bg-ink-850/60">
+        <div className="relative h-32 bg-ink-fade sm:h-44">
+          {user.profile?.bannerUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={user.profile.bannerUrl} alt="" className="h-full w-full object-cover opacity-70" />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-ink-850 to-transparent" />
+        </div>
+        <div className="relative px-5 pb-5">
+          <div className="-mt-10 flex flex-wrap items-end justify-between gap-3">
+            <div className="flex items-end gap-3">
+              <Avatar src={user.profile?.avatarUrl} name={displayName} size={80} className="border-2 border-ink-850" />
+              <div className="pb-1">
+                <h1 className="font-display text-xl font-bold text-white sm:text-2xl">{displayName}</h1>
+                <p className="text-xs text-white/45">@{user.username}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 pb-1">
+              {user.profile?.isCreator && <span className="chip-gold">Creator</span>}
+              {isMe ? (
+                <Link href="/settings" className="btn-ghost">
+                  تعديل الملف
+                </Link>
+              ) : (
+                <FollowButton
+                  username={user.username}
+                  initialFollowing={Boolean(isFollowing)}
+                  initialFollowers={followers}
+                  isMe={false}
+                />
+              )}
+            </div>
+          </div>
+
+          {user.profile?.bio && <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/65">{user.profile.bio}</p>}
+
+          <div className="mt-4 flex flex-wrap gap-2 text-center">
+            <Stat value={fmt(videoAgg._count)} label={lang === 'ar' ? 'فيديو' : 'Videos'} />
+            <Stat value={fmt(followers)} label={lang === 'ar' ? 'متابع' : 'Followers'} />
+            <Stat value={fmt(following)} label={lang === 'ar' ? 'يتابع' : 'Following'} />
+            <Stat value={fmt(videoAgg._sum.viewCount || 0)} label={lang === 'ar' ? 'مشاهدة' : 'Views'} />
+            <Stat value={fmt(likesReceived._sum.likeCount || 0)} label={lang === 'ar' ? 'إعجاب' : 'Likes'} />
+            {isMe && (
+              <Stat value={`${fmt(user.pointsBalance)} ★`} label={lang === 'ar' ? 'نقاط' : 'Points'} />
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2 className="heading mb-3">{lang === 'ar' ? 'الفيديوهات' : 'Videos'}</h2>
+        {decorated.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-white/10 px-6 py-12 text-center text-sm text-white/40">
+            {isMe ? (
+              <Link href="/upload" className="btn-gold">
+                ارفع أول فيديو
+              </Link>
+            ) : (
+              'لا توجد فيديوهات عامة بعد.'
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {decorated.map((v) => (
+              <VideoCard key={v.id} video={v} lang={lang} />
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function Stat({ value, label }: { value: string; label: string }) {
+  return (
+    <div className="rounded-xl border border-white/[0.06] bg-ink-900/50 px-3 py-2">
+      <p className="text-sm font-bold text-gold-300">{value}</p>
+      <p className="text-[10px] text-white/40">{label}</p>
+    </div>
+  );
+}

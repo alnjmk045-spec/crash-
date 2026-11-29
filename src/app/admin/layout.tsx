@@ -1,0 +1,109 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { api, ApiClientError } from '@/lib/client';
+
+type Me = {
+  user: {
+    id: string;
+    username: string;
+    role: string;
+    isRoot?: boolean;
+    permissions?: string[];
+  } | null;
+};
+
+type NavItem = { href: string; label: string; perm: string };
+
+const NAV: NavItem[] = [
+  { href: '/admin', label: 'لوحة التحكم', perm: 'users.read' },
+  { href: '/admin/users', label: 'المستخدمون', perm: 'users.read' },
+  { href: '/admin/videos', label: 'الفيديوهات', perm: 'videos.read' },
+  { href: '/admin/reports', label: 'البلاغات', perm: 'reports.read' },
+  { href: '/admin/campaigns', label: 'الحملات', perm: 'ads.read' },
+  { href: '/admin/earnings', label: 'الأرباح', perm: 'earnings.read' },
+  { href: '/admin/payouts', label: 'طلبات الصرف', perm: 'payouts.review' },
+  { href: '/admin/tickets', label: 'تذاكر الدعم', perm: 'support.read' },
+  { href: '/admin/staff', label: 'الموظفون', perm: 'staff.manage' },
+  { href: '/admin/audit', label: 'سجل العمليات', perm: 'audit.read' },
+  { href: '/admin/settings', label: 'الإعدادات', perm: 'settings.read' }
+];
+
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const [me, setMe] = useState<Me['user']>(null);
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api<Me>('/api/auth/me')
+      .then((r) => setMe(r.user))
+      .catch(() => setError('تعذّر التحقق من الصلاحيات'))
+      .finally(() => setReady(true));
+  }, []);
+
+  if (!ready) return <main className="container-fx py-16"><div className="skeleton h-40 w-full" /></main>;
+  if (error) return <main className="container-fx py-16 text-center text-red-300">{error}</main>;
+  if (!me) {
+    return (
+      <main className="container-fx py-16 text-center">
+        <h1 className="heading text-2xl">مطلوب تسجيل الدخول</h1>
+        <p className="muted mt-2 text-sm">هذه المنطقة مخصّصة للموظفين المصرّح لهم فقط.</p>
+        <Link href="/login" className="btn btn-gold mt-6">تسجيل الدخول</Link>
+      </main>
+    );
+  }
+
+  const perms = me.permissions || [];
+  const isStaff = me.role === 'STAFF' || me.role === 'ADMIN' || me.isRoot;
+  const allowed = (p: string) => Boolean(me.isRoot) || perms.includes(p);
+
+  if (!isStaff) {
+    return (
+      <main className="container-fx py-16 text-center">
+        <h1 className="heading text-2xl">غير مصرّح</h1>
+        <p className="muted mt-2 text-sm">لا تملك صلاحية الوصول إلى لوحة الإدارة.</p>
+        <Link href="/" className="btn btn-ghost mt-6">العودة للرئيسية</Link>
+      </main>
+    );
+  }
+
+  const visible = NAV.filter((n) => allowed(n.perm));
+
+  return (
+    <div className="container-fx py-6">
+      <div className="mb-4 flex items-center justify-between">
+        <div>
+          <h1 className="heading text-xl">لوحة إدارة FORTRESS</h1>
+          <p className="muted text-xs">@{me.username} · {me.isRoot ? 'المالك (كل الصلاحيات)' : me.role}</p>
+        </div>
+        <Link href="/" className="btn btn-ghost text-xs">الموقع</Link>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-[210px_1fr]">
+        <nav className="panel h-max overflow-x-auto p-2">
+          <ul className="flex gap-1 lg:flex-col">
+            {visible.map((n) => {
+              const active = pathname === n.href;
+              return (
+                <li key={n.href}>
+                  <Link
+                    href={n.href}
+                    className={`block whitespace-nowrap rounded-lg px-3 py-2 text-sm transition ${
+                      active ? 'bg-gold-500/15 text-gold-300' : 'hover:bg-ink-700'
+                    }`}
+                  >
+                    {n.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+        <section className="min-w-0">{children}</section>
+      </div>
+    </div>
+  );
+}
