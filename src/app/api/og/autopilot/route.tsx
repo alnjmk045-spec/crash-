@@ -30,12 +30,22 @@ const KIND_META: Record<string, { tag: string; accent: string }> = {
 };
 
 const ARABIC = /[\u0600-\u06FF]/;
+/** Standalone punctuation that must never start or end a line on its own. */
+const GLUE = /^[—–\-|·•:،,.!?…]+$/;
+
+/**
+ * Split a headline into layout tokens. Lone punctuation is glued to the word
+ * before it so a dash can never be orphaned at the start of a wrapped line,
+ * and `@handles` stay attached to their own word.
+ */
+function tokenize(text: string): string[] {
+  return text.split(/\s+/).filter(Boolean);
+}
 
 /**
  * Satori does not run the Unicode bidi algorithm, so a plain Arabic sentence
  * comes out with its words in the wrong order. Rendering every word as its own
- * flex item inside a `row-reverse` container gives exact right-to-left order
- * (and still wraps correctly on long headlines).
+ * flex item inside a right-aligned row gives exact right-to-left order.
  */
 function Rtl({
   text,
@@ -49,13 +59,13 @@ function Rtl({
   if (!ARABIC.test(text)) {
     return <div style={{ display: 'flex', ...style }}>{text}</div>;
   }
-  const words = text.split(/\s+/).filter(Boolean).reverse();
+  const words = tokenize(text).reverse();
   return (
     <div
       style={{
         display: 'flex',
         flexDirection: 'row',
-        flexWrap: 'wrap',
+        flexWrap: 'nowrap',
         justifyContent: 'flex-end',
         gap,
         ...style
@@ -87,15 +97,32 @@ async function loadFont(): Promise<ArrayBuffer> {
 }
 
 
+/** Rough advance width of a character, in "Arabic character" units. */
+function charUnits(ch: string): number {
+  if (ch === ' ') return 0.32;
+  if (/[0-9]/.test(ch)) return 0.55;
+  if (ARABIC.test(ch)) return 1;
+  // Emoji are full-width glyphs in Cairo's fallback chain.
+  if (/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(ch)) return 1.15;
+  return 0.52;
+}
+
+function textUnits(text: string): number {
+  let total = 0;
+  for (const ch of text) total += charUnits(ch);
+  return total;
+}
+
 /** Greedy wrap that keeps logical word order, so RTL lines stack top-to-bottom. */
-function wrapWords(text: string, maxChars: number): string[] {
-  const words = text.split(/\s+/).filter(Boolean);
+function wrapWords(text: string, budget: number): string[] {
+  const words = tokenize(text);
   const lines: string[] = [];
   let current = '';
   for (const word of words) {
     if (!current) {
       current = word;
-    } else if (`${current} ${word}`.length <= maxChars) {
+    } else if (GLUE.test(word) || textUnits(`${current} ${word}`) <= budget) {
+      // Punctuation never starts a line on its own.
       current = `${current} ${word}`;
     } else {
       lines.push(current);
@@ -108,19 +135,12 @@ function wrapWords(text: string, maxChars: number): string[] {
 
 /** Pick a font size + line breaks that always fit the 1200x630 card. */
 function layoutTitle(title: string): { lines: string[]; size: number } {
-  const plans = [
-    { size: 62, chars: 24 },
-    { size: 52, chars: 28 },
-    { size: 44, chars: 34 },
-    { size: 36, chars: 41 },
-    { size: 30, chars: 50 }
-  ];
-  for (const plan of plans) {
-    const lines = wrapWords(title, plan.chars);
-    if (lines.length <= 2) return { lines, size: plan.size };
+  const sizes = [62, 52, 44, 36, 30];
+  for (const size of sizes) {
+    const lines = wrapWords(title, 1120 / size);
+    if (lines.length <= 2) return { lines, size };
   }
-  const last = plans[plans.length - 1];
-  return { lines: wrapWords(title, last.chars).slice(0, 3), size: last.size };
+  return { lines: wrapWords(title, 1120 / 30).slice(0, 3), size: 30 };
 }
 
 const row: React.CSSProperties = { display: 'flex', alignItems: 'center' };
