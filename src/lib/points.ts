@@ -1,24 +1,30 @@
 import { Prisma, PointsReason } from '@prisma/client';
 import { prisma } from './db';
+import { vipProgress, multiplierForPoints, VIP_TIERS, type VipProgress } from './levels';
 
-/** Level curve: level n requires 100 * (n-1)^1.6 total points (capped at 100). */
+/**
+ * Level curve.
+ *
+ * The platform now uses a single, explicit VIP ladder (see `lib/levels.ts`):
+ * six levels only, ending at VIP 6, with hard thresholds of
+ * 1,000 → 3,000 → 6,000 → 10,000 → 15,000 → 21,000 points.
+ *
+ * `levelForPoints` is kept for the Telegram bot and legacy callers: it returns
+ * the VIP level (1–6) and 0 for anyone who has not reached VIP 1 yet.
+ */
 export function levelForPoints(points: number): number {
-  if (points < 0) return 1;
-  let level = 1;
-  while (level < 100 && points >= levelThreshold(level + 1)) level++;
-  return level;
+  return vipProgress(points).level;
 }
 
+/** Total points required to reach `level`. Level 1 = 1,000 points. */
 export function levelThreshold(level: number): number {
-  if (level <= 1) return 0;
-  return Math.round(100 * Math.pow(level - 1, 1.6));
+  if (level <= 1) return VIP_TIERS[0].threshold;
+  const tier = VIP_TIERS.find((t) => t.level === level);
+  return tier ? tier.threshold : VIP_TIERS[VIP_TIERS.length - 1].threshold;
 }
 
-export function pointsToNextLevel(points: number): { level: number; current: number; next: number; remaining: number } {
-  const level = levelForPoints(points);
-  const current = levelThreshold(level);
-  const next = levelThreshold(level + 1);
-  return { level, current, next, remaining: Math.max(0, next - points) };
+export function pointsToNextLevel(points: number): VipProgress {
+  return vipProgress(points);
 }
 
 export type AwardInput = {
@@ -57,8 +63,30 @@ export async function awardPoints(input: AwardInput) {
     multiplier = membership.multiplier;
     if (multiplier > 1) amount = Math.round(input.amount * multiplier);
   }
+
+  // VIP ladder bonus: every VIP level raises the earn rate (×1.1 → ×2).
+  // Applied on top of any paid-membership multiplier, and only to positive
+  // earnings so refunds and admin adjustments always stay at face value.
+  let vipMultiplier = 1;
+  if (input.boost && input.amount > 0) {
+    const current = await prisma.user.findUnique({
+      where: { id: input.userId },
+      select: { pointsBalance: true }
+    });
+    vipMultiplier = multiplierForPoints(current?.pointsBalance ?? 0);
+    if (vipMultiplier > 1) amount = Math.round(amount * vipMultiplier);
+  }
+
   const note =
-    multiplier > 1 ? [input.note, `membership x${multiplier}`].filter(Boolean).join(' · ') : input.note;
+    multiplier > 1 || vipMultiplier > 1
+      ? [
+          input.note,
+          multiplier > 1 ? `membership x${multiplier}` : null,
+          vipMultiplier > 1 ? `vip x${vipMultiplier}` : null
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : input.note;
 
   return prisma.$transaction(async (tx) => {
     if (input.idempotencyKey) {

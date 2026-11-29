@@ -7,12 +7,22 @@ export type GameConfig = {
   pairs?: number;
   rounds?: number;
   timeLimitSec?: number;
+  /** Canvas engine id, for `ARCADE` games. */
+  engine?: string;
+  /** Hard ceiling on the score a single round can produce. */
+  maxScore?: number;
+  hintAr?: string;
+  hintEn?: string;
+  /** Accent colour used by the game card artwork. */
+  accent?: string;
 };
 
 export function maxScoreFor(game: Pick<Game, 'type' | 'config'>): number {
   const cfg = (game.config ?? {}) as GameConfig;
+  if (cfg.maxScore && cfg.maxScore > 0) return cfg.maxScore;
   if (cfg.questions?.length) return cfg.questions.length * 10;
   if (game.type === 'MEMORY') return (cfg.pairs ?? 8) * 10;
+  if (game.type === 'ARCADE') return 1000;
   return 100;
 }
 
@@ -21,6 +31,7 @@ export function minDurationMsFor(game: Pick<Game, 'type' | 'config'>): number {
   if (cfg.questions?.length) return cfg.questions.length * 700;
   if (game.type === 'REACTION') return 800;
   if (game.type === 'MEMORY') return 3000;
+  if (game.type === 'ARCADE') return 2500;
   return 1500;
 }
 

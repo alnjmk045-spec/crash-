@@ -1,0 +1,179 @@
+import { ImageResponse } from 'next/og';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+export const maxDuration = 30;
+
+/**
+ * Branded card rendered on demand for AutoPilot broadcasts.
+ *
+ * Every field comes from real platform data, so the picture that lands in the
+ * Telegram channel always shows the actual creator name, the actual numbers and
+ * the FORTRESS identity — never a generic stock image.
+ *
+ *   /api/og/autopilot?title=...&author=...&stat=...&label=...&kind=video
+ */
+function clamp(value: string | null, max: number, fallback = ''): string {
+  const text = (value ?? '').trim();
+  if (!text) return fallback;
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
+const KIND_META: Record<string, { tag: string; accent: string }> = {
+  video: { tag: 'فيديو جديد', accent: '#d4af37' },
+  offer: { tag: 'عرض حصري', accent: '#ff5c8a' },
+  milestone: { tag: 'أرقام المنصة', accent: '#7fd1e0' },
+  tip: { tag: 'نصيحة احترافية', accent: '#a78bfa' },
+  vip: { tag: 'مستوى VIP', accent: '#ffb020' }
+};
+
+export async function GET(req: Request) {
+  const url = new URL(req.url);
+  const title = clamp(url.searchParams.get('title'), 90, 'FORTRESS');
+  const author = clamp(url.searchParams.get('author'), 34);
+  const stat = clamp(url.searchParams.get('stat'), 16);
+  const label = clamp(url.searchParams.get('label'), 24);
+  const kind = (url.searchParams.get('kind') || 'video').toLowerCase();
+  const meta = KIND_META[kind] ?? KIND_META.video;
+
+  return new ImageResponse(
+    (
+      <div
+        style={{
+          width: '100%',
+          height: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          background: 'linear-gradient(135deg, #0a0a0b 0%, #141110 45%, #1c1610 100%)',
+          padding: 64,
+          position: 'relative',
+          fontFamily: 'sans-serif'
+        }}
+      >
+        {/* gold glow */}
+        <div
+          style={{
+            position: 'absolute',
+            top: -180,
+            right: -140,
+            width: 520,
+            height: 520,
+            borderRadius: 520,
+            background: meta.accent,
+            opacity: 0.16,
+            filter: 'blur(90px)',
+            display: 'flex'
+          }}
+        />
+
+        {/* header: wordmark + tag */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
+            <div
+              style={{
+                width: 64,
+                height: 64,
+                borderRadius: 18,
+                background: 'linear-gradient(135deg, #f5d67b 0%, #d4af37 55%, #a8842a 100%)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: 34,
+                color: '#0a0a0b'
+              }}
+            >
+              🛡
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <div style={{ fontSize: 40, fontWeight: 800, color: '#ffffff', letterSpacing: 6 }}>FORTRESS</div>
+              <div style={{ fontSize: 18, color: meta.accent, letterSpacing: 8, fontWeight: 600 }}>V3.0</div>
+            </div>
+          </div>
+          <div
+            style={{
+              display: 'flex',
+              padding: '12px 26px',
+              borderRadius: 999,
+              background: `${meta.accent}22`,
+              border: `2px solid ${meta.accent}66`,
+              color: meta.accent,
+              fontSize: 24,
+              fontWeight: 700
+            }}
+          >
+            {meta.tag}
+          </div>
+        </div>
+
+        {/* title + author */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+          <div
+            style={{
+              display: 'flex',
+              fontSize: 62,
+              fontWeight: 800,
+              color: '#ffffff',
+              lineHeight: 1.25,
+              letterSpacing: -1
+            }}
+          >
+            {title}
+          </div>
+
+          {author ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+              <div
+                style={{
+                  width: 58,
+                  height: 58,
+                  borderRadius: 999,
+                  background: 'linear-gradient(135deg, #2a2622, #141110)',
+                  border: `2px solid ${meta.accent}88`,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: 28,
+                  color: meta.accent,
+                  fontWeight: 800
+                }}
+              >
+                {author.slice(0, 1).toUpperCase()}
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                <div style={{ fontSize: 30, color: '#ffffff', fontWeight: 700 }}>@{author}</div>
+                <div style={{ fontSize: 20, color: 'rgba(255,255,255,0.5)' }}>على منصة FORTRESS</div>
+              </div>
+            </div>
+          ) : null}
+        </div>
+
+        {/* footer: stat + cta */}
+        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+          {stat ? (
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <div style={{ fontSize: 54, fontWeight: 800, color: meta.accent }}>{stat}</div>
+              <div style={{ fontSize: 22, color: 'rgba(255,255,255,0.55)' }}>{label || 'مشاهدة'}</div>
+            </div>
+          ) : (
+            <div style={{ display: 'flex' }} />
+          )}
+          <div
+            style={{
+              display: 'flex',
+              padding: '16px 34px',
+              borderRadius: 16,
+              background: 'linear-gradient(135deg, #f5d67b 0%, #d4af37 55%, #a8842a 100%)',
+              color: '#0a0a0b',
+              fontSize: 26,
+              fontWeight: 800
+            }}
+          >
+            افتح المنصة ←
+          </div>
+        </div>
+      </div>
+    ),
+    { width: 1200, height: 630 }
+  );
+}

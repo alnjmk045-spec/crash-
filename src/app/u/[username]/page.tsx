@@ -10,6 +10,7 @@ import { FollowButton } from '@/components/FollowButton';
 import { UserBadges } from '@/components/UserBadges';
 import { VideoCard, type FeedVideo } from '@/components/VideoCard';
 import { fmt } from '@/lib/utils';
+import { vipProgress } from '@/lib/levels';
 import { cookies } from 'next/headers';
 import type { Lang } from '@/lib/i18n';
 
@@ -50,6 +51,7 @@ export default async function ProfilePage({ params }: { params: { username: stri
 
   const decorated = (await decorateForViewer(videos, me?.id)) as unknown as FeedVideo[];
   const displayName = user.profile?.displayName || user.username;
+  const vip = vipProgress(user.pointsBalance);
 
   return (
     <div className="space-y-6">
@@ -69,6 +71,14 @@ export default async function ProfilePage({ params }: { params: { username: stri
                 <h1 className="flex flex-wrap items-center gap-1.5 font-display text-xl font-bold text-white sm:text-2xl">
                   {displayName}
                   <UserBadges user={user} size={20} />
+                  {vip.level > 0 && (
+                    <span
+                      className="rounded-full px-2 py-0.5 text-[10px] font-black"
+                      style={{ background: `${vip.tier?.color}22`, color: vip.tier?.color, border: `1px solid ${vip.tier?.color}55` }}
+                    >
+                      {vip.tier?.icon} VIP {vip.level}
+                    </span>
+                  )}
                 </h1>
                 <p className="text-xs text-white/45">@{user.username}</p>
               </div>
@@ -109,6 +119,36 @@ export default async function ProfilePage({ params }: { params: { username: stri
             {isMe && (
               <Stat value={`${fmt(user.pointsBalance)} ★`} label={lang === 'ar' ? 'نقاط' : 'Points'} />
             )}
+          </div>
+
+          <div className="mt-4 rounded-2xl border border-white/[0.06] bg-ink-900/60 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <span className="font-bold" style={{ color: vip.tier?.color ?? 'rgba(255,255,255,0.5)' }}>
+                {vip.level > 0
+                  ? `${vip.tier?.icon} ${lang === 'ar' ? vip.tier?.name : vip.tier?.nameEn} · ×${vip.multiplier} نقاط`
+                  : lang === 'ar'
+                    ? 'لم تصل لأي مستوى VIP بعد'
+                    : 'No VIP level yet'}
+              </span>
+              <Link href="/vip" className="text-gold-300 hover:text-gold-200">
+                {lang === 'ar' ? 'كل المستويات →' : 'All levels →'}
+              </Link>
+            </div>
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
+              <div
+                className="h-full rounded-full"
+                style={{ width: `${vip.percent}%`, background: vip.tier?.color ?? '#e8b64c' }}
+              />
+            </div>
+            <p className="mt-1.5 text-[10px] text-white/40">
+              {vip.isMax
+                ? lang === 'ar'
+                  ? 'وصلت لأعلى مستوى — مبروك 🔥'
+                  : 'Top level reached 🔥'
+                : lang === 'ar'
+                  ? `باقي ${fmt(vip.remaining)} نقطة لمستوى VIP ${vip.level + 1}`
+                  : `${fmt(vip.remaining)} points to VIP ${vip.level + 1}`}
+            </p>
           </div>
         </div>
       </section>

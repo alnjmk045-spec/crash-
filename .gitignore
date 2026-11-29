@@ -13,3 +13,4 @@ prisma/dev.db
 tests/.tmp/
 fortress-v3.zip
 *.tsbuildinfo
+.env*

@@ -87,8 +87,30 @@ export async function sendTelegramMessage(chatId: string | number, text: string,
   });
 }
 
-/** Edit an existing bot message (used for menu navigation via callback buttons). */
-export async function editTelegramMessage(
+/**
+ * Send a photo with an HTML caption. Telegram caps captions at 1024 characters,
+ * so the caller must keep the text short — the AutoPilot copy is trimmed to fit.
+ * Falls back to a plain text message when the image URL is unusable.
+ */
+export async function sendTelegramPhoto(
+  chatId: string | number,
+  photoUrl: string,
+  caption: string,
+  opts?: SendOpts
+) {
+  const res = await tgCall('sendPhoto', {
+    chat_id: chatId,
+    photo: photoUrl,
+    caption: caption.slice(0, 1024),
+    parse_mode: opts?.markdown === false ? undefined : 'HTML',
+    reply_markup: opts?.keyboard ? { inline_keyboard: opts.keyboard } : undefined
+  });
+  if (res) return res;
+  // Telegram could not fetch the image — still deliver the words.
+  return sendTelegramMessage(chatId, caption, opts);
+}
+
+/** Edit an existing bot message (used for menu navigation via callback buttons). */export async function editTelegramMessage(
   chatId: string | number,
   messageId: number,
   text: string,
