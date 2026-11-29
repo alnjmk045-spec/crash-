@@ -1,5 +1,6 @@
 import type { NotificationType } from '@prisma/client';
 import { prisma } from './db';
+import { SITE_URL } from './site';
 
 export async function notify(args: {
   userId: string;
@@ -29,7 +30,7 @@ async function mirrorToTelegram(args: { userId: string; title: string; body?: st
   const user = await prisma.user.findUnique({ where: { id: args.userId }, select: { telegramId: true } });
   if (!user?.telegramId) return;
   const { sendTelegramMessage, esc } = await import('./telegram');
-  const base = process.env.NEXT_PUBLIC_APP_URL || 'https://kemo-vip-predictor-crash22.vercel.app';
+  const base = SITE_URL;
   const lines = [`<b>${esc(args.title)}</b>`];
   if (args.body) lines.push(esc(args.body));
   if (args.link) lines.push(`${base}${args.link.startsWith('/') ? '' : '/'}${args.link}`);

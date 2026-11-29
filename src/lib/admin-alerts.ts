@@ -1,6 +1,7 @@
 import type { NotificationType } from '@prisma/client';
 import { prisma } from './db';
 import { notify, telegramAdminAlert } from './notify';
+import { SITE_URL } from './site';
 import type { Permission } from './rbac';
 
 /**
@@ -135,7 +136,7 @@ export async function alertAdmins(input: AlertInput): Promise<number> {
   if (!input.silent) {
     const lines = [`${meta.icon} <b>${escapeHtml(meta.label)}</b>`, escapeHtml(input.title)];
     if (input.body) lines.push(escapeHtml(input.body));
-    lines.push(`${process.env.NEXT_PUBLIC_APP_URL || 'https://fortress-v3-ten.vercel.app'}${link}`);
+    lines.push(`${SITE_URL}${link}`);
     void telegramAdminAlert(lines.join('\n')).catch(() => null);
   }
 
