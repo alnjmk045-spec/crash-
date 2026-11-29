@@ -105,7 +105,11 @@ export async function GET() {
         userId: b.userId,
         username: buyerMap.get(b.userId)?.username ?? '—',
         displayName: buyerMap.get(b.userId)?.profile?.displayName ?? null,
-        avatarUrl: buyerMap.get(b.userId)?.profile?.avatarUrl ?? null,
+        // Inline data-URL avatars would bloat this payload; only pass real URLs.
+        avatarUrl: (() => {
+          const url = buyerMap.get(b.userId)?.profile?.avatarUrl ?? null;
+          return url && !url.startsWith('data:') ? url : null;
+        })(),
         spentCents: b._sum.amountCents ?? 0,
         orders: b._count
       }))
