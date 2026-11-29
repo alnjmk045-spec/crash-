@@ -150,8 +150,39 @@ export async function consumePayable(userId: string, amountCents: number, actorI
   });
   for (const row of rows) {
     if (remaining <= 0) break;
-    await transitionEarning(row.id, 'PAID', { actorId, note: 'تم الصرف' });
-    remaining -= row.amountCents;
+    if (row.amountCents <= remaining) {
+      // Whole row is being paid out.
+      await transitionEarning(row.id, 'PAID', { actorId, note: 'تم الصرف' });
+      remaining -= row.amountCents;
+      continue;
+    }
+    // Partial withdrawal: split the row so the unused remainder stays PAYABLE.
+    // Otherwise a 15 EGP withdrawal against a 25 EGP entry would silently burn 10 EGP.
+    const source = await prisma.earningsLedger.findUnique({ where: { id: row.id } });
+    if (!source) continue;
+    await prisma.$transaction([
+      prisma.earningsLedger.update({
+        where: { id: row.id },
+        data: { amountCents: row.amountCents - remaining }
+      }),
+      prisma.earningsLedger.create({
+        data: {
+          userId: source.userId,
+          campaignId: source.campaignId,
+          amountCents: remaining,
+          currency: source.currency,
+          reason: source.reason,
+          status: 'PAID',
+          refType: source.refType,
+          refId: source.refId,
+          note: 'تم الصرف (جزء من قيد)',
+          verifiedAt: source.verifiedAt,
+          approvedAt: source.approvedAt,
+          paidAt: new Date()
+        }
+      })
+    ]);
+    remaining = 0;
   }
   return { consumedCents: amountCents - Math.max(0, remaining), shortfallCents: Math.max(0, remaining) };
 }
