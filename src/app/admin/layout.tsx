@@ -20,6 +20,7 @@ type NavItem = { href: string; label: string; perm: string };
 const NAV: NavItem[] = [
   { href: '/admin', label: 'لوحة التحكم', perm: 'users.read' },
   { href: '/admin/users', label: 'المستخدمون', perm: 'users.read' },
+  { href: '/admin/verifications', label: 'توثيق الحسابات', perm: 'users.read' },
   { href: '/admin/balance', label: 'إضافة رصيد', perm: 'users.read' },
   { href: '/admin/videos', label: 'الفيديوهات', perm: 'videos.read' },
   { href: '/admin/reports', label: 'البلاغات', perm: 'reports.read' },

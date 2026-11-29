@@ -6,6 +6,7 @@ import { Avatar } from '@/components/Avatar';
 import { ImageUploader } from '@/components/ImageUploader';
 import { TelegramLinkCard } from '@/components/TelegramLinkCard';
 import { ChangePasswordCard } from '@/components/ChangePasswordCard';
+import { VerificationCard } from '@/components/VerificationCard';
 
 type Me = {
   user: {
@@ -22,6 +23,7 @@ type Me = {
       country: string | null;
       language: string;
       website: string | null;
+      followersVisible?: boolean;
     } | null;
   } | null;
 };
@@ -39,6 +41,7 @@ export default function SettingsPage() {
   const [bannerUrl, setBannerUrl] = useState('');
   const [website, setWebsite] = useState('');
   const [country, setCountry] = useState('');
+  const [followersVisible, setFollowersVisible] = useState(true);
 
   useEffect(() => {
     api<Me>('/api/auth/me')
@@ -52,6 +55,7 @@ export default function SettingsPage() {
           setBannerUrl(p.bannerUrl || '');
           setWebsite(p.website || '');
           setCountry(p.country || '');
+          setFollowersVisible(p.followersVisible ?? true);
         }
       })
       .catch(() => setErr('تعذّر تحميل الإعدادات'))
@@ -72,7 +76,8 @@ export default function SettingsPage() {
           avatarUrl: avatarUrl || null,
           bannerUrl: bannerUrl || null,
           website: website || null,
-          country: country || null
+          country: country || null,
+          followersVisible
         }
       });
       setMsg('تم حفظ التغييرات.');
@@ -142,6 +147,33 @@ export default function SettingsPage() {
               <input className="input" value={country} onChange={(e) => setCountry(e.target.value.toUpperCase().slice(0, 2))} placeholder="SA" maxLength={2} />
             </div>
           </div>
+          <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold text-white">إظهار قائمة المتابعين</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-white/40">
+                  {followersVisible
+                    ? 'مفتوح — أي حد يقدر يشوف مين بيتابعك.'
+                    : 'مقفول — قائمة المتابعين ظاهرة لك بس.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={followersVisible}
+                onClick={() => setFollowersVisible((v) => !v)}
+                className={`relative h-7 w-12 shrink-0 rounded-full transition ${
+                  followersVisible ? 'bg-emerald-500/80' : 'bg-white/15'
+                }`}
+              >
+                <span
+                  className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${
+                    followersVisible ? 'left-6' : 'left-1'
+                  }`}
+                />
+              </button>
+            </div>
+          </div>
           <button className="btn btn-gold" disabled={saving}>{saving ? 'جارٍ الحفظ...' : 'حفظ التغييرات'}</button>
         </form>
 
@@ -161,6 +193,8 @@ export default function SettingsPage() {
               <div className="flex justify-between"><dt className="muted">النقاط</dt><dd className="gold-text font-semibold">{me.pointsBalance}</dd></div>
             </dl>
           </div>
+
+          <VerificationCard />
 
           <TelegramLinkCard />
 

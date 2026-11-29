@@ -6,6 +6,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { decorateForViewer, videoInclude } from '@/lib/videos';
 import { Avatar } from '@/components/Avatar';
 import { FollowButton } from '@/components/FollowButton';
+import { UserBadges } from '@/components/UserBadges';
 import { VideoCard, type FeedVideo } from '@/components/VideoCard';
 import { fmt } from '@/lib/utils';
 import { cookies } from 'next/headers';
@@ -24,6 +25,8 @@ export default async function ProfilePage({ params }: { params: { username: stri
   if (!user) notFound();
 
   const isMe = me?.id === user.id;
+  // The owner of the account can close the followers list to everyone else.
+  const followersVisible = isMe || (user.profile?.followersVisible ?? true);
   const visibility = isMe ? {} : { visibility: 'PUBLIC' as const };
 
   const [videos, followers, following, videoAgg, isFollowing, likesReceived] = await Promise.all([
@@ -62,7 +65,10 @@ export default async function ProfilePage({ params }: { params: { username: stri
             <div className="flex items-end gap-3">
               <Avatar src={user.profile?.avatarUrl} name={displayName} size={80} className="border-2 border-ink-850" />
               <div className="pb-1">
-                <h1 className="font-display text-xl font-bold text-white sm:text-2xl">{displayName}</h1>
+                <h1 className="flex flex-wrap items-center gap-1.5 font-display text-xl font-bold text-white sm:text-2xl">
+                  {displayName}
+                  <UserBadges user={user} size={20} />
+                </h1>
                 <p className="text-xs text-white/45">@{user.username}</p>
               </div>
             </div>
@@ -90,7 +96,7 @@ export default async function ProfilePage({ params }: { params: { username: stri
             <Stat
               value={fmt(followers)}
               label={lang === 'ar' ? 'متابع' : 'Followers'}
-              href={`/u/${user.username}/followers`}
+              href={followersVisible ? `/u/${user.username}/followers` : undefined}
             />
             <Stat
               value={fmt(following)}

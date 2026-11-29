@@ -58,6 +58,7 @@ export async function GET(req: Request, { params }: Ctx) {
           take: 50,
           select: {
             id: true, email: true, username: true, role: true, status: true, isRoot: true,
+            verified: true, verifiedAt: true,
             pointsBalance: true, createdAt: true, lastLoginAt: true,
             profile: { select: { displayName: true, isCreator: true } },
             _count: { select: { videos: true, followsTo: true } }
@@ -182,9 +183,39 @@ export async function POST(req: Request, { params }: Ctx) {
       case 'users': {
         await requirePermission(actor, 'users.write');
         if (!id) throw new ApiError(422, 'معرّف المستخدم مطلوب', 'MISSING_ID');
-        const status = z.enum(['ACTIVE', 'SUSPENDED', 'BANNED']).parse(body.status);
         const target = await prisma.user.findUnique({ where: { id } });
         if (!target) throw new ApiError(404, 'المستخدم غير موجود', 'NOT_FOUND');
+
+        // Grant or revoke the blue check directly from the users table.
+        if (typeof body.verified === 'boolean') {
+          const verified = body.verified;
+          await prisma.user.update({
+            where: { id },
+            data: {
+              verified,
+              verifiedAt: verified ? new Date() : null,
+              verificationNote: typeof body.note === 'string' ? body.note.slice(0, 300) : null
+            }
+          });
+          await notify({
+            userId: id,
+            type: 'SYSTEM',
+            title: verified ? 'تم توثيق حسابك ✅' : 'تم إلغاء توثيق حسابك',
+            body: verified ? 'الشارة الزرقاء ظاهرة الآن جنب اسمك.' : 'تم إزالة شارة التوثيق من حسابك.',
+            link: `/u/${target.username}`
+          });
+          await audit({
+            actorId: actor.id,
+            action: verified ? 'USER_VERIFY' : 'USER_UNVERIFY',
+            targetType: 'user',
+            targetId: id,
+            metadata: { verified },
+            ip
+          });
+          return ok({ updated: true, verified });
+        }
+
+        const status = z.enum(['ACTIVE', 'SUSPENDED', 'BANNED']).parse(body.status);
         if (target.isRoot) throw new ApiError(403, 'لا يمكن تعديل حساب المالك', 'ROOT_PROTECTED');
         await prisma.user.update({ where: { id }, data: { status } });
         await audit({ actorId: actor.id, action: 'USER_SUSPEND', targetType: 'user', targetId: id, metadata: { status }, ip });

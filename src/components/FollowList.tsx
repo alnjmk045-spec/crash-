@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { Avatar } from '@/components/Avatar';
+import { UserBadges } from '@/components/UserBadges';
+import { getCurrentUser } from '@/lib/auth';
 import { fmt } from '@/lib/utils';
 
 type Mode = 'followers' | 'following';
@@ -12,17 +14,52 @@ type Mode = 'followers' | 'following';
 export async function FollowList({ username, mode }: { username: string; mode: Mode }) {
   const user = await prisma.user.findUnique({
     where: { username },
-    select: { id: true, username: true, profile: { select: { displayName: true, avatarUrl: true } } }
+    select: {
+      id: true,
+      username: true,
+      verified: true,
+      isRoot: true,
+      role: true,
+      profile: { select: { displayName: true, avatarUrl: true, followersVisible: true } }
+    }
   });
   if (!user) return null;
+
+  // A closed followers list is only visible to the account owner.
+  if (mode === 'followers' && user.profile?.followersVisible === false) {
+    const viewer = await getCurrentUser().catch(() => null);
+    if (viewer?.id !== user.id) {
+      return (
+        <main className="container-fx mx-auto max-w-2xl py-8">
+          <div className="rounded-2xl border border-dashed border-white/10 px-6 py-16 text-center">
+            <p className="text-3xl">🔒</p>
+            <p className="mt-3 text-sm text-white/60">قائمة المتابعين مغلقة لهذا الحساب.</p>
+            <Link href={`/u/${user.username}`} className="btn-ghost mt-4 inline-flex text-xs">
+              رجوع للملف
+            </Link>
+          </div>
+        </main>
+      );
+    }
+  }
 
   const rows = await prisma.follow.findMany({
     where: mode === 'followers' ? { followingId: user.id } : { followerId: user.id },
     orderBy: { createdAt: 'desc' },
     take: 200,
     include: {
-      follower: { select: { id: true, username: true, profile: { select: { displayName: true, avatarUrl: true, bio: true } } } },
-      following: { select: { id: true, username: true, profile: { select: { displayName: true, avatarUrl: true, bio: true } } } }
+      follower: {
+        select: {
+          id: true, username: true, verified: true, isRoot: true, role: true,
+          profile: { select: { displayName: true, avatarUrl: true, bio: true } }
+        }
+      },
+      following: {
+        select: {
+          id: true, username: true, verified: true, isRoot: true, role: true,
+          profile: { select: { displayName: true, avatarUrl: true, bio: true } }
+        }
+      }
     }
   });
 
@@ -81,7 +118,10 @@ export async function FollowList({ username, mode }: { username: string; mode: M
                 <Link href={`/u/${p.username}`} className="flex items-center gap-3 px-4 py-3 transition hover:bg-white/[0.03]">
                   <Avatar src={p.profile?.avatarUrl} name={name} size={44} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-white">{name}</span>
+                    <span className="flex items-center gap-1 truncate text-sm font-semibold text-white">
+                      {name}
+                      <UserBadges user={p} size={13} />
+                    </span>
                     <span className="block truncate text-xs text-white/40">@{p.username}</span>
                     {p.profile?.bio && (
                       <span className="mt-0.5 block truncate text-[11px] text-white/30">{p.profile.bio}</span>

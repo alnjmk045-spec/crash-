@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useAdminData, AdminHeading, Panel, State, Badge, Th, Td } from '@/components/admin/AdminUI';
 import { api, ago, ApiClientError } from '@/lib/client';
+import { UserBadges } from '@/components/UserBadges';
 
 type Row = {
   id: string;
@@ -11,6 +12,8 @@ type Row = {
   role: string;
   status: string;
   isRoot: boolean;
+  verified: boolean;
+  verifiedAt: string | null;
   pointsBalance: number;
   createdAt: string;
   lastLoginAt: string | null;
@@ -55,6 +58,20 @@ export default function AdminUsers() {
     }
   }
 
+  async function setVerified(id: string, verified: boolean) {
+    setBusy(id);
+    setMsg(null);
+    try {
+      await api(`/api/admin/users/${id}`, { method: 'POST', json: { verified } });
+      setMsg(verified ? 'تم توثيق الحساب ✅' : 'تم إلغاء التوثيق.');
+      reload();
+    } catch (e) {
+      setMsg(e instanceof ApiClientError ? e.message : 'فشل تحديث التوثيق');
+    } finally {
+      setBusy(null);
+    }
+  }
+
   return (
     <div>
       <AdminHeading
@@ -79,7 +96,10 @@ export default function AdminUsers() {
               {data.items.map((u) => (
                 <tr key={u.id} className="border-b border-[color:var(--line)]/50">
                   <Td>
-                    <div className="font-medium">{u.profile?.displayName || u.username}</div>
+                    <div className="flex items-center gap-1 font-medium">
+                      {u.profile?.displayName || u.username}
+                      <UserBadges user={u} size={13} />
+                    </div>
                     <div className="muted text-xs">@{u.username} · {u.email}</div>
                   </Td>
                   <Td>{u.isRoot ? <Badge tone="gold">المالك</Badge> : u.role}</Td>
@@ -105,6 +125,14 @@ export default function AdminUsers() {
                         <option value="BANNED">محظور</option>
                       </select>
                     )}
+                    <button
+                      className={`btn h-8 px-2 text-[11px] ${u.verified ? 'btn-ghost' : 'btn-gold'}`}
+                      disabled={busy === u.id}
+                      onClick={() => setVerified(u.id, !u.verified)}
+                      title={u.verified ? 'إلغاء شارة التوثيق' : 'منح شارة التوثيق'}
+                    >
+                      {u.verified ? '✖ إلغاء التوثيق' : '✔ توثيق'}
+                    </button>
                     <button
                       className="btn btn-ghost h-8 px-2 text-[11px]"
                       disabled={busy === u.id}

@@ -23,7 +23,9 @@ const updateSchema = z.object({
   bannerUrl: imageValue.optional().nullable(),
   country: z.string().max(2).optional().nullable(),
   language: z.enum(['ar', 'en']).optional(),
-  website: z.string().url().max(200).optional().nullable()
+  website: z.string().url().max(200).optional().nullable(),
+  // Open/closed switch for the public followers list.
+  followersVisible: z.boolean().optional()
 });
 
 export async function GET() {

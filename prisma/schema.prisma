@@ -210,6 +210,10 @@ enum AuditAction {
   BROADCAST_SEND
   PASSWORD_RESET
   CASINO_PLAY
+  USER_VERIFY
+  USER_UNVERIFY
+  VERIFICATION_APPROVE
+  VERIFICATION_REJECT
 }
 
 // ============================ USERS ============================
@@ -224,6 +228,10 @@ model User {
   isRoot        Boolean    @default(false)
   emailVerified Boolean    @default(false)
   verified      Boolean    @default(false)
+  // Set when the platform grants the blue check; null means never verified.
+  verifiedAt    DateTime?
+  // Optional note shown to the owner when a verification request is decided.
+  verificationNote String?
   pointsBalance Int        @default(0)
   telegramId    String?    @unique
   // Short, human-shareable invite handle. Lazily created on first use.
@@ -237,6 +245,7 @@ model User {
   lastLoginAt   DateTime?
 
   profile        Profile?
+  verificationRequests VerificationRequest[]
   videos         Video[]
   comments       Comment[]
   likes          Like[]
@@ -283,10 +292,38 @@ model Profile {
   website     String?
   isCreator   Boolean   @default(false)
   creatorSince DateTime?
+  // Open/closed switch for the followers list on the public profile.
+  followersVisible Boolean @default(true)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model VerificationRequest {
+  id           String             @id @default(cuid())
+  userId       String
+  status       VerificationStatus @default(PENDING)
+  // Why this account deserves the check (creator, brand, public figure...).
+  reason       String             @db.Text
+  // Optional proof: a link to a channel, press mention or ID.
+  proofUrl     String?
+  adminNote    String?
+  reviewedById String?
+  reviewedAt   DateTime?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([userId, status])
 }
 
 model StaffMember {
