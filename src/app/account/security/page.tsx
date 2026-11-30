@@ -4,11 +4,13 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, ApiClientError } from '@/lib/client';
 import { ChangePasswordCard } from '@/components/ChangePasswordCard';
+import { flagOf, countryName } from '@/lib/countries';
 
 type Session = {
   id: string;
   userAgent: string | null;
   ipHash: string | null;
+  ipMasked: string | null;
   country: string | null;
   createdAt: string;
   lastSeenAt: string;
@@ -235,7 +237,8 @@ export default function SecurityPage() {
                     ) : null}
                   </p>
                   <p className="mt-1 truncate text-xs text-muted">
-                    {s.country ? `${s.country} · ` : ''}
+                    {s.country ? `${flagOf(s.country)} ${countryName(s.country, lang)} · ` : ''}
+                    {s.ipMasked ? <span className="font-mono" dir="ltr">{s.ipMasked} · </span> : null}
                     {t.lastSeen}: {fmt(s.lastSeenAt, lang)}
                   </p>
                   <p className="truncate text-[11px] text-white/30">

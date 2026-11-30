@@ -13,6 +13,10 @@ here should be read as a claim of regulatory compliance.
   `AUTH_SECRET`. The client never receives a token it can read.
 - Every session is mirrored in `LoginSession` as a **SHA-256 hash of the token** plus user agent, hashed
   IP and country. `getCurrentUser()` rejects a cookie whose hash is revoked, so "log out everywhere"
+  really ends the session server-side. The raw IP is never stored: `LoginSession` keeps an HMAC
+  (`ipHash`) plus a host-masked address (`ipMasked`, e.g. `82.14.33.x`), and the connection's country
+  comes from the edge header. A member's self-declared `Profile.country` is compared with that
+  detected country on the admin users and security screens, where a mismatch is flagged in red.
   works immediately rather than at token expiry.
 - `SESSION_TTL` defaults to 7 days. Password change revokes all other sessions.
 - Login is rate limited per IP **and** per identifier (`RateLimit` table). Failures write

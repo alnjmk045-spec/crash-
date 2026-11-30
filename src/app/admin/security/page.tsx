@@ -2,6 +2,7 @@
 
 import { useAdminData, AdminHeading, Panel, State, Badge, Th, Td } from '@/components/admin/AdminUI';
 import { fmt, ago } from '@/lib/client';
+import { flagOf, countryName, isCountryMismatch } from '@/lib/countries';
 
 type AuditRow = {
   id: string;
@@ -17,10 +18,11 @@ type Device = {
   id: string;
   userAgent: string | null;
   ipHash: string | null;
+  ipMasked: string | null;
   country: string | null;
   createdAt: string;
   lastSeenAt: string;
-  user: { username: string };
+  user: { username: string; profile: { country: string | null } | null };
 };
 
 type Payload = {
@@ -99,7 +101,8 @@ export default function AdminSecurity() {
                 <tr>
                   <Th>المستخدم</Th>
                   <Th>الجهاز</Th>
-                  <Th>الدولة</Th>
+                  <Th>الدولة (فعلي / مُعلن)</Th>
+                  <Th>IP</Th>
                   <Th>أول ظهور</Th>
                   <Th>آخر نشاط</Th>
                 </tr>
@@ -109,7 +112,21 @@ export default function AdminSecurity() {
                   <tr key={d.id} className="border-t border-white/5">
                     <Td>@{d.user.username}</Td>
                     <Td className="text-xs">{deviceLabel(d.userAgent)}</Td>
-                    <Td className="text-xs">{d.country ?? '—'}</Td>
+                    <Td className="text-xs">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-sm leading-none">{flagOf(d.country)}</span>
+                        <span>{countryName(d.country)}</span>
+                        {isCountryMismatch(d.user.profile?.country, d.country) ? (
+                          <Badge tone="red">مخالف</Badge>
+                        ) : null}
+                      </div>
+                      <div className="mt-0.5 text-[10px] text-white/35">
+                        مُعلن: {flagOf(d.user.profile?.country)} {countryName(d.user.profile?.country)}
+                      </div>
+                    </Td>
+                    <Td className="text-[11px] text-gray-400">
+                      <span className="font-mono" dir="ltr">{d.ipMasked ?? '—'}</span>
+                    </Td>
                     <Td className="text-xs text-gray-500">{ago(d.createdAt)}</Td>
                     <Td className="text-xs text-gray-500">{ago(d.lastSeenAt)}</Td>
                   </tr>

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useAdminData, AdminHeading, Panel, State, Badge, Th, Td } from '@/components/admin/AdminUI';
 import { api, ago, ApiClientError } from '@/lib/client';
 import { UserBadges } from '@/components/UserBadges';
+import { flagOf, countryName, isCountryMismatch } from '@/lib/countries';
 
 type Row = {
   id: string;
@@ -17,7 +18,8 @@ type Row = {
   pointsBalance: number;
   createdAt: string;
   lastLoginAt: string | null;
-  profile: { displayName: string; isCreator: boolean } | null;
+  profile: { displayName: string; isCreator: boolean; country: string | null } | null;
+  loginSessions: Array<{ ipMasked: string | null; country: string | null; lastSeenAt: string }>;
   _count: { videos: number; followsTo: number };
 };
 
@@ -90,7 +92,7 @@ export default function AdminUsers() {
         <Panel>
           <table className="w-full">
             <thead><tr className="border-b border-[color:var(--line)]">
-              <Th>المستخدم</Th><Th>الدور</Th><Th>الحالة</Th><Th>النقاط</Th><Th>فيديوهات</Th><Th>آخر دخول</Th><Th>إجراء</Th>
+              <Th>المستخدم</Th><Th>الدولة / الاتصال</Th><Th>الدور</Th><Th>الحالة</Th><Th>النقاط</Th><Th>فيديوهات</Th><Th>آخر دخول</Th><Th>إجراء</Th>
             </tr></thead>
             <tbody>
               {data.items.map((u) => (
@@ -171,6 +173,43 @@ export default function AdminUsers() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Declared country vs. the country the latest session actually came from.
+ * A red "مخالف" badge appears only when both are known and different, so an
+ * account that picked a country it does not connect from is impossible to miss.
+ */
+function CountryCell({
+  declared,
+  session
+}: {
+  declared: string | null;
+  session: { ipMasked: string | null; country: string | null; lastSeenAt: string } | null;
+}) {
+  const detected = session?.country ?? null;
+  const mismatch = isCountryMismatch(declared, detected);
+
+  return (
+    <div className="space-y-0.5 text-xs">
+      <div className="flex items-center gap-1.5 text-white/75">
+        <span className="text-sm leading-none">{flagOf(declared)}</span>
+        <span>{countryName(declared)}</span>
+        <span className="text-[9px] uppercase tracking-wider text-white/25">مُعلن</span>
+      </div>
+      <div className={`flex items-center gap-1.5 ${mismatch ? 'text-red-300' : 'text-white/45'}`}>
+        <span className="text-sm leading-none">{flagOf(detected)}</span>
+        <span>{countryName(detected)}</span>
+        <span className="text-[9px] uppercase tracking-wider text-white/25">فعلي</span>
+        {mismatch ? <Badge tone="red">مخالف</Badge> : null}
+      </div>
+      {session?.ipMasked ? (
+        <div className="font-mono text-[10px] text-white/30" dir="ltr">
+          {session.ipMasked}
+        </div>
+      ) : null}
     </div>
   );
 }

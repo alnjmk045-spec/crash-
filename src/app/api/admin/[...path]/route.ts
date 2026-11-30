@@ -65,7 +65,14 @@ export async function GET(req: Request, { params }: Ctx) {
             id: true, email: true, username: true, role: true, status: true, isRoot: true,
             verified: true, verifiedAt: true,
             pointsBalance: true, createdAt: true, lastLoginAt: true,
-            profile: { select: { displayName: true, isCreator: true } },
+            profile: { select: { displayName: true, isCreator: true, country: true } },
+            // Most recent connection, used to compare the declared country with
+            // the one the account actually connects from.
+            loginSessions: {
+              orderBy: { lastSeenAt: 'desc' },
+              take: 1,
+              select: { ipMasked: true, country: true, lastSeenAt: true }
+            },
             _count: { select: { videos: true, followsTo: true } }
           }
         });
@@ -246,7 +253,16 @@ export async function GET(req: Request, { params }: Ctx) {
           orderBy: { lastSeenAt: 'desc' },
           take: 40,
           where: { revokedAt: null },
-          include: { user: { select: { username: true } } }
+          include: {
+            user: {
+              select: {
+                username: true,
+                // The country the account declared, so each session row can be
+                // flagged when it disagrees with the connection's country.
+                profile: { select: { country: true } }
+              }
+            }
+          }
         });
         return ok({ sessions, revoked, failedLogins, recentAudit, devices });
       }

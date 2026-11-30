@@ -6,6 +6,7 @@ import { checkRateLimit } from '@/lib/rate-limit';
 import { awardPoints, POINTS_RULES } from '@/lib/points';
 import { audit } from '@/lib/audit';
 import { recordLoginSession } from '@/lib/sessions';
+import { detectCountry } from '@/lib/geo';
 
 export const runtime = 'nodejs';
 

@@ -1119,6 +1119,10 @@ model LoginSession {
   tokenHash  String    @unique
   userAgent  String?
   ipHash     String?
+  // Host-masked address (e.g. 82.14.33.x) kept so admins can spot abuse and
+  // compare the connection's country with the one the account declared.
+  ipMasked   String?
+  // Country the connection actually came from, resolved from the edge header.
   country    String?
   createdAt  DateTime  @default(now())
   lastSeenAt DateTime  @default(now())

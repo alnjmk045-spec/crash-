@@ -9,6 +9,9 @@ import { audit } from '@/lib/audit';
 import { attachReferral } from '@/lib/referral';
 import { followPlatformOwner } from '@/lib/follow';
 import { alertAdmins } from '@/lib/admin-alerts';
+import { normalizeCountry } from '@/lib/countries';
+import { detectCountry } from '@/lib/geo';
+import { recordLoginSession } from '@/lib/sessions';
 
 export const runtime = 'nodejs';
 
@@ -25,6 +28,14 @@ export async function POST(req: Request) {
     const body = registerSchema.parse(await readJson(req));
     const email = body.email.toLowerCase().trim();
     const username = body.username.trim();
+
+    // A country is optional, but if one is sent it must be a real ISO code —
+    // free text would make the flag and the mismatch check meaningless.
+    const declaredCountry = body.country ? normalizeCountry(body.country) : null;
+    if (body.country && !declaredCountry) {
+      throw new ApiError(422, 'الدولة غير معروفة / Unknown country', 'INVALID_COUNTRY');
+    }
+    const detectedCountry = detectCountry(req);
 
     const existing = await prisma.user.findFirst({
       where: { OR: [{ email }, { username: { equals: username, mode: 'insensitive' } }] },
@@ -51,7 +62,9 @@ export async function POST(req: Request) {
         profile: {
           create: {
             displayName: body.displayName,
-            language: body.language
+            language: body.language,
+            // Self-declared at signup; editable later in settings.
+            country: declaredCountry ?? detectedCountry
           }
         }
       }

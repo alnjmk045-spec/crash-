@@ -7,6 +7,8 @@ import { ImageUploader } from '@/components/ImageUploader';
 import { TelegramLinkCard } from '@/components/TelegramLinkCard';
 import { ChangePasswordCard } from '@/components/ChangePasswordCard';
 import { VerificationCard } from '@/components/VerificationCard';
+import { CountrySelect } from '@/components/CountrySelect';
+import { flagOf, getCountry } from '@/lib/countries';
 
 type Me = {
   user: {
@@ -42,6 +44,7 @@ export default function SettingsPage() {
   const [website, setWebsite] = useState('');
   const [country, setCountry] = useState('');
   const [followersVisible, setFollowersVisible] = useState(true);
+  const [geo, setGeo] = useState<{ detected: string | null; ip: string | null }>({ detected: null, ip: null });
 
   useEffect(() => {
     api<Me>('/api/auth/me')
@@ -60,6 +63,14 @@ export default function SettingsPage() {
       })
       .catch(() => setErr('تعذّر تحميل الإعدادات'))
       .finally(() => setLoading(false));
+  }, []);
+
+  // Country the connection actually comes from — shown next to the picker so a
+  // member can see the difference between what they declared and reality.
+  useEffect(() => {
+    api<{ detected: string | null; ip: string | null }>('/api/geo')
+      .then(setGeo)
+      .catch(() => null);
   }, []);
 
   async function save(e: React.FormEvent) {

@@ -2,6 +2,8 @@ import { createHash } from 'crypto';
 import { prisma } from './db';
 import { ApiError } from './http';
 import { hashIp } from './antifraud';
+import { maskIp } from './geo';
+import { normalizeCountry } from './countries';
 
 /**
  * Login history + device management. We never store the raw session token —
@@ -26,7 +28,8 @@ export async function recordLoginSession(input: {
         tokenHash: hashToken(input.token),
         userAgent: input.userAgent?.slice(0, 300) ?? null,
         ipHash: input.ip ? hashIp(input.ip) : null,
-        country: input.country ?? null
+        ipMasked: maskIp(input.ip),
+        country: normalizeCountry(input.country)
       }
     })
     .catch(() => null);

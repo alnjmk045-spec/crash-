@@ -26,7 +26,7 @@ accepted from the client. Every mutating request is validated with zod and autho
 
 | Method | Path | Body | Notes |
 | --- | --- | --- | --- |
-| POST | `/api/auth/register` | `{username, email, password, ref?}` | bcrypt hash, email verification token, referral binding |
+| POST | `/api/auth/register` | `{username, email, password, displayName, country?, language?, ref?}` | bcrypt hash, referral binding, records the first `LoginSession` with the connection's country. `country` is ISO 3166-1 alpha-2; unknown codes return `422 INVALID_COUNTRY` |
 | POST | `/api/auth/login` | `{identifier, password, totp?}` | rate limited per IP+identifier, writes `LoginSession`, audits `LOGIN_FAILED` |
 | POST | `/api/auth/logout` | — | revokes the current `LoginSession` |
 | GET | `/api/auth/me` | — | current user, role, permissions, flags |
@@ -41,6 +41,7 @@ accepted from the client. Every mutating request is validated with zod and autho
 | GET | `/api/account/sessions` | active + revoked devices for the caller |
 | DELETE | `/api/account/sessions/[id]` | revoke one device |
 | POST | `/api/account/sessions` | `{others:true}` revoke every other device |
+| GET | `/api/geo` | `{detected, flag, nameAr, nameEn, ip}` — country the connection resolves to (from `x-vercel-ip-country` / `cf-ipcountry`) and the host-masked IP. Used by signup to preselect the country and by settings to show declared-vs-detected |
 
 ## 3. Games & Casino
 

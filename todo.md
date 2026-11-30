@@ -44,3 +44,15 @@
 - [x] vitest for new math + wallet + registry
 - [x] tsc --noEmit (clean) + next build
 - [x] Deploy to Vercel + push branch
+
+## 6. Country + flags + real IP (latest request)
+- [x] src/lib/countries.ts — 150-country registry, flag emoji from ISO code, AR/EN names
+- [x] src/lib/geo.ts — edge-header country detection + host-masked IP
+- [x] Profile.country at signup; LoginSession.ipMasked migration
+- [x] /api/geo endpoint (detected country + masked IP)
+- [x] Register page: flag picker + detected-country notice + IP
+- [x] Settings: flag picker + detected country
+- [x] Flags on account hub, public profile, account security
+- [x] Admin users: declared vs actual country + mismatch badge + IP
+- [x] Admin security: per-session country, declared country, IP, mismatch
+- [x] tests/countries.test.ts (17 tests) + tsc + next build

@@ -8,6 +8,7 @@ import { vipProgress } from '@/lib/levels';
 import { fmt } from '@/lib/utils';
 import type { Lang } from '@/lib/i18n';
 import { LogoutButton } from '@/components/LogoutButton';
+import { flagOf, countryName } from '@/lib/countries';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Account' };
@@ -34,7 +35,7 @@ export default async function AccountPage() {
   await ensureAccounts(me.id);
   const [balances, profile] = await Promise.all([
     getBalances(me.id),
-    prisma.profile.findUnique({ where: { userId: me.id }, select: { displayName: true, avatarUrl: true } })
+    prisma.profile.findUnique({ where: { userId: me.id }, select: { displayName: true, avatarUrl: true, country: true } })
   ]);
   const vip = vipProgress(me.pointsBalance);
 
