@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Production web app loaded inside the WebView. -->
+    <string name="fortress_url" translatable="false">https://kemo-vip-predictor.vercel.app</string>
+
+    <!-- AdMob application id (must match the one registered in the AdMob console). -->
+    <string name="admob_app_id" translatable="false">ca-app-pub-5883534617644283~1318334877</string>
+
+    <!-- AdMob rewarded ad unit used by the in-app reward flow. -->
+    <string name="rewarded_ad_unit" translatable="false">ca-app-pub-5883534617644283/9705246300</string>
+</resources>
