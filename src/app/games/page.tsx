@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { AdSlot } from '@/components/AdSlot';
 import { AdSenseUnit } from '@/components/AdSense';
+import { AdsterraNativeBanner } from '@/components/Adsterra';
 import { cookies } from 'next/headers';
 import { prisma } from '@/lib/db';
 import type { GameType } from '@prisma/client';
@@ -110,6 +111,7 @@ export default async function GamesPage() {
       <section className="mx-auto max-w-md">
         <AdSlot placement="GAME" />
         <AdSenseUnit format="horizontal" className="mt-4" />
+        <AdsterraNativeBanner className="mt-4" />
       </section>
 
       <section>

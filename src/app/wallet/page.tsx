@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { api, money, ago, ApiClientError } from '@/lib/client';
 import { cn } from '@/lib/utils';
 import { RewardedAdCard } from '@/components/RewardedAdCard';
+import { AdsterraSmartlink } from '@/components/Adsterra';
 
 type Points = {
   balance: number;
@@ -195,6 +196,7 @@ export default function WalletPage() {
                 </div>
               ))}
             </div>
+            <AdsterraSmartlink className="btn-ghost mt-3 w-full">اكتشف عروضًا أخرى</AdsterraSmartlink>
             <p className="mt-3 text-[10px] leading-relaxed text-white/35">
               الحد اليومي للمشاهدة 400 نقطة، وللألعاب 150 نقطة — عشان المكافأة تفضل متاحة للجميع وماتتستغلّش.
             </p>

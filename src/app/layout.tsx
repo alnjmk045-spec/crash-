@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import './globals.css';
 import { Shell } from '@/components/Shell';
 import { AdSenseScript } from '@/components/AdSense';
+import { AdsterraSiteFormats } from '@/components/Adsterra';
 import { dir, type Lang } from '@/lib/i18n';
 import { getSettings } from '@/lib/settings';
 import { SITE_URL } from '@/lib/site';
@@ -68,6 +69,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
         <Shell lang={lang}>{children}</Shell>
         <AdSenseScript />
+        <AdsterraSiteFormats />
       </body>
     </html>
   );

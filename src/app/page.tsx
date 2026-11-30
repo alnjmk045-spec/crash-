@@ -7,6 +7,7 @@ import { getSettings } from '@/lib/settings';
 import { VideoCard, type FeedVideo } from '@/components/VideoCard';
 import { AdSlot } from '@/components/AdSlot';
 import { AdSenseUnit } from '@/components/AdSense';
+import { AdsterraNativeBanner } from '@/components/Adsterra';
 import { fmt } from '@/lib/utils';
 import type { Lang } from '@/lib/i18n';
 
@@ -194,6 +195,7 @@ export default async function HomePage() {
         <aside className="space-y-4">
           {settings?.adsEnabled && <AdSlot placement="BANNER" />}
           <AdSenseUnit format="rectangle" />
+          <AdsterraNativeBanner className="mt-4" />
           <div className="panel p-5">
             <h3 className="font-display text-base font-bold text-white">
               {lang === 'ar' ? 'نقاط ومكافآت' : 'Points & rewards'}

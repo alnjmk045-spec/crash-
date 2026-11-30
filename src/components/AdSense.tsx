@@ -17,6 +17,7 @@ import { useEffect, useRef } from 'react';
  */
 
 import { ADSENSE_CLIENT, ADSENSE_DEFAULT_SLOT, adsenseReady } from '@/lib/adsense';
+import { adsenseAllowed } from '@/lib/admode';
 
 declare global {
   interface Window {
@@ -29,7 +30,7 @@ declare global {
  * unit component so a page can render several units with a single script tag.
  */
 export function AdSenseScript() {
-  if (!adsenseReady()) return null;
+  if (!adsenseReady() || !adsenseAllowed()) return null;
   // A plain <script> tag is used on purpose: next/script adds a `data-nscript`
   // attribute that AdSense rejects with "AdSense head tag doesn't support
   // data-nscript attribute" in the console, and the loader must stay verbatim
@@ -72,7 +73,7 @@ export function AdSenseUnit({
   style
 }: AdSenseUnitProps) {
   const resolvedSlot = (slot || ADSENSE_DEFAULT_SLOT).trim();
-  const ready = adsenseReady() && /^\d{6,20}$/.test(resolvedSlot);
+  const ready = adsenseReady() && adsenseAllowed() && /^\d{6,20}$/.test(resolvedSlot);
   const pushed = useRef(false);
 
   useEffect(() => {
@@ -110,6 +111,6 @@ export function AdSenseUnit({
  * reserving space in grids without leaving empty gaps before approval.
  */
 export function AdSenseGate({ children }: { children: React.ReactNode }) {
-  if (!adsenseReady()) return null;
+  if (!adsenseReady() || !adsenseAllowed()) return null;
   return <>{children}</>;
 }

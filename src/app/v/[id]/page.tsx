@@ -7,6 +7,7 @@ import { videoInclude, decorateForViewer, visibilityWhere } from '@/lib/videos';
 import { WatchStage, type WatchVideo } from '@/components/WatchStage';
 import { VideoCard, type FeedVideo } from '@/components/VideoCard';
 import { AdSlot } from '@/components/AdSlot';
+import { AdsterraNativeBanner } from '@/components/Adsterra';
 
 export const dynamic = 'force-dynamic';
 
@@ -135,6 +136,7 @@ export default async function WatchPage({ params }: Params) {
           </div>
 
           <AdSlot placement="FEED" />
+          <AdsterraNativeBanner className="mt-4" />
         </aside>
       </div>
 
