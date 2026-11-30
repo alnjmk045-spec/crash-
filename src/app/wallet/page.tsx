@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { api, money, ago, ApiClientError } from '@/lib/client';
 import { cn } from '@/lib/utils';
+import { RewardedAdCard } from '@/components/RewardedAdCard';
 
 type Points = {
   balance: number;
@@ -42,7 +43,8 @@ const REASON_AR: Record<string, string> = {
   DAILY_CHALLENGE: 'تحدي اليوم',
   REFERRAL: 'إحالة',
   ADMIN_ADJUSTMENT: 'تعديل إداري',
-  REDEMPTION: 'استبدال'
+  REDEMPTION: 'استبدال',
+  AD_REWARDED: 'مكافأة إعلان'
 };
 
 export default function WalletPage() {
@@ -170,6 +172,8 @@ export default function WalletPage() {
               <p className="mt-2 text-center text-[11px] text-emerald-300">{redeemed}</p>
             )}
           </section>
+
+          <RewardedAdCard onCredited={load} />
 
           <section className="panel p-5">
             <h2 className="heading text-lg">إزاي تزوّد رصيدك؟</h2>

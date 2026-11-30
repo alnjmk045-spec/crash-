@@ -109,6 +109,7 @@ enum PointsReason {
   CASINO_REFUND
   DAILY_BONUS
   PASSWORD_RESET
+  AD_REWARDED
 }
 
 enum EarningsReason {
@@ -281,6 +282,7 @@ model User {
   pushSubs             PushSubscription[]
   subscriptions        Subscription[]
   orders               PaymentOrder[]
+  adRewardClaims       AdRewardClaim[]
 
   @@index([role, status])
   @@index([createdAt])
@@ -1021,4 +1023,24 @@ model AutoPilotLog {
 
   @@index([createdAt])
   @@index([autopilotId, createdAt])
+}
+
+/// One row per AdMob rewarded-ad transaction that was verified through Google's
+/// server-side verification (SSV) callback. `transactionId` is unique so a
+/// replayed callback can never credit points twice.
+model AdRewardClaim {
+  id             String   @id @default(cuid())
+  userId         String
+  transactionId  String   @unique
+  adUnit         String?
+  adNetwork      String?
+  rewardAmount   Int      @default(0)
+  rewardItem     String?
+  pointsAwarded  Int      @default(0)
+  platform       String   @default("android")
+  createdAt      DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }

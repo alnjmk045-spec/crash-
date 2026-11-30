@@ -1,0 +1,35 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace 'com.fortress.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.fortress.app"
+        minSdk 23
+        targetSdk 34
+        versionCode 1
+        versionName "3.0.0"
+        resValue "string", "admob_app_id", "ca-app-pub-5883534617644283~1318334877"
+        resValue "string", "rewarded_ad_unit", "ca-app-pub-5883534617644283/9705246300"
+        resValue "string", "fortress_url", "https://kemo-vip-predictor.vercel.app"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.webkit:webkit:1.11.0'
+    implementation 'com.google.android.gms:play-services-ads:23.3.0'
+}
