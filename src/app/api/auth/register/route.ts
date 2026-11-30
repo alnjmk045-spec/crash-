@@ -99,6 +99,16 @@ export async function POST(req: Request) {
       isRoot: user.isRoot
     });
     setSessionCookie(token);
+    // Capture the very first session so the connection's real country and the
+    // masked IP exist from minute one — otherwise a brand-new account looks
+    // like it has no device history until its second login.
+    await recordLoginSession({
+      userId: user.id,
+      token,
+      userAgent: req.headers.get('user-agent'),
+      ip,
+      country: detectedCountry
+    });
     await audit({ actorId: user.id, action: 'REGISTER', targetType: 'user', targetId: user.id, ip });
 
     // The owner is told about every new member — real signups are rare enough
