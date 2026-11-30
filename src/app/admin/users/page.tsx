@@ -104,6 +104,9 @@ export default function AdminUsers() {
                     </div>
                     <div className="muted text-xs">@{u.username} · {u.email}</div>
                   </Td>
+                  <Td>
+                    <CountryCell declared={u.profile?.country ?? null} session={u.loginSessions?.[0] ?? null} />
+                  </Td>
                   <Td>{u.isRoot ? <Badge tone="gold">المالك</Badge> : u.role}</Td>
                   <Td>
                     <Badge tone={u.status === 'ACTIVE' ? 'green' : u.status === 'SUSPENDED' ? 'amber' : 'red'}>{u.status}</Badge>
