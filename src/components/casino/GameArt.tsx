@@ -24,9 +24,10 @@ export default function GameArt({
     <div
       className={`game-art ${className}`}
       style={{
-        backgroundImage: `radial-gradient(120% 90% at 20% 0%, ${game.c1}55 0%, transparent 55%),
-          radial-gradient(100% 80% at 85% 100%, ${game.c2}66 0%, transparent 60%),
-          linear-gradient(${angle}deg, #0a0a0c 0%, #121014 48%, #08080a 100%)`
+        backgroundImage: `radial-gradient(130% 100% at 18% 0%, ${game.c1}bb 0%, ${game.c1}33 38%, transparent 62%),
+          radial-gradient(110% 90% at 88% 100%, ${game.c2}cc 0%, ${game.c2}33 42%, transparent 66%),
+          radial-gradient(90% 70% at 50% 45%, ${game.c1}22 0%, transparent 70%),
+          linear-gradient(${angle}deg, #141018 0%, #1a1622 46%, #0b0a10 100%)`
       }}
     >
       <div className="game-art__ring" style={{ borderColor: `${game.c1}33` }} />

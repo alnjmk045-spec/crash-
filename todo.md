@@ -26,5 +26,5 @@
 
 ## 6. Ship
 - [x] Typecheck + build
-- [ ] Commit, push branch, open PR
-- [ ] Deploy to Vercel
+- [x] Commit, push branch, open PR
+- [x] Deploy to Vercel
