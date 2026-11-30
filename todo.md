@@ -56,3 +56,15 @@
 - [x] Admin users: declared vs actual country + mismatch badge + IP
 - [x] Admin security: per-session country, declared country, IP, mismatch
 - [x] tests/countries.test.ts (17 tests) + tsc + next build
+
+## 7. Production verification — country/flags/IP (2026-11-30)
+- [x] `vercel.json` build now runs `prisma migrate deploy` with 6 retries (advisory-lock safe)
+- [x] Migration `20261206000000_country_flags` applied in production (`LoginSession.ipMasked` + 2 indexes)
+- [x] `listSessions` returns `ipMasked` (was missing → account/security showed no IP)
+- [x] Settings page uses the searchable `CountrySelect` + shows the connection country/IP
+- [x] Account header renders the flag pill; public profile `/u/[username]` renders it too
+- [x] Admin users table renders the "الدولة / الاتصال" cell (header previously had no matching cell)
+- [x] Register records the first `LoginSession` so real country + masked IP exist from minute one
+- [x] Login route uses `detectCountry()` (Vercel → Cloudflare → generic header fallback)
+- [x] Verified in production: declared SA + actual US → red "مخالف" badge, `52.12.117.x`
+- [x] Verified `POST /api/auth/register` with `country: "ZZ"` → `422 INVALID_COUNTRY`
