@@ -42,5 +42,5 @@
 - [x] Per-slug deterministic theme (symbols, frame, crest, bonus feature)
 - [x] Build SlotMachine UI: staggered reels, paylines, win glow, celebrations, turbo, autoplay
 - [x] Deploy to production
-- [ ] Verify a real spin end-to-end in the browser (API, animation, payout, balance)
-- [ ] Commit + push slot engine work to feat/fortress-v3-upgrade
+- [x] Verify a real spin end-to-end in the browser (API, animation, payout, balance)
+- [x] Commit + push slot engine work to feat/fortress-v3-upgrade
