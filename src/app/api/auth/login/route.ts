@@ -49,7 +49,7 @@ export async function POST(req: Request) {
       token,
       userAgent: req.headers.get('user-agent'),
       ip,
-      country: req.headers.get('x-vercel-ip-country')
+      country: detectCountry(req)
     });
     await audit({ actorId: user.id, action: 'LOGIN', targetType: 'user', targetId: user.id, ip });
 

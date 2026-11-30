@@ -51,6 +51,15 @@ export default async function AccountPage() {
             <h1 className="font-display text-2xl font-black text-white">{profile?.displayName || me.username}</h1>
             <p className="text-xs text-white/45">@{me.username}</p>
             <p className="mt-1 text-[11px] text-white/35">{me.email}</p>
+            {profile?.country ? (
+              <span
+                className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-gold-500/25 bg-gold-500/10 px-2.5 py-1 text-[11px] font-semibold text-gold-200"
+                title={countryName(profile.country, lang)}
+              >
+                <span className="text-sm leading-none">{flagOf(profile.country)}</span>
+                {countryName(profile.country, lang)}
+              </span>
+            ) : null}
           </div>
           <div className="ms-auto rounded-2xl border border-gold-500/30 bg-black/30 px-4 py-3 text-center">
             <p className="text-[10px] uppercase tracking-widest text-white/40">
