@@ -18,126 +18,157 @@ export default async function HomePage() {
   const me = await getCurrentUser().catch(() => null);
   const settings = await getSettings().catch(() => null);
 
-  const [trending, latest, games, usersCount, videosCount, creatorsCount, campaignsCount] = await Promise.all([
-    prisma.video.findMany({
-      where: visibilityWhere(me?.id),
-      include: videoInclude,
-      orderBy: [{ viewCount: 'desc' }, { likeCount: 'desc' }],
-      take: 8
-    }),
-    prisma.video.findMany({
-      where: visibilityWhere(me?.id),
-      include: videoInclude,
-      orderBy: { publishedAt: 'desc' },
-      take: 8
-    }),
-    prisma.game.findMany({ where: { active: true }, orderBy: { createdAt: 'asc' }, take: 6 }),
-    prisma.user.count(),
-    prisma.video.count({ where: { status: 'PUBLISHED' } }),
-    prisma.profile.count({ where: { isCreator: true } }),
-    prisma.campaign.count({ where: { status: 'ACTIVE' } })
-  ]);
+  const [trending, latest, games, usersCount, videosCount, creatorsCount, campaignsCount, sessionsCount] =
+    await Promise.all([
+      prisma.video.findMany({
+        where: visibilityWhere(me?.id),
+        include: videoInclude,
+        orderBy: [{ viewCount: 'desc' }, { likeCount: 'desc' }],
+        take: 8
+      }),
+      prisma.video.findMany({
+        where: visibilityWhere(me?.id),
+        include: videoInclude,
+        orderBy: { publishedAt: 'desc' },
+        take: 8
+      }),
+      prisma.game.findMany({ where: { active: true }, orderBy: { createdAt: 'asc' }, take: 6 }),
+      prisma.user.count(),
+      prisma.video.count({ where: { status: 'PUBLISHED' } }),
+      prisma.profile.count({ where: { isCreator: true } }),
+      prisma.campaign.count({ where: { status: 'ACTIVE' } }),
+      prisma.gameSession.count().catch(() => 0)
+    ]);
 
   const [trendingView, latestView] = await Promise.all([
     decorateForViewer(trending, me?.id),
     decorateForViewer(latest, me?.id)
   ]);
 
-  const copy = {
-    ar: {
-      heroBadge: 'الإصدار 3.0 — أسود وذهبي',
-      heroTitle: 'قلعتك الرقمية للترفيه والمحتوى والإعلانات',
-      heroSub:
-        'فيديوهات قصيرة، ألعاب ذكاء وتحديات، نقاط ومكافآت، واستوديو للمبدعين — كل ذلك في منصة واحدة آمنة وسريعة.',
-      explore: 'استكشف شورتس',
-      join: 'انضم الآن',
-      upload: 'ارفع فيديو',
-      trending: 'الرائج الآن',
-      latest: 'أحدث الفيديوهات',
-      games: 'ألعاب وتحديات',
-      campaigns: 'حملات إعلانية نشطة',
-      viewAll: 'عرض الكل',
-      empty: 'لا توجد فيديوهات بعد — كن أول من ينشر!',
-      users: 'مستخدم',
-      videos: 'فيديو',
-      creators: 'مبدع',
-      activeCampaigns: 'حملة نشطة',
-      playGame: 'العب',
-      points: 'نقاط',
-      noGames: 'لا توجد ألعاب متاحة حاليًا'
-    },
-    en: {
-      heroBadge: 'Version 3.0 — Black & Gold',
-      heroTitle: 'Your digital fortress for entertainment, content and ads',
-      heroSub:
-        'Short videos, brain games and challenges, points and rewards, and a creator studio — all in one fast, secure platform.',
-      explore: 'Explore Shorts',
-      join: 'Join now',
-      upload: 'Upload video',
-      trending: 'Trending now',
-      latest: 'Latest videos',
-      games: 'Games & challenges',
-      campaigns: 'Active campaigns',
-      viewAll: 'View all',
-      empty: 'No videos yet — be the first to publish!',
-      users: 'Users',
-      videos: 'Videos',
-      creators: 'Creators',
-      activeCampaigns: 'Active campaigns',
-      playGame: 'Play',
-      points: 'pts',
-      noGames: 'No games available right now'
-    }
-  }[lang];
+  const c = copy[lang];
+  const casinoOn = Boolean(settings?.casinoEnabled);
+
+  const actions = [
+    { href: '/shorts', label: c.aShorts, icon: ICON.shorts, hot: true },
+    { href: '/games', label: c.aGames, icon: ICON.games },
+    { href: '/wallet', label: c.aWallet, icon: ICON.wallet },
+    { href: '/download', label: c.aApp, icon: ICON.download, hot: true },
+    { href: '/vip', label: c.aVip, icon: ICON.vip },
+    { href: '/premium', label: c.aPlans, icon: ICON.plans },
+    { href: '/invite', label: c.aInvite, icon: ICON.invite },
+    { href: '/ads', label: c.aAds, icon: ICON.ads },
+    { href: '/studio', label: c.aStudio, icon: ICON.studio },
+    { href: '/support', label: c.aSupport, icon: ICON.support },
+    ...(casinoOn ? [{ href: '/casino', label: c.aCasino, icon: ICON.casino, hot: true }] : []),
+    { href: '/settings', label: c.aSettings, icon: ICON.settings }
+  ];
 
   return (
-    <div className="space-y-10">
-      {/* Hero */}
-      <section className="relative overflow-hidden rounded-3xl border border-gold-500/25 bg-ink-fade p-6 sm:p-10">
-        <div className="pointer-events-none absolute -end-20 -top-24 h-72 w-72 rounded-full bg-gold-500/20 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -start-10 h-56 w-56 rounded-full bg-gold-500/10 blur-3xl" />
-        <div className="relative max-w-2xl">
-          <span className="chip-gold">{copy.heroBadge}</span>
-          <h1 className="mt-4 font-display text-3xl font-black leading-tight text-white sm:text-5xl">
-            {copy.heroTitle.split(' ').slice(0, 3).join(' ')}{' '}
-            <span className="gold-text">{copy.heroTitle.split(' ').slice(3).join(' ')}</span>
-          </h1>
-          <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/60 sm:text-base">{copy.heroSub}</p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/shorts" className="btn-gold">
-              {copy.explore}
+    <div className="space-y-12">
+      {/* ── Hero ──────────────────────────────────────────────────────── */}
+      <section className="luxe bracket relative overflow-hidden p-6 sm:p-10">
+        <div className="grid-veil pointer-events-none absolute inset-0" />
+        <div className="spotlight pointer-events-none absolute inset-x-0 top-0 h-64" />
+        <div className="pointer-events-none absolute -end-24 -top-28 h-72 w-72 rounded-full bg-gold-500/15 blur-3xl" />
+
+        <div className="relative grid gap-10 lg:grid-cols-[1.35fr_1fr] lg:items-center">
+          <div>
+            <span className="eyebrow">{c.badge}</span>
+            <h1 className="display-xl mt-4">
+              {c.titleLead} <span className="gold-text">{c.titleGold}</span>
+            </h1>
+            <p className="lede mt-5 max-w-xl">{c.sub}</p>
+
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link href={me ? '/shorts' : '/register'} className="btn-luxe">
+                {me ? c.ctaPrimary : c.ctaJoin}
+              </Link>
+              <Link href="/games" className="btn-outline">
+                {c.ctaGames}
+              </Link>
+              <Link href="/download" className="btn-outline">
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14" />
+                </svg>
+                {c.ctaApp}
+              </Link>
+              {me && (
+                <Link href="/upload" className="btn-outline">
+                  {c.ctaUpload}
+                </Link>
+              )}
+            </div>
+
+            <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {[
+                [fmt(usersCount), c.sUsers],
+                [fmt(videosCount), c.sVideos],
+                [fmt(creatorsCount), c.sCreators],
+                [fmt(sessionsCount), c.sSessions]
+              ].map(([v, l]) => (
+                <div key={l} className="stat-tile">
+                  <p className="font-display text-xl font-black text-gold-300">{v}</p>
+                  <p className="mt-0.5 text-[11px] text-white/45">{l}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Wallet concept card — the four separate balances */}
+          <div className="luxe-flat relative p-5">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-bold uppercase tracking-[0.22em] text-gold-400">{c.walletTitle}</p>
+              <span className="pill-tag-gold">{c.walletTag}</span>
+            </div>
+            <div className="mt-4 space-y-2.5">
+              {[
+                { k: c.bRewards, v: me ? `${fmt(me.pointsBalance)} ★` : '—', tone: 'text-gold-200' },
+                { k: c.bCashout, v: me ? '$0.00' : '—', tone: 'text-jade-300' },
+                { k: c.bCasino, v: casinoOn ? '$0.00' : c.bOff, tone: 'text-white/70' },
+                { k: c.bVirtual, v: '0 🪙', tone: 'text-sapphire-300' }
+              ].map((b) => (
+                <div key={b.k} className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-ink-900/60 px-3 py-2.5">
+                  <span className="text-[12px] text-white/60">{b.k}</span>
+                  <span className={`font-display text-sm font-bold ${b.tone}`}>{b.v}</span>
+                </div>
+              ))}
+            </div>
+            <p className="mt-3 text-[10.5px] leading-relaxed text-white/35">{c.walletNote}</p>
+            <Link href="/wallet" className="btn-outline mt-4 w-full text-xs">
+              {c.walletCta}
             </Link>
-            {me ? (
-              <Link href="/upload" className="btn-ghost">
-                {copy.upload}
-              </Link>
-            ) : (
-              <Link href="/register" className="btn-ghost">
-                {copy.join}
-              </Link>
-            )}
           </div>
         </div>
+      </section>
 
-        <div className="relative mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[
-            [fmt(usersCount), copy.users],
-            [fmt(videosCount), copy.videos],
-            [fmt(creatorsCount), copy.creators],
-            [fmt(campaignsCount), copy.activeCampaigns]
-          ].map(([v, l]) => (
-            <div key={l} className="rounded-xl border border-white/[0.06] bg-ink-900/60 px-4 py-3">
-              <p className="font-display text-xl font-bold text-gold-300">{v}</p>
-              <p className="text-[11px] text-white/45">{l}</p>
-            </div>
+      {/* ── Quick actions ─────────────────────────────────────────────── */}
+      <section>
+        <SectionHeader title={c.quickTitle} sub={c.quickSub} href="/shorts" cta={c.viewAll} />
+        <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-6">
+          {actions.map((a) => (
+            <Link
+              key={a.href}
+              href={a.href}
+              className="group relative flex flex-col items-center gap-2.5 rounded-2xl border border-white/[0.07] bg-ink-850/60 px-3 py-5 text-center transition hover:-translate-y-0.5 hover:border-gold-500/40 hover:bg-gold-500/[0.06]"
+            >
+              {a.hot && (
+                <span className="absolute end-2 top-2 h-1.5 w-1.5 rounded-full bg-gold-400 shadow-[0_0_8px_rgba(212,175,55,0.9)]" />
+              )}
+              <span className="grid h-11 w-11 place-items-center rounded-xl border border-gold-500/20 bg-gold-500/[0.08] text-gold-300 transition group-hover:border-gold-500/50 group-hover:bg-gold-500/15">
+                <Icon path={a.icon} className="h-5 w-5" />
+              </span>
+              <span className="text-[11.5px] font-semibold text-white/70 transition group-hover:text-gold-200">
+                {a.label}
+              </span>
+            </Link>
           ))}
         </div>
       </section>
 
-      {/* Trending */}
-      <Section title={copy.trending} href="/shorts?sort=trending" cta={copy.viewAll}>
+      {/* ── Trending ──────────────────────────────────────────────────── */}
+      <Section title={c.trending} sub={c.trendingSub} href="/shorts?sort=trending" cta={c.viewAll}>
         {trendingView.length === 0 ? (
-          <Empty text={copy.empty} />
+          <Empty text={c.empty} />
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {(trendingView as unknown as FeedVideo[]).map((v) => (
@@ -147,18 +178,18 @@ export default async function HomePage() {
         )}
       </Section>
 
-      {/* Games */}
+      {/* ── Games ─────────────────────────────────────────────────────── */}
       <section>
-        <SectionHeader title={copy.games} href="/games" cta={copy.viewAll} />
+        <SectionHeader title={c.games} sub={c.gamesSub} href="/games" cta={c.viewAll} />
         {games.length === 0 ? (
-          <Empty text={copy.noGames} />
+          <Empty text={c.noGames} />
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             {games.map((g) => (
               <Link
                 key={g.id}
                 href={`/games/${g.slug}`}
-                className="group rounded-2xl border border-white/[0.06] bg-ink-850/70 p-4 transition hover:border-gold-500/35 hover:shadow-card"
+                className="group relative overflow-hidden rounded-2xl border border-white/[0.07] bg-ink-850/70 p-4 transition hover:-translate-y-0.5 hover:border-gold-500/40 hover:shadow-card"
               >
                 <div className="mb-3 grid h-10 w-10 place-items-center rounded-xl bg-gold-500/12 text-gold-300">
                   <GameIcon type={g.type} />
@@ -167,10 +198,10 @@ export default async function HomePage() {
                   {lang === 'ar' ? g.titleAr : g.titleEn}
                 </p>
                 <p className="mt-1 text-[11px] text-white/40">
-                  {g.pointsReward} {copy.points}
+                  {g.pointsReward} {c.pts}
                 </p>
                 <span className="mt-2 inline-block text-[11px] font-semibold text-gold-400 opacity-0 transition group-hover:opacity-100">
-                  {copy.playGame} →
+                  {c.play} →
                 </span>
               </Link>
             ))}
@@ -178,11 +209,11 @@ export default async function HomePage() {
         )}
       </section>
 
-      {/* Latest + Ad */}
+      {/* ── Latest + sidebar ──────────────────────────────────────────── */}
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-        <Section title={copy.latest} href="/shorts?sort=latest" cta={copy.viewAll}>
+        <Section title={c.latest} sub={c.latestSub} href="/shorts?sort=latest" cta={c.viewAll}>
           {latestView.length === 0 ? (
-            <Empty text={copy.empty} />
+            <Empty text={c.empty} />
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {(latestView as unknown as FeedVideo[]).map((v) => (
@@ -196,43 +227,75 @@ export default async function HomePage() {
           {settings?.adsEnabled && <AdSlot placement="BANNER" />}
           <AdSenseUnit format="rectangle" />
           <AdsterraNativeBanner className="mt-4" />
-          <div className="panel p-5">
-            <h3 className="font-display text-base font-bold text-white">
-              {lang === 'ar' ? 'نقاط ومكافآت' : 'Points & rewards'}
-            </h3>
-            <p className="mt-2 text-xs leading-relaxed text-white/50">
-              {lang === 'ar'
-                ? 'اجمع النقاط من التفاعل والتحديات والألعاب. النقاط مكافآت داخلية وليست أموالًا ولا تُصرف نقديًا.'
-                : 'Earn points from engagement, challenges and games. Points are in-app rewards — not money, and not cashable.'}
-            </p>
-            <Link href="/wallet" className="btn-ghost mt-4 w-full text-xs">
-              {lang === 'ar' ? 'افتح المحفظة' : 'Open wallet'}
+
+          <div className="luxe-flat p-5">
+            <h3 className="font-display text-base font-bold text-white">{c.rewardsTitle}</h3>
+            <p className="mt-2 text-xs leading-relaxed text-white/50">{c.rewardsBody}</p>
+            <Link href="/wallet" className="btn-outline mt-4 w-full text-xs">
+              {c.rewardsCta}
             </Link>
           </div>
-          <div className="panel p-5">
-            <h3 className="font-display text-base font-bold text-white">
-              {lang === 'ar' ? 'للمعلنين' : 'For advertisers'}
-            </h3>
-            <p className="mt-2 text-xs leading-relaxed text-white/50">
-              {lang === 'ar'
-                ? 'أنشئ حملاتك، اختر أماكن الظهور، وتابع الظهور والنقرات والوصول المؤهل.'
-                : 'Launch campaigns, choose placements, and track impressions, clicks and qualified reach.'}
+
+          <div className="luxe-flat p-5">
+            <h3 className="font-display text-base font-bold text-white">{c.aiTitle}</h3>
+            <p className="mt-2 text-xs leading-relaxed text-white/50">{c.aiBody}</p>
+            <p className="mt-3 flex items-center gap-1.5 text-[11px] font-semibold text-jade-300">
+              <span className="h-1.5 w-1.5 rounded-full bg-jade-400" />
+              {c.aiOnline}
             </p>
-            <Link href="/ads" className="btn-gold mt-4 w-full text-xs">
-              {lang === 'ar' ? 'إدارة الحملات' : 'Manage campaigns'}
+          </div>
+
+          <div className="luxe-flat p-5">
+            <h3 className="font-display text-base font-bold text-white">{c.adsTitle}</h3>
+            <p className="mt-2 text-xs leading-relaxed text-white/50">{c.adsBody}</p>
+            <Link href="/ads" className="btn-luxe mt-4 w-full text-xs">
+              {c.adsCta}
+            </Link>
+          </div>
+
+          <div className="luxe-flat p-5">
+            <h3 className="font-display text-base font-bold text-white">{c.appTitle}</h3>
+            <p className="mt-2 text-xs leading-relaxed text-white/50">{c.appBody}</p>
+            <Link href="/download" className="btn-outline mt-4 w-full text-xs">
+              {c.appCta}
             </Link>
           </div>
         </aside>
       </div>
+
+      {/* ── Closing banner ────────────────────────────────────────────── */}
+      <section className="luxe relative overflow-hidden p-8 text-center sm:p-12">
+        <div className="spotlight pointer-events-none absolute inset-0" />
+        <div className="relative">
+          <p className="eyebrow justify-center">{c.finalEyebrow}</p>
+          <h2 className="display-lg mt-3">
+            {c.finalLead} <span className="gold-text">{c.finalGold}</span>
+          </h2>
+          <p className="lede mx-auto mt-3 max-w-xl">{c.finalSub}</p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Link href="/register" className="btn-luxe">
+              {c.ctaJoin}
+            </Link>
+            <Link href="/download" className="btn-outline">
+              {c.ctaApp}
+            </Link>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
 
-function SectionHeader({ title, href, cta }: { title: string; href: string; cta: string }) {
+/* ── helpers ─────────────────────────────────────────────────────────── */
+
+function SectionHeader({ title, sub, href, cta }: { title: string; sub?: string; href: string; cta: string }) {
   return (
-    <div className="mb-3 flex items-end justify-between">
-      <h2 className="heading">{title}</h2>
-      <Link href={href} className="text-xs font-semibold text-gold-400 hover:text-gold-200">
+    <div className="mb-4 flex items-end justify-between gap-4">
+      <div>
+        <h2 className="heading">{title}</h2>
+        {sub && <p className="mt-1 text-xs text-white/40">{sub}</p>}
+      </div>
+      <Link href={href} className="shrink-0 text-xs font-semibold text-gold-400 transition hover:text-gold-200">
         {cta} →
       </Link>
     </div>
@@ -241,18 +304,20 @@ function SectionHeader({ title, href, cta }: { title: string; href: string; cta:
 
 function Section({
   title,
+  sub,
   href,
   cta,
   children
 }: {
   title: string;
+  sub?: string;
   href: string;
   cta: string;
   children: React.ReactNode;
 }) {
   return (
     <section>
-      <SectionHeader title={title} href={href} cta={cta} />
+      <SectionHeader title={title} sub={sub} href={href} cta={cta} />
       {children}
     </section>
   );
@@ -265,6 +330,29 @@ function Empty({ text }: { text: string }) {
     </div>
   );
 }
+
+function Icon({ path, className }: { path: string; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      <path d={path} />
+    </svg>
+  );
+}
+
+const ICON = {
+  shorts: 'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm4 4v8l6-4-6-4Z',
+  games: 'M7 8h10a4 4 0 0 1 4 4v1a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4v-1a4 4 0 0 1 4-4Zm2 3v4m-2-2h4m6-1h.01M17 14h.01',
+  casino: 'M12 3 4 7v5c0 5 3.4 8.4 8 9 4.6-.6 8-4 8-9V7l-8-4Zm0 5.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7Z',
+  wallet: 'M3 7h18v12H3V7Zm0 0 3-3h12l3 3M16 13h2',
+  download: 'M12 3v12m0 0 4-4m-4 4-4-4M5 21h14',
+  vip: 'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9L12 3Z',
+  plans: 'M12 2 15 9l7 .6-5.3 4.6 1.6 6.9L12 17.6 5.7 21.1l1.6-6.9L2 9.6 9 9l3-7Z',
+  invite: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm13 14v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
+  ads: 'M4 5h16v10H4V5Zm0 14h16M8 9h5m-5 3h8',
+  studio: 'M4 6h16v12H4V6Zm0 4h16M9 14h6',
+  support: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-4h.01M9.5 9a2.5 2.5 0 1 1 4 2c-.9.7-1.5 1.2-1.5 2.5',
+  settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7.5 7.5 0 0 0-2-1.2L14.6 3h-4l-.4 2.4a7.5 7.5 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5a7.4 7.4 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-1a7.5 7.5 0 0 0 2 1.2l.4 2.4h4l.4-2.4a7.5 7.5 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2Z'
+} as const;
 
 function GameIcon({ type }: { type: string }) {
   const paths: Record<string, string> = {
@@ -281,3 +369,138 @@ function GameIcon({ type }: { type: string }) {
     </svg>
   );
 }
+
+/* ── copy ────────────────────────────────────────────────────────────── */
+
+const copy = {
+  ar: {
+    badge: 'FORTRESS V3.0 — ادخل عالمًا جديدًا',
+    titleLead: 'قلعتك الرقمية',
+    titleGold: 'للترفيه والمكافآت',
+    sub: 'فيديو، ألعاب، نقاط، ومحفظة بأربعة أرصدة منفصلة — كل ذلك في منصة واحدة سريعة وآمنة بتصميم أسود وذهبي فخم.',
+    ctaPrimary: 'ابدأ الآن',
+    ctaJoin: 'إنشاء حساب مجاني',
+    ctaGames: 'استكشف الألعاب',
+    ctaApp: 'حمّل التطبيق',
+    ctaUpload: 'ارفع فيديو',
+    sUsers: 'مستخدم',
+    sVideos: 'فيديو',
+    sCreators: 'مبدع',
+    sSessions: 'جلسة لعب',
+    walletTitle: 'المحفظة',
+    walletTag: '4 أرصدة',
+    bRewards: 'مكافآت (نقاط)',
+    bCashout: 'مكافآت قابلة للصرف',
+    bCasino: 'أموال كازينو حقيقية',
+    bOff: 'غير مفعّل',
+    bVirtual: 'عملات افتراضية',
+    walletNote: 'الأرصدة منفصلة تمامًا ولا تُحوَّل بينها تلقائيًا. النقاط مكافآت داخلية وليست أموالًا.',
+    walletCta: 'افتح المحفظة',
+    quickTitle: 'وصول سريع',
+    quickSub: 'كل قسم في المنصة على بُعد ضغطة واحدة',
+    viewAll: 'عرض الكل',
+    trending: 'الرائج الآن',
+    trendingSub: 'أكثر الفيديوهات مشاهدةً وتفاعلًا',
+    latest: 'أحدث الفيديوهات',
+    latestSub: 'ما نُشر مؤخرًا على المنصة',
+    games: 'ألعاب وتحديات',
+    gamesSub: 'العب واكسب نقاطًا — ألعاب افتراضية غير قابلة للتحويل',
+    empty: 'لا توجد فيديوهات بعد — كن أول من ينشر!',
+    noGames: 'لا توجد ألعاب متاحة حاليًا',
+    play: 'العب',
+    pts: 'نقطة',
+    rewardsTitle: 'نقاط ومكافآت',
+    rewardsBody: 'اجمع النقاط من التفاعل والتحديات والألعاب وإعلانات المكافأة. النقاط مكافآت داخلية وليست أموالًا.',
+    rewardsCta: 'افتح المحفظة',
+    aiTitle: 'مساعد فورتريس',
+    aiBody: 'مساعد ذكي حقيقي يشرح كل قسم، يتابع معاملاتك، ويحوّلك لموظف خدمة عملاء مع كامل سياق المحادثة.',
+    aiOnline: 'متصل الآن',
+    adsTitle: 'للمعلنين',
+    adsBody: 'أنشئ حملاتك، اختر أماكن الظهور، وتابع الظهور والنقرات والوصول المؤهل.',
+    adsCta: 'إدارة الحملات',
+    appTitle: 'تطبيق الأندرويد',
+    appBody: 'حمّل تطبيق فورتريس مباشرة، أو شارك رابط التحميل مع أصدقائك.',
+    appCta: 'صفحة التحميل',
+    finalEyebrow: 'FORTRESS V3.0',
+    finalLead: 'ادخل',
+    finalGold: 'عالمًا جديدًا',
+    finalSub: 'سجّل مجانًا وابدأ في جمع النقاط، مشاهدة الفيديو، ولعب التحديات اليوم.',
+    aShorts: 'شورتس',
+    aGames: 'ألعاب',
+    aWallet: 'المحفظة',
+    aApp: 'التطبيق',
+    aVip: 'VIP',
+    aPlans: 'الباقات',
+    aInvite: 'دعوة',
+    aAds: 'الإعلانات',
+    aStudio: 'الاستوديو',
+    aSupport: 'الدعم',
+    aCasino: 'الكازينو',
+    aSettings: 'الإعدادات'
+  },
+  en: {
+    badge: 'FORTRESS V3.0 — ENTER A NEW WORLD',
+    titleLead: 'Your digital fortress',
+    titleGold: 'for entertainment & rewards',
+    sub: 'Video, games, points, and a wallet with four separate balances — all in one fast, secure platform with a black-and-gold luxe design.',
+    ctaPrimary: 'Start now',
+    ctaJoin: 'Create free account',
+    ctaGames: 'Explore games',
+    ctaApp: 'Get the app',
+    ctaUpload: 'Upload video',
+    sUsers: 'Users',
+    sVideos: 'Videos',
+    sCreators: 'Creators',
+    sSessions: 'Game sessions',
+    walletTitle: 'Wallet',
+    walletTag: '4 balances',
+    bRewards: 'Rewards (points)',
+    bCashout: 'Cash-out-able rewards',
+    bCasino: 'Real casino money',
+    bOff: 'Disabled',
+    bVirtual: 'Virtual coins',
+    walletNote: 'Balances are fully separate and never auto-converted. Points are in-app rewards, not money.',
+    walletCta: 'Open wallet',
+    quickTitle: 'Quick access',
+    quickSub: 'Every section of the platform is one tap away',
+    viewAll: 'View all',
+    trending: 'Trending now',
+    trendingSub: 'Most watched and most engaged videos',
+    latest: 'Latest videos',
+    latestSub: 'Recently published on the platform',
+    games: 'Games & challenges',
+    gamesSub: 'Play and earn points — virtual, non-convertible games',
+    empty: 'No videos yet — be the first to publish!',
+    noGames: 'No games available right now',
+    play: 'Play',
+    pts: 'pts',
+    rewardsTitle: 'Points & rewards',
+    rewardsBody: 'Earn points from engagement, challenges, games and rewarded ads. Points are in-app rewards, not money.',
+    rewardsCta: 'Open wallet',
+    aiTitle: 'FORTRESS Assistant',
+    aiBody: 'A genuinely real AI assistant that explains every section, tracks your transactions, and hands you to a human agent with full context.',
+    aiOnline: 'Online now',
+    adsTitle: 'For advertisers',
+    adsBody: 'Launch campaigns, choose placements, and track impressions, clicks and qualified reach.',
+    adsCta: 'Manage campaigns',
+    appTitle: 'Android app',
+    appBody: 'Download the FORTRESS app directly, or share the download link with friends.',
+    appCta: 'Download page',
+    finalEyebrow: 'FORTRESS V3.0',
+    finalLead: 'Enter',
+    finalGold: 'a new world',
+    finalSub: 'Sign up free and start earning points, watching video, and playing daily challenges.',
+    aShorts: 'Shorts',
+    aGames: 'Games',
+    aWallet: 'Wallet',
+    aApp: 'App',
+    aVip: 'VIP',
+    aPlans: 'Plans',
+    aInvite: 'Invite',
+    aAds: 'Ads',
+    aStudio: 'Studio',
+    aSupport: 'Support',
+    aCasino: 'Casino',
+    aSettings: 'Settings'
+  }
+} as const;

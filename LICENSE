@@ -1,0 +1,51 @@
+FORTRESS V3.0 — PROPRIETARY SOFTWARE LICENCE
+Copyright (c) 2026 FORTRESS. All rights reserved.
+
+This software, together with its source code, database schema, user-interface
+design, visual identity, brand name ("FORTRESS"), logo, copy and artwork
+(collectively, the "Software"), is proprietary and confidential.
+
+1. OWNERSHIP
+   The Software is the exclusive property of the FORTRESS platform owner.
+   No title, ownership or intellectual-property right is transferred to you
+   by accessing, running or viewing the Software.
+
+2. NO LICENCE GRANTED
+   No permission is granted to copy, reproduce, modify, merge, publish,
+   distribute, sublicense, sell, rent, lease, or create derivative works of
+   the Software, in whole or in part, by any means, without prior written
+   permission from the copyright holder.
+
+3. NO REVERSE ENGINEERING
+   You may not reverse engineer, decompile, disassemble, or attempt to derive
+   the source code of any compiled portion of the Software, except to the
+   extent such restriction is prohibited by applicable law.
+
+4. TRADEMARKS
+   "FORTRESS", the FORTRESS shield logo, and all related marks are trademarks
+   of the platform owner. They may not be used in connection with any product
+   or service without prior written consent.
+
+5. THIRD-PARTY COMPONENTS
+   The Software depends on third-party open-source packages (including but not
+   limited to Next.js, React, Prisma and Tailwind CSS) that are distributed
+   under their own licences. Those licences govern those components and are
+   unaffected by this notice.
+
+6. USER-GENERATED CONTENT
+   Users retain ownership of content they upload. By uploading, users grant
+   the platform a non-exclusive, worldwide licence to host, display and
+   distribute that content within the platform.
+
+7. DISCLAIMER
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL
+   THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY
+   ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE.
+
+8. ENFORCEMENT
+   Unauthorised use of the Software may constitute a violation of copyright,
+   trademark and other laws and may result in civil and/or criminal penalties.
+
+For licensing enquiries, contact the platform owner through the /support page.

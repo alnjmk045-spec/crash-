@@ -188,3 +188,250 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* ==========================================================================
+   FORTRESS LUXE — v3.1 design layer
+   Black + gold, ornate, editorial. Everything here is additive: the older
+   utilities above keep working so no existing screen breaks.
+   ========================================================================== */
+
+:root {
+  --gold-hi: #f7e7a3;
+  --gold-mid: #d4af37;
+  --gold-lo: #8f6f1f;
+  --ink-0: #030303;
+  --ink-1: #0a0a0c;
+  --ink-2: #111114;
+  --ink-3: #1a1a1f;
+  --line-gold: rgba(212, 175, 55, 0.22);
+  --line-soft: rgba(255, 255, 255, 0.07);
+}
+
+@layer components {
+  /* ---- surfaces ------------------------------------------------------- */
+
+  .luxe {
+    @apply relative overflow-hidden rounded-3xl border bg-ink-900/70 backdrop-blur-2xl;
+    border-color: var(--line-gold);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      inset 0 0 60px -30px rgba(212, 175, 55, 0.5),
+      0 30px 80px -50px rgba(0, 0, 0, 0.95);
+  }
+
+  .luxe-flat {
+    @apply relative overflow-hidden rounded-2xl border bg-ink-850/60 backdrop-blur-xl;
+    border-color: var(--line-soft);
+  }
+
+  /* Gold hairline that fades at both ends — used under section titles. */
+  .hairline {
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(212, 175, 55, 0.55) 20%,
+      rgba(247, 231, 163, 0.85) 50%,
+      rgba(212, 175, 55, 0.55) 80%,
+      transparent
+    );
+  }
+
+  /* ---- type ----------------------------------------------------------- */
+
+  .gold-text {
+    background: linear-gradient(100deg, #f7e7a3 0%, #d4af37 40%, #f7e7a3 62%, #8f6f1f 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .eyebrow {
+    @apply inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[10px] font-bold uppercase tracking-[0.22em];
+    border-color: var(--line-gold);
+    background: rgba(212, 175, 55, 0.07);
+    color: var(--gold-hi);
+  }
+
+  .display-xl {
+    @apply font-display text-4xl font-black leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl;
+  }
+
+  .display-lg {
+    @apply font-display text-2xl font-black leading-tight tracking-tight sm:text-3xl;
+  }
+
+  .lede {
+    @apply text-sm leading-relaxed text-white/55 sm:text-base;
+  }
+
+  /* ---- buttons -------------------------------------------------------- */
+
+  .btn-luxe {
+    @apply relative inline-flex select-none items-center justify-center gap-2 overflow-hidden rounded-xl px-5 py-3 text-sm font-bold transition-all duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40;
+    background: linear-gradient(135deg, #f7e7a3 0%, #d4af37 45%, #b8912a 100%);
+    color: #08080a;
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.5) inset,
+      0 12px 34px -16px rgba(212, 175, 55, 0.9);
+  }
+
+  .btn-luxe:hover {
+    filter: brightness(1.08);
+  }
+
+  /* Moving highlight, the "polished metal" feel. */
+  .btn-luxe::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.55) 45%, transparent 70%);
+    transform: translateX(-130%);
+    transition: transform 0.75s cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+
+  .btn-luxe:hover::after {
+    transform: translateX(130%);
+  }
+
+  .btn-outline {
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-xl border px-5 py-3 text-sm font-bold text-white/85 transition-all duration-200 hover:text-gold-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40;
+    border-color: var(--line-gold);
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  .btn-outline:hover {
+    border-color: rgba(247, 231, 163, 0.6);
+    background: rgba(212, 175, 55, 0.09);
+  }
+
+  /* Small square icon button used in dense toolbars. */
+  .btn-icon {
+    @apply grid h-9 w-9 place-items-center rounded-lg border text-white/70 transition;
+    border-color: var(--line-soft);
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  .btn-icon:hover {
+    @apply text-gold-200;
+    border-color: var(--line-gold);
+    background: rgba(212, 175, 55, 0.1);
+  }
+
+  /* ---- navigation ----------------------------------------------------- */
+
+  .nav-pill {
+    @apply relative inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-semibold text-white/60 transition;
+  }
+
+  .nav-pill:hover {
+    @apply text-white;
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .nav-pill-active {
+    @apply text-ink-950;
+    background: linear-gradient(135deg, #f7e7a3, #d4af37);
+    box-shadow: 0 8px 22px -12px rgba(212, 175, 55, 0.9);
+  }
+
+  /* ---- ornaments ------------------------------------------------------ */
+
+  /* Corner brackets — the "vault" motif. */
+  .bracket::before,
+  .bracket::after {
+    content: '';
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border-color: rgba(212, 175, 55, 0.7);
+    pointer-events: none;
+  }
+
+  .bracket::before {
+    top: 10px;
+    inset-inline-start: 10px;
+    border-top-width: 1px;
+    border-inline-start-width: 1px;
+  }
+
+  .bracket::after {
+    bottom: 10px;
+    inset-inline-end: 10px;
+    border-bottom-width: 1px;
+    border-inline-end-width: 1px;
+  }
+
+  /* Faint grid used behind hero sections. */
+  .grid-veil {
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(70% 60% at 50% 0%, #000 0%, transparent 75%);
+    -webkit-mask-image: radial-gradient(70% 60% at 50% 0%, #000 0%, transparent 75%);
+  }
+
+  /* Soft gold spotlight. */
+  .spotlight {
+    background: radial-gradient(60% 50% at 50% 0%, rgba(212, 175, 55, 0.18), transparent 70%);
+  }
+
+  /* ---- misc ----------------------------------------------------------- */
+
+  .stat-tile {
+    @apply relative overflow-hidden rounded-2xl border px-4 py-3;
+    border-color: var(--line-soft);
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.01));
+  }
+
+  .pill-tag {
+    @apply inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider;
+    border-color: var(--line-soft);
+    background: rgba(255, 255, 255, 0.04);
+    color: rgba(255, 255, 255, 0.6);
+  }
+
+  .pill-tag-gold {
+    border-color: var(--line-gold);
+    background: rgba(212, 175, 55, 0.12);
+    color: var(--gold-hi);
+  }
+}
+
+@keyframes luxe-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes luxe-sheen {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes luxe-ring {
+  0% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.55); }
+  70% { box-shadow: 0 0 0 14px rgba(212, 175, 55, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0); }
+}
+
+@keyframes luxe-marquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-luxe-float { animation: luxe-float 6s ease-in-out infinite; }
+.animate-luxe-ring { animation: luxe-ring 2.4s ease-out infinite; }
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: luxe-marquee 38s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-luxe-float,
+  .animate-luxe-ring,
+  .marquee-track { animation: none !important; }
+}

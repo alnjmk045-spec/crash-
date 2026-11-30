@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { getCurrentUser } from '@/lib/auth';
 import { ok, handleError, readJson, clientIp } from '@/lib/http';
 import { checkRateLimit } from '@/lib/rate-limit';
-import { aiConfigured, askModel, fallbackAnswer, loadPlatformContext } from '@/lib/ai';
+import { aiConfigured, aiProviderLabel, askModel, fallbackAnswer, loadPlatformContext } from '@/lib/ai';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -42,6 +42,7 @@ export async function POST(req: Request) {
       answer: answer ?? fallbackAnswer(body.message, ctx),
       // The UI shows a small "AI مباشر" badge only when a model is live.
       live: aiConfigured() && Boolean(answer),
+      provider: aiProviderLabel(),
       viewer: ctx.viewer
     });
   } catch (e) {
@@ -53,7 +54,11 @@ export async function POST(req: Request) {
 export async function GET() {
   try {
     const ctx = await loadPlatformContext();
-    return ok({ live: aiConfigured(), stats: { users: ctx.users, videos: ctx.videos, games: ctx.games } });
+    return ok({
+      live: aiConfigured(),
+      provider: aiProviderLabel(),
+      stats: { users: ctx.users, videos: ctx.videos, games: ctx.games }
+    });
   } catch (e) {
     return handleError(e);
   }

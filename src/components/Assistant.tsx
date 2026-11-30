@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { api } from '@/lib/client';
+import { api, ApiClientError } from '@/lib/client';
 import { cn } from '@/lib/utils';
 
 type Turn = { role: 'user' | 'assistant'; content: string };
@@ -14,6 +14,8 @@ type Viewer = {
   nextThreshold: number | null;
 } | null;
 
+type HandoffState = 'idle' | 'busy' | 'done' | 'error';
+
 const SUGGESTIONS = [
   'إزاي أجمع نقاط أسرع؟',
   'أنا في أي مستوى VIP وإيه المطلوب للمستوى اللي بعده؟',
@@ -23,28 +25,35 @@ const SUGGESTIONS = [
 ];
 
 const GREETING =
-  'أهلاً بيك في FORTRESS 👋 أنا فورتريس، مساعد المنصة. اسألني عن النقاط، مستويات VIP، الألعاب، أو إزاي ترفع فيديو يوصل لناس أكتر.';
+  'أهلًا بيك في FORTRESS 👋 أنا فورتريس، مساعد المنصة. اسألني عن النقاط، مستويات VIP، الألعاب، أو إزاي ترفع فيديو يوصل لناس أكتر. ولو محتاج مساعدة بشرية، اضغط «تحويل لموظف» في أي وقت.';
 
 export function Assistant() {
   const [open, setOpen] = useState(false);
   const [live, setLive] = useState(false);
+  const [provider, setProvider] = useState<string>('');
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [viewer, setViewer] = useState<Viewer>(null);
   const [unread, setUnread] = useState(true);
+  const [handoff, setHandoff] = useState<HandoffState>('idle');
+  const [handoffMsg, setHandoffMsg] = useState('');
+  const [ticketId, setTicketId] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    api<{ live: boolean }>('/api/ai/chat')
-      .then((r) => setLive(Boolean(r.live)))
+    api<{ live: boolean; provider?: string }>('/api/ai/chat')
+      .then((r) => {
+        setLive(Boolean(r.live));
+        setProvider(r.provider || '');
+      })
       .catch(() => null);
   }, []);
 
   useEffect(() => {
     if (!listRef.current) return;
     listRef.current.scrollTop = listRef.current.scrollHeight;
-  }, [turns, busy, open]);
+  }, [turns, busy, open, handoff]);
 
   async function send(question: string) {
     const text = question.trim();
@@ -54,13 +63,14 @@ export function Assistant() {
     const history = turns.slice(-6);
     setTurns((prev) => [...prev, { role: 'user', content: text }]);
     try {
-      const r = await api<{ answer: string; live: boolean; viewer: Viewer }>('/api/ai/chat', {
+      const r = await api<{ answer: string; live: boolean; provider?: string; viewer: Viewer }>('/api/ai/chat', {
         method: 'POST',
         json: { message: text, history }
       });
       setTurns((prev) => [...prev, { role: 'assistant', content: r.answer }]);
       if (r.viewer) setViewer(r.viewer);
       setLive(Boolean(r.live));
+      if (r.provider) setProvider(r.provider);
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'حصلت مشكلة — جرّب تاني.';
       setTurns((prev) => [...prev, { role: 'assistant', content: msg }]);
@@ -68,6 +78,39 @@ export function Assistant() {
       setBusy(false);
     }
   }
+
+  async function escalate() {
+    if (handoff === 'busy' || handoff === 'done') return;
+    setHandoff('busy');
+    setHandoffMsg('');
+    try {
+      const r = await api<{ ticket: { id: string }; message: string }>('/api/ai/handoff', {
+        method: 'POST',
+        json: {
+          reason: 'طلب المستخدم التحدث إلى موظف من داخل فقاعة المساعد.',
+          transcript: turns.slice(-30)
+        }
+      });
+      setTicketId(r.ticket?.id ?? null);
+      setHandoffMsg(r.message || 'تم تحويل المحادثة إلى فريق الدعم.');
+      setHandoff('done');
+    } catch (e) {
+      const msg =
+        e instanceof ApiClientError && e.status === 401
+          ? 'لازم تسجّل الدخول الأول عشان نحوّل المحادثة لموظف.'
+          : e instanceof Error
+            ? e.message
+            : 'تعذّر التحويل — جرّب تاني.';
+      setHandoffMsg(msg);
+      setHandoff('error');
+    }
+  }
+
+  const statusLabel = live
+    ? provider
+      ? `AI مباشر · ${provider}`
+      : 'AI مباشر'
+    : 'محرك المنصة الذكي';
 
   return (
     <>
@@ -79,7 +122,7 @@ export function Assistant() {
         }}
         aria-label="مساعد فورتريس"
         className={cn(
-          'fixed bottom-20 end-4 z-50 flex items-center gap-2 rounded-full border border-gold-500/40 bg-gold-sheen px-4 py-3 text-ink-950 shadow-gold transition hover:scale-[1.03] lg:bottom-6',
+          'group fixed bottom-20 end-4 z-50 flex items-center gap-2 rounded-full border border-gold-500/40 bg-gold-sheen px-4 py-3 text-ink-950 shadow-gold transition hover:scale-[1.03] lg:bottom-6',
           open && 'pointer-events-none opacity-0'
         )}
       >
@@ -88,7 +131,7 @@ export function Assistant() {
             <path d="M12 2 4 6v6c0 5 3.4 8.9 8 10 4.6-1.1 8-5 8-10V6l-8-4Zm0 4.2 4 2v3.6c0 3.1-1.9 5.6-4 6.4-2.1-.8-4-3.3-4-6.4V8.2l4-2Z" />
           </svg>
           {unread && (
-            <span className="absolute -end-1 -top-1 h-2 w-2 rounded-full bg-ruby-500 ring-2 ring-gold-300" />
+            <span className="absolute -end-1 -top-1 h-2 w-2 animate-pulse rounded-full bg-ruby-500 ring-2 ring-gold-300" />
           )}
         </span>
         <span className="text-sm font-bold">مساعد فورتريس</span>
@@ -96,8 +139,8 @@ export function Assistant() {
 
       {/* Panel ------------------------------------------------------------ */}
       {open && (
-        <div className="fixed inset-x-2 bottom-20 z-50 sm:inset-x-auto sm:end-4 sm:w-[380px] lg:bottom-6">
-          <div className="flex h-[70vh] max-h-[560px] flex-col overflow-hidden rounded-2xl border border-gold-500/25 bg-ink-900 shadow-card">
+        <div className="fixed inset-x-2 bottom-20 z-50 sm:inset-x-auto sm:end-4 sm:w-[390px] lg:bottom-6">
+          <div className="flex h-[74vh] max-h-[600px] flex-col overflow-hidden rounded-2xl border border-gold-500/25 bg-ink-900 shadow-card">
             <div className="flex items-center justify-between border-b border-white/[0.07] bg-ink-850/80 px-4 py-3">
               <div className="flex items-center gap-2">
                 <span className="grid h-8 w-8 place-items-center rounded-full bg-gold-sheen text-ink-950">
@@ -109,13 +152,23 @@ export function Assistant() {
                   <p className="text-sm font-semibold text-white">مساعد فورتريس</p>
                   <p className="flex items-center gap-1 text-[10px] text-white/40">
                     <span className={cn('h-1.5 w-1.5 rounded-full', live ? 'bg-jade-400' : 'bg-gold-400')} />
-                    {live ? 'AI مباشر' : 'محرك المنصة الذكي'}
+                    {statusLabel}
                   </p>
                 </div>
               </div>
-              <button onClick={() => setOpen(false)} className="text-white/40 hover:text-white" aria-label="إغلاق">
-                ✕
-              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={escalate}
+                  disabled={handoff === 'busy' || handoff === 'done'}
+                  className="rounded-lg border border-gold-500/30 bg-gold-500/10 px-2 py-1 text-[10px] font-bold text-gold-200 transition hover:bg-gold-500/20 disabled:opacity-50"
+                  title="تحويل إلى موظف خدمة عملاء"
+                >
+                  {handoff === 'busy' ? '…' : handoff === 'done' ? '✓ موظف' : '👤 موظف'}
+                </button>
+                <button onClick={() => setOpen(false)} className="px-1 text-white/40 hover:text-white" aria-label="إغلاق">
+                  ✕
+                </button>
+              </div>
             </div>
 
             <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto p-4">
@@ -163,7 +216,37 @@ export function Assistant() {
                   بيفكر…
                 </div>
               )}
+
+              {handoff === 'done' && (
+                <div className="rounded-xl border border-jade-400/30 bg-jade-400/[0.08] p-3 text-[11.5px] leading-relaxed text-jade-300">
+                  <p className="font-bold">✓ تم التحويل لموظف خدمة العملاء</p>
+                  <p className="mt-1 text-white/70">{handoffMsg}</p>
+                  {ticketId && (
+                    <a href="/support" className="mt-2 inline-block font-semibold text-gold-300 hover:text-gold-200">
+                      متابعة التذكرة →
+                    </a>
+                  )}
+                </div>
+              )}
+
+              {handoff === 'error' && (
+                <div className="rounded-xl border border-ruby-500/30 bg-ruby-500/[0.08] p-3 text-[11.5px] leading-relaxed text-ruby-300">
+                  {handoffMsg}
+                </div>
+              )}
             </div>
+
+            {handoff !== 'done' && (
+              <div className="border-t border-white/[0.05] px-3 py-2">
+                <button
+                  onClick={escalate}
+                  disabled={handoff === 'busy'}
+                  className="w-full rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 py-2 text-[11px] font-semibold text-white/60 transition hover:border-gold-500/40 hover:text-gold-200 disabled:opacity-50"
+                >
+                  👤 محتاج مساعدة بشرية؟ حوّل المحادثة لموظف خدمة عملاء
+                </button>
+              </div>
+            )}
 
             <form
               onSubmit={(e) => {

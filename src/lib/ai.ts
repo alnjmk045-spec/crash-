@@ -40,12 +40,66 @@ export type PlatformContext = {
   viewer: AiViewer | null;
 };
 
-const MODEL = () => process.env.OPENAI_MODEL || 'gpt-4o-mini';
-const KEY = () => process.env.OPENAI_API_KEY || '';
+/**
+ * Provider layer.
+ *
+ * The assistant is provider-agnostic on purpose: every major vendor exposes an
+ * OpenAI-compatible `/chat/completions` endpoint, so one adapter covers OpenAI,
+ * Groq, OpenRouter, DeepSeek, Together, Fireworks, Mistral and any self-hosted
+ * gateway. Google Gemini speaks a different dialect and gets its own branch.
+ *
+ *   AI_PROVIDER   openai | groq | openrouter | deepseek | together | gemini | custom
+ *   AI_API_KEY    the vendor key (OPENAI_API_KEY still works as a fallback)
+ *   AI_MODEL      model id, e.g. gpt-4o-mini / llama-3.3-70b-versatile
+ *   AI_BASE_URL   only for `custom` (or to override a preset)
+ */
+export type AiProvider = 'openai' | 'groq' | 'openrouter' | 'deepseek' | 'together' | 'gemini' | 'custom';
+
+const PRESETS: Record<Exclude<AiProvider, 'custom'>, { baseUrl: string; model: string; label: string }> = {
+  openai: { baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', label: 'OpenAI' },
+  groq: { baseUrl: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile', label: 'Groq' },
+  openrouter: { baseUrl: 'https://openrouter.ai/api/v1', model: 'openai/gpt-4o-mini', label: 'OpenRouter' },
+  deepseek: { baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat', label: 'DeepSeek' },
+  together: { baseUrl: 'https://api.together.xyz/v1', model: 'meta-llama/Llama-3.3-70B-Instruct-Turbo', label: 'Together' },
+  gemini: { baseUrl: 'https://generativelanguage.googleapis.com/v1beta', model: 'gemini-1.5-flash', label: 'Google Gemini' }
+};
+
+function providerId(): AiProvider {
+  const raw = (process.env.AI_PROVIDER || '').trim().toLowerCase();
+  if (raw in PRESETS) return raw as AiProvider;
+  if (raw === 'custom') return 'custom';
+  return 'openai';
+}
+
+const KEY = () => (process.env.AI_API_KEY || process.env.OPENAI_API_KEY || '').trim();
+
+function modelId(): string {
+  const explicit = (process.env.AI_MODEL || '').trim();
+  if (explicit) return explicit;
+  const id = providerId();
+  if (id === 'custom') return 'gpt-4o-mini';
+  return PRESETS[id].model;
+}
+
+function baseUrl(): string {
+  const explicit = (process.env.AI_BASE_URL || '').trim();
+  if (explicit) return explicit.replace(/\/+$/, '');
+  const id = providerId();
+  if (id === 'custom') return 'https://api.openai.com/v1';
+  return PRESETS[id].baseUrl;
+}
 
 /** True when a real language model is wired up. The UI uses this for the badge. */
 export function aiConfigured(): boolean {
   return Boolean(KEY());
+}
+
+/** Human-readable provider name for the assistant header badge. */
+export function aiProviderLabel(): string {
+  if (!aiConfigured()) return '';
+  const id = providerId();
+  if (id === 'custom') return 'AI';
+  return PRESETS[id].label;
 }
 
 /**
@@ -175,31 +229,106 @@ export async function askModel(args: {
     content: String(t.content).slice(0, 1200)
   }));
 
-  try {
-    const res = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
-      body: JSON.stringify({
-        model: MODEL(),
-        temperature: args.temperature ?? 0.5,
-        max_tokens: args.maxTokens ?? 450,
-        messages: [
-          { role: 'system', content: `${SYSTEM_PROMPT}\n\n${contextBrief(args.ctx)}` },
-          ...history,
-          { role: 'user', content: String(args.question).slice(0, 2000) }
-        ]
-      }),
-      signal: AbortSignal.timeout(15000)
-    });
-    if (!res.ok) return null;
+  const system = `${SYSTEM_PROMPT}\n\n${contextBrief(args.ctx)}`;
+  const question = String(args.question).slice(0, 2000);
+  const temperature = args.temperature ?? 0.5;
+  const maxTokens = args.maxTokens ?? 450;
 
-    const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-    const text = json.choices?.[0]?.message?.content?.trim();
+  try {
+    const text =
+      providerId() === 'gemini'
+        ? await callGemini({ key, system, history, question, temperature, maxTokens })
+        : await callOpenAiCompatible({ key, system, history, question, temperature, maxTokens });
+
     if (!text || text.length < 4) return null;
     return text.slice(0, 2000);
   } catch {
     return null;
   }
+}
+
+/** OpenAI-compatible `/chat/completions` — covers most vendors. */
+async function callOpenAiCompatible(args: {
+  key: string;
+  system: string;
+  history: AiTurn[];
+  question: string;
+  temperature: number;
+  maxTokens: number;
+}): Promise<string | null> {
+  const headers: Record<string, string> = {
+    'content-type': 'application/json',
+    authorization: `Bearer ${args.key}`
+  };
+  // OpenRouter asks for attribution headers; harmless for the others.
+  if (providerId() === 'openrouter') {
+    headers['HTTP-Referer'] = process.env.NEXT_PUBLIC_APP_URL || 'https://fortress.app';
+    headers['X-Title'] = 'FORTRESS AI';
+  }
+
+  const res = await fetch(`${baseUrl()}/chat/completions`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      model: modelId(),
+      temperature: args.temperature,
+      max_tokens: args.maxTokens,
+      messages: [
+        { role: 'system', content: args.system },
+        ...args.history,
+        { role: 'user', content: args.question }
+      ]
+    }),
+    signal: AbortSignal.timeout(20000)
+  });
+  if (!res.ok) return null;
+
+  const json = (await res.json()) as {
+    choices?: { message?: { content?: string } }[];
+  };
+  return json.choices?.[0]?.message?.content?.trim() ?? null;
+}
+
+/** Google Gemini `generateContent` — different request/response shape. */
+async function callGemini(args: {
+  key: string;
+  system: string;
+  history: AiTurn[];
+  question: string;
+  temperature: number;
+  maxTokens: number;
+}): Promise<string | null> {
+  const url = `${baseUrl()}/models/${encodeURIComponent(modelId())}:generateContent?key=${encodeURIComponent(args.key)}`;
+
+  const contents = [
+    ...args.history.map((t) => ({
+      role: t.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: t.content }]
+    })),
+    { role: 'user', parts: [{ text: args.question }] }
+  ];
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: args.system }] },
+      contents,
+      generationConfig: {
+        temperature: args.temperature,
+        maxOutputTokens: args.maxTokens
+      }
+    }),
+    signal: AbortSignal.timeout(20000)
+  });
+  if (!res.ok) return null;
+
+  const json = (await res.json()) as {
+    candidates?: { content?: { parts?: { text?: string }[] } }[];
+  };
+  const parts = json.candidates?.[0]?.content?.parts ?? [];
+  const text = parts.map((p) => p.text ?? '').join('').trim();
+  return text || null;
 }
 
 /* ------------------------------------------------------------------------- */
