@@ -50,6 +50,9 @@ public class MainActivity extends AppCompatActivity {
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // Swap the cold-start splash theme for the real one before the window
+        // is created, so the brand mark shows then fades into the WebView.
+        setTheme(R.style.Theme_Fortress);
         super.onCreate(savedInstanceState);
 
         adUnitId = getString(R.string.rewarded_ad_unit);
@@ -73,6 +76,7 @@ public class MainActivity extends AppCompatActivity {
         s.setUserAgentString(s.getUserAgentString() + " FortressApp/3.0");
 
         webView.addJavascriptInterface(new AdsBridge(), "FortressAds");
+        webView.addJavascriptInterface(new AppBridge(), "FortressApp");
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -99,6 +103,32 @@ public class MainActivity extends AppCompatActivity {
             Log.d(TAG, "MobileAds initialized: " + status.getAdapterStatusMap().keySet());
             loadRewardedAd();
         });
+    }
+
+    /**
+     * Bridge exposed as `window.FortressApp`. Lets the web page trigger an
+     * in-app APK download + install instead of sending users to a file manager.
+     */
+    private class AppBridge {
+        @JavascriptInterface
+        public boolean isApp() {
+            return true;
+        }
+
+        @JavascriptInterface
+        public String version() {
+            try {
+                return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            } catch (Exception e) {
+                return "3.0.0";
+            }
+        }
+
+        @JavascriptInterface
+        public void installUpdate(String url, String fileName) {
+            if (url == null || url.isEmpty()) return;
+            runOnUiThread(() -> ApkInstaller.downloadAndInstall(MainActivity.this, url, fileName));
+        }
     }
 
     /** Bridge object exposed to the web page as `window.FortressAds`. */

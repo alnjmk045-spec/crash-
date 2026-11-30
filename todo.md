@@ -1,27 +1,30 @@
-# FORTRESS V3.0 — points casino + exchange + APK
+# FORTRESS V3.0 — Upgrade Sprint
 
-## 1. Ship the Android APK (fixes "app not activated")
-- [x] Build APK (com.fortress.app v3.0.0) in sandbox
-- [x] Commit + push `public/downloads/fortress-v3.apk` (7.2 MB)
-- [x] Restore missing `mobile/android/.../res/values/strings.xml`
-- [x] Verify live: `/downloads/fortress-v3.apk` → 200 `application/vnd.android.package-archive`
-- [x] Verify `/download` page now shows «تنزيل APK» instead of «APK قيد البناء»
+## 1. Brand & Splash
+- [x] Generate premium app icon and export all Android mipmap sizes + web icons
+- [x] Build animated premium splash/loading screen (network-aware progress)
+- [x] Wire splash into root layout + upgrade loading.tsx
 
-## 2. Points-only casino (no real money)
-- [x] Confirm casino engine is points-only (6 provably-fair games, ledger, limits)
-- [x] Enable by default: `DEFAULT_SETTINGS.casinoEnabled = true`
-- [x] Relax gates in `/casino` + `/casino/[slug]` to redirect only when explicitly disabled
-- [x] Verify live: `/casino` and `/casino/slots` render the lobby/game
+## 2. Casino Expansion
+- [x] Create 100+ game catalog (real provider names, categories, artwork data, engines)
+- [x] Build procedural premium game thumbnails (unique art per game)
+- [x] Rebuild /casino lobby: search, categories, providers, favorites, popular/new/recommended
+- [x] Update /casino/[slug] to resolve catalog games and theme the playable engine
 
-## 3. Points → money exchange via FORTRESS
-- [x] Confirm existing `POST /api/points/redeem` (100 pts = 1 EGP, min 5,000 pts)
-- [x] Confirm wallet UI card: balance → EGP value → «حوّل … نقطة إلى … جنيه»
-- [x] Confirm earnings ledger credits PAYABLE → withdrawable via payout flow
-- [x] Rewrite obsolete "points are not money" copy in `points.ts` + footer
+## 3. Video & Performance
+- [x] Fix shorts player: only active video plays/audio, others pause
+- [x] Performance polish
 
-## 4. Verify production
-- [x] Both Vercel projects READY on latest commit
-- [x] `/`, `/casino`, `/casino/slots`, `/wallet`, `/download`, APK → 200
-- [x] AI live: `/api/ai/chat` → `live:true`, provider Google Gemini
-- [x] Auth-gated endpoints return 401 (redeem, casino bet)
-- [x] `npx tsc --noEmit` clean
+## 4. App / APK
+- [x] Download page: install/cancel sheet + PWA install + direct APK trigger
+- [x] Android: splash theme, app icon, in-app APK update installer
+- [x] GitHub Actions workflow to build APK and publish to public/downloads
+
+## 5. Telegram Bot
+- [x] Expand commands, menus, deep links, better UX
+- [x] Register command list in setup script
+
+## 6. Ship
+- [x] Typecheck + build
+- [ ] Commit, push branch, open PR
+- [ ] Deploy to Vercel

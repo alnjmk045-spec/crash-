@@ -46,11 +46,36 @@ async function main() {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
       url: webhookUrl,
-      allowed_updates: ['message'],
+      allowed_updates: ['message', 'callback_query'],
       drop_pending_updates: true
     })
   });
   console.log('setWebhook:', JSON.stringify(await setRes.json()));
+
+  // Register the slash-command list so Telegram shows a proper menu.
+  const commands = [
+    { command: 'menu', description: 'القائمة الرئيسية بالأزرار' },
+    { command: 'balance', description: 'رصيدك ونقاطك' },
+    { command: 'daily', description: 'مكافأة اليوم' },
+    { command: 'shorts', description: 'الفيديوهات القصيرة' },
+    { command: 'games', description: 'ألعاب النقاط' },
+    { command: 'casino', description: 'طاولات الكازينو' },
+    { command: 'rewards', description: 'مركز المكافآت' },
+    { command: 'wallet', description: 'المحفظة والأرصدة' },
+    { command: 'vip', description: 'عضوية VIP' },
+    { command: 'top', description: 'المتصدرون' },
+    { command: 'invite', description: 'دعوة الأصدقاء' },
+    { command: 'link', description: 'ربط الحساب بكود' },
+    { command: 'download', description: 'تحميل التطبيق' },
+    { command: 'support', description: 'الدعم الفني' },
+    { command: 'help', description: 'كل الأوامر' }
+  ];
+  const cmdRes = await fetch(`https://api.telegram.org/bot${token}/setMyCommands`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ commands })
+  });
+  console.log('setMyCommands:', JSON.stringify(await cmdRes.json()));
 
   const infoRes = await fetch(`https://api.telegram.org/bot${token}/getWebhookInfo`);
   console.log('getWebhookInfo:', JSON.stringify(await infoRes.json()));

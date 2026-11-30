@@ -338,6 +338,110 @@ async function inviteScreen(telegramId: number) {
   };
 }
 
+function shortsScreen() {
+  return {
+    text: [
+      '🎬 <b>فيديوهات فورترس</b>',
+      '',
+      'شورتس قصيرة، ترند يومي، ومحتوى من صنّاع عرب.',
+      'شاهد واربح نقاط مع كل فيديو — وارفع فيديوهاتك من المنصة.',
+      '',
+      '• الرائج الآن — الأكثر مشاهدة اليوم',
+      '• الأحدث — نزل توّاً',
+      '• ارفع فيديو — وابدأ تكسب من المشاهدات'
+    ].join('\n'),
+    keyboard: [
+      [{ text: '🔥 الرائج', url: appUrl('/shorts?sort=trending') }, { text: '🆕 الأحدث', url: appUrl('/shorts?sort=latest') }],
+      [{ text: '⬆️ ارفع فيديو', url: appUrl('/upload') }],
+      [{ text: BTN.back, callback_data: 'menu:home' }]
+    ]
+  };
+}
+
+function rewardsScreen() {
+  return {
+    text: [
+      '🏆 <b>مركز المكافآت</b>',
+      '',
+      'كل نشاط على المنصة يتحوّل نقاط:',
+      '• مشاهدة الفيديوهات والإعلانات المكافأة',
+      '• المهام اليومية وتحديات اللعب',
+      '• دعوة الأصدقاء (نقاط لك ولصاحبك)',
+      '• الترقّي في المستويات وفتح مزايا VIP',
+      '',
+      'النقاط تُحوَّل لرصيد قابل للسحب من المحفظة عند بلوغ الحد الأدنى.'
+    ].join('\n'),
+    keyboard: [
+      [{ text: '🎁 مكافأة اليوم', callback_data: 'menu:daily' }, { text: '🏦 تحويل نقاط', callback_data: 'menu:redeem' }],
+      [{ text: '🎁 دعوة أصدقاء', callback_data: 'menu:invite' }],
+      [{ text: '🏆 فتح مركز المكافآت', url: appUrl('/rewards') }],
+      [{ text: BTN.back, callback_data: 'menu:home' }]
+    ]
+  };
+}
+
+function vipScreen() {
+  return {
+    text: [
+      '👑 <b>عضوية VIP</b>',
+      '',
+      'مزايا حصرية لأعضاء فورترس VIP:',
+      '• مضاعف نقاط على المشاهدة والإعلانات',
+      '• سحب أسرع وأولوية في المعالجة',
+      '• طاولات وبطولات حصرية',
+      '• شارة VIP بجانب اسمك في كل مكان',
+      '',
+      'ترقّى بمستواك تلقائياً كل ما زاد نشاطك.'
+    ].join('\n'),
+    keyboard: [
+      [{ text: '👑 صفحة VIP', url: appUrl('/vip') }],
+      [{ text: '💼 المحفظة', callback_data: 'menu:wallet' }],
+      [{ text: BTN.back, callback_data: 'menu:home' }]
+    ]
+  };
+}
+
+function downloadScreen() {
+  return {
+    text: [
+      '📲 <b>تطبيق فورترس للأندرويد</b>',
+      '',
+      'نفس المنصة على موبايلك:',
+      '• إشعارات فورية للفيديوهات والمكافآت',
+      '• تشغيل أسرع وإعلانات مكافأة',
+      '• تثبيت بضغطة واحدة (تثبيت / إلغاء)',
+      '',
+      'اضغط «تحميل التطبيق» واتبع نافذة التثبيت.'
+    ].join('\n'),
+    keyboard: [
+      [{ text: '📲 تحميل التطبيق', url: appUrl('/download') }],
+      [{ text: '🌐 فتح المنصة', url: appUrl('/') }],
+      [{ text: BTN.back, callback_data: 'menu:home' }]
+    ]
+  };
+}
+
+function walletScreen(balance: number | null) {
+  return {
+    text: [
+      '👛 <b>المحفظة</b>',
+      '',
+      balance === null ? 'اربط حسابك الأول عشان تشوف رصيدك.' : `💰 رصيد النقاط: <b>${fmt(balance)}</b> نقطة`,
+      '',
+      'المحفظة فيها ٤ أرصدة منفصلة:',
+      '• نقاط المكافآت',
+      '• رصيد قابل للسحب (من المكافآت)',
+      '• رصيد الكازينو الحقيقي (حيث يكون مرخّصاً)',
+      '• عملات اللعب الافتراضية'
+    ].join('\n'),
+    keyboard: [
+      [{ text: '🏦 تحويل نقاط', callback_data: 'menu:redeem' }, { text: '🔗 ربط الحساب', callback_data: 'menu:link' }],
+      [{ text: '💼 فتح المحفظة', url: appUrl('/wallet') }],
+      [{ text: BTN.back, callback_data: 'menu:home' }]
+    ]
+  };
+}
+
 function supportScreen() {
   return {
     text: [
@@ -493,6 +597,19 @@ async function handleCallback(cq: NonNullable<TgUpdate['callback_query']>) {
     screen = await inviteScreen(cq.from.id);
   } else if (data === 'menu:support') {
     screen = supportScreen();
+  } else if (data === 'menu:shorts') {
+    screen = shortsScreen();
+  } else if (data === 'menu:rewards') {
+    screen = rewardsScreen();
+  } else if (data === 'menu:vip') {
+    screen = vipScreen();
+  } else if (data === 'menu:download') {
+    screen = downloadScreen();
+  } else if (data === 'menu:wallet') {
+    const u = await linkedUser(cq.from.id);
+    screen = walletScreen(u ? u.pointsBalance : null);
+  } else if (data === 'menu:help') {
+    screen = { text: helpFor(owner), keyboard: menuFor(owner) };
   } else if (data === 'owner:stats' && owner) {
     screen = await ownerStats();
   } else if (data === 'owner:reports' && owner) {
@@ -648,6 +765,39 @@ export async function POST(req: Request) {
 
       case '/support': {
         const screen = supportScreen();
+        await sendTelegramMessage(chatId, screen.text, { markdown: true, keyboard: screen.keyboard });
+        break;
+      }
+
+      case '/shorts':
+      case '/videos': {
+        const screen = shortsScreen();
+        await sendTelegramMessage(chatId, screen.text, { markdown: true, keyboard: screen.keyboard });
+        break;
+      }
+
+      case '/rewards': {
+        const screen = rewardsScreen();
+        await sendTelegramMessage(chatId, screen.text, { markdown: true, keyboard: screen.keyboard });
+        break;
+      }
+
+      case '/vip': {
+        const screen = vipScreen();
+        await sendTelegramMessage(chatId, screen.text, { markdown: true, keyboard: screen.keyboard });
+        break;
+      }
+
+      case '/wallet': {
+        const u = await linkedUser(fromId);
+        const screen = walletScreen(u ? u.pointsBalance : null);
+        await sendTelegramMessage(chatId, screen.text, { markdown: true, keyboard: screen.keyboard });
+        break;
+      }
+
+      case '/download':
+      case '/app': {
+        const screen = downloadScreen();
         await sendTelegramMessage(chatId, screen.text, { markdown: true, keyboard: screen.keyboard });
         break;
       }
