@@ -64,6 +64,7 @@ const MODULES: Module[] = [
   { href: '/admin/autopilot', label: 'الطيار الآلي', desc: 'أتمتة المهام الدورية', icon: ICON.robot, perm: 'users.read', tone: 'sapphire' },
   { href: '/admin/tickets', label: 'تذاكر الدعم', desc: 'محادثات محوّلة من الـ AI', icon: ICON.ticket, perm: 'support.read' },
   { href: '/admin/staff', label: 'الموظفون', desc: 'فريق العمل والصلاحيات', icon: ICON.shield, perm: 'staff.manage' },
+  { href: '/admin/ai', label: 'Fortress AI', desc: 'المزوّد والموديل والمفتاح واختبار الاتصال', icon: ICON.robot, perm: 'settings.read', tone: 'sapphire' },
   { href: '/admin/audit', label: 'سجل العمليات', desc: 'كل إجراء إداري موثّق', icon: ICON.list, perm: 'audit.read' },
   { href: '/admin/settings', label: 'الإعدادات', desc: 'خصائص المنصة والأمان', icon: ICON.cog, perm: 'settings.read' },
   { href: '/download', label: 'تطبيق الأندرويد', desc: 'رابط التحميل والمشاركة', icon: ICON.download, perm: 'users.read' }

@@ -14,6 +14,7 @@
  *     deployment with no billing set up.
  */
 
+import { AI_PRESETS, loadAiConfig, type AiProviderId, type ResolvedAiConfig } from './aiConfig';
 import { prisma } from './db';
 import { VIP_TIERS, vipLevelForPoints, vipProgress, tierForLevel } from './levels';
 import { POINTS_RULES, POINTS_PER_EGP, MIN_REDEEM_POINTS } from './points';
@@ -53,53 +54,21 @@ export type PlatformContext = {
  *   AI_MODEL      model id, e.g. gpt-4o-mini / llama-3.3-70b-versatile
  *   AI_BASE_URL   only for `custom` (or to override a preset)
  */
-export type AiProvider = 'openai' | 'groq' | 'openrouter' | 'deepseek' | 'together' | 'gemini' | 'custom';
+export type AiProvider = AiProviderId;
 
-const PRESETS: Record<Exclude<AiProvider, 'custom'>, { baseUrl: string; model: string; label: string }> = {
-  openai: { baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', label: 'OpenAI' },
-  groq: { baseUrl: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile', label: 'Groq' },
-  openrouter: { baseUrl: 'https://openrouter.ai/api/v1', model: 'openai/gpt-4o-mini', label: 'OpenRouter' },
-  deepseek: { baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat', label: 'DeepSeek' },
-  together: { baseUrl: 'https://api.together.xyz/v1', model: 'meta-llama/Llama-3.3-70B-Instruct-Turbo', label: 'Together' },
-  gemini: { baseUrl: 'https://generativelanguage.googleapis.com/v1beta', model: 'gemini-1.5-flash', label: 'Google Gemini' }
-};
-
-function providerId(): AiProvider {
-  const raw = (process.env.AI_PROVIDER || '').trim().toLowerCase();
-  if (raw in PRESETS) return raw as AiProvider;
-  if (raw === 'custom') return 'custom';
-  return 'openai';
-}
-
-const KEY = () => (process.env.AI_API_KEY || process.env.OPENAI_API_KEY || '').trim();
-
-function modelId(): string {
-  const explicit = (process.env.AI_MODEL || '').trim();
-  if (explicit) return explicit;
-  const id = providerId();
-  if (id === 'custom') return 'gpt-4o-mini';
-  return PRESETS[id].model;
-}
-
-function baseUrl(): string {
-  const explicit = (process.env.AI_BASE_URL || '').trim();
-  if (explicit) return explicit.replace(/\/+$/, '');
-  const id = providerId();
-  if (id === 'custom') return 'https://api.openai.com/v1';
-  return PRESETS[id].baseUrl;
-}
+/** Kept for backwards compatibility with older imports. */
+export const PRESETS = AI_PRESETS;
 
 /** True when a real language model is wired up. The UI uses this for the badge. */
-export function aiConfigured(): boolean {
-  return Boolean(KEY());
+export async function aiConfigured(): Promise<boolean> {
+  const cfg = await loadAiConfig();
+  return Boolean(cfg.key);
 }
 
 /** Human-readable provider name for the assistant header badge. */
-export function aiProviderLabel(): string {
-  if (!aiConfigured()) return '';
-  const id = providerId();
-  if (id === 'custom') return 'AI';
-  return PRESETS[id].label;
+export async function aiProviderLabel(): Promise<string> {
+  const cfg = await loadAiConfig();
+  return cfg.key ? cfg.label : '';
 }
 
 /**
@@ -221,8 +190,8 @@ export async function askModel(args: {
   maxTokens?: number;
   temperature?: number;
 }): Promise<string | null> {
-  const key = KEY();
-  if (!key) return null;
+  const cfg = await loadAiConfig();
+  if (!cfg.key) return null;
 
   const history = (args.history ?? []).slice(-6).map((t) => ({
     role: t.role,
@@ -236,9 +205,9 @@ export async function askModel(args: {
 
   try {
     const text =
-      providerId() === 'gemini'
-        ? await callGemini({ key, system, history, question, temperature, maxTokens })
-        : await callOpenAiCompatible({ key, system, history, question, temperature, maxTokens });
+      cfg.provider === 'gemini'
+        ? await callGemini(cfg, { system, history, question, temperature, maxTokens })
+        : await callOpenAiCompatible(cfg, { system, history, question, temperature, maxTokens });
 
     if (!text || text.length < 4) return null;
     return text.slice(0, 2000);
@@ -248,8 +217,7 @@ export async function askModel(args: {
 }
 
 /** OpenAI-compatible `/chat/completions` — covers most vendors. */
-async function callOpenAiCompatible(args: {
-  key: string;
+async function callOpenAiCompatible(cfg: ResolvedAiConfig, args: {
   system: string;
   history: AiTurn[];
   question: string;
@@ -258,19 +226,19 @@ async function callOpenAiCompatible(args: {
 }): Promise<string | null> {
   const headers: Record<string, string> = {
     'content-type': 'application/json',
-    authorization: `Bearer ${args.key}`
+    authorization: `Bearer ${cfg.key}`
   };
   // OpenRouter asks for attribution headers; harmless for the others.
-  if (providerId() === 'openrouter') {
+  if (cfg.provider === 'openrouter') {
     headers['HTTP-Referer'] = process.env.NEXT_PUBLIC_APP_URL || 'https://fortress.app';
     headers['X-Title'] = 'FORTRESS AI';
   }
 
-  const res = await fetch(`${baseUrl()}/chat/completions`, {
+  const res = await fetch(`${cfg.baseUrl}/chat/completions`, {
     method: 'POST',
     headers,
     body: JSON.stringify({
-      model: modelId(),
+      model: cfg.model,
       temperature: args.temperature,
       max_tokens: args.maxTokens,
       messages: [
@@ -290,15 +258,14 @@ async function callOpenAiCompatible(args: {
 }
 
 /** Google Gemini `generateContent` — different request/response shape. */
-async function callGemini(args: {
-  key: string;
+async function callGemini(cfg: ResolvedAiConfig, args: {
   system: string;
   history: AiTurn[];
   question: string;
   temperature: number;
   maxTokens: number;
 }): Promise<string | null> {
-  const url = `${baseUrl()}/models/${encodeURIComponent(modelId())}:generateContent?key=${encodeURIComponent(args.key)}`;
+  const url = `${cfg.baseUrl}/models/${encodeURIComponent(cfg.model)}:generateContent?key=${encodeURIComponent(cfg.key)}`;
 
   const contents = [
     ...args.history.map((t) => ({
@@ -310,7 +277,7 @@ async function callGemini(args: {
 
   const res = await fetch(url, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': cfg.key },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: args.system }] },
       contents,
@@ -319,7 +286,7 @@ async function callGemini(args: {
         maxOutputTokens: args.maxTokens
       }
     }),
-    signal: AbortSignal.timeout(20000)
+    signal: AbortSignal.timeout(30000)
   });
   if (!res.ok) return null;
 
