@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { api, money, ago, ApiClientError } from '@/lib/client';
 import { cn } from '@/lib/utils';
+import { RewardedAdCard } from '@/components/RewardedAdCard';
+import { AdsterraSmartlink } from '@/components/Adsterra';
 
 type Points = {
   balance: number;
@@ -42,7 +44,8 @@ const REASON_AR: Record<string, string> = {
   DAILY_CHALLENGE: 'تحدي اليوم',
   REFERRAL: 'إحالة',
   ADMIN_ADJUSTMENT: 'تعديل إداري',
-  REDEMPTION: 'استبدال'
+  REDEMPTION: 'استبدال',
+  AD_REWARDED: 'مكافأة إعلان'
 };
 
 export default function WalletPage() {
@@ -171,6 +174,8 @@ export default function WalletPage() {
             )}
           </section>
 
+          <RewardedAdCard onCredited={load} />
+
           <section className="panel p-5">
             <h2 className="heading text-lg">إزاي تزوّد رصيدك؟</h2>
             <p className="mt-1 text-[11px] text-white/45">
@@ -191,6 +196,7 @@ export default function WalletPage() {
                 </div>
               ))}
             </div>
+            <AdsterraSmartlink className="btn-ghost mt-3 w-full">اكتشف عروضًا أخرى</AdsterraSmartlink>
             <p className="mt-3 text-[10px] leading-relaxed text-white/35">
               الحد اليومي للمشاهدة 400 نقطة، وللألعاب 150 نقطة — عشان المكافأة تفضل متاحة للجميع وماتتستغلّش.
             </p>

@@ -1,0 +1,216 @@
+package com.fortress.app;
+
+import android.annotation.SuppressLint;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.ViewGroup;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.google.android.gms.ads.AdError;
+import com.google.android.gms.ads.AdRequest;
+import com.google.android.gms.ads.FullScreenContentCallback;
+import com.google.android.gms.ads.LoadAdError;
+import com.google.android.gms.ads.MobileAds;
+import com.google.android.gms.ads.OnUserEarnedRewardListener;
+import com.google.android.gms.ads.rewarded.RewardItem;
+import com.google.android.gms.ads.rewarded.RewardedAd;
+import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback;
+import com.google.android.gms.ads.rewarded.ServerSideVerificationOptions;
+
+import org.json.JSONObject;
+
+/**
+ * FORTRESS Android shell.
+ *
+ * Loads the production web app in a WebView and exposes `window.FortressAds`,
+ * a tiny bridge that shows a Google AdMob **rewarded** ad. Points are never
+ * granted here: the ad carries a signed `custom_data` token, Google calls the
+ * server-side verification endpoint on the website, and only that callback
+ * credits the user's balance.
+ */
+public class MainActivity extends AppCompatActivity {
+
+    private static final String TAG = "FortressAds";
+
+    private WebView webView;
+    private RewardedAd rewardedAd;
+    private boolean loadingAd = false;
+    private String pendingCustomData = null;
+
+    private String adUnitId;
+
+    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        adUnitId = getString(R.string.rewarded_ad_unit);
+
+        FrameLayout root = new FrameLayout(this);
+        root.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        webView = new WebView(this);
+        webView.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        WebSettings s = webView.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setLoadWithOverviewMode(true);
+        s.setUseWideViewPort(true);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        s.setUserAgentString(s.getUserAgentString() + " FortressApp/3.0");
+
+        webView.addJavascriptInterface(new AdsBridge(), "FortressAds");
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                // Keep the app's own domain inside the app; everything else opens
+                // in the user's browser.
+                String host = request.getUrl().getHost();
+                String appHost = android.net.Uri.parse(getString(R.string.fortress_url)).getHost();
+                if (host != null && appHost != null && host.equalsIgnoreCase(appHost)) return false;
+                try {
+                    startActivity(new android.content.Intent(
+                            android.content.Intent.ACTION_VIEW, request.getUrl()));
+                } catch (Exception ignored) {
+                }
+                return true;
+            }
+        });
+
+        root.addView(webView);
+        setContentView(root);
+
+        webView.loadUrl(getString(R.string.fortress_url));
+
+        MobileAds.initialize(this, status -> {
+            Log.d(TAG, "MobileAds initialized: " + status.getAdapterStatusMap().keySet());
+            loadRewardedAd();
+        });
+    }
+
+    /** Bridge object exposed to the web page as `window.FortressAds`. */
+    private class AdsBridge {
+        @JavascriptInterface
+        public boolean isAvailable() {
+            return true;
+        }
+
+        @JavascriptInterface
+        public void showRewarded(String customData) {
+            pendingCustomData = customData;
+            runOnUiThread(() -> {
+                if (rewardedAd != null) {
+                    presentRewardedAd(customData);
+                } else {
+                    loadRewardedAd();
+                }
+            });
+        }
+    }
+
+    private void loadRewardedAd() {
+        if (loadingAd || rewardedAd != null) return;
+        loadingAd = true;
+
+        RewardedAd.load(this, adUnitId, new AdRequest.Builder().build(),
+                new RewardedAdLoadCallback() {
+                    @Override
+                    public void onAdLoaded(@NonNull RewardedAd ad) {
+                        loadingAd = false;
+                        rewardedAd = ad;
+                        Log.d(TAG, "rewarded ad loaded");
+                        if (pendingCustomData != null) {
+                            String data = pendingCustomData;
+                            pendingCustomData = null;
+                            presentRewardedAd(data);
+                        }
+                    }
+
+                    @Override
+                    public void onAdFailedToLoad(@NonNull LoadAdError error) {
+                        loadingAd = false;
+                        rewardedAd = null;
+                        Log.w(TAG, "rewarded load failed: " + error.getMessage());
+                        pendingCustomData = null;
+                        callJs("__fortressAdFailed",
+                                "تعذّر تحميل الإعلان (" + error.getCode() + ") — حاول لاحقًا.");
+                    }
+                });
+    }
+
+    private void presentRewardedAd(String customData) {
+        if (rewardedAd == null) {
+            loadRewardedAd();
+            return;
+        }
+
+        rewardedAd.setServerSideVerificationOptions(
+                new ServerSideVerificationOptions.Builder()
+                        .setCustomData(customData)
+                        .build());
+
+        rewardedAd.setFullScreenContentCallback(new FullScreenContentCallback() {
+            @Override
+            public void onAdDismissedFullScreenContent() {
+                rewardedAd = null;
+                callJs("__fortressAdClosed", "{}");
+                loadRewardedAd();
+            }
+
+            @Override
+            public void onAdFailedToShowFullScreenContent(@NonNull AdError adError) {
+                rewardedAd = null;
+                callJs("__fortressAdFailed",
+                        "تعذّر عرض الإعلان (" + adError.getCode() + ") — حاول لاحقًا.");
+                loadRewardedAd();
+            }
+        });
+
+        rewardedAd.show(this, new OnUserEarnedRewardListener() {
+            @Override
+            public void onUserEarnedReward(@NonNull RewardItem rewardItem) {
+                Log.d(TAG, "user earned reward: " + rewardItem.getAmount() + " " + rewardItem.getType());
+                callJs("__fortressAdReward", "{}");
+            }
+        });
+    }
+
+    /** Calls `window.<fn>(<json>)` inside the WebView. */
+    private void callJs(String fn, String payload) {
+        if (webView == null) return;
+        String script = "window." + fn + " && window." + fn + "(" + JSONObject.quote(payload) + ");";
+        webView.post(() -> webView.evaluateJavascript(script, null));
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (webView != null && webView.canGoBack()) {
+            webView.goBack();
+        } else {
+            super.onBackPressed();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (webView != null) {
+            webView.removeJavascriptInterface("FortressAds");
+            webView.destroy();
+            webView = null;
+        }
+        super.onDestroy();
+    }
+}
