@@ -319,3 +319,27 @@ export const PROVIDER_COUNTS = PROVIDERS.map((p) => ({
 }))
   .filter((p) => p.count > 0)
   .sort((a, b) => b.count - a.count);
+
+/**
+ * Games that share a category with `game`, closest first, excluding itself.
+ * Used by the "more like this" rail on the play page so a player can hop
+ * between titles instead of bouncing back to the lobby.
+ */
+export function relatedGames(game: CatalogGame, limit = 8): CatalogGame[] {
+  const sameCat = CASINO_CATALOG.filter((g) => g.slug !== game.slug && g.category === game.category);
+  const sameProv = CASINO_CATALOG.filter(
+    (g) => g.slug !== game.slug && g.provider === game.provider && g.category !== game.category
+  );
+  const out: CatalogGame[] = [];
+  for (const g of [...sameCat, ...sameProv]) {
+    if (out.length >= limit) break;
+    if (!out.some((x) => x.slug === g.slug)) out.push(g);
+  }
+  if (out.length < limit) {
+    for (const g of CASINO_CATALOG) {
+      if (out.length >= limit) break;
+      if (g.slug !== game.slug && !out.some((x) => x.slug === g.slug)) out.push(g);
+    }
+  }
+  return out;
+}

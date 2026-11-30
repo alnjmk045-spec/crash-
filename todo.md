@@ -35,3 +35,12 @@
 - [x] Add mask-icon + full icon set in metadata
 - [x] Brighten procedural game art + gold inset border
 - [x] Redeploy to production and verify visually
+
+## 8. Real playable slots (per-game identity)
+- [x] Replace 3-reel toy engine with 5x3 / 10-payline engine + scatter
+- [x] Calibrate RTP to ~94.9% via Monte-Carlo sim
+- [x] Per-slug deterministic theme (symbols, frame, crest, bonus feature)
+- [x] Build SlotMachine UI: staggered reels, paylines, win glow, celebrations, turbo, autoplay
+- [x] Deploy to production
+- [ ] Verify a real spin end-to-end in the browser (API, animation, payout, balance)
+- [ ] Commit + push slot engine work to feat/fortress-v3-upgrade

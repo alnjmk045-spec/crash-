@@ -49,11 +49,12 @@ export default async function CasinoGamePage({ params }: { params: { slug: strin
       </div>
 
       <CasinoClient
-        game={game.engine}
+        game={game}
         initialBalance={me.pointsBalance}
         limits={CASINO_LIMITS}
         seedHash={seed.serverSeedHash}
         clientSeed={seed.clientSeed}
+        lang={lang}
       />
     </div>
   );

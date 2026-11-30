@@ -722,3 +722,209 @@ body {
 
 /* Smoother momentum scrolling without repaint storms. */
 .no-scrollbar { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+
+/* ── Slot machine cabinet ─────────────────────────────────────────── */
+.slot-cabinet {
+  position: relative;
+  border-radius: 26px;
+  padding: 14px;
+  background:
+    radial-gradient(120% 90% at 50% -10%, color-mix(in srgb, var(--c1) 55%, transparent), transparent 62%),
+    radial-gradient(110% 90% at 50% 115%, color-mix(in srgb, var(--c2) 50%, transparent), transparent 60%),
+    linear-gradient(180deg, #16131c 0%, #0b0910 100%);
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  box-shadow:
+    0 30px 70px -30px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+  overflow: hidden;
+  isolation: isolate;
+}
+.slot-cabinet--royal { border-color: rgba(212, 175, 55, 0.42); }
+.slot-cabinet--neon { border-color: rgba(139, 92, 246, 0.5); }
+.slot-cabinet--crystal { border-color: rgba(56, 189, 248, 0.45); }
+.slot-cabinet--ember { border-color: rgba(249, 115, 22, 0.45); }
+.slot-cabinet--jade { border-color: rgba(34, 197, 94, 0.45); }
+
+.slot-cabinet__glow {
+  position: absolute;
+  inset: -40% -20% auto -20%;
+  height: 70%;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(212, 175, 55, 0.28), transparent 70%);
+  filter: blur(30px);
+  pointer-events: none;
+  z-index: 0;
+}
+.slot-cabinet__rail {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 22px);
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.5), transparent 70%);
+}
+
+.slot-crest {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  font-size: 20px;
+  background: linear-gradient(135deg, rgba(245, 221, 138, 0.22), rgba(212, 175, 55, 0.08));
+  border: 1px solid rgba(212, 175, 55, 0.4);
+  box-shadow: 0 0 18px -4px rgba(212, 175, 55, 0.6);
+}
+.slot-pill {
+  border-radius: 9999px;
+  padding: 3px 9px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.slot-pill--gold {
+  color: #0b0b0f;
+  background: linear-gradient(135deg, #f5dd8a, #d4af37);
+  border-color: transparent;
+}
+
+.slot-reels {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.55));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 2px 18px rgba(0, 0, 0, 0.8);
+}
+.slot-reel {
+  display: grid;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.slot-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+  background:
+    radial-gradient(80% 70% at 50% 25%, rgba(255, 255, 255, 0.09), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.28));
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 -6px 14px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+  overflow: hidden;
+}
+.slot-cell--spin {
+  animation: slot-blur 0.11s linear infinite;
+}
+.slot-cell--win {
+  border-color: rgba(245, 221, 138, 0.9);
+  box-shadow:
+    0 0 0 1px rgba(245, 221, 138, 0.8),
+    0 0 26px -4px rgba(212, 175, 55, 0.95),
+    inset 0 0 18px rgba(212, 175, 55, 0.35);
+  animation: slot-win-pulse 0.75s ease-in-out infinite alternate;
+  z-index: 2;
+}
+.slot-cell--scatter {
+  border-color: rgba(139, 92, 246, 0.6);
+  box-shadow: 0 0 22px -6px rgba(139, 92, 246, 0.9), inset 0 0 16px rgba(139, 92, 246, 0.3);
+}
+.slot-glyph {
+  font-size: clamp(1.5rem, 4.4vw, 2.3rem);
+  line-height: 1;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.7));
+  transition: transform 0.25s ease;
+}
+.slot-cell--win .slot-glyph {
+  transform: scale(1.16);
+  filter: drop-shadow(0 0 12px rgba(245, 221, 138, 0.9));
+}
+.slot-glyph--gem { filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.35)); }
+
+.slot-lines {
+  position: absolute;
+  inset: 8px;
+  width: calc(100% - 16px);
+  height: calc(100% - 16px);
+  pointer-events: none;
+  z-index: 3;
+  filter: drop-shadow(0 0 6px rgba(212, 175, 55, 0.9));
+}
+
+.slot-celebrate {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 4;
+  pointer-events: none;
+  animation: slot-celebrate-in 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.slot-celebrate__text {
+  text-align: center;
+  padding: 10px 22px;
+  border-radius: 16px;
+  background: rgba(8, 8, 12, 0.72);
+  border: 1px solid rgba(212, 175, 55, 0.5);
+  box-shadow: 0 0 50px -10px rgba(212, 175, 55, 0.9);
+  backdrop-filter: blur(6px);
+}
+.slot-celebrate--big .slot-celebrate__text { box-shadow: 0 0 70px -8px rgba(212, 175, 55, 1); }
+.slot-celebrate--mega .slot-celebrate__text {
+  border-color: rgba(255, 120, 200, 0.7);
+  box-shadow: 0 0 90px -6px rgba(255, 120, 200, 0.95);
+}
+.slot-celebrate__burst {
+  position: absolute;
+  inset: 0;
+}
+.slot-celebrate__burst span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #fff6cf, #d4af37);
+  box-shadow: 0 0 10px rgba(245, 221, 138, 0.9);
+  animation: slot-burst 0.9s ease-out forwards;
+  transform: rotate(calc(var(--i) * 25.7deg)) translateY(0);
+}
+.slot-celebrate--mega .slot-celebrate__burst span {
+  background: linear-gradient(135deg, #ffd6f2, #ff5cc8);
+}
+
+@keyframes slot-blur {
+  0% { transform: translateY(-9%); filter: blur(0.4px); }
+  50% { transform: translateY(9%); filter: blur(1.1px); }
+  100% { transform: translateY(-9%); filter: blur(0.4px); }
+}
+@keyframes slot-win-pulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.035); }
+}
+@keyframes slot-celebrate-in {
+  from { opacity: 0; transform: scale(0.82); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes slot-burst {
+  from { transform: rotate(calc(var(--i) * 25.7deg)) translateY(0) scale(1); opacity: 1; }
+  to { transform: rotate(calc(var(--i) * 25.7deg)) translateY(-120px) scale(0.2); opacity: 0; }
+}
+
+@media (max-width: 640px) {
+  .slot-reels { gap: 4px; padding: 6px; }
+  .slot-reel { gap: 4px; }
+  .slot-cell { border-radius: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slot-cell--spin, .slot-cell--win, .slot-celebrate, .slot-celebrate__burst span { animation: none !important; }
+}
