@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { prisma } from './db';
 import { ApiError } from './http';
 import type { Role, User } from '@prisma/client';
+import { isSessionRevoked } from './sessions';
 
 export const SESSION_COOKIE = 'fortress_session';
 const SESSION_TTL = Number(process.env.SESSION_TTL || 60 * 60 * 24 * 7);
@@ -85,6 +86,8 @@ export async function getCurrentUser(): Promise<User | null> {
   if (!token) return null;
   const payload = await readSessionToken(token);
   if (!payload) return null;
+  // Device management: a revoked session row invalidates the cookie immediately.
+  if (await isSessionRevoked(token)) return null;
   const user = await prisma.user.findUnique({ where: { id: payload.sub } });
   if (!user || user.status !== 'ACTIVE') return null;
   return user;

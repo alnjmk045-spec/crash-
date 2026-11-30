@@ -464,6 +464,49 @@ async function main() {
     console.log('  ✓ default AutoPilot rule');
   }
 
+  // ---- Provider layer: demo adapter row (no third-party contract needed) ----
+  await prisma.provider.upsert({
+    where: { slug: 'fortress-demo' },
+    update: { status: 'ACTIVE', demoOnly: true },
+    create: {
+      slug: 'fortress-demo',
+      name: 'FORTRESS Demo Provider',
+      adapter: 'fortress-demo',
+      status: 'ACTIVE',
+      demoOnly: true
+    }
+  });
+  console.log('  ✓ demo provider');
+
+  // ---- Sportsbook: demo-only fixtures ----
+  const sportsCount = await prisma.sportsEvent.count();
+  if (sportsCount === 0) {
+    const now = Date.now();
+    const fixtures = [
+      { league: 'Egyptian Premier League', leagueAr: 'الدوري المصري الممتاز', homeTeam: 'Al Ahly', awayTeam: 'Zamalek', hours: 6, h: 2.1, d: 3.2, a: 3.4 },
+      { league: 'UEFA Champions League', leagueAr: 'دوري أبطال أوروبا', homeTeam: 'Real Madrid', awayTeam: 'Manchester City', hours: 26, h: 2.4, d: 3.5, a: 2.9 },
+      { league: 'Saudi Pro League', leagueAr: 'دوري روشن السعودي', homeTeam: 'Al Hilal', awayTeam: 'Al Nassr', hours: 30, h: 2.2, d: 3.3, a: 3.1 },
+      { league: 'English Premier League', leagueAr: 'الدوري الإنجليزي', homeTeam: 'Arsenal', awayTeam: 'Liverpool', hours: 50, h: 2.5, d: 3.4, a: 2.7 },
+      { league: 'La Liga', leagueAr: 'الدوري الإسباني', homeTeam: 'Barcelona', awayTeam: 'Atletico Madrid', hours: 54, h: 1.9, d: 3.6, a: 4.0 },
+      { league: 'Serie A', leagueAr: 'الدوري الإيطالي', homeTeam: 'Inter', awayTeam: 'Juventus', hours: 74, h: 2.0, d: 3.2, a: 3.8 }
+    ];
+    for (const f of fixtures) {
+      await prisma.sportsEvent.create({
+        data: {
+          league: f.league,
+          leagueAr: f.leagueAr,
+          homeTeam: f.homeTeam,
+          awayTeam: f.awayTeam,
+          startsAt: new Date(now + f.hours * 3600_000),
+          oddsHome: f.h,
+          oddsDraw: f.d,
+          oddsAway: f.a
+        }
+      });
+    }
+    console.log(`  ✓ ${fixtures.length} demo sports fixtures`);
+  }
+
   console.log('✅ Seed complete.');
   console.log(`   Root admin: ${rootEmail} / ${rootPassword}`);
   console.log('   Staff: staff.<department>@fortress.local / FortressStaff!2026');

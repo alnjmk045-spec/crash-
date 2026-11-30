@@ -2,6 +2,22 @@ import { createHash, createHmac, randomBytes } from 'crypto';
 import { prisma } from './db';
 import { awardPoints } from './points';
 import { ApiError } from './http';
+import {
+  playMines,
+  playWheel,
+  playKeno,
+  playBaccarat,
+  playSicBo,
+  playAmericanRoulette,
+  playDiceArena,
+  playNumberChallenge,
+  playTexasHoldem,
+  type BaccaratBet,
+  type SicBoBet,
+  type DiceArenaBet,
+  type NumberBet,
+  type PokerBet
+} from './casino/originals';
 
 /**
  * FORTRESS CASINO — points-only skill/luck games.
@@ -14,7 +30,22 @@ import { ApiError } from './http';
  *  4. Hard limits (min/max bet, daily loss cap) protect players.
  */
 
-export type CasinoGameKind = 'SLOTS' | 'ROULETTE' | 'DICE' | 'CRASH' | 'PLINKO' | 'BLACKJACK';
+export type CasinoGameKind =
+  | 'SLOTS'
+  | 'ROULETTE'
+  | 'DICE'
+  | 'CRASH'
+  | 'PLINKO'
+  | 'BLACKJACK'
+  | 'AMERICAN_ROULETTE'
+  | 'MINES'
+  | 'WHEEL'
+  | 'KENO'
+  | 'BACCARAT'
+  | 'SICBO'
+  | 'NUMBER_CHALLENGE'
+  | 'DICE_ARENA'
+  | 'TEXAS_HOLDEM';
 
 export const CASINO_LIMITS = {
   minBet: 10,
@@ -516,6 +547,63 @@ export async function playInstant(input: PlayInput): Promise<PlayOutput> {
     case 'PLINKO': {
       const rows = [8, 12, 16].includes(Number(params.rows)) ? (Number(params.rows) as 8 | 12 | 16) : 12;
       round = playPlinko(f, rows);
+      break;
+    }
+    case 'AMERICAN_ROULETTE':
+      round = playAmericanRoulette(f, String(params.betType || 'red'), params.number as number | undefined);
+      break;
+    case 'MINES':
+      round = playMines(f, Number(params.mines ?? 3), Array.isArray(params.picks) ? (params.picks as number[]) : []);
+      break;
+    case 'WHEEL':
+      round = playWheel(f);
+      break;
+    case 'KENO':
+      round = playKeno(f, Array.isArray(params.picks) ? (params.picks as number[]) : []);
+      break;
+    case 'BACCARAT': {
+      const bet = String(params.bet || 'player');
+      if (!['player', 'banker', 'tie'].includes(bet)) {
+        throw new ApiError(422, 'نوع رهان غير معروف', 'BAD_BACCARAT_BET');
+      }
+      round = playBaccarat(f, bet as BaccaratBet);
+      break;
+    }
+    case 'SICBO': {
+      const bet = String(params.bet || 'small');
+      if (!['small', 'big', 'triple', 'total'].includes(bet)) {
+        throw new ApiError(422, 'نوع رهان غير معروف', 'BAD_SICBO_BET');
+      }
+      round = playSicBo(f, bet as SicBoBet, params.totalPick as number | undefined);
+      break;
+    }
+    case 'NUMBER_CHALLENGE': {
+      const bet = String(params.bet || 'exact');
+      if (!['exact', 'parity', 'color', 'combo'].includes(bet)) {
+        throw new ApiError(422, 'نوع رهان غير معروف', 'BAD_NUMBER_BET');
+      }
+      round = playNumberChallenge(
+        f,
+        bet as NumberBet,
+        Number(params.pick ?? 0),
+        params.combo as 'even-red' | 'odd-black' | 'even-black' | 'odd-red' | undefined
+      );
+      break;
+    }
+    case 'DICE_ARENA': {
+      const bet = String(params.bet || 'win');
+      if (!['win', 'over', 'under', 'double'].includes(bet)) {
+        throw new ApiError(422, 'نوع رهان غير معروف', 'BAD_DICE_BET');
+      }
+      round = playDiceArena(f, bet as DiceArenaBet, Number(params.target ?? 7));
+      break;
+    }
+    case 'TEXAS_HOLDEM': {
+      const bet = String(params.bet || 'call');
+      if (!['call', 'fold'].includes(bet)) {
+        throw new ApiError(422, 'نوع رهان غير معروف', 'BAD_POKER_BET');
+      }
+      round = playTexasHoldem(f, bet as PokerBet);
       break;
     }
     default:

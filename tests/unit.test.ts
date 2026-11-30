@@ -15,13 +15,14 @@ import {
 import { maxScoreFor, minDurationMsFor, publicConfig, scoreQuiz } from '../src/lib/games';
 
 describe('points / levels', () => {
-  it('level 1 at zero and negative', () => {
-    expect(levelForPoints(0)).toBe(1);
-    expect(levelForPoints(-10)).toBe(1);
+  it('level 0 below the first VIP threshold', () => {
+    expect(levelForPoints(0)).toBe(0);
+    expect(levelForPoints(-10)).toBe(0);
+    expect(levelForPoints(levelThreshold(1) - 1)).toBe(0);
   });
 
-  it('threshold is monotonic', () => {
-    for (let l = 2; l < 20; l++) {
+  it('threshold is monotonic across VIP tiers', () => {
+    for (let l = 2; l <= 6; l++) {
       expect(levelThreshold(l)).toBeGreaterThan(levelThreshold(l - 1));
     }
   });
@@ -34,9 +35,9 @@ describe('points / levels', () => {
 
   it('pointsToNextLevel reports remaining correctly', () => {
     const p = pointsToNextLevel(0);
-    expect(p.level).toBe(1);
-    expect(p.remaining).toBe(p.nextThreshold - p.currentFloor);
-    expect(pointsToNextLevel(p.nextThreshold).level).toBe(2);
+    expect(p.level).toBe(0);
+    expect(p.remaining).toBe(p.nextThreshold);
+    expect(pointsToNextLevel(p.nextThreshold).level).toBe(1);
   });
 
   it('daily game cap is a fixed rule', () => {

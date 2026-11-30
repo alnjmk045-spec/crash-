@@ -67,6 +67,15 @@ const MODULES: Module[] = [
   { href: '/admin/ai', label: 'Fortress AI', desc: 'المزوّد والموديل والمفتاح واختبار الاتصال', icon: ICON.robot, perm: 'settings.read', tone: 'sapphire' },
   { href: '/admin/audit', label: 'سجل العمليات', desc: 'كل إجراء إداري موثّق', icon: ICON.list, perm: 'audit.read' },
   { href: '/admin/settings', label: 'الإعدادات', desc: 'خصائص المنصة والأمان', icon: ICON.cog, perm: 'settings.read' },
+  { href: '/admin/games', label: 'الألعاب والجولات', desc: 'جولات ومراهنات ودفعات لكل لعبة', icon: ICON.video, perm: 'games.read' },
+  { href: '/admin/casino', label: 'تحليل الكازينو', desc: 'الرهانات، الدفعات، الهامش، RTP', icon: ICON.chart, perm: 'games.read', tone: 'jade' },
+  { href: '/admin/providers', label: 'المزوّدون', desc: 'حالة المزوّد، المزامنة، السجل', icon: ICON.shield, perm: 'games.read' },
+  { href: '/admin/sports', label: 'الرياضة', desc: 'الأحداث والأودز والتسوية', icon: ICON.flag, perm: 'games.read' },
+  { href: '/admin/vip', label: 'عضوية VIP', desc: 'المستويات والمزايا والمضاعفات', icon: ICON.badge, perm: 'users.read', tone: 'gold' },
+  { href: '/admin/wallets', label: 'المحافظ', desc: 'أربعة دفاتر مستقلة وتعديل إداري', icon: ICON.wallet, perm: 'users.read' },
+  { href: '/admin/transactions', label: 'المعاملات', desc: 'حركات المحافظ ودفتر النقاط', icon: ICON.list, perm: 'users.read' },
+  { href: '/admin/withdrawals', label: 'طلبات السحب', desc: 'قراءة فقط — السحب الحقيقي معطّل', icon: ICON.bank, perm: 'payouts.review', tone: 'gold' },
+  { href: '/admin/security', label: 'الأمان', desc: 'الجلسات، الأجهزة، محاولات الدخول', icon: ICON.shield, perm: 'audit.read', tone: 'ruby' },
   { href: '/download', label: 'تطبيق الأندرويد', desc: 'رابط التحميل والمشاركة', icon: ICON.download, perm: 'users.read' }
 ];
 

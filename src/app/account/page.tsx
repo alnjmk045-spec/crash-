@@ -1,0 +1,124 @@
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
+import { getCurrentUser } from '@/lib/auth';
+import { getBalances, ensureAccounts } from '@/lib/wallet';
+import { prisma } from '@/lib/db';
+import { vipProgress } from '@/lib/levels';
+import { fmt } from '@/lib/utils';
+import type { Lang } from '@/lib/i18n';
+import { LogoutButton } from '@/components/LogoutButton';
+
+export const dynamic = 'force-dynamic';
+export const metadata = { title: 'Account' };
+
+const SECTIONS = [
+  { href: '/settings', ar: 'الملف الشخصي', en: 'Profile', icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0' },
+  { href: '/wallet', ar: 'المحفظة', en: 'Wallet', icon: 'M3 7h18v12H3V7Zm0 0 3-3h12l3 3M16 13h2' },
+  { href: '/account/transactions', ar: 'سجل المعاملات', en: 'Transaction history', icon: 'M12 8v5l3 2M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3 4v4h4' },
+  { href: '/vip', ar: 'عضوية VIP', en: 'VIP membership', icon: 'M4 18h16M4 18 3 7l5 4 4-6 4 6 5-4-1 11' },
+  { href: '/notifications', ar: 'الإشعارات', en: 'Notifications', icon: 'M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0' },
+  { href: '/settings', ar: 'الإعدادات', en: 'Settings', icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7.5 7.5 0 0 0-2-1.2L14.6 3h-4l-.4 2.4a7.5 7.5 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5a7.4 7.4 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-1a7.5 7.5 0 0 0 2 1.2l.4 2.4h4l.4-2.4a7.5 7.5 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2Z' },
+  { href: '/account/security', ar: 'الأمان', en: 'Security', icon: 'M12 3 4 7v5c0 5 3.4 8.4 8 9 4.6-.6 8-4 8-9V7l-8-4Zm-3 9 2 2 4-4' },
+  { href: '/contact', ar: 'اتصل بنا', en: 'Contact us', icon: 'M3 6h18v12H3V6Zm0 0 9 7 9-7' },
+  { href: '/support', ar: 'الدعم المباشر', en: 'Live support', icon: 'M4 14v-2a8 8 0 0 1 16 0v2M4 14a2 2 0 0 0 2 2h1v-5H6a2 2 0 0 0-2 2Zm16 0a2 2 0 0 1-2 2h-1v-5h1a2 2 0 0 1 2 2Z' },
+  { href: '/terms', ar: 'الشروط والأحكام', en: 'Terms', icon: 'M6 3h8l4 4v14H6V3Zm8 0v4h4M9 12h6M9 16h6' },
+  { href: '/privacy', ar: 'الخصوصية', en: 'Privacy', icon: 'M6 11h12v9H6v-9Zm3 0V8a3 3 0 0 1 6 0v3' }
+] as const;
+
+export default async function AccountPage() {
+  const lang: Lang = cookies().get('fortress_lang')?.value === 'en' ? 'en' : 'ar';
+  const me = await getCurrentUser().catch(() => null);
+  if (!me) redirect('/login');
+
+  await ensureAccounts(me.id);
+  const [balances, profile] = await Promise.all([
+    getBalances(me.id),
+    prisma.profile.findUnique({ where: { userId: me.id }, select: { displayName: true, avatarUrl: true } })
+  ]);
+  const vip = vipProgress(me.pointsBalance);
+
+  return (
+    <div className="space-y-6">
+      <header className="relative overflow-hidden rounded-3xl border border-gold-500/25 bg-gradient-to-br from-[#171207] via-[#0e0c07] to-black p-6 sm:p-8">
+        <div className="pointer-events-none absolute -end-16 -top-20 h-56 w-56 rounded-full bg-gold-500/15 blur-3xl" />
+        <div className="relative flex flex-wrap items-center gap-5">
+          <div className="grid h-16 w-16 place-items-center rounded-2xl bg-gold-500/15 text-2xl font-black text-gold-300">
+            {(profile?.displayName || me.username).slice(0, 1).toUpperCase()}
+          </div>
+          <div className="min-w-0">
+            <h1 className="font-display text-2xl font-black text-white">{profile?.displayName || me.username}</h1>
+            <p className="text-xs text-white/45">@{me.username}</p>
+            <p className="mt-1 text-[11px] text-white/35">{me.email}</p>
+          </div>
+          <div className="ms-auto rounded-2xl border border-gold-500/30 bg-black/30 px-4 py-3 text-center">
+            <p className="text-[10px] uppercase tracking-widest text-white/40">
+              {lang === 'ar' ? 'العضوية' : 'Membership'}
+            </p>
+            <p className="text-sm font-black text-gold-300">
+              {vip.tier ? (lang === 'ar' ? vip.tier.name : vip.tier.nameEn) : lang === 'ar' ? 'عضو جديد' : 'New member'}
+            </p>
+          </div>
+        </div>
+
+        <div className="relative mt-5">
+          <div className="flex justify-between text-[11px] text-white/45">
+            <span>
+              {fmt(me.pointsBalance)} ★ {lang === 'ar' ? 'نقطة' : 'pts'}
+            </span>
+            <span>
+              {vip.isMax
+                ? lang === 'ar' ? 'أعلى مستوى' : 'Max level'
+                : `${vip.remaining} ★ → ${lang === 'ar' ? vip.nextTier?.name : vip.nextTier?.nameEn}`}
+            </span>
+          </div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
+            <div className="h-full rounded-full bg-gradient-to-r from-gold-600 to-gold-300" style={{ width: `${vip.percent}%` }} />
+          </div>
+        </div>
+      </header>
+
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {(
+          [
+            ['PLAY', lang === 'ar' ? 'رصيد اللعب' : 'Play balance', '★'],
+            ['DEMO', lang === 'ar' ? 'رصيد تجريبي' : 'Demo balance', '◈'],
+            ['REWARD', lang === 'ar' ? 'نقاط المكافآت' : 'Reward points', '✦'],
+            ['CASH', lang === 'ar' ? 'الرصيد النقدي' : 'Cash balance', '¤']
+          ] as const
+        ).map(([kind, label, sym]) => (
+          <div key={kind} className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+            <p className="text-[10px] uppercase tracking-widest text-white/40">{label}</p>
+            <p className="mt-1 text-xl font-black text-gold-300">
+              {fmt(balances[kind])} <span className="text-sm text-white/35">{sym}</span>
+            </p>
+            {kind === 'CASH' && (
+              <p className="mt-1 text-[10px] text-white/30">{lang === 'ar' ? 'السحب معطّل (ترخيص/KYC)' : 'Withdrawals disabled (licensing/KYC)'}</p>
+            )}
+          </div>
+        ))}
+      </section>
+
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {SECTIONS.map((s) => (
+          <Link
+            key={s.href}
+            href={s.href}
+            className="group flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.02] px-4 py-3.5 transition hover:border-gold-500/40 hover:bg-gold-500/[0.05]"
+          >
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-gold-500/10 text-gold-300">
+              <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                <path d={s.icon} />
+              </svg>
+            </span>
+            <span className="flex-1 text-sm font-semibold text-white/80 group-hover:text-white">{lang === 'ar' ? s.ar : s.en}</span>
+            <span className="text-white/25 transition group-hover:text-gold-300" aria-hidden>
+              →
+            </span>
+          </Link>
+        ))}
+        <LogoutButton label={lang === 'ar' ? 'تسجيل الخروج' : 'Sign out'} />
+      </section>
+    </div>
+  );
+}

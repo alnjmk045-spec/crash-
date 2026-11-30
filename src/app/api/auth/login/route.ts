@@ -5,6 +5,7 @@ import { loginSchema } from '@/lib/validation';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { awardPoints, POINTS_RULES } from '@/lib/points';
 import { audit } from '@/lib/audit';
+import { recordLoginSession } from '@/lib/sessions';
 
 export const runtime = 'nodejs';
 
@@ -42,6 +43,13 @@ export async function POST(req: Request) {
       isRoot: user.isRoot
     });
     setSessionCookie(token);
+    await recordLoginSession({
+      userId: user.id,
+      token,
+      userAgent: req.headers.get('user-agent'),
+      ip,
+      country: req.headers.get('x-vercel-ip-country')
+    });
     await audit({ actorId: user.id, action: 'LOGIN', targetType: 'user', targetId: user.id, ip });
 
     return ok({ user: toSafeUser(user) });

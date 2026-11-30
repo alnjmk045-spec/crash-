@@ -1,27 +1,46 @@
-# FORTRESS V3.0 — points casino + exchange + APK
+# FORTRESS V3.0 — Master spec build
 
-## 1. Ship the Android APK (fixes "app not activated")
-- [x] Build APK (com.fortress.app v3.0.0) in sandbox
-- [x] Commit + push `public/downloads/fortress-v3.apk` (7.2 MB)
-- [x] Restore missing `mobile/android/.../res/values/strings.xml`
-- [x] Verify live: `/downloads/fortress-v3.apk` → 200 `application/vnd.android.package-archive`
-- [x] Verify `/download` page now shows «تنزيل APK» instead of «APK قيد البناء»
+## 0. Audit
+- [x] Inspect existing repo (206 files, 27k LOC): auth, videos, wallet, points, 6 casino games, admin, support
+- [x] Identify gaps vs master spec (sports, 16 extra games, providers, 4 ledgers, account center, admin sections)
 
-## 2. Points-only casino (no real money)
-- [x] Confirm casino engine is points-only (6 provably-fair games, ledger, limits)
-- [x] Enable by default: `DEFAULT_SETTINGS.casinoEnabled = true`
-- [x] Relax gates in `/casino` + `/casino/[slug]` to redirect only when explicitly disabled
-- [x] Verify live: `/casino` and `/casino/slots` render the lobby/game
+## 1. Data model
+- [x] Extend CasinoGameKind (8 new games) + migration SQL
+- [x] WalletAccount / WalletEntry (DEMO, REWARD, CASH) + RewardEntry
+- [x] SportsEvent / SportsPrediction (demo-only)
+- [x] Provider / ProviderGame / ProviderLog
+- [x] LoginSession (devices + login history)
+- [x] SkillRun (server-issued skill sessions)
 
-## 3. Points → money exchange via FORTRESS
-- [x] Confirm existing `POST /api/points/redeem` (100 pts = 1 EGP, min 5,000 pts)
-- [x] Confirm wallet UI card: balance → EGP value → «حوّل … نقطة إلى … جنيه»
-- [x] Confirm earnings ledger credits PAYABLE → withdrawable via payout flow
-- [x] Rewrite obsolete "points are not money" copy in `points.ts` + footer
+## 2. Core libraries
+- [x] Game registry (22 games, categories, rules, tutorials, demo flags)
+- [x] Casino math for Mines, Wheel, Keno, Baccarat, Sic Bo, American Roulette, Number Challenge, Dice Arena
+- [x] Wallet service (4 ledgers, no mixing, audited transfers)
+- [x] Sports service (demo stake, server settlement)
+- [x] Provider adapter layer + demo adapter
+- [x] Skill session service (server validation for Sudoku/Trivia, capped rewards)
 
-## 4. Verify production
-- [x] Both Vercel projects READY on latest commit
-- [x] `/`, `/casino`, `/casino/slots`, `/wallet`, `/download`, APK → 200
-- [x] AI live: `/api/ai/chat` → `live:true`, provider Google Gemini
-- [x] Auth-gated endpoints return 401 (redeem, casino bet)
-- [x] `npx tsc --noEmit` clean
+## 3. API
+- [x] /api/casino/play (new games)
+- [x] /api/wallet, /api/wallet/transfer, /api/wallet/daily
+- [x] /api/sports, /api/sports/predict
+- [x] /api/skill/start, /api/skill/submit
+- [x] /api/account/sessions (+ revoke)
+- [x] /api/games/catalog
+- [x] admin: providers, sports, wallets, vip, transactions
+
+## 4. UI
+- [x] Shell: Home / Sports / Casino / Videos / Rewards / Account + collapsible desktop sidebar
+- [x] Casino hub with Classic / Modern / Skill categories
+- [x] 8 new casino game clients (bilingual, sound/animation toggles, history, rules, demo)
+- [x] 8 skill games (Chess, Checkers, Dominoes, Sudoku, Trivia, Memory, Reaction, Puzzle)
+- [x] Sports lobby + demo betslip
+- [x] Rewards center
+- [x] Account hub + transactions + security
+- [x] Admin pages: games, casino, providers, sports, vip, wallets, transactions, withdrawals, security
+
+## 5. Docs & QA
+- [x] docs/API.md, docs/SECURITY.md, docs/DEPLOY.md, README update
+- [x] vitest for new math + wallet + registry
+- [x] tsc --noEmit (clean) + next build
+- [ ] Deploy to Vercel + push branch

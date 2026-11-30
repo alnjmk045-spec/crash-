@@ -2,16 +2,21 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { getCurrentUser } from '@/lib/auth';
-import { CASINO_GAMES, CASINO_LIMITS, getOrCreateSeed } from '@/lib/casino';
+import { CASINO_LIMITS, getOrCreateSeed } from '@/lib/casino';
 import { getSettings } from '@/lib/settings';
+import { findGame } from '@/lib/games/registry';
 import { CasinoClient } from '@/components/casino/CasinoClient';
+import { OriginalsClient } from '@/components/casino/OriginalsClient';
 import type { Lang } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
 
+/** Games that already have a bespoke board inside CasinoClient. */
+const CLASSIC_BOARDS = new Set(['slots', 'european-roulette', 'blackjack', 'crash', 'plinko', 'dice']);
+
 export default async function CasinoGamePage({ params }: { params: { slug: string } }) {
-  const game = CASINO_GAMES.find((g) => g.slug === params.slug);
-  if (!game) notFound();
+  const game = findGame(params.slug);
+  if (!game || game.mode !== 'casino') notFound();
 
   const lang: Lang = cookies().get('fortress_lang')?.value === 'en' ? 'en' : 'ar';
   const me = await getCurrentUser().catch(() => null);
@@ -22,6 +27,7 @@ export default async function CasinoGamePage({ params }: { params: { slug: strin
   if (settings?.gamesEnabled === false) redirect('/games');
 
   const seed = await getOrCreateSeed(me.id);
+  const isClassic = CLASSIC_BOARDS.has(game.slug);
 
   return (
     <div className="casino-shell space-y-5">
@@ -42,13 +48,24 @@ export default async function CasinoGamePage({ params }: { params: { slug: strin
         </div>
       </div>
 
-      <CasinoClient
-        game={game.kind}
-        initialBalance={me.pointsBalance}
-        limits={CASINO_LIMITS}
-        seedHash={seed.serverSeedHash}
-        clientSeed={seed.clientSeed}
-      />
+      {isClassic ? (
+        <CasinoClient
+          game={game.casinoKind ?? 'SLOTS'}
+          initialBalance={me.pointsBalance}
+          limits={CASINO_LIMITS}
+          seedHash={seed.serverSeedHash}
+          clientSeed={seed.clientSeed}
+        />
+      ) : (
+        <OriginalsClient
+          game={game}
+          initialBalance={me.pointsBalance}
+          limits={CASINO_LIMITS}
+          seedHash={seed.serverSeedHash}
+          clientSeed={seed.clientSeed}
+          lang={lang}
+        />
+      )}
     </div>
   );
 }
