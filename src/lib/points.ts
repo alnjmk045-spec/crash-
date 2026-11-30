@@ -46,7 +46,10 @@ export type AwardInput = {
 /**
  * Appends to the points ledger and updates the cached balance atomically.
  * Idempotent when idempotencyKey is supplied (returns the existing entry).
- * Points are NOT money and can never be converted to cash.
+ * Points are an in-app reward currency. They can be exchanged for real
+ * earnings through the FORTRESS exchange (100 points = 1 EGP, minimum
+ * MIN_REDEEM_POINTS) — see /api/points/redeem. They can never be bought
+ * with money, and the exchange is one-way (points → earnings only).
  */
 export async function awardPoints(input: AwardInput) {
   if (!Number.isInteger(input.amount) || input.amount === 0) {

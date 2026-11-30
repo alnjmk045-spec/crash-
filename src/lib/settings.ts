@@ -28,7 +28,7 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
   registrationOpen: true,
   adsEnabled: true,
   gamesEnabled: true,
-  casinoEnabled: false,
+  casinoEnabled: true,
   uploadsEnabled: true,
   payoutsEnabled: true,
   minPayoutCents: 5000,

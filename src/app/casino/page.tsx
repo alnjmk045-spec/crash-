@@ -17,8 +17,9 @@ export default async function CasinoLobby() {
   const lang: Lang = cookies().get('fortress_lang')?.value === 'en' ? 'en' : 'ar';
   const me = await getCurrentUser().catch(() => null);
   const settings = await getSettings().catch(() => null);
-  // Casino is hidden by default: Google AdSense prohibits gambling content.
-  if (settings?.casinoEnabled !== true) redirect('/games');
+  // Points-only casino: enabled by default. An admin can switch it off from
+  // /admin/settings (casinoEnabled = false) and the lobby disappears.
+  if (settings?.casinoEnabled === false) redirect('/games');
 
   const dayStart = new Date(Date.now() - 24 * 3600 * 1000);
   const [recent, top] = me

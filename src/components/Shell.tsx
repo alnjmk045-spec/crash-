@@ -387,8 +387,8 @@ function Footer({ lang }: { lang: Lang }) {
         </div>
         <p className="mt-3 text-[10px] leading-relaxed text-white/20">
           {lang === 'ar'
-            ? 'النقاط مكافآت داخلية وليست أموالًا. الألعاب الترفيهية افتراضية وغير قابلة للتحويل. أي محتوى كازينو حقيقي يتطلب ترخيصًا وتحققًا من العمر والهوية.'
-            : 'Points are in-app rewards, not money. Play games are virtual and non-convertible. Any real-money casino content requires licensing, age and identity verification.'}
+            ? 'الكازينو والألعاب تعمل بالنقاط فقط — لا رهان بمال حقيقي ولا شراء للنقاط. يمكن استبدال النقاط بأرباح قابلة للسحب من منصة FORTRESS (100 نقطة = 1 جنيه، بحد أدنى 5,000 نقطة). اللعب متاح لمن بلغ 18 سنة فقط.'
+            : 'The casino and games run on points only — no real-money wagering and no buying points. Points can be exchanged for withdrawable earnings on the FORTRESS platform (100 points = 1 EGP, minimum 5,000 points). Play is for users aged 18+ only.'}
         </p>
       </div>
     </footer>
