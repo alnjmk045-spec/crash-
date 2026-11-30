@@ -28,3 +28,10 @@
 - [x] Typecheck + build
 - [x] Commit, push branch, open PR
 - [x] Deploy to Vercel
+
+## 7. Brand visibility fix (post-deploy)
+- [x] Add favicon.ico (was 404 — browser tab had no icon)
+- [x] Replace generic SVG header logo with the real gold shield icon
+- [x] Add mask-icon + full icon set in metadata
+- [x] Brighten procedural game art + gold inset border
+- [x] Redeploy to production and verify visually
