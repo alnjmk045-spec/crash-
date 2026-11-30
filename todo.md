@@ -43,4 +43,4 @@
 - [x] docs/API.md, docs/SECURITY.md, docs/DEPLOY.md, README update
 - [x] vitest for new math + wallet + registry
 - [x] tsc --noEmit (clean) + next build
-- [ ] Deploy to Vercel + push branch
+- [x] Deploy to Vercel + push branch
