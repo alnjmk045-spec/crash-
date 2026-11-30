@@ -12,7 +12,15 @@
 - [x] Assistant shows live provider label
 - [x] POST /api/ai/handoff -> creates SupportTicket with full transcript + alerts admins
 - [x] In-bubble escalation button + success/error states
-- [ ] BLOCKED: needs AI_PROVIDER + AI_API_KEY env vars on Vercel (currently live:false -> deterministic fallback brain)
+- [x] Runtime AI config stored in DB (Setting table) with env fallback + 30s cache
+- [x] /api/admin/ai-config: GET masked / POST save (audited) / PUT live connection test
+- [x] /admin/ai panel: provider picker, model, base URL, key, save/test/clear
+- [x] Gemini default model fixed to gemini-3.5-flash (verified working with user's key)
+- [ ] PENDING USER: paste key at /admin/ai (or supply a fresh Vercel token to set AI_API_KEY env)
+
+## 2b. Fortress AI admin module  [x]
+- [x] Nav entry + command-center tile
+- [x] Deployed and reachable (200)
 
 ## 3. Admin Command Center  [x]
 - [x] 8 live stat tiles
