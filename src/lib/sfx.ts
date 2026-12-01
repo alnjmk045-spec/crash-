@@ -123,6 +123,11 @@ export const sfx = {
     noise(500, { freq: 300, gain: 0.18 });
     tone({ freq: 160, ms: 450, type: 'sawtooth', gain: 0.09, slideTo: 40 });
   },
+  /** Incoming chat message: soft two-note ping. */
+  message() {
+    tone({ freq: 880, ms: 110, type: 'sine', gain: 0.06 });
+    tone({ freq: 1320, ms: 160, type: 'sine', gain: 0.05, delay: 0.09 });
+  },
   /** Win jingle; bigger multiplier plays a longer run of notes. */
   win(multiplier = 2) {
     const notes = multiplier >= 20 ? [523, 659, 784, 1047, 1319, 1568] : multiplier >= 5 ? [523, 659, 784, 1047] : [587, 784];
