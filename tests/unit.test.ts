@@ -246,6 +246,8 @@ describe('totp (RFC 6238)', () => {
   it('base32 roundtrip and secret encryption roundtrip', () => {
     expect(base32Decode(secret).toString()).toBe('12345678901234567890');
     expect(decryptSecret(encryptSecret('ABCDEF'))).toBe('ABCDEF');
+  });
+});
 
 import { isLive, periodKeyFor, utcDay, windowStart } from '../src/lib/tasks';
 
