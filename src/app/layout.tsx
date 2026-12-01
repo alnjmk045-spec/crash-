@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { cookies } from 'next/headers';
 import './globals.css';
+import { Cairo, Reem_Kufi } from 'next/font/google';
 import { Shell } from '@/components/Shell';
 import Splash from '@/components/Splash';
 import { AdSenseScript } from '@/components/AdSense';
@@ -8,6 +9,9 @@ import { AdsterraSiteFormats } from '@/components/Adsterra';
 import { dir, type Lang } from '@/lib/i18n';
 import { getSettings } from '@/lib/settings';
 import { SITE_URL } from '@/lib/site';
+
+const cairo = Cairo({ subsets: ['arabic', 'latin'], weight: ['400', '500', '600', '700', '800', '900'], display: 'swap', variable: '--font-cairo' });
+const reem = Reem_Kufi({ subsets: ['arabic', 'latin'], weight: ['500', '700'], display: 'swap', variable: '--font-reem' });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -62,12 +66,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   }
 
   return (
-    <html lang={lang} dir={dir(lang)} suppressHydrationWarning>
+    <html lang={lang} dir={dir(lang)} className={`${cairo.variable} ${reem.variable}`} suppressHydrationWarning>
       <body
         style={
           {
-            '--font-body': '"Segoe UI", Tahoma, "Noto Sans Arabic", system-ui, -apple-system, sans-serif',
-            '--font-display': '"Segoe UI", Tahoma, "Noto Kufi Arabic", Georgia, serif'
+            '--font-body': 'var(--font-cairo), "Segoe UI", Tahoma, system-ui, sans-serif',
+            '--font-display': 'var(--font-cairo), "Segoe UI", Tahoma, serif'
           } as React.CSSProperties
         }
       >
