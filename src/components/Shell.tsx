@@ -58,7 +58,14 @@ const MOBILE: NavItem[] = [
 
 const COLLAPSE_KEY = 'fortress_sidebar_collapsed';
 
+/** Casino game pages (/casino/<slug>) render full-screen, without the site chrome. */
 export function Shell({ lang, children }: { lang: Lang; children: React.ReactNode }) {
+  const path = usePathname();
+  if (/^\/casino\/[^/]+\/?$/.test(path ?? '')) return <>{children}</>;
+  return <SiteShell lang={lang}>{children}</SiteShell>;
+}
+
+function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [me, setMe] = useState<Me['user']>(null);

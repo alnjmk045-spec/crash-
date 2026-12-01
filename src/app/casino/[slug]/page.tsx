@@ -32,8 +32,9 @@ export default async function CasinoGamePage({ params }: { params: { slug: strin
   const isClassic = CLASSIC_BOARDS.has(game.slug);
 
   return (
-    <div className="casino-shell space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="casino-fullscreen fixed inset-0 z-[60] overflow-y-auto">
+     <div className="relative mx-auto flex min-h-full max-w-5xl flex-col gap-4 px-3 pb-10 pt-3 sm:px-6">
+      <div className="sticky top-0 z-10 -mx-3 flex flex-wrap items-center justify-between gap-3 border-b border-gold-500/20 bg-black/70 px-3 py-2 backdrop-blur-xl sm:-mx-6 sm:px-6">
         <Link href="/casino" className="chip-btn">
           <span aria-hidden>←</span> {lang === 'ar' ? 'كل الألعاب' : 'All games'}
         </Link>
@@ -69,6 +70,10 @@ export default async function CasinoGamePage({ params }: { params: { slug: strin
           lang={lang}
         />
       )}
+      <p className="text-center text-[11px] text-white/35">
+        {lang === 'ar' ? 'فيشات لعب فقط · لا قيمة نقدية · +18' : 'Play chips only · no cash value · 18+'}
+      </p>
+     </div>
     </div>
   );
 }

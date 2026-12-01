@@ -1,5 +1,7 @@
 'use client';
 
+import PlayingCardFx, { type FxCard } from './PlayingCardFx';
+import { sfx } from '@/lib/sfx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { api, ApiClientError, fmt } from '@/lib/client';
@@ -129,24 +131,20 @@ const T = {
   }
 } as const;
 
-function beep(enabled: boolean, freq = 520, ms = 90) {
-  if (!enabled || typeof window === 'undefined') return;
-  try {
-    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.frequency.value = freq;
-    osc.type = 'sine';
-    gain.gain.value = 0.06;
-    osc.connect(gain).connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + ms / 1000);
-    osc.onended = () => void ctx.close();
-  } catch {
-    /* audio unavailable */
-  }
+/** Routes the old beep calls to the shared sound engine. */
+function beep(enabled: boolean, freq = 520, _ms = 90) {
+  void _ms;
+  if (!enabled) return;
+  if (freq >= 600) sfx.win(3);
+  else if (freq >= 220) sfx.lose();
+  else sfx.chip();
+}
+
+function parseCard(c: string): FxCard {
+  const suit = c.slice(-1).toLowerCase();
+  const rank = c.slice(0, -1).toUpperCase();
+  const r = rank === 'A' ? 1 : rank === 'J' ? 11 : rank === 'Q' ? 12 : rank === 'K' ? 13 : rank === 'T' ? 10 : Number(rank) || 1;
+  return { r, s: suit === 's' ? 0 : suit === 'h' ? 1 : suit === 'd' ? 2 : 3 };
 }
 
 export function OriginalsClient({
@@ -402,22 +400,10 @@ export function OriginalsClient({
   function Cards({ cards, hidden }: { cards?: string[]; hidden?: boolean }) {
     if (!cards || cards.length === 0) return null;
     return (
-      <div className="flex flex-wrap gap-1.5">
-        {cards.map((c, i) => {
-          const red = c.endsWith('h') || c.endsWith('d');
-          return (
-            <span
-              key={`${c}-${i}`}
-              className={cn(
-                'grid h-14 w-10 place-items-center rounded-lg border bg-white text-sm font-bold shadow',
-                red ? 'border-red-300 text-red-600' : 'border-neutral-300 text-neutral-900'
-              )}
-            >
-              {hidden ? '?' : c.slice(0, -1)}
-              <span className="text-[10px]">{c.slice(-1) === 's' ? '♠' : c.slice(-1) === 'h' ? '♥' : c.slice(-1) === 'd' ? '♦' : '♣'}</span>
-            </span>
-          );
-        })}
+      <div className="flex flex-wrap gap-2">
+        {cards.map((c, i) => (
+          <PlayingCardFx key={`${c}-${i}`} card={parseCard(c)} faceDown={!!hidden} index={i} sound={sound} />
+        ))}
       </div>
     );
   }
