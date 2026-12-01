@@ -1,4 +1,5 @@
 'use client';
+import { PageHero } from '@/components/PageHero';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -217,8 +218,9 @@ export default function RewardsPage() {
 
   if (needAuth) {
     return (
-      <div className="mx-auto max-w-md px-4 py-20 text-center">
-        <h1 className="text-xl font-semibold text-white">{t.signIn}</h1>
+      <div className="mx-auto max-w-2xl space-y-6 px-4 py-8 text-center">
+        <PageHero kicker={t.kicker} icon="★" title={t.title} sub={t.sub} />
+        <h2 className="text-lg font-semibold text-white">{t.signIn}</h2>
         <Link href="/login" className="btn btn-gold mt-6 inline-block">
           {t.signInCta}
         </Link>
@@ -237,11 +239,7 @@ export default function RewardsPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
-      <header className="mb-8">
-        <p className="text-xs uppercase tracking-[0.25em] text-gold/70">{t.kicker}</p>
-        <h1 className="mt-2 text-2xl font-semibold text-white sm:text-3xl">{t.title}</h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted">{t.sub}</p>
-      </header>
+      <div className="mb-8"><PageHero kicker={t.kicker} icon="★" title={t.title} sub={t.sub} /></div>
 
       {err ? (
         <div className="mb-4 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">{err}</div>

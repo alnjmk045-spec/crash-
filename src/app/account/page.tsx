@@ -41,7 +41,8 @@ export default async function AccountPage() {
 
   return (
     <div className="space-y-6">
-      <header className="relative overflow-hidden rounded-3xl border border-gold-500/25 bg-gradient-to-br from-[#171207] via-[#0e0c07] to-black p-6 sm:p-8">
+      <header className="fx-page-hero fx-rise">
+        <div className="fx-page-hero-crest" aria-hidden="true" />
         <div className="pointer-events-none absolute -end-16 -top-20 h-56 w-56 rounded-full bg-gold-500/15 blur-3xl" />
         <div className="relative flex flex-wrap items-center gap-5">
           <div className="grid h-16 w-16 place-items-center rounded-2xl bg-gold-500/15 text-2xl font-black text-gold-300">

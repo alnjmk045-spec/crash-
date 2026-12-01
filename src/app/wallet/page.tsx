@@ -1,4 +1,5 @@
 'use client';
+import { PageHero } from '@/components/PageHero';
 
 import { useEffect, useState } from 'react';
 import { api, money, ago, ApiClientError } from '@/lib/client';
@@ -114,9 +115,12 @@ export default function WalletPage() {
 
   if (error && !points) {
     return (
-      <div className="panel mx-auto max-w-md p-6 text-center">
+      <div className="mx-auto max-w-2xl space-y-6">
+        <PageHero kicker="FORTRESS WALLET" icon="◈" title="المحفظة" sub="نقاطك وأرباحك وكل حركة في مكان واحد." />
+      <div className="panel p-6 text-center">
         <p className="text-sm text-red-300">{error}</p>
         <a href="/login" className="btn-gold mt-4">تسجيل الدخول</a>
+      </div>
       </div>
     );
   }
@@ -127,7 +131,7 @@ export default function WalletPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="heading">المحفظة</h1>
+      <PageHero kicker="FORTRESS WALLET" icon="◈" title="المحفظة" sub="نقاطك وأرباحك وكل حركة في مكان واحد." compact />
 
       <div className="flex gap-1 rounded-xl border border-white/10 bg-ink-900/60 p-1">
         <button onClick={() => setTab('points')} className={cn('tab flex-1', tab === 'points' && 'tab-active')}>

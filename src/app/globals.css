@@ -56,12 +56,23 @@ body {
     @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
   }
 
+  /* Stage 3: every page card gets the beveled black-and-gold surface. */
   .panel {
-    @apply rounded-2xl border border-white/[0.06] bg-ink-850/80 backdrop-blur-xl;
+    @apply rounded-2xl border border-gold-500/[0.14] backdrop-blur-xl transition-colors duration-300;
+    background: linear-gradient(180deg, rgba(26, 26, 31, 0.9), rgba(10, 10, 12, 0.94));
+    box-shadow: 0 22px 50px -34px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(247, 231, 163, 0.07);
+  }
+  a.panel:hover,
+  button.panel:hover {
+    border-color: rgba(240, 205, 92, 0.4);
   }
 
   .panel-gold {
-    @apply rounded-2xl border border-gold-500/25 bg-gradient-to-b from-gold-500/[0.08] to-transparent;
+    @apply rounded-2xl border border-gold-500/35;
+    background:
+      radial-gradient(80% 120% at 90% 0%, rgba(240, 205, 92, 0.16), transparent 60%),
+      linear-gradient(180deg, rgba(26, 26, 31, 0.92), rgba(10, 10, 12, 0.96));
+    box-shadow: 0 22px 50px -34px rgba(212, 175, 55, 0.35), inset 0 1px 0 rgba(247, 231, 163, 0.14);
   }
 
   .btn {
@@ -81,7 +92,7 @@ body {
   }
 
   .input {
-    @apply w-full rounded-xl border border-white/10 bg-ink-900/80 px-4 py-2.5 text-sm text-white placeholder:text-white/30 outline-none transition focus:border-gold-500/60 focus:ring-2 focus:ring-gold-500/20;
+    @apply w-full rounded-xl border border-white/10 bg-ink-950/80 px-4 py-2.5 text-sm text-white placeholder:text-white/30 outline-none transition hover:border-gold-500/30 focus:border-gold-500/60 focus:ring-2 focus:ring-gold-500/20;
   }
 
   .label {
@@ -97,7 +108,7 @@ body {
   }
 
   .heading {
-    @apply font-display text-2xl font-bold tracking-tight text-white sm:text-3xl;
+    @apply font-display text-2xl font-black tracking-tight text-white sm:text-3xl;
   }
 
   .muted {
@@ -109,7 +120,9 @@ body {
   }
 
   .stat {
-    @apply rounded-2xl border border-white/[0.06] bg-ink-850/70 p-4;
+    @apply rounded-2xl border border-gold-500/[0.14] p-4;
+    background: linear-gradient(180deg, rgba(26, 26, 31, 0.85), rgba(10, 10, 12, 0.92));
+    box-shadow: inset 0 1px 0 rgba(247, 231, 163, 0.07);
   }
 
   .tab {
@@ -1112,6 +1125,111 @@ h1, h2, h3, .font-display {
     backdrop-filter: blur(18px);
   }
 
+
+  /* Page hero: crest, spotlight, shine. */
+  .fx-page-hero {
+    @apply fx-edge relative isolate overflow-hidden p-6 sm:p-10;
+    background:
+      radial-gradient(60% 120% at 85% -10%, rgba(240, 205, 92, 0.26), transparent 62%),
+      radial-gradient(40% 80% at 0% 100%, rgba(143, 111, 31, 0.22), transparent 70%),
+      linear-gradient(180deg, #131316, #060607);
+    box-shadow: 0 40px 80px -50px rgba(212, 175, 55, 0.45);
+  }
+  .fx-page-hero-compact {
+    @apply p-5 sm:p-7;
+  }
+  .fx-page-hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 38%, rgba(247, 231, 163, 0.1) 50%, transparent 62%);
+    background-size: 250% 100%;
+    animation: fx-sweep 6s ease-in-out infinite;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .fx-page-hero-crest {
+    position: absolute;
+    inset-inline-end: -4%;
+    top: 50%;
+    width: min(44%, 280px);
+    aspect-ratio: 1;
+    transform: translateY(-50%);
+    background: var(--crest) center / contain no-repeat;
+    opacity: 0.2;
+    mask-image: radial-gradient(circle, #000 45%, transparent 74%);
+    -webkit-mask-image: radial-gradient(circle, #000 45%, transparent 74%);
+    animation: fx-float 7s ease-in-out infinite;
+    z-index: 0;
+  }
+  .fx-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0.8rem;
+    border-radius: 999px;
+    border: 1px solid rgba(240, 205, 92, 0.4);
+    background: rgba(240, 205, 92, 0.1);
+    color: #f7e7a3;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+  }
+
+  .fx-pip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    border: 1px solid;
+    background: rgba(0, 0, 0, 0.35);
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+  .fx-tier {
+    border-radius: 1.5rem;
+    border: 1px solid color-mix(in srgb, var(--tier) 45%, transparent);
+    background:
+      radial-gradient(90% 60% at 100% 0%, color-mix(in srgb, var(--tier) 28%, transparent), transparent 65%),
+      linear-gradient(180deg, #16161a, #09090b);
+    box-shadow: 0 30px 60px -40px color-mix(in srgb, var(--tier) 60%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+  .fx-tier:hover {
+    transform: translateY(-4px);
+  }
+  .fx-tier-current {
+    box-shadow: 0 0 0 2px #f0cd5c, 0 30px 70px -30px rgba(240, 205, 92, 0.6);
+  }
+  .fx-tier-locked {
+    filter: saturate(0.55) brightness(0.9);
+  }
+  .fx-tier-num {
+    position: absolute;
+    inset-inline-end: 0.9rem;
+    bottom: -1.4rem;
+    font-family: var(--font-display), serif;
+    font-size: 8rem;
+    font-weight: 900;
+    line-height: 1;
+    color: var(--tier);
+    opacity: 0.08;
+    pointer-events: none;
+  }
+  .fx-medal {
+    display: grid;
+    place-items: center;
+    width: 3.4rem;
+    height: 3.4rem;
+    border-radius: 1rem;
+    font-size: 1.9rem;
+    line-height: 1;
+    background: color-mix(in srgb, var(--tier) 22%, #000);
+    border: 1px solid color-mix(in srgb, var(--tier) 60%, transparent);
+    box-shadow: 0 0 28px -4px color-mix(in srgb, var(--tier) 70%, transparent);
+  }
+
   .fx-stat {
     @apply fx-edge px-4 py-3;
   }
@@ -1132,6 +1250,14 @@ h1, h2, h3, .font-display {
 }
 
 /* Motion: reveal on mount, staggered via --i. */
+@keyframes fx-sweep {
+  0%, 100% { background-position: 130% 0; }
+  50% { background-position: -30% 0; }
+}
+@keyframes fx-float {
+  0%, 100% { transform: translateY(-50%) scale(1); }
+  50% { transform: translateY(-53%) scale(1.04); }
+}
 @keyframes fx-rise {
   from { opacity: 0; transform: translateY(18px) scale(0.985); }
   to { opacity: 1; transform: none; }
@@ -1150,6 +1276,6 @@ h1, h2, h3, .font-display {
   animation: fx-glint 3.2s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .fx-rise, .fx-glint { animation: none !important; }
+  .fx-rise, .fx-glint, .fx-page-hero::after, .fx-page-hero-crest { animation: none !important; }
   * { scroll-behavior: auto !important; }
 }
