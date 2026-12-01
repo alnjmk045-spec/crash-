@@ -47,7 +47,7 @@ export function PushSetup() {
     let alive = true;
     (async () => {
       try {
-        const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+        const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' });
         const existing = await reg.pushManager.getSubscription();
 
         // The server may have rotated its VAPID keys. A subscription created

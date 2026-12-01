@@ -13,7 +13,18 @@ export const maxDuration = 60;
 const broadcastSchema = z.object({
   title: z.string().min(2).max(90),
   body: z.string().max(300).optional(),
-  link: z.string().max(300).optional(),
+  /** same-site path (/shorts) or https URL */
+  link: z
+    .string()
+    .max(300)
+    .refine((v) => v === '' || v.startsWith('/') && !v.startsWith('//') || /^https:\/\//.test(v), 'الرابط لازم يبدأ بـ / أو https://')
+    .optional(),
+  /** optional image for the push notification (https URL) */
+  image: z
+    .string()
+    .max(500)
+    .refine((v) => v === '' || /^https:\/\//.test(v), 'رابط الصورة لازم يبدأ بـ https://')
+    .optional(),
   /** all | creators | advertisers | active | staff */
   segment: z.enum(['all', 'creators', 'advertisers', 'active', 'staff']).default('all'),
   /** also create an in-app notification row (default true) */
@@ -118,6 +129,7 @@ export async function POST(req: Request) {
         title: body.title,
         body: body.body,
         url: body.link || '/notifications',
+        image: body.image || undefined,
         tag: 'broadcast'
       });
     }
