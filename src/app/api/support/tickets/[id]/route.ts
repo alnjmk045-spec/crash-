@@ -6,7 +6,6 @@ import { z } from 'zod';
 import { permissionsFor } from '@/lib/rbac';
 import { alertAdmins } from '@/lib/admin-alerts';
 import { notify } from '@/lib/notify';
-import { checkRateLimit } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
