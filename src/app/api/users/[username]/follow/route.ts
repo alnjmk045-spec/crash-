@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
+import { checkRateLimit } from '@/lib/rate-limit';
 import { ok, handleError, ApiError } from '@/lib/http';
 import { notify } from '@/lib/notify';
 import { isPrismaUniqueError } from '@/lib/points';
@@ -11,6 +12,7 @@ type Params = { params: { username: string } };
 export async function POST(_req: Request, { params }: Params) {
   try {
     const me = await requireUser();
+    await checkRateLimit(`users-username-follow:${me.id}`, 60, 60);
     const target = await prisma.user.findUnique({
       where: { username: params.username },
       select: { id: true, status: true }

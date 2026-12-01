@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
+import { checkRateLimit } from '@/lib/rate-limit';
 import { ok, handleError, readJson, ApiError } from '@/lib/http';
 import { z } from 'zod';
 import { alertAdmins } from '@/lib/admin-alerts';
@@ -47,6 +48,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const user = await requireUser();
+    await checkRateLimit(`verification:${user.id}`, 5, 3600);
     if (user.verified) throw new ApiError(409, 'حسابك موثّق بالفعل ✅', 'ALREADY_VERIFIED');
 
     const body = requestSchema.parse(await readJson(req));

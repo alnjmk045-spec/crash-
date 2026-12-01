@@ -1,4 +1,5 @@
 import { requireUser } from '@/lib/auth';
+import { checkRateLimit } from '@/lib/rate-limit';
 import { ok, handleError, readJson } from '@/lib/http';
 import { getOrCreateSeed, rotateSeed, setClientSeed, sha256 } from '@/lib/casino';
 import { z } from 'zod';
@@ -31,6 +32,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const user = await requireUser();
+    await checkRateLimit(`casino-seed:${user.id}`, 10, 3600);
     const body = schema.parse(await readJson(req));
     if (body.action === 'rotate') {
       const seed = await rotateSeed(user.id);

@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
+import { checkRateLimit } from '@/lib/rate-limit';
 import { ok, handleError, ApiError } from '@/lib/http';
 import { notify } from '@/lib/notify';
 import { alertAdmins } from '@/lib/admin-alerts';
@@ -10,6 +11,7 @@ export const runtime = 'nodejs';
 export async function POST() {
   try {
     const user = await requireUser();
+    await checkRateLimit(`creator-apply:${user.id}`, 5, 3600);
     const profile = await prisma.profile.findUnique({ where: { userId: user.id } });
     if (profile?.isCreator) throw new ApiError(409, 'أنت منضم بالفعل لبرنامج صناع المحتوى', 'ALREADY_CREATOR');
 

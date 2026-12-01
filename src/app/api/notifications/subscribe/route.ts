@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
+import { checkRateLimit } from '@/lib/rate-limit';
 import { ok, handleError, readJson, ApiError } from '@/lib/http';
 import { z } from 'zod';
 
@@ -18,6 +19,7 @@ const subscribeSchema = z.object({
 export async function POST(req: Request) {
   try {
     const user = await requireUser();
+    await checkRateLimit(`notifications-subscribe:${user.id}`, 20, 3600);
     const body = subscribeSchema.parse(await readJson(req));
     const userAgent = req.headers.get('user-agent')?.slice(0, 300) ?? null;
 

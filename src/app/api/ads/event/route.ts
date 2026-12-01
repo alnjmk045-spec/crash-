@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
+import { checkRateLimit } from '@/lib/rate-limit';
 import { ok, handleError, readJson, clientIp, ApiError } from '@/lib/http';
 import { z } from 'zod';
 import { bucketFor, hashIp, viewerKey } from '@/lib/antifraud';
@@ -28,6 +29,7 @@ export async function POST(req: Request) {
 
     const viewer = await getCurrentUser();
     const ip = clientIp(req);
+    await checkRateLimit(`ads-event-ip:${ip}`, 600, 60);
     const ua = req.headers.get('user-agent') || '';
     const body = eventSchema.parse(await readJson(req));
 
