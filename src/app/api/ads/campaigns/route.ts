@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
+import { checkRateLimit } from '@/lib/rate-limit';
 import { ok, handleError, readJson, ApiError } from '@/lib/http';
 import { campaignSchema } from '@/lib/validation';
 import { getSettings } from '@/lib/settings';
@@ -33,6 +34,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const user = await requireUser();
+    await checkRateLimit(`ads-campaigns:${user.id}`, 20, 3600);
     const settings = await getSettings();
     if (!settings.adsEnabled) throw new ApiError(403, 'نظام الإعلانات متوقف حاليًا', 'ADS_DISABLED');
 

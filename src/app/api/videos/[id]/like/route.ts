@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
+import { checkRateLimit } from '@/lib/rate-limit';
 import { ok, handleError, ApiError } from '@/lib/http';
 import { awardPoints, POINTS_RULES, isPrismaUniqueError } from '@/lib/points';
 import { notify } from '@/lib/notify';
@@ -11,6 +12,7 @@ type Params = { params: { id: string } };
 export async function POST(_req: Request, { params }: Params) {
   try {
     const user = await requireUser();
+    await checkRateLimit(`videos-id-like:${user.id}`, 120, 60);
     const video = await prisma.video.findUnique({ where: { id: params.id } });
     if (!video || video.status !== 'PUBLISHED') throw new ApiError(404, 'الفيديو غير موجود', 'NOT_FOUND');
 

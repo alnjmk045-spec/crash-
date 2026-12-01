@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
+import { checkRateLimit } from '@/lib/rate-limit';
 import { ok, handleError, readJson, ApiError } from '@/lib/http';
 import { z } from 'zod';
 import { PLANS, PAYMENT_METHODS, priceFor, getMembership, expireStaleSubscriptions } from '@/lib/membership';
@@ -77,6 +78,7 @@ const schema = z.object({
 export async function POST(req: Request) {
   try {
     const user = await requireUser();
+    await checkRateLimit(`membership:${user.id}`, 10, 3600);
     const body = schema.parse(await readJson(req));
 
     // One open order at a time keeps the review queue honest.

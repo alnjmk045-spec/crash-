@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
+import { checkRateLimit } from '@/lib/rate-limit';
 import { ok, handleError, readJson, ApiError } from '@/lib/http';
 import { z } from 'zod';
 import { permissionsFor } from '@/lib/rbac';
@@ -50,6 +51,7 @@ const messageSchema = z.object({ body: z.string().min(1).max(2000) });
 export async function POST(req: Request, { params }: Params) {
   try {
     const user = await requireUser();
+    await checkRateLimit(`support-tickets-id:${user.id}`, 30, 3600);
     const perms = await permissionsFor(user);
     const isStaff = user.isRoot || perms.includes('support.reply');
     const ticket = await prisma.supportTicket.findUnique({ where: { id: params.id } });

@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
+import { checkRateLimit } from '@/lib/rate-limit';
 import { ok, handleError, readJson, ApiError } from '@/lib/http';
 import { gameSubmitSchema } from '@/lib/validation';
 import { validateGameSubmission, gamePointsForScore } from '@/lib/antifraud';
@@ -14,6 +15,7 @@ type Params = { params: { slug: string } };
 export async function POST(req: Request, { params }: Params) {
   try {
     const user = await requireUser();
+    await checkRateLimit(`games-slug-submit:${user.id}`, 60, 60);
     const body = gameSubmitSchema.parse(await readJson(req));
 
     const session = await prisma.gameSession.findUnique({ where: { token: body.token }, include: { game: true } });

@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
+import { checkRateLimit } from '@/lib/rate-limit';
 import { ok, handleError, readJson, ApiError } from '@/lib/http';
 import { creativeSchema } from '@/lib/validation';
 import { isSafeMediaUrl } from '@/lib/storage';
@@ -9,6 +10,7 @@ export const runtime = 'nodejs';
 export async function POST(req: Request) {
   try {
     const user = await requireUser();
+    await checkRateLimit(`ads-creatives:${user.id}`, 30, 3600);
     const body = creativeSchema.parse(await readJson(req));
     const campaign = await prisma.campaign.findUnique({ where: { id: body.campaignId } });
     if (!campaign) throw new ApiError(404, 'الحملة غير موجودة', 'NOT_FOUND');

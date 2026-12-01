@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
+import { checkRateLimit } from '@/lib/rate-limit';
 import { ok, handleError } from '@/lib/http';
 import { makeLinkCode, getTelegramConfig } from '@/lib/telegram';
 
@@ -37,6 +38,7 @@ export async function GET() {
 export async function POST() {
   try {
     const user = await requireUser();
+    await checkRateLimit(`telegram-link:${user.id}`, 10, 3600);
     const code = makeLinkCode();
     const expires = new Date(Date.now() + 15 * 60 * 1000);
     await prisma.user.update({
