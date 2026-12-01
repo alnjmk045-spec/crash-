@@ -10,6 +10,11 @@ import { setSetting } from '@/lib/settings';
 import { hashPassword } from '@/lib/auth';
 import { staffCreateSchema } from '@/lib/validation';
 import { z } from 'zod';
+import { settleEvent } from '@/lib/sports';
+import { applyEntry, ensureAccounts } from '@/lib/wallet';
+import { demoProvider } from '@/lib/providers/demo';
+import { syncProvider, logProvider } from '@/lib/providers/adapter';
+import { VIP_TIERS } from '@/lib/levels';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -60,7 +65,14 @@ export async function GET(req: Request, { params }: Ctx) {
             id: true, email: true, username: true, role: true, status: true, isRoot: true,
             verified: true, verifiedAt: true,
             pointsBalance: true, createdAt: true, lastLoginAt: true,
-            profile: { select: { displayName: true, isCreator: true } },
+            profile: { select: { displayName: true, isCreator: true, country: true } },
+            // Most recent connection, used to compare the declared country with
+            // the one the account actually connects from.
+            loginSessions: {
+              orderBy: { lastSeenAt: 'desc' },
+              take: 1,
+              select: { ipMasked: true, country: true, lastSeenAt: true }
+            },
             _count: { select: { videos: true, followsTo: true } }
           }
         });
@@ -129,8 +141,137 @@ export async function GET(req: Request, { params }: Ctx) {
         });
         return ok({ items });
       }
+      case 'games': {
+        await requirePermission(actor, 'games.read');
+        const [byKind, recent, total] = await Promise.all([
+          prisma.casinoBet.groupBy({ by: ['game'], _count: { _all: true }, _sum: { betPoints: true, payoutPoints: true } }),
+          prisma.casinoBet.findMany({
+            orderBy: { createdAt: 'desc' },
+            take: 40,
+            include: { user: { select: { username: true } } }
+          }),
+          prisma.casinoBet.count()
+        ]);
+        return ok({ byKind, recent, total });
+      }
+      case 'casino': {
+        await requirePermission(actor, 'games.read');
+        const since = new Date(Date.now() - 24 * 3600 * 1000);
+        const [bets24h, wagered, paidOut, openSports] = await Promise.all([
+          prisma.casinoBet.count({ where: { createdAt: { gte: since } } }),
+          prisma.casinoBet.aggregate({ _sum: { betPoints: true }, where: { createdAt: { gte: since } } }),
+          prisma.casinoBet.aggregate({ _sum: { payoutPoints: true }, where: { createdAt: { gte: since } } }),
+          prisma.sportsPrediction.count({ where: { status: 'PENDING' } })
+        ]);
+        const wageredSum = wagered._sum.betPoints ?? 0;
+        const payoutSum = paidOut._sum.payoutPoints ?? 0;
+        return ok({
+          bets24h,
+          wagered: wageredSum,
+          paidOut: payoutSum,
+          hold: wageredSum - payoutSum,
+          rtp: wageredSum > 0 ? Math.round((payoutSum / wageredSum) * 1000) / 10 : 0,
+          openSports
+        });
+      }
+      case 'providers': {
+        await requirePermission(actor, 'games.read');
+        const items = await prisma.provider.findMany({
+          orderBy: { createdAt: 'asc' },
+          include: { _count: { select: { games: true } } }
+        });
+        const logs = await prisma.providerLog.findMany({ orderBy: { createdAt: 'desc' }, take: 30 });
+        return ok({ items, logs });
+      }
+      case 'sports': {
+        await requirePermission(actor, 'games.read');
+        const [events, openCount] = await Promise.all([
+          prisma.sportsEvent.findMany({ orderBy: { startsAt: 'asc' }, take: 60 }),
+          prisma.sportsPrediction.count({ where: { status: 'PENDING' } })
+        ]);
+        return ok({ items: events, openPredictions: openCount });
+      }
+      case 'wallets': {
+        await requirePermission(actor, 'users.read');
+        const grouped = await prisma.walletAccount.groupBy({ by: ['kind'], _sum: { balance: true }, _count: { _all: true } });
+        const top = await prisma.walletAccount.findMany({
+          orderBy: { balance: 'desc' },
+          take: 25,
+          include: { user: { select: { username: true, profile: { select: { displayName: true } } } } }
+        });
+        return ok({ grouped, top });
+      }
+      case 'transactions': {
+        await requirePermission(actor, 'users.read');
+        const [walletEntries, pointsEntries] = await Promise.all([
+          prisma.walletEntry.findMany({
+            orderBy: { createdAt: 'desc' },
+            take: 60,
+            include: { account: { include: { user: { select: { username: true } } } } }
+          }),
+          prisma.pointsLedger.findMany({
+            orderBy: { createdAt: 'desc' },
+            take: 40,
+            include: { user: { select: { username: true } } }
+          })
+        ]);
+        return ok({ walletEntries, pointsEntries });
+      }
+      case 'withdrawals': {
+        await requirePermission(actor, 'payouts.review');
+        const [payouts, byStatus] = await Promise.all([
+          prisma.payout.findMany({
+            orderBy: { requestedAt: 'desc' },
+            take: 80,
+            include: { user: { select: { username: true, profile: { select: { displayName: true } } } } }
+          }),
+          prisma.payout.groupBy({ by: ['status'], _sum: { amountCents: true }, _count: { _all: true } })
+        ]);
+        return ok({
+          items: payouts,
+          byStatus,
+          withdrawalsEnabled: false,
+          note:
+            '\u0627\u0644\u0633\u062d\u0628 \u0627\u0644\u0646\u0642\u062f\u064a \u0645\u0639\u0637\u0651\u0644 \u062d\u062a\u0649 \u0627\u0633\u062a\u0643\u0645\u0627\u0644 \u0627\u0644\u062a\u0631\u062e\u064a\u0635 \u0648 KYC/AML. \u0627\u0644\u0637\u0644\u0628\u0627\u062a \u0627\u0644\u0645\u0639\u0631\u0648\u0636\u0629 \u0644\u0644\u0645\u0631\u0627\u062c\u0639\u0629 \u0641\u0642\u0637.'
+        });
+      }
+      case 'security': {
+        await requirePermission(actor, 'audit.read');
+        const since = new Date(Date.now() - 7 * 24 * 3600 * 1000);
+        const [sessions, revoked, failedLogins, recentAudit] = await Promise.all([
+          prisma.loginSession.count({ where: { revokedAt: null, lastSeenAt: { gte: since } } }),
+          prisma.loginSession.count({ where: { revokedAt: { not: null } } }),
+          prisma.auditLog.count({ where: { action: 'LOGIN_FAILED', createdAt: { gte: since } } }),
+          prisma.auditLog.findMany({
+            where: { action: { in: ['LOGIN_FAILED', 'USER_BAN', 'SETTINGS_UPDATE', 'WALLET_ADJUST'] } },
+            orderBy: { createdAt: 'desc' },
+            take: 40,
+            include: { actor: { select: { username: true } } }
+          })
+        ]);
+        const devices = await prisma.loginSession.findMany({
+          orderBy: { lastSeenAt: 'desc' },
+          take: 40,
+          where: { revokedAt: null },
+          include: {
+            user: {
+              select: {
+                username: true,
+                // The country the account declared, so each session row can be
+                // flagged when it disagrees with the connection's country.
+                profile: { select: { country: true } }
+              }
+            }
+          }
+        });
+        return ok({ sessions, revoked, failedLogins, recentAudit, devices });
+      }
+      case 'vip': {
+        await requirePermission(actor, 'users.read');
+        const counts = await prisma.user.groupBy({ by: ['role'], _count: { _all: true } });
+        return ok({ tiers: VIP_TIERS, counts });
+      }
       case 'settings': {
-        await requirePermission(actor, 'settings.read');
         const rows = await prisma.setting.findMany();
         return ok({ items: rows });
       }
@@ -365,8 +506,79 @@ export async function POST(req: Request, { params }: Ctx) {
         await audit({ actorId: actor.id, action: 'STAFF_UPDATE', targetType: 'staff', targetId: created.id, metadata: { department: input.department }, ip });
         return ok({ staff: created.staff }, { status: 201 });
       }
-      case 'settings': {
+      case 'providers': {
+        await requirePermission(actor, 'games.manage');
+        const slug = z.string().min(2).parse(body.slug ?? 'fortress-demo');
+        const action = z.enum(['sync', 'status']).parse(body.action ?? 'sync');
+        const provider = await prisma.provider.upsert({
+          where: { slug },
+          create: { slug, name: demoProvider.name, adapter: demoProvider.id, status: 'ACTIVE', demoOnly: true },
+          update: {}
+        });
+        if (action === 'sync') {
+          const res = await syncProvider(slug, demoProvider);
+          await audit({ actorId: actor.id, action: 'PROVIDER_SYNC', targetType: 'provider', targetId: provider.id, metadata: res, ip });
+          return ok(res);
+        }
+        const status = await demoProvider.status();
+        await prisma.provider.update({ where: { id: provider.id }, data: { status } });
+        await logProvider(provider.id, 'status', status);
+        return ok({ status });
+      }
+      case 'sports': {
+        await requirePermission(actor, 'games.manage');
+        const action = z.enum(['settle', 'create']).parse(body.action ?? 'settle');
+        if (action === 'settle') {
+          const eventId = z.string().min(1).parse(body.eventId);
+          const homeScore = z.number().int().min(0).max(99).parse(body.homeScore);
+          const awayScore = z.number().int().min(0).max(99).parse(body.awayScore);
+          const res = await settleEvent(eventId, homeScore, awayScore);
+          await audit({ actorId: actor.id, action: 'SPORTS_SETTLE', targetType: 'sports_event', targetId: eventId, metadata: res, ip });
+          return ok(res);
+        }
+        const created = await prisma.sportsEvent.create({
+          data: {
+            league: z.string().min(1).parse(body.league),
+            leagueAr: typeof body.leagueAr === 'string' ? body.leagueAr : null,
+            homeTeam: z.string().min(1).parse(body.homeTeam),
+            awayTeam: z.string().min(1).parse(body.awayTeam),
+            startsAt: new Date(z.string().parse(body.startsAt)),
+            oddsHome: z.number().min(1.01).parse(body.oddsHome),
+            oddsDraw: z.number().min(1.01).parse(body.oddsDraw),
+            oddsAway: z.number().min(1.01).parse(body.oddsAway)
+          }
+        });
+        await audit({ actorId: actor.id, action: 'SPORTS_CREATE', targetType: 'sports_event', targetId: created.id, ip });
+        return ok({ created });
+      }
+      case 'wallets': {
+        await requirePermission(actor, 'users.write');
+        const userId = z.string().min(1).parse(body.userId);
+        const kind = z.enum(['DEMO', 'REWARD']).parse(body.kind);
+        const amount = z.number().int().min(-100000).max(100000).parse(body.amount);
+        const note = typeof body.note === 'string' ? body.note.slice(0, 200) : 'تعديل إداري';
+        await ensureAccounts(userId);
+        const res = await applyEntry({
+          userId,
+          kind,
+          delta: amount,
+          reason: 'ADMIN_ADJUSTMENT',
+          refType: 'admin_credit',
+          refId: `${actor.id}:${Date.now()}`,
+          note,
+          idempotencyKey: `admin-wallet:${actor.id}:${Date.now()}`
+        });
+        await audit({ actorId: actor.id, action: 'WALLET_ADJUST', targetType: 'user', targetId: userId, metadata: { kind, amount, note }, ip });
+        return ok(res);
+      }
+      case 'vip': {
         await requirePermission(actor, 'settings.write');
+        const tiers = z.array(z.unknown()).parse(body.tiers);
+        await setSetting('vipTiers' as never, tiers as never, actor.id);
+        await audit({ actorId: actor.id, action: 'VIP_UPDATE', targetType: 'setting', targetId: 'vipTiers', metadata: { count: tiers.length }, ip });
+        return ok({ updated: true });
+      }
+      case 'settings': {
         const key = z.string().min(2).max(50).parse(body.key);
         await setSetting(key as never, body.value, actor.id);
         await audit({ actorId: actor.id, action: 'SETTINGS_UPDATE', targetType: 'setting', targetId: key, metadata: { value: body.value as never }, ip });

@@ -33,6 +33,9 @@ const casinoFiles = all.filter((p) => {
     r === 'lib/casino.ts' ||
     r === 'lib/casinoCatalog.ts' ||
     r === 'lib/gameTheme.ts' ||
+    r === 'lib/games/registry.ts' ||
+    r.startsWith('lib/casino/') ||
+    r.startsWith('app/casino/') ||
     r.startsWith('app/api/casino/') ||
     r.startsWith('components/casino/')
   );
@@ -44,6 +47,7 @@ const moneyFiles = all.filter((p) => {
   return (
     r === 'lib/points.ts' ||
     r === 'lib/earnings.ts' ||
+    r === 'lib/wallet.ts' ||
     r === 'lib/membership.ts' ||
     r.startsWith('app/api/points/') ||
     r.startsWith('app/api/earnings/') ||
@@ -69,7 +73,9 @@ describe('casino wall', () => {
       /api\/earnings/,
       /\bredeem\b/i,
       /earnings\/payout/,
-      /prisma\.payout/
+      /prisma\.payout/,
+      /from ['"]@?[./]*(?:lib\/)?wallet['"]/,
+      /api\/wallet/
     ];
     for (const f of casinoFiles) {
       const src = read(f);
@@ -104,9 +110,16 @@ describe('casino wall', () => {
   });
 
   it('every reference to casinoBalance lives in casino code or the schema-facing pages', () => {
-    const allowed = new Set([...casinoFiles.map(rel), 'app/api/telegram/webhook/route.ts', 'app/casino/page.tsx', 'app/casino/[slug]/page.tsx']);
+    const allowed = new Set([...casinoFiles.map(rel), 'app/api/telegram/webhook/route.ts']);
     for (const f of all) {
       if (/casinoBalance/.test(read(f))) expect(allowed.has(rel(f)), `${rel(f)} reads chips`).toBe(true);
     }
+  });
+
+  it('players cannot transfer value between ledgers (no bridge into redeemable points)', () => {
+    const wallet = read(all.find((p) => rel(p) === 'lib/wallet.ts') as string);
+    const route = read(all.find((p) => rel(p) === 'app/api/wallet/transfer/route.ts') as string);
+    expect(/TRANSFERS_DISABLED/.test(wallet)).toBe(true);
+    expect(/transfer\(/.test(route)).toBe(false);
   });
 });

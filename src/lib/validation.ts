@@ -12,6 +12,16 @@ export const registerSchema = z.object({
   password: z.string().min(8).max(128),
   displayName: z.string().min(2).max(50),
   language: z.enum(['ar', 'en']).default('ar'),
+  /**
+   * Self-declared country (ISO 3166-1 alpha-2). Optional so older clients keep
+   * working; when present it must be a real code, never free text.
+   */
+  country: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{2}$/, 'INVALID_COUNTRY')
+    .optional(),
   /** Invite code or @username of the person who referred this signup. */
   ref: z.string().trim().max(40).optional()
 });

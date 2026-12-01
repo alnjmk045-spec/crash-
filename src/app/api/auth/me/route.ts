@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/db';
 import { getCurrentUser, requireUser, toSafeUser } from '@/lib/auth';
-import { ok, handleError, readJson } from '@/lib/http';
+import { ok, handleError, readJson, ApiError } from '@/lib/http';
+import { normalizeCountry } from '@/lib/countries';
 import { permissionsFor } from '@/lib/rbac';
 import { pointsToNextLevel } from '@/lib/points';
 import { isAllowedImageValue, MAX_INLINE_IMAGE_CHARS } from '@/lib/media';
@@ -21,7 +22,13 @@ const updateSchema = z.object({
   bio: z.string().max(300).optional(),
   avatarUrl: imageValue.optional().nullable(),
   bannerUrl: imageValue.optional().nullable(),
-  country: z.string().max(2).optional().nullable(),
+  country: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{2}$/, 'INVALID_COUNTRY')
+    .optional()
+    .nullable(),
   language: z.enum(['ar', 'en']).optional(),
   website: z.string().url().max(200).optional().nullable(),
   // Open/closed switch for the public followers list.
@@ -47,6 +54,11 @@ export async function PATCH(req: Request) {
   try {
     const user = await requireUser();
     const body = updateSchema.parse(await readJson(req));
+    // Reject codes that are not in the country registry: the flag and the
+    // declared-vs-detected comparison both depend on a real ISO code.
+    if (body.country && !normalizeCountry(body.country)) {
+      throw new ApiError(422, 'الدولة غير معروفة / Unknown country', 'INVALID_COUNTRY');
+    }
     const profile = await prisma.profile.update({ where: { userId: user.id }, data: body });
     return ok({ profile });
   } catch (e) {

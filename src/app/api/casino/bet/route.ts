@@ -9,7 +9,22 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const schema = z.object({
-  game: z.enum(['SLOTS', 'ROULETTE', 'DICE', 'CRASH', 'PLINKO']),
+  game: z.enum([
+    'SLOTS',
+    'ROULETTE',
+    'DICE',
+    'CRASH',
+    'PLINKO',
+    'AMERICAN_ROULETTE',
+    'MINES',
+    'WHEEL',
+    'KENO',
+    'BACCARAT',
+    'SICBO',
+    'NUMBER_CHALLENGE',
+    'DICE_ARENA',
+    'TEXAS_HOLDEM'
+  ]),
   bet: z.number().int(),
   params: z.record(z.unknown()).optional()
 });

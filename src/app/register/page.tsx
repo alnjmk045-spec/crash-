@@ -5,10 +5,16 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, ApiClientError } from '@/lib/client';
 import { Logo } from '@/components/Logo';
+import { CountrySelect } from '@/components/CountrySelect';
+import { flagOf, getCountry } from '@/lib/countries';
+
+type Geo = { detected: string | null; ip: string | null };
 
 export default function RegisterPage() {
   const router = useRouter();
   const [form, setForm] = useState({ email: '', username: '', password: '', displayName: '' });
+  const [country, setCountry] = useState('');
+  const [geo, setGeo] = useState<Geo>({ detected: null, ip: null });
   const [accept, setAccept] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -19,6 +25,23 @@ export default function RegisterPage() {
   useEffect(() => {
     const code = new URLSearchParams(window.location.search).get('ref');
     if (code) setRef(code.trim().slice(0, 40));
+  }, []);
+
+  // Ask the server which country this connection appears to come from and
+  // preselect it. The member can still change it — the real country is stored
+  // alongside, so a deliberate mismatch stays visible to admins.
+  useEffect(() => {
+    let alive = true;
+    api<Geo>('/api/geo')
+      .then((g) => {
+        if (!alive) return;
+        setGeo(g);
+        if (g.detected) setCountry((c) => c || g.detected!);
+      })
+      .catch(() => null);
+    return () => {
+      alive = false;
+    };
   }, []);
 
   function set(k: keyof typeof form, v: string) {
@@ -41,6 +64,7 @@ export default function RegisterPage() {
           username: form.username,
           password: form.password,
           displayName: form.displayName || form.username,
+          ...(country ? { country } : {}),
           ...(ref ? { ref } : {})
         }
       });
@@ -116,6 +140,35 @@ export default function RegisterPage() {
               placeholder="8 أحرف على الأقل"
             />
           </div>
+
+          <div>
+            <label className="label">الدولة / Country</label>
+            <CountrySelect value={country} onChange={setCountry} detected={geo.detected} />
+            <p className="mt-1 text-[10px] leading-relaxed text-white/30">
+              تظهر علامة دولتك بجانب اسمك في كل مكان. تغييرها لا يخفي الدولة الحقيقية لاتصالك.
+            </p>
+          </div>
+
+          {(geo.detected || geo.ip) && (
+            <div className="flex items-start gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[11px] leading-relaxed text-white/50">
+              <span className="text-base leading-none">{geo.detected ? flagOf(geo.detected) : '🌐'}</span>
+              <span>
+                اتصالك يبدو من{' '}
+                <span className="font-semibold text-gold-300">
+                  {geo.detected ? getCountry(geo.detected)?.nameAr ?? geo.detected : 'دولة غير معروفة'}
+                </span>
+                {geo.ip ? (
+                  <>
+                    {' '}· عنوان IP: <span className="font-mono text-white/60" dir="ltr">{geo.ip}</span>
+                  </>
+                ) : null}
+                <br />
+                <span className="text-white/30">
+                  نُسجّل الدولة الفعلية لكل جلسة لأغراض الأمان ومكافحة الاحتيال.
+                </span>
+              </span>
+            </div>
+          )}
 
           <label className="flex items-start gap-2 text-[11px] leading-relaxed text-white/55">
             <input

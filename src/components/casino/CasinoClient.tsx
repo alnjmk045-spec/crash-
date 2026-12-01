@@ -4,10 +4,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { api, ApiClientError, fmt } from '@/lib/client';
 import { cn } from '@/lib/utils';
-import { themeFor } from '@/lib/gameTheme';
-import type { CatalogGame } from '@/lib/casinoCatalog';
-import { relatedGames } from '@/lib/casinoCatalog';
-import SlotMachine from './SlotMachine';
 
 type Limits = { minBet: number; maxBet: number; maxDailyLoss: number; maxPayout: number };
 
@@ -64,19 +60,14 @@ export function CasinoClient({
   initialBalance,
   limits,
   seedHash,
-  clientSeed,
-  lang = 'ar'
+  clientSeed
 }: {
-  /** Full catalogue entry — the engine comes from `game.engine`, the look from the slug. */
-  game: CatalogGame;
+  game: string;
   initialBalance: number;
   limits: Limits;
   seedHash: string;
   clientSeed: string;
-  lang?: 'ar' | 'en';
 }) {
-  const engine = game.engine;
-  const theme = themeFor(game);
   const [balance, setBalance] = useState(initialBalance);
   const [bet, setBet] = useState(Math.max(limits.minBet, 50));
   const [busy, setBusy] = useState(false);
@@ -86,14 +77,13 @@ export function CasinoClient({
 
   // The API speaks UPPERCASE enums (DICE, CRASH...), the UI keys are lowercase.
   // Normalising here is what makes the game boards actually render.
-  const g = engine.toLowerCase();
-  const related = useMemo(() => relatedGames(game), [game]);
+  const g = game.toLowerCase();
 
   async function play(params: Record<string, unknown>): Promise<PlayRes | null> {
     setBusy(true);
     setError('');
     try {
-      const r = await api<PlayRes>('/api/casino/bet', { method: 'POST', json: { game: engine, bet, params } });
+      const r = await api<PlayRes>('/api/casino/bet', { method: 'POST', json: { game, bet, params } });
       setBalance(r.balance);
       setLast(r);
       setHistory((h) =>
@@ -122,14 +112,14 @@ export function CasinoClient({
               {GAME_META[g]?.icon ?? '🎰'}
             </span>
             <div>
-              <p className="text-[11px] uppercase tracking-widest text-white/45">{game.provider} · FORTRESS CASINO</p>
-              <h1 className="font-display text-xl font-black text-white sm:text-2xl">{lang === 'ar' ? game.nameAr : game.nameEn}</h1>
+              <p className="text-[11px] uppercase tracking-widest text-white/45">FORTRESS CASINO</p>
+              <h1 className="font-display text-xl font-black text-white sm:text-2xl">{GAME_META[g]?.ar ?? game}</h1>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <div className="casino-stat">
               <p className="text-[10px] text-white/45">رصيدك</p>
-              <p className="font-display text-base font-bold text-gold-300">{fmt(balance)} 🪙</p>
+              <p className="font-display text-base font-bold text-gold-300">{fmt(balance)} ★</p>
             </div>
             <div className="casino-stat">
               <p className="text-[10px] text-white/45">الرهان</p>
@@ -177,23 +167,8 @@ export function CasinoClient({
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[1fr_280px]">
-        <div
-          className="casino-card p-4 sm:p-6"
-          style={{ ['--c1' as string]: theme.c1, ['--c2' as string]: theme.c2 }}
-        >
-          {g === 'slots' && (
-            <SlotMachine
-              theme={theme}
-              bet={bet}
-              busy={busy}
-              onPlay={play}
-              last={last}
-              nameAr={game.nameAr}
-              nameEn={game.nameEn}
-              lang={lang}
-              rtp={game.rtp}
-            />
-          )}
+        <div className="casino-card p-4 sm:p-6">
+          {g === 'slots' && <Slots bet={bet} busy={busy} onPlay={play} last={last} />}
           {g === 'roulette' && <Roulette busy={busy} onPlay={play} last={last} />}
           {g === 'dice' && <Dice busy={busy} onPlay={play} last={last} />}
           {g === 'crash' && <Crash busy={busy} onPlay={play} last={last} />}
@@ -241,22 +216,20 @@ export function CasinoClient({
         </aside>
       </div>
 
-      <div>
-        <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-white/35">
-          {lang === 'ar' ? 'ألعاب مشابهة' : 'More like this'}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {related.map((r) => (
-            <Link
-              key={r.slug}
-              href={`/casino/${r.slug}`}
-              className={cn('chip-btn', r.slug === game.slug && 'border-gold-400/60 bg-gold-500/15 text-gold-200')}
-            >
-              <span aria-hidden>{r.symbol}</span>
-              {lang === 'ar' ? r.nameAr : r.nameEn}
-            </Link>
-          ))}
-        </div>
+      <div className="flex flex-wrap gap-2">
+        {Object.entries(GAME_META).map(([slug, m]) => (
+          <Link
+            key={slug}
+            href={`/casino/${slug}`}
+            className={cn(
+              'chip-btn',
+              slug === game && 'border-gold-400/60 bg-gold-500/15 text-gold-200'
+            )}
+          >
+            <span>{m.icon}</span>
+            {m.ar}
+          </Link>
+        ))}
       </div>
     </div>
   );
@@ -295,6 +268,80 @@ function ResultBanner({ last }: { last: PlayRes | null }) {
 
 /* ------------------------------- SLOTS ------------------------------- */
 
+const REEL_SYMBOLS = ['💎', '👑', '🔥', '⭐', '🍒', '🍋'];
+
+function Slots({ bet, busy, onPlay, last }: { bet: number; busy: boolean; onPlay: (p: Record<string, unknown>) => Promise<PlayRes | null>; last: PlayRes | null }) {
+  const [spinning, setSpinning] = useState(false);
+  const [display, setDisplay] = useState<string[]>(['🍒', '⭐', '🔥']);
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timer.current) clearInterval(timer.current);
+    };
+  }, []);
+
+  async function spin() {
+    if (busy || spinning) return;
+    setSpinning(true);
+    timer.current = setInterval(() => {
+      setDisplay([0, 1, 2].map(() => REEL_SYMBOLS[Math.floor(Math.random() * REEL_SYMBOLS.length)]));
+    }, 70);
+    const r = await onPlay({});
+    setTimeout(() => {
+      if (timer.current) clearInterval(timer.current);
+      if (r) {
+        const syms = (r.outcome.symbols as string[]) || display;
+        setDisplay(syms);
+      }
+      setSpinning(false);
+    }, 700);
+  }
+
+  return (
+    <div>
+      <div className="rounded-3xl border border-fuchsia-400/25 bg-gradient-to-b from-fuchsia-500/10 via-violet-500/5 to-transparent p-4">
+        <div className="grid grid-cols-3 gap-3">
+          {display.map((s, i) => (
+            <div
+              key={i}
+              className={cn(
+                'grid aspect-[3/4] place-items-center rounded-2xl border border-white/10 bg-black/50 text-5xl shadow-inner sm:text-6xl',
+                spinning && 'animate-reel-spin'
+              )}
+            >
+              {s}
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 flex items-center justify-between text-[11px] text-white/50">
+          <span>RTP ≈ 95%</span>
+          <span>أعلى فوز 60×</span>
+        </div>
+      </div>
+      <button onClick={spin} disabled={busy || spinning} className="btn-gold mt-4 w-full text-base">
+        {spinning ? 'بتلف…' : `لف بـ ${fmt(bet)} نقطة`}
+      </button>
+      <ResultBanner last={last} />
+      <div className="mt-4 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+        {[
+          ['💎💎💎', '60×'],
+          ['👑👑👑', '30×'],
+          ['🔥🔥🔥', '15×'],
+          ['⭐⭐⭐', '8×'],
+          ['🍒🍒🍒', '5×'],
+          ['🍋🍋🍋', '3×'],
+          ['أي زوج', '1.4×']
+        ].map(([a, b]) => (
+          <div key={a} className="paytable-cell">
+            <span>{a}</span>
+            <span className="font-bold text-gold-300">{b}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 /* ------------------------------ ROULETTE ------------------------------ */
 

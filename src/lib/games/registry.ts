@@ -1,0 +1,451 @@
+/**
+ * FORTRESS V3.0 — single source of truth for the game catalogue.
+ *
+ * Every entry is either:
+ *  - `casino`: a chance game whose outcome is produced on the server from the
+ *    provably-fair seed triple and settled through the points ledger.
+ *  - `skill`: a deterministic game of skill. The client runs the rules, the
+ *    server issues the session, caps the score and validates the answer key
+ *    where one exists (Sudoku, Trivia).
+ */
+
+export type GameCategory = 'classic' | 'modern' | 'skill';
+
+export type GameEntry = {
+  slug: string;
+  category: GameCategory;
+  mode: 'casino' | 'skill';
+  /** Prisma `CasinoGameKind` for casino games. */
+  casinoKind?: string;
+  titleAr: string;
+  titleEn: string;
+  taglineAr: string;
+  taglineEn: string;
+  icon: string;
+  accent: string;
+  rtp: string;
+  demo: boolean;
+  rulesAr: string[];
+  rulesEn: string[];
+  tutorialAr: string[];
+  tutorialEn: string[];
+};
+
+export const GAME_CATEGORIES: { key: GameCategory; titleAr: string; titleEn: string; blurbAr: string; blurbEn: string }[] = [
+  {
+    key: 'classic',
+    titleAr: 'كلاسيك كازينو',
+    titleEn: 'Classic Casino',
+    blurbAr: 'طاولات ورقية وعجلات وأرقام بقواعد واضحة واحتمالات منشورة.',
+    blurbEn: 'Card tables, wheels and numbers with clear rules and published odds.'
+  },
+  {
+    key: 'modern',
+    titleAr: 'ألعاب أصلية حديثة',
+    titleEn: 'Modern Originals',
+    blurbAr: 'ألعاب أصلية سريعة بمضاعفات متدرجة وشفافية كاملة.',
+    blurbEn: 'Fast original games with tiered multipliers and full transparency.'
+  },
+  {
+    key: 'skill',
+    titleAr: 'ألعاب المهارة',
+    titleEn: 'Skill Games',
+    blurbAr: 'لا حظ هنا — منطق وقواعد وتدريب ومكافآت على الأداء.',
+    blurbEn: 'No luck involved — logic, rules, practice and performance rewards.'
+  }
+];
+
+const RULES = {
+  slots: {
+    ar: [
+      'تدور ٣ بكرات، وكل بكرة تختار رمزًا واحدًا من ٦ رموز بأوزان مختلفة.',
+      'ثلاثة رموز متطابقة تدفع من ٣× إلى ٦٠× حسب الرمز.',
+      'أي زوج متطابق يدفع ١.٤× من الرهان.',
+      'النتيجة تُحسب على الخادم من بذرة مُلتزَم بها قبل الجولة.'
+    ],
+    en: [
+      'Three reels spin, each picking one of six weighted symbols.',
+      'Three of a kind pays 3x to 60x depending on the symbol.',
+      'Any matching pair pays 1.4x the stake.',
+      'The outcome is produced server-side from a seed committed before the round.'
+    ]
+  },
+  roulette: {
+    ar: [
+      'عجلة أوروبية واحدة الصفر (٣٧ رقمًا).',
+      'الرهانات الخارجية: أحمر/أسود، زوجي/فردي، منخفض/مرتفع تدفع ٢×.',
+      'دزينة (١–١٢، ١٣–٢٤، ٢٥–٣٦) تدفع ٣×.',
+      'الرقم المباشر يدفع ٣٦×، والصفر يفوز للبنك في الرهانات الخارجية.'
+    ],
+    en: [
+      'Single-zero European wheel (37 numbers).',
+      'Outside bets — red/black, even/odd, low/high — pay 2x.',
+      'Dozens (1–12, 13–24, 25–36) pay 3x.',
+      'A straight number pays 36x; zero loses all outside bets.'
+    ]
+  },
+  americanRoulette: {
+    ar: [
+      'عجلة أمريكية بصفرين (٠ و ٠٠) — ٣٨ خانة.',
+      'الاحتمالات أقل من الأوروبية بسبب الصفر الإضافي.',
+      'الرهانات الخارجية تدفع ٢×، والدزينة ٣×، والرقم المباشر ٣٦×.',
+      'صفر أو ٠٠ يخسران كل الرهانات الخارجية.'
+    ],
+    en: [
+      'Double-zero American wheel (0 and 00) — 38 pockets.',
+      'House edge is higher than European because of the extra zero.',
+      'Outside bets pay 2x, dozens 3x, a straight number 36x.',
+      '0 or 00 loses every outside bet.'
+    ]
+  },
+  blackjack: {
+    ar: [
+      'الهدف الاقتراب من ٢١ دون تجاوزها.',
+      'الآس = ١ أو ١١، الصور = ١٠، والورق الرقمي بقيمته.',
+      'الضرب يضيف ورقة، الوقوف ينهي دورك، المضاعفة تضاعف الرهان لورقة واحدة.',
+      'البنك يقف على ١٧ أو أكثر. البلاك جاك يدفع ٢.٥×.'
+    ],
+    en: [
+      'Get as close to 21 as possible without busting.',
+      'Ace = 1 or 11, face cards = 10, number cards at face value.',
+      'Hit draws a card, stand ends your turn, double doubles the stake for one card.',
+      'The dealer stands on 17+. Blackjack pays 2.5x.'
+    ]
+  },
+  baccarat: {
+    ar: [
+      'ورقتان لكل من اللاعب والبنك، والهدف أقرب مجموع إلى ٩.',
+      'الآس = ١، والصور = ٠، والورق الرقمي بقيمته، والمجموع يُؤخذ modulo ١٠.',
+      'اللاعب يسحب ورقة ثالثة إذا كان مجموعه ٠–٥، والبنك وفق جدول السحب القياسي.',
+      'الرهان على اللاعب يدفع ٢×، والبنك ١.٩٥×، والتعادل ٨×.'
+    ],
+    en: [
+      'Player and banker each get two cards; closest total to 9 wins.',
+      'Ace = 1, face cards = 0, number cards at face value, totals modulo 10.',
+      'Player draws a third card on 0–5; the banker follows the standard drawing table.',
+      'Player bet pays 2x, banker 1.95x, tie 8x.'
+    ]
+  },
+  sicBo: {
+    ar: [
+      'ثلاثة أحجار نرد تُرمى معًا.',
+      'رهان الصغير (٤–١٠) والكبير (١١–١٧) يدفع ٢× ويخسر عند ثلاثية.',
+      'رهان مجموع محدد يدفع حسب احتمال المجموع (٦× إلى ٦٠×).',
+      'رهان الثلاثية المتطابقة يدفع ٣٠×.'
+    ],
+    en: [
+      'Three dice are rolled together.',
+      'Small (4–10) and big (11–17) pay 2x and lose on triples.',
+      'A specific total pays according to its probability (6x to 60x).',
+      'Any triple pays 30x.'
+    ]
+  },
+  keno: {
+    ar: [
+      'اختر من ١ إلى ١٠ أرقام من ١ إلى ٨٠.',
+      'يسحب النظام ٢٠ رقمًا عشوائيًا.',
+      'الدفع يتدرج حسب عدد الأرقام المختارة وعدد المصاب منها.',
+      'كل جولة تُسجَّل مع بصمة البذرة للتحقق.'
+    ],
+    en: [
+      'Pick 1 to 10 numbers from 1 to 80.',
+      'The system draws 20 random numbers.',
+      'Payouts scale with how many picks you made and how many hit.',
+      'Every round is stored with its seed hash for verification.'
+    ]
+  },
+  crash: {
+    ar: [
+      'المضاعف يبدأ من ١× ويصعد حتى ينفجر.',
+      'اسحب قبل الانفجار لتحصل على الرهان × المضاعف الحالي.',
+      'إذا انفجر قبل السحب تخسر الرهان بالكامل.',
+      'نقطة الانفجار تُحسب على الخادم قبل بدء الجولة.'
+    ],
+    en: [
+      'The multiplier starts at 1x and climbs until it crashes.',
+      'Cash out before the crash to win stake × current multiplier.',
+      'If it crashes first, the stake is lost.',
+      'The crash point is computed server-side before the round starts.'
+    ]
+  },
+  plinko: {
+    ar: [
+      'الكرة تسقط عبر ٨ أو ١٢ أو ١٦ صفًا من الدبابيس.',
+      'كل ارتداد يمين أو يسار يحدده الخادم.',
+      'المضاعف يعتمد على الحاوية التي تصل إليها الكرة.',
+      'الحواف تدفع أعلى قيمة لكن احتمالها أقل.'
+    ],
+    en: [
+      'The ball falls through 8, 12 or 16 rows of pegs.',
+      'Every left/right bounce is decided by the server.',
+      'The multiplier depends on the bucket the ball lands in.',
+      'Edge buckets pay the most but are the least likely.'
+    ]
+  },
+  mines: {
+    ar: [
+      'لوحة ٥×٥ فيها عدد من الألغام يختاره اللاعب (١–٢٤).',
+      'كل مربع آمن تفتحه يرفع المضاعف.',
+      'يمكنك السحب في أي وقت للحصول على الرهان × المضاعف.',
+      'فتح مربع به لغم يخسر الرهان بالكامل.'
+    ],
+    en: [
+      'A 5×5 board with 1–24 mines chosen by the player.',
+      'Each safe tile you reveal raises the multiplier.',
+      'Cash out at any time to win stake × multiplier.',
+      'Revealing a mine loses the whole stake.'
+    ]
+  },
+  wheel: {
+    ar: [
+      'عجلة ٥٤ قطاعًا بمضاعفات من ٠× إلى ٥٠×.',
+      'تدفع العجلة حسب القطاع الذي يتوقف عنده المؤشر.',
+      'توزيع القطاعات منشور في صفحة اللعبة.',
+      'القطاع يُختار على الخادم من البذرة.'
+    ],
+    en: [
+      'A 54-segment wheel with multipliers from 0x to 50x.',
+      'The wheel pays according to where the pointer stops.',
+      'The segment distribution is published on the game page.',
+      'The segment is chosen server-side from the seed.'
+    ]
+  },
+  diceArena: {
+    ar: [
+      'حجران لك وحجران للخصم (البنك).',
+      'الفائز من يجمع أعلى مجموع.',
+      'يمكنك اختيار هدف أعلى/أقل لمضاعفة أعلى.',
+      'النتيجة تُحسب على الخادم.'
+    ],
+    en: [
+      'You roll two dice, the house rolls two.',
+      'Highest total wins.',
+      'Choose an over/under target for bigger multipliers.',
+      'The result is computed server-side.'
+    ]
+  },
+  numberChallenge: {
+    ar: [
+      'اختر رقمًا من ٠ إلى ٣٦ ثم راهن على خصائصه.',
+      'الخادم يسحب رقمًا واحدًا ويطابق الخصائص.',
+      'يمكنك الجمع بين خاصيتين (زوجي وأحمر) بمضاعف ٤×.',
+      'الصفر يخسر الخصائص الزوجية والفردية.'
+    ],
+    en: [
+      'Pick a number 0–36 and bet on its properties.',
+      'The server draws one number and matches the properties.',
+      'Combine two properties (even + red) for a 4x multiplier.',
+      'Zero loses both even and odd properties.'
+    ]
+  },
+  texasHoldem: {
+    ar: [
+      'مبارزة رأس برأس ضد البنك: ورقتان لك وورقتان للبنك وخمس أوراق مشتركة.',
+      'أفضل خمس أوراق تُكوّن اليد.',
+      'ترتيب الأيدي: أعلى كارت، زوج، زوجان، ثلاثية، ستريت، فلاش، فُل هاوس، أربعة، ستريت فلاش.',
+      'الرهان ثابت لكل مرحلة، ويمكنك الانسحاب أو المواصلة.'
+    ],
+    en: [
+      'Heads-up against the house: two hole cards each and five community cards.',
+      'Your best five cards form the hand.',
+      'Hand order: high card, pair, two pair, trips, straight, flush, full house, quads, straight flush.',
+      'Betting is fixed per street; you may fold or continue.'
+    ]
+  },
+  chess: {
+    ar: [
+      'شطرنج كامل القواعد ضد محرك بسيط على الجهاز.',
+      'الحركات غير القانونية مرفوضة، وكش الملك يُلزمك بالرد.',
+      'الترقية والتبييت والأخذ العابر مدعومة.',
+      'المكافأة على أساس نتيجة المباراة وعدد الحركات.'
+    ],
+    en: [
+      'Full-rules chess against a local engine.',
+      'Illegal moves are rejected and check must be answered.',
+      'Promotion, castling and en passant are supported.',
+      'Rewards are based on the result and move count.'
+    ]
+  },
+  checkers: {
+    ar: [
+      'لعبة الداما على لوحة ٨×٨ ضد محرك محلي.',
+      'الأخذ إلزامي عند توفره، والقطع تتجه للأمام فقط.',
+      'الوصول للصف الأخير يرقّي القطعة إلى ملكة.',
+      'الفائز من يلتهم كل قطع الخصم أو يحصرها.'
+    ],
+    en: [
+      'Checkers on an 8×8 board against a local engine.',
+      'Captures are mandatory when available; men move forward only.',
+      'Reaching the last row promotes a man to king.',
+      'Win by capturing every piece or blocking the opponent.'
+    ]
+  },
+  dominoes: {
+    ar: [
+      'دومينو مزدوج-ستة ضد محرك محلي.',
+      'كل لاعب ٧ قطع، والبداية بأعلى قطعة مزدوجة.',
+      'يجب مطابقة أحد طرفي القطعة المفتوحة.',
+      'الفائز من يفرغ يده أولًا، والمجموع المتبقي يحدد النقاط.'
+    ],
+    en: [
+      'Double-six dominoes against a local engine.',
+      'Each side starts with seven tiles, highest double leads.',
+      'You must match an open end of the chain.',
+      'Win by emptying your hand; remaining pips decide the score.'
+    ]
+  },
+  sudoku: {
+    ar: [
+      'شبكة ٩×٩ تُولَّد على الخادم مع حلّها.',
+      'املأ الفراغات بحيث يحتوي كل صف وعمود ومربع ٣×٣ على ١–٩ مرة واحدة.',
+      'التحقق يتم على الخادم مقابل الحل المخزَّن.',
+      'المكافأة على أساس الوقت وعدد الأخطاء.'
+    ],
+    en: [
+      'A 9×9 grid generated on the server together with its solution.',
+      'Fill the blanks so every row, column and 3×3 box contains 1–9 exactly once.',
+      'Validation happens server-side against the stored solution.',
+      'Rewards depend on time taken and mistakes.'
+    ]
+  },
+  trivia: {
+    ar: [
+      '١٠ أسئلة عامة بمؤقت لكل سؤال.',
+      'الأسئلة والأجوبة الصحيحة تبقى على الخادم.',
+      'الإجابة الصحيحة = ١٠ نقاط، والسرعة تمنح مكافأة إضافية.',
+      'النتيجة النهائية تُحسب على الخادم فقط.'
+    ],
+    en: [
+      'Ten general-knowledge questions with a timer per question.',
+      'Questions and correct answers stay on the server.',
+      'A correct answer is 10 points; speed adds a bonus.',
+      'The final score is computed server-side only.'
+    ]
+  },
+  memory: {
+    ar: [
+      'اقلب البطاقات وطابق كل زوجين.',
+      'عدد المحاولات والوقت يؤثران على النتيجة.',
+      'اللوحة تُولَّد من بذرة يرسلها الخادم.',
+      'المكافأة محدودة بسقف يومي.'
+    ],
+    en: [
+      'Flip cards and match every pair.',
+      'Moves and time affect your score.',
+      'The board is generated from a server-issued seed.',
+      'Rewards are capped by a daily limit.'
+    ]
+  },
+  reaction: {
+    ar: [
+      'انتظر تحول الشاشة للأخضر ثم اضغط بأسرع ما يمكن.',
+      'الضغط المبكر يُحتسب خطأً.',
+      'خمس محاولات، ويُؤخذ المتوسط.',
+      'النتيجة تُقيَّم على الخادم ضمن حدود زمنية معقولة.'
+    ],
+    en: [
+      'Wait for the screen to turn green, then tap as fast as you can.',
+      'Tapping early counts as a fault.',
+      'Five attempts; the average is scored.',
+      'The result is validated server-side within plausible limits.'
+    ]
+  },
+  puzzle: {
+    ar: [
+      'رتّب المربعات المرقّمة ١–١٥ في مكانها.',
+      'اسحب المربع المجاور للفراغ لتحريكه.',
+      'عدد الحركات والوقت يحددان النتيجة.',
+      'اللوحة قابلة للحل دائمًا (تُولَّد بحركات عشوائية من الحل).'
+    ],
+    en: [
+      'Arrange numbered tiles 1–15 in order.',
+      'Slide a tile adjacent to the empty space.',
+      'Moves and time determine the score.',
+      'The board is always solvable (shuffled from the solved state).'
+    ]
+  }
+} as const;
+
+type RuleKey = keyof typeof RULES;
+
+function entry(
+  slug: string,
+  category: GameCategory,
+  mode: 'casino' | 'skill',
+  icon: string,
+  accent: string,
+  titleAr: string,
+  titleEn: string,
+  taglineAr: string,
+  taglineEn: string,
+  rtp: string,
+  ruleKey: RuleKey,
+  extra: Partial<GameEntry> = {}
+): GameEntry {
+  return {
+    slug,
+    category,
+    mode,
+    icon,
+    accent,
+    titleAr,
+    titleEn,
+    taglineAr,
+    taglineEn,
+    rtp,
+    demo: true,
+    rulesAr: [...RULES[ruleKey].ar],
+    rulesEn: [...RULES[ruleKey].en],
+    tutorialAr: [...RULES[ruleKey].ar],
+    tutorialEn: [...RULES[ruleKey].en],
+    ...extra
+  };
+}
+
+export const GAMES: GameEntry[] = [
+  /* ── Classic casino ─────────────────────────────────────────────── */
+  entry('slots', 'classic', 'casino', '🎰', 'from-fuchsia-500/30 via-violet-500/20 to-indigo-500/10', 'ماكينة الحظ', 'Lucky Reels', '٣ بكرات، ٦ رموز، حتى ٦٠×', '3 reels, 6 symbols, up to 60x', '95%', 'slots', { casinoKind: 'SLOTS' }),
+  entry('european-roulette', 'classic', 'casino', '🎡', 'from-ruby-500/30 via-orange-500/20 to-amber-500/10', 'الروليت الأوروبي', 'European Roulette', '٣٧ رقمًا، رهانات داخلية وخارجية', '37 numbers, inside & outside bets', '97.3%', 'roulette', { casinoKind: 'ROULETTE' }),
+  entry('american-roulette', 'classic', 'casino', '🎯', 'from-red-500/30 via-rose-500/20 to-orange-500/10', 'الروليت الأمريكي', 'American Roulette', 'صفران — ٣٨ خانة', 'Double zero — 38 pockets', '94.7%', 'americanRoulette', { casinoKind: 'AMERICAN_ROULETTE' }),
+  entry('blackjack', 'classic', 'casino', '🃏', 'from-gold-500/30 via-amber-500/20 to-yellow-500/10', 'بلاك جاك', 'Blackjack', 'اقترب من ٢١ دون أن تتجاوزها', 'Get close to 21 without busting', '99.5%', 'blackjack', { casinoKind: 'BLACKJACK' }),
+  entry('baccarat', 'classic', 'casino', '👑', 'from-amber-500/30 via-yellow-500/20 to-lime-500/10', 'باكارات', 'Baccarat', 'اللاعب أو البنك — الأقرب إلى ٩', 'Player or banker — closest to 9', '98.9%', 'baccarat', { casinoKind: 'BACCARAT' }),
+  entry('texas-holdem', 'classic', 'casino', '♠️', 'from-emerald-500/30 via-green-500/20 to-teal-500/10', 'تكساس هولدم', "Texas Hold'em", 'مبارزة رأس برأس ضد البنك', 'Heads-up duel against the house', '97.5%', 'texasHoldem', { casinoKind: 'TEXAS_HOLDEM' }),
+  entry('sic-bo', 'classic', 'casino', '🎲', 'from-cyan-500/30 via-sky-500/20 to-blue-500/10', 'سيك بو', 'Sic Bo', 'ثلاثة أحجار — كبير وصغير ومجموع', 'Three dice — big, small and totals', '97.2%', 'sicBo', { casinoKind: 'SICBO' }),
+  entry('keno', 'classic', 'casino', '🔢', 'from-indigo-500/30 via-blue-500/20 to-violet-500/10', 'كينو', 'Keno', 'اختر حتى ١٠ أرقام من ٨٠', 'Pick up to 10 numbers from 80', '94%', 'keno', { casinoKind: 'KENO' }),
+
+  /* ── Modern originals ───────────────────────────────────────────── */
+  entry('crash', 'modern', 'casino', '🚀', 'from-sapphire-500/30 via-blue-500/20 to-indigo-500/10', 'كراش', 'Crash', 'المضاعف يطير — اسحب قبل الانفجار', 'The multiplier flies — cash out in time', '99%', 'crash', { casinoKind: 'CRASH' }),
+  entry('plinko', 'modern', 'casino', '🔻', 'from-violet-500/30 via-fuchsia-500/20 to-pink-500/10', 'بلينكو', 'Plinko', '٨ / ١٢ / ١٦ صفًا — حتى ١٥٠×', '8 / 12 / 16 rows — up to 150x', '95%', 'plinko', { casinoKind: 'PLINKO' }),
+  entry('mines', 'modern', 'casino', '💣', 'from-lime-500/30 via-emerald-500/20 to-teal-500/10', 'الألغام', 'Mines', '٥×٥ — كل مربع آمن يرفع المضاعف', '5×5 — every safe tile raises the multiplier', '97%', 'mines', { casinoKind: 'MINES' }),
+  entry('lucky-wheel', 'modern', 'casino', '🎡', 'from-amber-500/30 via-orange-500/20 to-red-500/10', 'عجلة الحظ', 'Lucky Wheel', '٥٤ قطاعًا حتى ٥٠×', '54 segments up to 50x', '96%', 'wheel', { casinoKind: 'WHEEL' }),
+  entry('dice-arena', 'modern', 'casino', '⚔️', 'from-rose-500/30 via-pink-500/20 to-fuchsia-500/10', 'ساحة النرد', 'Dice Arena', 'حجران لك وحجران للبنك', 'Two dice each — highest total wins', '97%', 'diceArena', { casinoKind: 'DICE_ARENA' }),
+  entry('number-challenge', 'modern', 'casino', '🔟', 'from-teal-500/30 via-cyan-500/20 to-sky-500/10', 'تحدي الأرقام', 'Number Challenge', 'خاصيتان معًا بمضاعف ٤×', 'Two properties combined for 4x', '97.3%', 'numberChallenge', { casinoKind: 'NUMBER_CHALLENGE' }),
+
+  /* ── Skill games ────────────────────────────────────────────────── */
+  entry('chess', 'skill', 'skill', '♞', 'from-stone-400/30 via-amber-200/20 to-stone-600/10', 'شطرنج', 'Chess', 'محرك محلي — قواعد كاملة', 'Local engine — full rules', 'skill', 'chess'),
+  entry('checkers', 'skill', 'skill', '⚫', 'from-red-500/30 via-stone-500/20 to-neutral-600/10', 'داما', 'Checkers', 'أخذ إلزامي وملكات', 'Mandatory captures and kings', 'skill', 'checkers'),
+  entry('dominoes', 'skill', 'skill', '🁫', 'from-slate-400/30 via-zinc-500/20 to-stone-700/10', 'دومينو', 'Dominoes', 'مزدوج-ستة ضد المحرك', 'Double-six against the engine', 'skill', 'dominoes'),
+  entry('sudoku', 'skill', 'skill', '🧩', 'from-blue-500/30 via-indigo-500/20 to-violet-500/10', 'سودوكو', 'Sudoku', 'لوحة تُولَّد وتُتحقق على الخادم', 'Server-generated and server-verified', 'skill', 'sudoku'),
+  entry('trivia', 'skill', 'skill', '❓', 'from-amber-500/30 via-yellow-500/20 to-orange-500/10', 'معلومات عامة', 'Trivia', '١٠ أسئلة — الإجابة على الخادم', '10 questions — answers on the server', 'skill', 'trivia'),
+  entry('memory-match', 'skill', 'skill', '🃏', 'from-purple-500/30 via-fuchsia-500/20 to-pink-500/10', 'مطابقة الذاكرة', 'Memory Match', 'طابق كل الأزواج بأقل محاولات', 'Match every pair in fewest moves', 'skill', 'memory'),
+  entry('reaction-challenge', 'skill', 'skill', '⚡', 'from-yellow-400/30 via-amber-500/20 to-orange-500/10', 'تحدي السرعة', 'Reaction Challenge', '٥ محاولات — المتوسط', '5 attempts — average', 'skill', 'reaction'),
+  entry('puzzle-quest', 'skill', 'skill', '🧭', 'from-emerald-500/30 via-teal-500/20 to-cyan-500/10', 'رحلة الألغاز', 'Puzzle Quest', 'رتّب ١٥ مربعًا', 'Slide the 15 tiles into order', 'skill', 'puzzle')
+];
+
+export const GAME_BY_SLUG = new Map(GAMES.map((g) => [g.slug, g]));
+
+export function gamesByCategory(category: GameCategory): GameEntry[] {
+  return GAMES.filter((g) => g.category === category);
+}
+
+export function casinoGames(): GameEntry[] {
+  return GAMES.filter((g) => g.mode === 'casino');
+}
+
+export function skillGames(): GameEntry[] {
+  return GAMES.filter((g) => g.mode === 'skill');
+}
+
+export function findGame(slug: string): GameEntry | undefined {
+  return GAME_BY_SLUG.get(slug);
+}

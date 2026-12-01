@@ -8,6 +8,8 @@ import { TelegramLinkCard } from '@/components/TelegramLinkCard';
 import { ChangePasswordCard } from '@/components/ChangePasswordCard';
 import { TwoFactorCard } from '@/components/TwoFactorCard';
 import { VerificationCard } from '@/components/VerificationCard';
+import { CountrySelect } from '@/components/CountrySelect';
+import { flagOf, getCountry } from '@/lib/countries';
 
 type Me = {
   user: {
@@ -43,6 +45,7 @@ export default function SettingsPage() {
   const [website, setWebsite] = useState('');
   const [country, setCountry] = useState('');
   const [followersVisible, setFollowersVisible] = useState(true);
+  const [geo, setGeo] = useState<{ detected: string | null; ip: string | null }>({ detected: null, ip: null });
 
   useEffect(() => {
     api<Me>('/api/auth/me')
@@ -61,6 +64,14 @@ export default function SettingsPage() {
       })
       .catch(() => setErr('تعذّر تحميل الإعدادات'))
       .finally(() => setLoading(false));
+  }, []);
+
+  // Country the connection actually comes from — shown next to the picker so a
+  // member can see the difference between what they declared and reality.
+  useEffect(() => {
+    api<{ detected: string | null; ip: string | null }>('/api/geo')
+      .then(setGeo)
+      .catch(() => null);
   }, []);
 
   async function save(e: React.FormEvent) {
@@ -144,8 +155,14 @@ export default function SettingsPage() {
               <input className="input" value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="https://..." />
             </div>
             <div>
-              <label className="label">الدولة (رمز)</label>
-              <input className="input" value={country} onChange={(e) => setCountry(e.target.value.toUpperCase().slice(0, 2))} placeholder="SA" maxLength={2} />
+              <label className="label">الدولة</label>
+              <CountrySelect value={country} onChange={setCountry} detected={geo.detected} />
+              {geo.detected ? (
+                <p className="mt-1.5 text-[11px] text-white/40">
+                  دولة اتصالك الحالية: {flagOf(geo.detected)} {getCountry(geo.detected)?.nameAr ?? geo.detected}
+                  {geo.ip ? <span className="font-mono" dir="ltr"> · {geo.ip}</span> : null}
+                </p>
+              ) : null}
             </div>
           </div>
           <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3">

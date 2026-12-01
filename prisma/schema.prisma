@@ -179,6 +179,15 @@ enum CasinoGameKind {
   CRASH
   PLINKO
   BLACKJACK
+  AMERICAN_ROULETTE
+  MINES
+  WHEEL
+  KENO
+  BACCARAT
+  SICBO
+  NUMBER_CHALLENGE
+  DICE_ARENA
+  TEXAS_HOLDEM
 }
 
 enum CasinoBetStatus {
@@ -224,6 +233,13 @@ enum AuditAction {
   AUTOPILOT_DELETE
   AUTOPILOT_RUN
   AUTOPILOT_CHANNEL_SET
+  PROVIDER_SYNC
+  LOGIN_FAILED
+  USER_BAN
+  SPORTS_SETTLE
+  SPORTS_CREATE
+  WALLET_ADJUST
+  VIP_UPDATE
 }
 
 // ============================ USERS ============================
@@ -295,6 +311,10 @@ model User {
   subscriptions        Subscription[]
   orders               PaymentOrder[]
   adRewardClaims       AdRewardClaim[]
+  walletAccounts       WalletAccount[]
+  loginSessions        LoginSession[]
+  sportsPredictions    SportsPrediction[]
+  skillRuns            SkillRun[]
 
   @@index([role, status])
   @@index([createdAt])
@@ -1144,4 +1164,210 @@ model CasinoLedger {
 
   @@index([userId, createdAt])
   @@index([userId, reason, createdAt])
+}
+
+// ==================================================================
+// FORTRESS V3.0 — master spec additions
+// ==================================================================
+
+/// Independent wallet ledgers. PLAY is the casino/points balance
+/// (`User.pointsBalance` + `PointsLedger`), CASH is the earnings balance
+/// (`EarningsLedger`). DEMO and REWARD get their own tables below so the four
+/// currencies can never be mixed by accident.
+enum WalletKind {
+  DEMO
+  REWARD
+  CASH
+}
+
+model WalletAccount {
+  id        String     @id @default(cuid())
+  userId    String
+  kind      WalletKind
+  balance   Int        @default(0)
+  updatedAt DateTime   @updatedAt
+  createdAt DateTime   @default(now())
+
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entries WalletEntry[]
+
+  @@unique([userId, kind])
+  @@index([kind])
+}
+
+model WalletEntry {
+  id           String     @id @default(cuid())
+  accountId    String
+  kind         WalletKind
+  delta        Int
+  balanceAfter Int
+  reason       String
+  refType      String?
+  refId        String?
+  note         String?
+  createdAt    DateTime   @default(now())
+
+  account WalletAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, createdAt])
+  @@index([refType, refId])
+}
+
+/// Login history + device management. Only a hash of the session token is kept.
+model LoginSession {
+  id         String    @id @default(cuid())
+  userId     String
+  tokenHash  String    @unique
+  userAgent  String?
+  ipHash     String?
+  // Host-masked address (e.g. 82.14.33.x) kept so admins can spot abuse and
+  // compare the connection's country with the one the account declared.
+  ipMasked   String?
+  // Country the connection actually came from, resolved from the edge header.
+  country    String?
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime  @default(now())
+  revokedAt  DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+enum SportsEventStatus {
+  SCHEDULED
+  LIVE
+  SETTLED
+  CANCELLED
+}
+
+enum SportsPick {
+  HOME
+  DRAW
+  AWAY
+}
+
+enum SportsPredictionStatus {
+  PENDING
+  WON
+  LOST
+  VOID
+}
+
+/// Demo-only sportsbook. Stakes are DEMO credits and can never be withdrawn.
+model SportsEvent {
+  id        String            @id @default(cuid())
+  league    String
+  leagueAr  String?
+  homeTeam  String
+  awayTeam  String
+  startsAt  DateTime
+  oddsHome  Float
+  oddsDraw  Float
+  oddsAway  Float
+  status    SportsEventStatus @default(SCHEDULED)
+  homeScore Int?
+  awayScore Int?
+  settledAt DateTime?
+  createdAt DateTime          @default(now())
+
+  predictions SportsPrediction[]
+
+  @@index([status, startsAt])
+}
+
+model SportsPrediction {
+  id           String                  @id @default(cuid())
+  userId       String
+  eventId      String
+  pick         SportsPick
+  stake        Int
+  odds         Float
+  status       SportsPredictionStatus   @default(PENDING)
+  payout       Int                     @default(0)
+  createdAt    DateTime                @default(now())
+  settledAt    DateTime?
+
+  user  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event SportsEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([eventId, status])
+}
+
+enum ProviderStatus {
+  ACTIVE
+  DEGRADED
+  DISABLED
+}
+
+/// External game-provider integration. Only adapters that are contractually
+/// allowed to run in demo mode are registered here.
+model Provider {
+  id         String         @id @default(cuid())
+  slug       String         @unique
+  name       String
+  adapter    String
+  status     ProviderStatus @default(DISABLED)
+  demoOnly   Boolean        @default(true)
+  config     Json?
+  lastSyncAt DateTime?
+  createdAt  DateTime       @default(now())
+
+  games ProviderGame[]
+  logs  ProviderLog[]
+
+  @@index([status])
+}
+
+model ProviderGame {
+  id         String   @id @default(cuid())
+  providerId String
+  externalId String
+  title      String
+  category   String
+  thumbnail  String?
+  demo       Boolean  @default(true)
+  active     Boolean  @default(true)
+  raw        Json?
+  syncedAt   DateTime @default(now())
+
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, externalId])
+  @@index([category])
+}
+
+model ProviderLog {
+  id         String   @id @default(cuid())
+  providerId String
+  level      String   @default("info")
+  action     String
+  message    String
+  meta       Json?
+  createdAt  DateTime @default(now())
+
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@index([providerId, createdAt])
+}
+
+/// Server-issued skill-game session. Sudoku/Trivia keep the answer key on the
+/// server so the client can never claim an unearned score.
+model SkillRun {
+  id          String    @id @default(cuid())
+  userId      String
+  game        String
+  token       String    @unique
+  seed        String
+  solution    Json?
+  status      String    @default("STARTED")
+  score       Int       @default(0)
+  startedAt   DateTime  @default(now())
+  expiresAt   DateTime
+  submittedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, game, startedAt])
 }

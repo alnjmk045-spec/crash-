@@ -1,4 +1,5 @@
 {
+  "buildCommand": "prisma generate && (n=0; until prisma migrate deploy; do n=$((n+1)); echo \"migrate retry $n\"; [ $n -ge 6 ] && exit 1; sleep 12; done) && next build",
   "crons": [
     {
       "path": "/api/cron/autopilot",

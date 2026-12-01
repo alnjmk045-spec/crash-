@@ -108,12 +108,13 @@ export async function earningsSummary(userId: string): Promise<EarningsSummary> 
 }
 
 /**
- * Payouts run in manual mode by default: the admin reviews each request and
- * transfers through Vodafone Cash / InstaPay / bank. Setting
- * PAYOUTS_ENABLED=false disables withdrawals entirely.
+ * Real-money payouts are DISABLED unless an operator explicitly opts in with
+ * PAYOUTS_ENABLED=true. This is deliberate: FORTRESS has no licence, no KYC and
+ * no AML programme yet, so the safe default must be "off". Any deployment that
+ * wants to move real money has to make that decision explicitly.
  */
 export function isPayoutsEnabled(): boolean {
-  return process.env.PAYOUTS_ENABLED !== 'false';
+  return process.env.PAYOUTS_ENABLED === 'true';
 }
 
 /** Payouts that are still open and therefore hold a claim on the payable balance. */

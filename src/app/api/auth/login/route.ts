@@ -6,6 +6,8 @@ import { checkRateLimit } from '@/lib/rate-limit';
 import { awardPoints, POINTS_RULES } from '@/lib/points';
 import { audit } from '@/lib/audit';
 import { verifySecondFactor } from '@/lib/twofactor';
+import { recordLoginSession } from '@/lib/sessions';
+import { detectCountry } from '@/lib/geo';
 
 export const runtime = 'nodejs';
 
@@ -52,6 +54,13 @@ export async function POST(req: Request) {
       isRoot: user.isRoot
     });
     setSessionCookie(token);
+    await recordLoginSession({
+      userId: user.id,
+      token,
+      userAgent: req.headers.get('user-agent'),
+      ip,
+      country: detectCountry(req)
+    });
     await audit({ actorId: user.id, action: 'LOGIN', targetType: 'user', targetId: user.id, ip });
 
     return ok({ user: toSafeUser(user) });

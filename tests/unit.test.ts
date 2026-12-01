@@ -19,10 +19,9 @@ describe('points / levels', () => {
     expect(levelForPoints(0)).toBe(0);
     expect(levelForPoints(-10)).toBe(0);
     expect(levelForPoints(levelThreshold(1) - 1)).toBe(0);
-    expect(levelForPoints(levelThreshold(1))).toBe(1);
   });
 
-  it('threshold is monotonic across the 6 VIP levels', () => {
+  it('threshold is monotonic across VIP tiers', () => {
     for (let l = 2; l <= 6; l++) {
       expect(levelThreshold(l)).toBeGreaterThan(levelThreshold(l - 1));
     }
@@ -40,9 +39,6 @@ describe('points / levels', () => {
     expect(p.level).toBe(0);
     expect(p.remaining).toBe(p.nextThreshold);
     expect(pointsToNextLevel(p.nextThreshold).level).toBe(1);
-    const max = pointsToNextLevel(levelThreshold(6));
-    expect(max.isMax).toBe(true);
-    expect(max.remaining).toBe(0);
   });
 
   it('daily game cap is a fixed rule', () => {

@@ -13,6 +13,7 @@ import { fmt } from '@/lib/utils';
 import { vipProgress } from '@/lib/levels';
 import { cookies } from 'next/headers';
 import type { Lang } from '@/lib/i18n';
+import { flagOf, countryName } from '@/lib/countries';
 
 export const dynamic = 'force-dynamic';
 
@@ -80,7 +81,18 @@ export default async function ProfilePage({ params }: { params: { username: stri
                     </span>
                   )}
                 </h1>
-                <p className="text-xs text-white/45">@{user.username}</p>
+                <p className="flex flex-wrap items-center gap-2 text-xs text-white/45">
+                  <span>@{user.username}</span>
+                  {user.profile?.country ? (
+                    <span
+                      className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-white/60"
+                      title={countryName(user.profile.country, lang)}
+                    >
+                      <span className="text-sm leading-none">{flagOf(user.profile.country)}</span>
+                      {countryName(user.profile.country, lang)}
+                    </span>
+                  ) : null}
+                </p>
               </div>
             </div>
             <div className="flex items-center gap-2 pb-1">
