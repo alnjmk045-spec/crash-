@@ -11,6 +11,7 @@ type Me = {
     username: string;
     role: string;
     isRoot?: boolean;
+    totpEnabled?: boolean;
     permissions?: string[];
   } | null;
 };
@@ -94,6 +95,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <h1 className="heading text-2xl">غير مصرّح</h1>
         <p className="muted mt-2 text-sm">لا تملك صلاحية الوصول إلى لوحة الإدارة.</p>
         <Link href="/" className="btn btn-ghost mt-6">العودة للرئيسية</Link>
+      </main>
+    );
+  }
+
+  if (!me.totpEnabled) {
+    return (
+      <main className="container-fx py-16 text-center">
+        <h1 className="heading text-2xl">المصادقة الثنائية مطلوبة</h1>
+        <p className="muted mt-2 text-sm">حسابات الإدارة لازم تفعّل المصادقة الثنائية (2FA) قبل دخول لوحة الإدارة.</p>
+        <Link href="/account/security" className="btn btn-gold mt-6">تفعيل 2FA الآن</Link>
       </main>
     );
   }
