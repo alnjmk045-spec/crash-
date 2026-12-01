@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { PageHero } from '@/components/PageHero';
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { getCurrentUser } from '@/lib/auth';
@@ -50,21 +51,16 @@ export default async function CasinoLobby() {
 
   return (
     <div className="casino-shell space-y-10">
-      <header className="relative overflow-hidden rounded-3xl border border-gold-500/25 bg-casino-royal p-6 sm:p-10">
-        <div className="pointer-events-none absolute -end-20 -top-24 h-72 w-72 rounded-full bg-neon-violet/25 blur-3xl" />
-        <div className="pointer-events-none absolute -start-24 bottom-0 h-64 w-64 rounded-full bg-neon-cyan/20 blur-3xl" />
-        <div className="relative">
-          <span className="chip-gold">
-            {lang === 'ar' ? 'كازينو الرقائق — لعب فقط، بلا فلوس' : 'Chips Casino — play money only'}
-          </span>
-          <h1 className="mt-4 font-display text-4xl font-black tracking-tight text-white sm:text-5xl">
-            {lang === 'ar' ? 'قاعة الألعاب' : 'The Game Floor'}
-          </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/65">
-            {lang === 'ar'
+      <PageHero
+        kicker={lang === 'ar' ? 'كازينو الرقائق — لعب فقط، بلا فلوس' : 'Chips Casino — play money only'}
+        icon="♛"
+        title={lang === 'ar' ? 'قاعة الألعاب' : 'The Game Floor'}
+        sub={
+          lang === 'ar'
               ? '٢٢ لعبة في ثلاث فئات: كلاسيك كازينو، ألعاب أصلية حديثة، وألعاب مهارة. كل جولة تُحسب على الخادم من بذرة عادلة قابلة للتحقق (Provably Fair).'
-              : '22 games across three categories: classic casino, modern originals, and skill games. Every round is settled server-side from a provably-fair seed.'}
-          </p>
+              : '22 games across three categories: classic casino, modern originals, and skill games. Every round is settled server-side from a provably-fair seed.'
+        }
+      >
           {me ? (
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <div className="casino-stat">
@@ -90,8 +86,7 @@ export default async function CasinoLobby() {
               </Link>
             </div>
           )}
-        </div>
-      </header>
+      </PageHero>
 
       {!enabled && (
         <div className="rounded-2xl border border-ruby-500/40 bg-ruby-500/10 px-5 py-4 text-sm text-ruby-300">
@@ -141,7 +136,7 @@ export default async function CasinoLobby() {
                     key={g.slug}
                     href={href}
                     aria-disabled={!enabled}
-                    className={`casino-card group relative overflow-hidden bg-gradient-to-br ${g.accent} p-5 transition hover:-translate-y-1 hover:shadow-[0_20px_60px_-20px_rgba(212,175,55,0.45)]`}
+                    className={`casino-card fx-casino-tile fx-rise group relative overflow-hidden bg-gradient-to-br ${g.accent} p-5`}
                   >
                     <div className="pointer-events-none absolute inset-0 bg-glass-sheen opacity-0 transition group-hover:opacity-100" />
                     <div className="relative flex items-start justify-between">

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { PageHero } from '@/components/PageHero';
 import { useEffect, useMemo, useState } from 'react';
 import GameArt from './GameArt';
 import { fmt } from '@/lib/utils';
@@ -88,22 +89,17 @@ export default function CasinoLobby({
   return (
     <div className="casino-shell space-y-8">
       {/* ── HERO ─────────────────────────────────────────────── */}
-      <header className="relative overflow-hidden rounded-3xl border border-gold-500/25 bg-casino-royal p-6 sm:p-10">
-        <div className="pointer-events-none absolute -end-20 -top-24 h-72 w-72 rounded-full bg-neon-violet/25 blur-3xl" />
-        <div className="pointer-events-none absolute -start-24 bottom-0 h-64 w-64 rounded-full bg-neon-cyan/20 blur-3xl" />
-        <div className="relative">
-          <span className="chip-gold">
-            {ar ? 'كازينو النقاط — بلا فلوس حقيقية' : 'Points Casino — no real money'}
-          </span>
-          <h1 className="mt-4 font-display text-4xl font-black tracking-tight text-white sm:text-5xl">
-            {ar ? 'قاعة الألعاب الملكية' : 'The Royal Game Floor'}
-          </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/65">
-            {ar
-              ? `${CASINO_CATALOG.length} لعبة من أشهر المزوّدين العالميين — ماكينات حظ، لايف كازينو، طاولات، كراش، وأركيد. كل جولة عادلة وقابلة للتحقق (Provably Fair) وتُحسب على الخادم.`
-              : `${CASINO_CATALOG.length} titles from the world's leading studios — slots, live casino, tables, crash and arcade. Every round is provably fair and settled server-side.`}
-          </p>
-          {balance !== null ? (
+      <PageHero
+        kicker={ar ? 'كازينو الفيشات — لعب فقط، بلا فلوس حقيقية' : 'Chips Casino — play only, no real money'}
+        icon="♛"
+        title={ar ? 'قاعة الألعاب الملكية' : 'The Royal Game Floor'}
+        sub={
+          ar
+            ? `${CASINO_CATALOG.length} لعبة من أشهر المزوّدين العالميين — ماكينات حظ، لايف كازينو، طاولات، كراش، وأركيد. كل جولة عادلة وقابلة للتحقق (Provably Fair) وتُحسب على الخادم.`
+            : `${CASINO_CATALOG.length} titles from the world's leading studios — slots, live casino, tables, crash and arcade. Every round is provably fair and settled server-side.`
+        }
+      >
+        {balance !== null ? (
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <div className="casino-stat">
                 <span className="text-[11px] uppercase tracking-widest text-white/45">
@@ -128,8 +124,7 @@ export default function CasinoLobby({
               </Link>
             </div>
           )}
-        </div>
-      </header>
+      </PageHero>
 
       {!enabled && (
         <div className="rounded-2xl border border-ruby-500/40 bg-ruby-500/10 px-5 py-4 text-sm text-ruby-300">
@@ -400,7 +395,7 @@ function GameTile({
       <Link
         href={enabled ? `/casino/${game.slug}` : '#'}
         aria-disabled={!enabled}
-        className="block overflow-hidden rounded-2xl border border-white/10 bg-black/40 transition hover:-translate-y-1 hover:border-gold-400/40 hover:shadow-[0_20px_50px_-20px_rgba(212,175,55,0.5)]"
+        className="fx-game block overflow-hidden"
       >
         <GameArt game={game} className="aspect-[4/5] w-full" />
         <div className="space-y-1 px-3 py-2.5">
