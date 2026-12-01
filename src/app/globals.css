@@ -124,6 +124,14 @@ body {
   }
 
   /* ---------------------------- Casino UI ---------------------------- */
+  .casino-fullscreen {
+    background:
+      radial-gradient(ellipse at 50% -10%, rgba(212, 175, 55, 0.16), transparent 55%),
+      radial-gradient(ellipse at 50% 120%, rgba(16, 185, 129, 0.18), transparent 60%),
+      #05060a;
+    color: #fff;
+  }
+
   .casino-shell {
     @apply relative overflow-hidden rounded-3xl border border-white/10 bg-casino-royal p-5 sm:p-7;
   }
