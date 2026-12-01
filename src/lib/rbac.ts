@@ -37,6 +37,23 @@ export const PERMISSIONS = {
 export type Permission = keyof typeof PERMISSIONS;
 
 export const DEPARTMENTS: Record<string, { labelAr: string; permissions: Permission[] }> = {
+  administrator: {
+    labelAr: 'مدير النظام',
+    permissions: [
+      'users.read', 'users.write', 'videos.read', 'videos.moderate', 'comments.moderate',
+      'reports.read', 'reports.resolve', 'ads.read', 'ads.review', 'ads.manage',
+      'creators.read', 'creators.manage', 'games.read', 'games.manage',
+      'support.read', 'support.reply', 'notifications.send', 'settings.read', 'audit.read'
+    ]
+  },
+  hr_manager: {
+    labelAr: 'مدير الموارد البشرية',
+    permissions: ['staff.manage', 'users.read', 'audit.read']
+  },
+  technical_support: {
+    labelAr: 'الدعم الفني',
+    permissions: ['support.read', 'support.reply', 'users.read', 'reports.read', 'settings.read']
+  },
   cybersecurity: {
     labelAr: 'الأمن السيبراني',
     permissions: ['audit.read', 'security.manage', 'users.read', 'settings.read']

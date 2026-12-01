@@ -114,5 +114,13 @@ export async function requireStaff(): Promise<User> {
   if (user.role !== 'STAFF' && user.role !== 'ROOT_ADMIN' && !user.isRoot) {
     throw new ApiError(403, 'صلاحيات غير كافية / Forbidden', 'FORBIDDEN');
   }
+  // Mandatory 2FA for every admin/staff account. Set ADMIN_2FA_REQUIRED=false to switch off in an emergency.
+  if (process.env.ADMIN_2FA_REQUIRED !== 'false' && !user.totpEnabled) {
+    throw new ApiError(
+      403,
+      'يجب تفعيل المصادقة الثنائية لحساب الإدارة أولاً من صفحة الأمان / Admin accounts must enable 2FA first',
+      'ADMIN_2FA_REQUIRED'
+    );
+  }
   return user;
 }
