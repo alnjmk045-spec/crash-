@@ -8,8 +8,8 @@ android {
         applicationId "com.fortress.app"
         minSdk 23
         targetSdk 34
-        versionCode 1
-        versionName "3.0.0"
+        versionCode 2
+        versionName "3.1.0"
         resValue "string", "admob_app_id", "ca-app-pub-5883534617644283~1318334877"
         resValue "string", "rewarded_ad_unit", "ca-app-pub-5883534617644283/9705246300"
         resValue "string", "fortress_url", "https://kemo-vip-predictor.vercel.app"
