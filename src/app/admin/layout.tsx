@@ -25,6 +25,7 @@ const NAV: NavItem[] = [
   { href: '/admin/balance', label: 'إضافة رصيد', perm: 'users.read' },
   { href: '/admin/videos', label: 'الفيديوهات', perm: 'videos.read' },
   { href: '/admin/reports', label: 'البلاغات', perm: 'reports.read' },
+  { href: '/admin/tasks', label: 'المهام', perm: 'games.read' },
   { href: '/admin/campaigns', label: 'الحملات', perm: 'ads.read' },
   { href: '/admin/revenue', label: 'الإيرادات', perm: 'settings.read' },
   { href: '/admin/orders', label: 'طلبات الاشتراك', perm: 'settings.read' },

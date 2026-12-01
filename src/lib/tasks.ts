@@ -1,0 +1,169 @@
+import type { Task, TaskMetric } from '@prisma/client';
+import { prisma } from './db';
+import { ApiError } from './http';
+import { awardPoints } from './points';
+
+/**
+ * Tasks & missions (points only).
+ *
+ * Progress is computed on the server from real activity inside the task's
+ * period; the client never reports progress. A claim is stored once per
+ * (task, user, period) and the points go through the normal ledger with an
+ * idempotency key, so double claims are impossible even under races.
+ */
+
+export const DEFAULT_TASKS: Array<
+  Pick<Task, 'code' | 'kind' | 'metric' | 'titleAr' | 'titleEn' | 'descriptionAr' | 'descriptionEn' | 'icon' | 'target' | 'rewardPoints' | 'sortOrder'>
+> = [
+  { code: 'daily-login', kind: 'DAILY', metric: 'DAILY_LOGIN', titleAr: 'سجّل دخولك النهارده', titleEn: 'Log in today', descriptionAr: 'ادخل المنصة مرة كل يوم.', descriptionEn: 'Open the platform once a day.', icon: '📅', target: 1, rewardPoints: 5, sortOrder: 10 },
+  { code: 'daily-watch-3', kind: 'DAILY', metric: 'WATCH_VIDEOS', titleAr: 'شاهد 3 فيديوهات', titleEn: 'Watch 3 videos', descriptionAr: 'شاهد 3 فيديوهات مؤهلة في الشورتس.', descriptionEn: 'Watch 3 qualifying shorts.', icon: '🎬', target: 3, rewardPoints: 10, sortOrder: 20 },
+  { code: 'daily-like-5', kind: 'DAILY', metric: 'LIKE_VIDEOS', titleAr: 'اعمل 5 إعجابات', titleEn: 'Like 5 videos', descriptionAr: 'ادعم صنّاع المحتوى بـ 5 إعجابات.', descriptionEn: 'Support creators with 5 likes.', icon: '❤️', target: 5, rewardPoints: 8, sortOrder: 30 },
+  { code: 'daily-comment-2', kind: 'DAILY', metric: 'COMMENT_VIDEOS', titleAr: 'اكتب تعليقين', titleEn: 'Write 2 comments', descriptionAr: 'شارك رأيك في تعليقين.', descriptionEn: 'Share your thoughts in 2 comments.', icon: '💬', target: 2, rewardPoints: 8, sortOrder: 40 },
+  { code: 'daily-games-2', kind: 'DAILY', metric: 'PLAY_GAMES', titleAr: 'العب لعبتين', titleEn: 'Play 2 games', descriptionAr: 'أكمل لعبتين من قسم الألعاب.', descriptionEn: 'Finish 2 games from the Games section.', icon: '🎮', target: 2, rewardPoints: 12, sortOrder: 50 },
+  { code: 'daily-casino-3', kind: 'DAILY', metric: 'PLAY_CASINO', titleAr: 'العب 3 جولات كازينو', titleEn: 'Play 3 casino rounds', descriptionAr: 'العب 3 جولات بالنقاط في الكازينو.', descriptionEn: 'Play 3 rounds with points in the casino.', icon: '🎰', target: 3, rewardPoints: 10, sortOrder: 60 },
+  { code: 'daily-ad-1', kind: 'DAILY', metric: 'WATCH_REWARDED_ADS', titleAr: 'شاهد إعلان مكافأة', titleEn: 'Watch a rewarded ad', descriptionAr: 'شاهد إعلانًا مكافئًا واحدًا.', descriptionEn: 'Watch one rewarded ad.', icon: '📺', target: 1, rewardPoints: 6, sortOrder: 70 },
+  { code: 'once-publish', kind: 'ONE_TIME', metric: 'PUBLISH_VIDEO', titleAr: 'انشر أول فيديو', titleEn: 'Publish your first video', descriptionAr: 'ارفع وانشر فيديو واحد.', descriptionEn: 'Upload and publish one video.', icon: '🚀', target: 1, rewardPoints: 50, sortOrder: 100 },
+  { code: 'once-follow-3', kind: 'ONE_TIME', metric: 'FOLLOW_USERS', titleAr: 'تابع 3 صنّاع', titleEn: 'Follow 3 creators', descriptionAr: 'تابع 3 حسابات.', descriptionEn: 'Follow 3 accounts.', icon: '➕', target: 3, rewardPoints: 20, sortOrder: 110 },
+  { code: 'once-invite-1', kind: 'ONE_TIME', metric: 'INVITE_FRIENDS', titleAr: 'ادعُ صديقًا', titleEn: 'Invite a friend', descriptionAr: 'سجّل صديق بكود الدعوة بتاعك.', descriptionEn: 'Get a friend to sign up with your code.', icon: '🎁', target: 1, rewardPoints: 30, sortOrder: 120 }
+];
+
+/** Creates the starter tasks the first time the table is empty. */
+export async function ensureDefaultTasks() {
+  const count = await prisma.task.count();
+  if (count > 0) return;
+  await prisma.task.createMany({ data: DEFAULT_TASKS, skipDuplicates: true });
+}
+
+export function utcDay(now = new Date()): string {
+  return now.toISOString().slice(0, 10);
+}
+
+export function periodKeyFor(task: Pick<Task, 'kind'>, now = new Date()): string {
+  return task.kind === 'DAILY' ? utcDay(now) : 'once';
+}
+
+/** Start of the window in which activity counts toward a task. */
+export function windowStart(task: Pick<Task, 'kind' | 'startsAt'>, now = new Date()): Date | null {
+  if (task.kind === 'DAILY') return new Date(`${utcDay(now)}T00:00:00.000Z`);
+  return task.startsAt ?? null; // SPECIAL: from startsAt; ONE_TIME: all time
+}
+
+export function isLive(task: Pick<Task, 'active' | 'startsAt' | 'endsAt'>, now = new Date()): boolean {
+  if (!task.active) return false;
+  if (task.startsAt && task.startsAt > now) return false;
+  if (task.endsAt && task.endsAt < now) return false;
+  return true;
+}
+
+export async function countMetric(userId: string, metric: TaskMetric, since: Date | null): Promise<number> {
+  const created = since ? { gte: since } : undefined;
+  switch (metric) {
+    case 'DAILY_LOGIN': {
+      const u = await prisma.user.findUnique({ where: { id: userId }, select: { lastLoginAt: true } });
+      return u?.lastLoginAt && (!since || u.lastLoginAt >= since) ? 1 : 0;
+    }
+    case 'WATCH_VIDEOS':
+      return prisma.viewEvent.count({ where: { userId, qualified: true, createdAt: created } });
+    case 'LIKE_VIDEOS':
+      return prisma.like.count({ where: { userId, createdAt: created } });
+    case 'COMMENT_VIDEOS':
+      return prisma.comment.count({ where: { userId, createdAt: created } });
+    case 'PUBLISH_VIDEO':
+      return prisma.video.count({ where: { authorId: userId, status: 'PUBLISHED', createdAt: created } });
+    case 'FOLLOW_USERS':
+      return prisma.follow.count({ where: { followerId: userId, createdAt: created } });
+    case 'PLAY_GAMES':
+      return prisma.gameSession.count({ where: { userId, status: 'SUBMITTED', createdAt: created } });
+    case 'PLAY_CASINO':
+      return prisma.casinoBet.count({ where: { userId, createdAt: created } });
+    case 'WATCH_REWARDED_ADS':
+      return prisma.adRewardClaim.count({ where: { userId, createdAt: created } });
+    case 'INVITE_FRIENDS':
+      return prisma.user.count({ where: { referredById: userId, createdAt: created } });
+  }
+}
+
+export type TaskView = {
+  id: string;
+  code: string;
+  kind: Task['kind'];
+  titleAr: string;
+  titleEn: string;
+  descriptionAr: string;
+  descriptionEn: string;
+  icon: string;
+  target: number;
+  rewardPoints: number;
+  progress: number;
+  completed: boolean;
+  claimed: boolean;
+  endsAt: Date | null;
+};
+
+export async function listTasksFor(userId: string): Promise<TaskView[]> {
+  await ensureDefaultTasks();
+  const now = new Date();
+  const tasks = (await prisma.task.findMany({ where: { active: true }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] })).filter((t) =>
+    isLive(t, now)
+  );
+  const claims = await prisma.taskClaim.findMany({
+    where: { userId, taskId: { in: tasks.map((t) => t.id) } },
+    select: { taskId: true, periodKey: true }
+  });
+  const claimed = new Set(claims.map((c) => `${c.taskId}:${c.periodKey}`));
+
+  return Promise.all(
+    tasks.map(async (t) => {
+      const raw = await countMetric(userId, t.metric, windowStart(t, now));
+      const progress = Math.min(raw, t.target);
+      return {
+        id: t.id,
+        code: t.code,
+        kind: t.kind,
+        titleAr: t.titleAr,
+        titleEn: t.titleEn,
+        descriptionAr: t.descriptionAr,
+        descriptionEn: t.descriptionEn,
+        icon: t.icon,
+        target: t.target,
+        rewardPoints: t.rewardPoints,
+        progress,
+        completed: raw >= t.target,
+        claimed: claimed.has(`${t.id}:${periodKeyFor(t, now)}`),
+        endsAt: t.endsAt
+      };
+    })
+  );
+}
+
+export async function claimTask(userId: string, taskId: string) {
+  const now = new Date();
+  const task = await prisma.task.findUnique({ where: { id: taskId } });
+  if (!task || !isLive(task, now)) throw new ApiError(404, 'المهمة غير متاحة.', 'TASK_UNAVAILABLE');
+
+  const progress = await countMetric(userId, task.metric, windowStart(task, now));
+  if (progress < task.target) throw new ApiError(400, 'لسه ما خلصتش المهمة.', 'TASK_INCOMPLETE');
+
+  const periodKey = periodKeyFor(task, now);
+  try {
+    // The unique (task, user, period) row is the lock: only one claim can ever insert.
+    await prisma.taskClaim.create({
+      data: { taskId: task.id, userId, periodKey, pointsAwarded: task.rewardPoints }
+    });
+  } catch (e) {
+    if ((e as { code?: string }).code === 'P2002') {
+      throw new ApiError(409, 'استلمت مكافأة المهمة دي بالفعل.', 'TASK_ALREADY_CLAIMED');
+    }
+    throw e;
+  }
+  const res = await awardPoints({
+    userId,
+    amount: task.rewardPoints,
+    reason: 'TASK_REWARD',
+    refType: 'task',
+    refId: task.id,
+    note: task.code,
+    idempotencyKey: `task:${task.id}:${userId}:${periodKey}`
+  });
+  return { points: res.amount, taskId: task.id };
+}

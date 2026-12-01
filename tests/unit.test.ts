@@ -246,5 +246,25 @@ describe('totp (RFC 6238)', () => {
   it('base32 roundtrip and secret encryption roundtrip', () => {
     expect(base32Decode(secret).toString()).toBe('12345678901234567890');
     expect(decryptSecret(encryptSecret('ABCDEF'))).toBe('ABCDEF');
+
+import { isLive, periodKeyFor, utcDay, windowStart } from '../src/lib/tasks';
+
+describe('tasks', () => {
+  const noon = new Date('2026-12-01T12:00:00.000Z');
+  it('daily tasks use a UTC-day period and window', () => {
+    expect(utcDay(noon)).toBe('2026-12-01');
+    expect(periodKeyFor({ kind: 'DAILY' }, noon)).toBe('2026-12-01');
+    expect(windowStart({ kind: 'DAILY', startsAt: null }, noon)?.toISOString()).toBe('2026-12-01T00:00:00.000Z');
+  });
+  it('one-time and special tasks claim once', () => {
+    expect(periodKeyFor({ kind: 'ONE_TIME' }, noon)).toBe('once');
+    expect(periodKeyFor({ kind: 'SPECIAL' }, noon)).toBe('once');
+    expect(windowStart({ kind: 'ONE_TIME', startsAt: null }, noon)).toBeNull();
+  });
+  it('respects active flag and start/end dates', () => {
+    expect(isLive({ active: false, startsAt: null, endsAt: null }, noon)).toBe(false);
+    expect(isLive({ active: true, startsAt: new Date('2026-12-02T00:00:00Z'), endsAt: null }, noon)).toBe(false);
+    expect(isLive({ active: true, startsAt: null, endsAt: new Date('2026-11-30T00:00:00Z') }, noon)).toBe(false);
+    expect(isLive({ active: true, startsAt: null, endsAt: null }, noon)).toBe(true);
   });
 });
