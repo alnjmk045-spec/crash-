@@ -8,6 +8,7 @@ import { VideoCard, type FeedVideo } from '@/components/VideoCard';
 import { AdSlot } from '@/components/AdSlot';
 import { AdSenseUnit } from '@/components/AdSense';
 import { AdsterraNativeBanner } from '@/components/Adsterra';
+import { getChipBalance } from '@/lib/chips';
 import { fmt } from '@/lib/utils';
 import type { Lang } from '@/lib/i18n';
 
@@ -45,6 +46,7 @@ export default async function HomePage() {
     decorateForViewer(latest, me?.id)
   ]);
 
+  const chips = me && settings?.casinoEnabled ? await getChipBalance(me.id).catch(() => 0) : 0;
   const c = copy[lang];
   const casinoOn = Boolean(settings?.casinoEnabled);
 
@@ -66,7 +68,7 @@ export default async function HomePage() {
   return (
     <div className="space-y-12">
       {/* ── Hero ──────────────────────────────────────────────────────── */}
-      <section className="luxe bracket relative overflow-hidden p-6 sm:p-10">
+      <section className="fx-hero bracket fx-rise">
         <div className="grid-veil pointer-events-none absolute inset-0" />
         <div className="spotlight pointer-events-none absolute inset-x-0 top-0 h-64" />
         <div className="pointer-events-none absolute -end-24 -top-28 h-72 w-72 rounded-full bg-gold-500/15 blur-3xl" />
@@ -106,9 +108,9 @@ export default async function HomePage() {
                 [fmt(creatorsCount), c.sCreators],
                 [fmt(sessionsCount), c.sSessions]
               ].map(([v, l]) => (
-                <div key={l} className="stat-tile">
-                  <p className="font-display text-xl font-black text-gold-300">{v}</p>
-                  <p className="mt-0.5 text-[11px] text-white/45">{l}</p>
+                <div key={l} className="fx-stat">
+                  <b>{v}</b>
+                  <span>{l}</span>
                 </div>
               ))}
             </div>
@@ -123,9 +125,8 @@ export default async function HomePage() {
             <div className="mt-4 space-y-2.5">
               {[
                 { k: c.bRewards, v: me ? `${fmt(me.pointsBalance)} ★` : '—', tone: 'text-gold-200' },
-                { k: c.bCashout, v: me ? '$0.00' : '—', tone: 'text-jade-300' },
-                { k: c.bCasino, v: casinoOn ? '$0.00' : c.bOff, tone: 'text-white/70' },
-                { k: c.bVirtual, v: '0 🪙', tone: 'text-sapphire-300' }
+                { k: c.bCashout, v: me ? c.inWallet : '—', tone: 'text-jade-300' },
+                { k: c.bCasino, v: casinoOn ? (me ? `${fmt(chips)} 🪙` : '—') : c.bOff, tone: 'text-sapphire-300' }
               ].map((b) => (
                 <div key={b.k} className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-ink-900/60 px-3 py-2.5">
                   <span className="text-[12px] text-white/60">{b.k}</span>
@@ -149,7 +150,7 @@ export default async function HomePage() {
             <Link
               key={a.href}
               href={a.href}
-              className="group relative flex flex-col items-center gap-2.5 rounded-2xl border border-white/[0.07] bg-ink-850/60 px-3 py-5 text-center transition hover:-translate-y-0.5 hover:border-gold-500/40 hover:bg-gold-500/[0.06]"
+              className="fx-card fx-rise group relative flex flex-col items-center gap-2.5 !px-3 !py-5 text-center"
             >
               {a.hot && (
                 <span className="absolute end-2 top-2 h-1.5 w-1.5 rounded-full bg-gold-400 shadow-[0_0_8px_rgba(212,175,55,0.9)]" />
@@ -189,7 +190,7 @@ export default async function HomePage() {
               <Link
                 key={g.id}
                 href={`/games/${g.slug}`}
-                className="group relative overflow-hidden rounded-2xl border border-white/[0.07] bg-ink-850/70 p-4 transition hover:-translate-y-0.5 hover:border-gold-500/40 hover:shadow-card"
+                className="fx-card group relative overflow-hidden"
               >
                 <div className="mb-3 grid h-10 w-10 place-items-center rounded-xl bg-gold-500/12 text-gold-300">
                   <GameIcon type={g.type} />
@@ -292,8 +293,8 @@ function SectionHeader({ title, sub, href, cta }: { title: string; sub?: string;
   return (
     <div className="mb-4 flex items-end justify-between gap-4">
       <div>
-        <h2 className="heading">{title}</h2>
-        {sub && <p className="mt-1 text-xs text-white/40">{sub}</p>}
+        <h2 className="fx-section !text-xl sm:!text-2xl">{title}</h2>
+        {sub && <p className="mt-1 text-xs text-white/45">{sub}</p>}
       </div>
       <Link href={href} className="shrink-0 text-xs font-semibold text-gold-400 transition hover:text-gold-200">
         {cta} →
@@ -388,10 +389,11 @@ const copy = {
     sCreators: 'مبدع',
     sSessions: 'جلسة لعب',
     walletTitle: 'المحفظة',
-    walletTag: '4 أرصدة',
+    walletTag: '3 أرصدة',
     bRewards: 'مكافآت (نقاط)',
     bCashout: 'مكافآت قابلة للصرف',
-    bCasino: 'أموال كازينو حقيقية',
+    bCasino: 'فيشات الكازينو (للعب فقط)',
+    inWallet: 'في المحفظة',
     bOff: 'غير مفعّل',
     bVirtual: 'عملات افتراضية',
     walletNote: 'الأرصدة منفصلة تمامًا ولا تُحوَّل بينها تلقائيًا. النقاط مكافآت داخلية وليست أموالًا.',
@@ -453,10 +455,11 @@ const copy = {
     sCreators: 'Creators',
     sSessions: 'Game sessions',
     walletTitle: 'Wallet',
-    walletTag: '4 balances',
+    walletTag: '3 balances',
     bRewards: 'Rewards (points)',
     bCashout: 'Cash-out-able rewards',
-    bCasino: 'Real casino money',
+    bCasino: 'Casino chips (play only)',
+    inWallet: 'In wallet',
     bOff: 'Disabled',
     bVirtual: 'Virtual coins',
     walletNote: 'Balances are fully separate and never auto-converted. Points are in-app rewards, not money.',

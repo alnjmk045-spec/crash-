@@ -406,8 +406,8 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
       {me && <PushSetup />}
 
       {/* Mobile bottom nav — 6 slots */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-gold-500/15 bg-ink-950/95 backdrop-blur-xl lg:hidden">
-        <div className="mx-auto flex max-w-lg items-stretch justify-between px-1">
+      <nav className="fixed inset-x-3 bottom-3 z-40 lg:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        <div className="fx-tab-bar mx-auto max-w-lg bg-ink-950/90">
           {mobile.map((n) => {
             const active = isActive(n.href);
             return (
@@ -415,11 +415,10 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
                 key={n.href}
                 href={n.href}
                 className={cn(
-                  'relative flex flex-1 flex-col items-center gap-1 py-2.5 text-[10px] font-medium transition',
-                  active ? 'text-gold-300' : 'text-white/45'
+                  'relative flex flex-1 flex-col items-center gap-1 rounded-2xl py-2 text-[10px] font-bold transition',
+                  active ? 'bg-gold-500/15 text-gold-200 shadow-[inset_0_0_0_1px_rgba(212,175,55,0.35)]' : 'text-white/50 active:scale-95'
                 )}
               >
-                {active && <span className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-gold-400" />}
                 <Icon path={n.icon} className="h-5 w-5" />
                 {t[n.key]}
               </Link>
