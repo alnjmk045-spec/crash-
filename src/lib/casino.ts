@@ -217,7 +217,7 @@ const SLOT_PAY: Record<number, number>[] = [
   { 3: 0.4, 4: 1.0, 5: 3 },
   { 3: 0.3, 4: 0.8, 5: 2 }
 ];
-const SLOT_PAY_SCALE = 2.76;
+const SLOT_PAY_SCALE = 3.1;
 const SLOT_SCATTER_INDEX = 0;
 const SLOT_SCATTER_PAY: Record<number, number> = { 3: 2, 4: 10, 5: 50 };
 

@@ -1,4 +1,5 @@
 'use client';
+import { ChessBoard, CheckersBoard, DominoTile } from './Boards';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -461,28 +462,8 @@ export function SkillClient(props: Props) {
               {/* chess / checkers / dominoes */}
               {['chess', 'checkers', 'dominoes'].includes(slug) && (
                 <div className="space-y-4">
-                  {slug === 'chess' && (
-                    <p className="rounded-xl border border-white/10 bg-black/25 p-3 font-mono text-xs text-white/60" dir="ltr">
-                      FEN: {String(session.state.fen)}
-                    </p>
-                  )}
-                  {slug === 'checkers' && (
-                    <div className="grid grid-cols-8 overflow-hidden rounded-lg border border-white/15">
-                      {String(session.state.board)
-                        .split('')
-                        .map((ch, i) => (
-                          <div
-                            key={i}
-                            className={cn(
-                              'grid aspect-square place-items-center text-lg',
-                              (Math.floor(i / 8) + (i % 8)) % 2 === 0 ? 'bg-[#2a2114]' : 'bg-[#120f0a]'
-                            )}
-                          >
-                            {ch === 'b' ? '⚫' : ch === 'w' ? '⚪' : ch === 'B' ? '♛' : ch === 'W' ? '♕' : ''}
-                          </div>
-                        ))}
-                    </div>
-                  )}
+                  {slug === 'chess' && <ChessBoard fen={String(session.state.fen)} />}
+                  {slug === 'checkers' && <CheckersBoard board={String(session.state.board)} />}
                   {slug === 'dominoes' && (
                     <div className="space-y-2">
                       <p className="text-xs text-white/50">
@@ -490,9 +471,7 @@ export function SkillClient(props: Props) {
                       </p>
                       <div className="flex flex-wrap gap-2">
                         {(session.state.hand as string[]).map((d) => (
-                          <span key={d} className="rounded-lg border border-gold-500/30 bg-gold-500/10 px-3 py-2 font-mono text-sm text-gold-200">
-                            {d}
-                          </span>
+                          <DominoTile key={d} tile={d} active={move === d} onPick={() => setMove(d)} />
                         ))}
                       </div>
                     </div>

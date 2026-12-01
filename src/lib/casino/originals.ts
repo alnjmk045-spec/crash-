@@ -317,7 +317,7 @@ export function playDiceArena(f: number[], bet: DiceArenaBet, target = 7): Round
   const h = house[0] + house[1];
   let multiplier = 0;
 
-  if (bet === 'win') multiplier = p > h ? 1.95 : 0;
+  if (bet === 'win') multiplier = p > h ? 1.95 : p === h ? 1 : 0; // tie = stake back
   else if (bet === 'over') multiplier = p > target ? 2 : 0;
   else if (bet === 'under') multiplier = p < target ? 2 : 0;
   else if (bet === 'double') multiplier = player[0] === player[1] ? 5 : 0;
