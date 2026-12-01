@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, ApiClientError } from '@/lib/client';
 import { ChangePasswordCard } from '@/components/ChangePasswordCard';
+import { TwoFactorCard } from '@/components/TwoFactorCard';
 import { flagOf, countryName } from '@/lib/countries';
 
 type Session = {
@@ -268,13 +269,7 @@ export default function SecurityPage() {
       </section>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        <section className="rounded-2xl border border-white/10 bg-panel p-5">
-          <h2 className="text-base font-semibold text-white">{t.twofa}</h2>
-          <p className="mt-1 text-sm text-muted">{t.twofaNote}</p>
-          <span className="mt-3 inline-block rounded-full border border-white/15 px-3 py-1 text-[11px] uppercase tracking-wide text-white/40">
-            {lang === 'ar' ? 'قريبًا' : 'Coming soon'}
-          </span>
-        </section>
+        <TwoFactorCard />
         <section className="rounded-2xl border border-white/10 bg-panel p-5">
           <h2 className="text-base font-semibold text-white">{t.privacy}</h2>
           <p className="mt-1 text-sm text-muted">{t.privacyNote}</p>
