@@ -928,3 +928,35 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .slot-cell--spin, .slot-cell--win, .slot-celebrate, .slot-celebrate__burst span { animation: none !important; }
 }
+
+/* ---------- casino realism: playing cards ---------- */
+.card-fx-inner {
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.card-fx-inner.card-fx-down {
+  transform: rotateY(180deg);
+}
+.card-fx-face,
+.card-fx-back {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.card-fx-back {
+  transform: rotateY(180deg);
+}
+.card-fx-out {
+  opacity: 0;
+  transform: translate(-90px, -70px) rotate(-14deg) scale(0.9);
+}
+.card-fx-in {
+  opacity: 1;
+  transform: none;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-fx-inner,
+  .card-fx-in {
+    transition: none;
+  }
+}

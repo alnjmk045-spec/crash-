@@ -5,6 +5,11 @@ import Link from 'next/link';
 import { api, ApiClientError, fmt } from '@/lib/client';
 import { cn } from '@/lib/utils';
 import SlotMachine from './SlotMachine';
+import RouletteWheel from './RouletteWheel';
+import PlayingCardFx from './PlayingCardFx';
+import CrashStage, { type CrashRun } from './CrashStage';
+import PlinkoBoard, { type PlinkoDrop } from './PlinkoBoard';
+import { sfx, soundEnabled, setSoundEnabled } from '@/lib/sfx';
 import { themeFor } from '@/lib/gameTheme';
 import type { CatalogGame } from '@/lib/casinoCatalog';
 
@@ -99,13 +104,18 @@ export function CasinoClient({
   // Normalising here is what makes the game boards actually render.
   const g = game.toLowerCase();
 
-  async function play(params: Record<string, unknown>): Promise<PlayRes | null> {
+  async function play(params: Record<string, unknown>, silent = false): Promise<PlayRes | null> {
     setBusy(true);
     setError('');
+    sfx.chip();
     try {
       const r = await api<PlayRes>('/api/casino/bet', { method: 'POST', json: { game, bet, params } });
       setBalance(r.balance);
       setLast(r);
+      if (!silent) {
+        if (r.payout > r.bet) sfx.win(r.multiplier);
+        else sfx.lose();
+      }
       setHistory((h) =>
         [
           { id: r.betId, label: `${r.multiplier}×`, win: r.payout > r.bet, amount: r.payout - r.bet },
@@ -123,8 +133,26 @@ export function CasinoClient({
 
   const quick = [limits.minBet, 50, 100, 250, 500, 1000].filter((v, i, a) => v <= limits.maxBet && a.indexOf(v) === i);
 
+  const [soundOn, setSoundOn] = useState(true);
+  useEffect(() => setSoundOn(soundEnabled()), []);
+
   return (
     <div className="space-y-5">
+      <div className="flex justify-end">
+        <button
+          type="button"
+          className="chip-btn"
+          onClick={() => {
+            const next = !soundOn;
+            setSoundEnabled(next);
+            setSoundOn(next);
+            if (next) sfx.chip();
+          }}
+          aria-pressed={soundOn}
+        >
+          {soundOn ? '🔊 الصوت' : '🔇 الصوت'}
+        </button>
+      </div>
       <div className="casino-shell">
         <div className="relative flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -193,7 +221,7 @@ export function CasinoClient({
               theme={themeFor(SLOTS_ENTRY)}
               bet={bet}
               busy={busy}
-              onPlay={play}
+              onPlay={(p) => play(p, true)}
               last={last}
               nameAr="ماكينة الحظ"
               nameEn="Lucky Slots"
@@ -201,10 +229,10 @@ export function CasinoClient({
               rtp="95%"
             />
           )}
-          {g === 'roulette' && <Roulette busy={busy} onPlay={play} last={last} />}
+          {g === 'roulette' && <Roulette busy={busy} onPlay={(p) => play(p, true)} last={last} />}
           {g === 'dice' && <Dice busy={busy} onPlay={play} last={last} />}
-          {g === 'crash' && <Crash busy={busy} onPlay={play} last={last} />}
-          {g === 'plinko' && <Plinko busy={busy} onPlay={play} last={last} />}
+          {g === 'crash' && <Crash busy={busy} onPlay={(p) => play(p, true)} last={last} />}
+          {g === 'plinko' && <Plinko busy={busy} onPlay={(p) => play(p, true)} last={last} />}
           {g === 'blackjack' && (
             <Blackjack
               bet={bet}
@@ -383,6 +411,30 @@ function Roulette({ busy, onPlay, last }: { busy: boolean; onPlay: (p: Record<st
   const [betType, setBetType] = useState('red');
   const [number, setNumber] = useState(7);
   const winning = last?.outcome.number as number | undefined;
+  const [spinKey, setSpinKey] = useState(-1);
+  const [spinning, setSpinning] = useState(false);
+  const [revealed, setRevealed] = useState(true);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+
+  async function throwBall() {
+    if (busy || spinning) return;
+    setRevealed(false);
+    const r = await onPlay({ betType, number });
+    if (!r) {
+      setRevealed(true);
+      return;
+    }
+    setSpinning(true);
+    setSpinKey((k) => k + 1 + (k < 0 ? 1 : 0));
+    sfx.spin();
+    timer.current = setTimeout(() => {
+      setSpinning(false);
+      setRevealed(true);
+      if (r.payout > r.bet) sfx.win(r.multiplier);
+      else sfx.lose();
+    }, 5600);
+  }
 
   const outside: { key: string; label: string; pay: string }[] = [
     { key: 'red', label: 'أحمر', pay: '2×' },
@@ -405,10 +457,11 @@ function Roulette({ busy, onPlay, last }: { busy: boolean; onPlay: (p: Record<st
           <span className="chip-gold text-[10px]">RTP 97.3%</span>
         </div>
         <div className="mt-3 grid place-items-center">
+          <RouletteWheel result={winning} spinKey={spinKey} spinning={spinning} />
           <div
             className={cn(
-              'grid h-24 w-24 place-items-center rounded-full border-4 border-white/15 text-3xl font-black shadow-2xl transition',
-              winning === undefined
+              'mt-3 grid h-14 w-14 place-items-center rounded-full border-4 border-white/15 text-2xl font-black shadow-2xl transition',
+              winning === undefined || !revealed
                 ? 'bg-black/40 text-white/40'
                 : winning === 0
                   ? 'bg-jade-600 text-white'
@@ -417,7 +470,7 @@ function Roulette({ busy, onPlay, last }: { busy: boolean; onPlay: (p: Record<st
                     : 'bg-ink-900 text-white'
             )}
           >
-            {winning ?? '—'}
+            {revealed ? winning ?? '—' : '…'}
           </div>
         </div>
       </div>
@@ -458,13 +511,13 @@ function Roulette({ busy, onPlay, last }: { busy: boolean; onPlay: (p: Record<st
       )}
 
       <button
-        onClick={() => onPlay({ betType, number })}
-        disabled={busy}
+        onClick={throwBall}
+        disabled={busy || spinning}
         className="btn-gold mt-4 w-full"
       >
-        {busy ? 'بيدور…' : 'ارمي الكورة'}
+        {busy || spinning ? 'بيدور…' : 'ارمي الكورة'}
       </button>
-      <ResultBanner last={last} />
+      {revealed && <ResultBanner last={last} />}
     </div>
   );
 }
@@ -539,52 +592,29 @@ function Dice({ busy, onPlay, last }: { busy: boolean; onPlay: (p: Record<string
 
 function Crash({ busy, onPlay, last }: { busy: boolean; onPlay: (p: Record<string, unknown>) => Promise<PlayRes | null>; last: PlayRes | null }) {
   const [target, setTarget] = useState(2);
-  const [flying, setFlying] = useState(0);
-  const [phase, setPhase] = useState<'idle' | 'run' | 'done'>('idle');
-  const raf = useRef<number | null>(null);
-
-  useEffect(() => () => { if (raf.current) cancelAnimationFrame(raf.current); }, []);
+  const [run, setRun] = useState<CrashRun | null>(null);
+  const [revealed, setRevealed] = useState(true);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
   async function launch() {
-    if (busy) return;
-    setPhase('run');
-    setFlying(1);
-    const started = performance.now();
-    const tick = () => {
-      const t = (performance.now() - started) / 1000;
-      setFlying(1 + t * 1.6);
-      if (phase === 'run') raf.current = requestAnimationFrame(tick);
-    };
-    raf.current = requestAnimationFrame(tick);
+    if (busy || !revealed) return;
+    setRevealed(false);
     const r = await onPlay({ autoCashout: target });
-    if (raf.current) cancelAnimationFrame(raf.current);
-    const crashPoint = (r?.outcome.crashPoint as number) ?? 1;
-    setFlying(crashPoint);
-    setPhase('done');
-    setTimeout(() => setPhase('idle'), 1600);
+    if (!r) {
+      setRevealed(true);
+      return;
+    }
+    const crashPoint = (r.outcome.crashPoint as number) ?? 1;
+    setRun({ key: Date.now(), crashPoint, target });
+    const end = crashPoint >= target ? target : crashPoint;
+    const ms = Math.min(8, Math.max(1.2, Math.log(Math.max(1.01, end)) / 0.32)) * 1000 + 800;
+    timer.current = setTimeout(() => setRevealed(true), ms);
   }
 
   return (
     <div>
-      <div className="relative overflow-hidden rounded-3xl border border-sapphire-400/25 bg-gradient-to-b from-sapphire-500/15 via-indigo-500/5 to-transparent p-6 text-center">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_60%_at_50%_100%,rgba(37,99,235,0.35),transparent)]" />
-        <p className="relative text-[11px] uppercase tracking-widest text-sapphire-200/70">Multiplier</p>
-        <p
-          className={cn(
-            'relative font-display text-6xl font-black transition',
-            phase === 'done' && (last?.multiplier ?? 0) > 0 ? 'text-jade-300' : phase === 'done' ? 'text-ruby-400' : 'text-white'
-          )}
-        >
-          {phase === 'idle' ? '1.00' : flying.toFixed(2)}×
-        </p>
-        <div className="relative mx-auto mt-4 h-24 w-full max-w-sm overflow-hidden rounded-xl bg-black/40">
-          <div
-            className="absolute bottom-0 w-1 rounded bg-gradient-to-t from-sapphire-500 to-neon-cyan transition-all"
-            style={{ left: '50%', height: `${Math.min(100, (flying / 10) * 100)}%` }}
-          />
-          <span className="absolute bottom-1 left-1/2 -translate-x-1/2 text-2xl">🚀</span>
-        </div>
-      </div>
+      <CrashStage run={run} />
 
       <div className="mt-4">
         <label className="label">اسحب تلقائيًا عند</label>
@@ -602,10 +632,10 @@ function Crash({ busy, onPlay, last }: { busy: boolean; onPlay: (p: Record<strin
         </div>
       </div>
 
-      <button onClick={launch} disabled={busy || phase === 'run'} className="btn-gold mt-4 w-full">
-        {phase === 'run' ? 'الطيران…' : 'أطلق الصاروخ'}
+      <button onClick={launch} disabled={busy || !revealed} className="btn-gold mt-4 w-full">
+        {!revealed ? 'الطيران…' : 'أطلق الصاروخ'}
       </button>
-      <ResultBanner last={last} />
+      {revealed && <ResultBanner last={last} />}
     </div>
   );
 }
@@ -620,85 +650,69 @@ const PLINKO: Record<number, number[]> = {
 
 function Plinko({ busy, onPlay, last }: { busy: boolean; onPlay: (p: Record<string, unknown>) => Promise<PlayRes | null>; last: PlayRes | null }) {
   const [rows, setRows] = useState<8 | 12 | 16>(12);
-  const [ball, setBall] = useState<{ bucket: number; key: number } | null>(null);
+  const [drop, setDrop] = useState<PlinkoDrop | null>(null);
+  const [falling, setFalling] = useState(false);
+  const [revealed, setRevealed] = useState(true);
   const table = PLINKO[rows];
-  const bucket = last?.outcome.bucket as number | undefined;
+  const pending = useRef<PlayRes | null>(null);
 
-  async function drop() {
+  async function dropBall() {
+    if (busy || falling) return;
+    setRevealed(false);
     const r = await onPlay({ rows });
-    if (r) setBall({ bucket: r.outcome.bucket as number, key: Date.now() });
+    if (!r) {
+      setRevealed(true);
+      return;
+    }
+    pending.current = r;
+    setFalling(true);
+    setDrop({ key: Date.now(), bucket: r.outcome.bucket as number });
+  }
+
+  function landed() {
+    setFalling(false);
+    setRevealed(true);
+    const r = pending.current;
+    if (r) {
+      if (r.payout > r.bet) sfx.win(r.multiplier);
+      else sfx.lose();
+    }
   }
 
   return (
     <div>
       <div className="flex items-center justify-center gap-2">
         {[8, 12, 16].map((n) => (
-          <button key={n} onClick={() => setRows(n as 8 | 12 | 16)} className={cn('chip-btn', rows === n && 'chip-btn-active')}>
+          <button
+            key={n}
+            disabled={falling}
+            onClick={() => {
+              setRows(n as 8 | 12 | 16);
+              setDrop(null);
+            }}
+            className={cn('chip-btn', rows === n && 'chip-btn-active')}
+          >
             {n} صف
           </button>
         ))}
       </div>
 
-      <div className="relative mt-4 overflow-hidden rounded-3xl border border-violet-400/20 bg-black/40 p-3">
-        <div className="space-y-1">
-          {Array.from({ length: rows }, (_, row) => (
-            <div key={row} className="flex justify-center gap-1">
-              {Array.from({ length: row + 1 }, (_, i) => (
-                <span key={i} className="h-1.5 w-1.5 rounded-full bg-white/25" />
-              ))}
-            </div>
-          ))}
-        </div>
-        {ball && (
-          <span
-            key={ball.key}
-            className="absolute top-2 animate-ball-drop text-lg"
-            style={{ left: `calc(${(ball.bucket / (table.length - 1)) * 100}% - 8px)` }}
-          >
-            🟡
-          </span>
-        )}
-        <div className="mt-3 flex gap-0.5">
-          {table.map((m, i) => (
-            <div
-              key={i}
-              className={cn(
-                'flex-1 rounded-md py-1.5 text-center text-[9px] font-bold transition sm:text-[10px]',
-                bucket === i ? 'bg-gold-500/40 text-white ring-1 ring-gold-300' : 'bg-white/[0.06] text-white/60'
-              )}
-            >
-              {m}×
-            </div>
-          ))}
-        </div>
+      <div className="mt-4">
+        <PlinkoBoard rows={rows} multipliers={table} drop={drop} onLand={landed} />
       </div>
 
-      <button onClick={drop} disabled={busy} className="btn-gold mt-4 w-full">
-        {busy ? 'بينزل…' : 'أسقط الكرة'}
+      <button onClick={dropBall} disabled={busy || falling} className="btn-gold mt-4 w-full">
+        {busy || falling ? 'بينزل…' : 'أسقط الكرة'}
       </button>
-      <ResultBanner last={last} />
+      {revealed && <ResultBanner last={last} />}
     </div>
   );
 }
 
 /* ------------------------------ BLACKJACK ------------------------------ */
 
-function PlayingCard({ card, hidden }: { card?: Card; hidden?: boolean }) {
-  if (hidden || !card) {
-    return (
-      <div className="grid h-24 w-16 place-items-center rounded-xl border border-white/15 bg-gradient-to-br from-indigo-700 to-indigo-950 text-2xl text-white/40 shadow-lg">
-        ✦
-      </div>
-    );
-  }
-  const c = cardText(card);
-  return (
-    <div className="flex h-24 w-16 flex-col justify-between rounded-xl border border-white/20 bg-white px-1.5 py-1 text-ink-950 shadow-lg">
-      <span className={cn('text-sm font-black leading-none', c.red && 'text-ruby-600')}>{c.rank}</span>
-      <span className={cn('text-center text-2xl leading-none', c.red && 'text-ruby-600')}>{c.suit}</span>
-      <span className={cn('self-end text-sm font-black leading-none', c.red && 'text-ruby-600')}>{c.rank}</span>
-    </div>
-  );
+function PlayingCard({ card, hidden, index = 0 }: { card?: Card; hidden?: boolean; index?: number }) {
+  return <PlayingCardFx card={card} faceDown={hidden || !card} index={index} />;
 }
 
 function Blackjack({
@@ -750,7 +764,7 @@ function Blackjack({
         </div>
         <div className="mt-2 flex gap-2">
           {dealer.map((c, i) => (
-            <PlayingCard key={i} card={c} hidden={!done && i === 1} />
+            <PlayingCard key={i} card={c} hidden={!done && i === 1} index={i < 2 ? i * 2 : 0} />
           ))}
           {dealer.length === 0 && <PlayingCard />}
         </div>
@@ -763,7 +777,7 @@ function Blackjack({
         </div>
         <div className="mt-2 flex gap-2">
           {player.map((c, i) => (
-            <PlayingCard key={i} card={c} />
+            <PlayingCard key={i} card={c} index={i < 2 ? i * 2 + 1 : 0} />
           ))}
           {player.length === 0 && <PlayingCard />}
         </div>

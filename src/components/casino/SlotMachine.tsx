@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { fmt } from '@/lib/client';
+import { sfx } from '@/lib/sfx';
 import type { GameTheme } from '@/lib/gameTheme';
 import { PAYLINES } from '@/lib/gameTheme';
 
@@ -77,6 +78,7 @@ export default function SlotMachine({ theme, bet, busy, onPlay, last, nameAr, na
     setStopped(0);
     setWinLines([]);
     setCelebrate('none');
+    sfx.spin();
 
     // Flicker each column independently until its own stop time.
     const stopDelays = turbo ? [120, 200, 280, 360, 440] : [420, 620, 820, 1020, 1220];
@@ -95,6 +97,7 @@ export default function SlotMachine({ theme, bet, busy, onPlay, last, nameAr, na
       const t = setTimeout(() => {
         if (!alive.current) return;
         setStopped(i + 1);
+        sfx.reelStop();
         if (finalGrid) {
           setGrid((g) => g.map((col, idx) => (idx === i ? finalGrid[i] : col)));
         }
@@ -114,6 +117,8 @@ export default function SlotMachine({ theme, bet, busy, onPlay, last, nameAr, na
         setFlash((f) => f + 1);
       }
       const m = result?.multiplier ?? 0;
+      if (m > 0) sfx.win(m);
+      else sfx.lose();
       if (m >= 25) setCelebrate('mega');
       else if (m >= 8) setCelebrate('big');
       else if (m > 0) setCelebrate('win');
