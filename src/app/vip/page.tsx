@@ -4,6 +4,7 @@ import { VIP_TIERS, vipProgress } from '@/lib/levels';
 import { prisma } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
 import type { Lang } from '@/lib/i18n';
+import { PageHero } from '@/components/PageHero';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,20 +43,26 @@ export default async function VipPage() {
 
   return (
     <div className="container-fx py-8">
-      <header className="mx-auto max-w-3xl text-center">
-        <p className="chip chip-gold inline-flex">FORTRESS VIP</p>
-        <h1 className="heading mt-4 text-3xl sm:text-4xl">
-          {isAr ? 'ستة مستويات. مزايا حقيقية.' : 'Six levels. Real perks.'}
-        </h1>
-        <p className="muted mx-auto mt-3 max-w-xl text-sm leading-relaxed">
-          {isAr
+      <PageHero
+        kicker="FORTRESS VIP"
+        title={isAr ? 'ستة مستويات. مزايا حقيقية.' : 'Six levels. Real perks.'}
+        sub={
+          isAr
             ? 'اجمع النقاط واطلع في السلم. كل مستوى بيفتح مزايا جديدة ويزوّد مضاعف النقاط — وآخر مستوى هو VIP 6 الأسطوري.'
-            : 'Collect points and climb the ladder. Every level unlocks new perks and raises your points multiplier — the top level is Legendary VIP 6.'}
-        </p>
-      </header>
+            : 'Collect points and climb the ladder. Every level unlocks new perks and raises your points multiplier — the top level is Legendary VIP 6.'
+        }
+      >
+        <div className="flex flex-wrap gap-2">
+          {VIP_TIERS.map((t) => (
+            <span key={t.level} className="fx-pip" style={{ borderColor: `${t.color}88`, color: t.color }}>
+              <span aria-hidden="true">{t.icon}</span> VIP {t.level}
+            </span>
+          ))}
+        </div>
+      </PageHero>
 
       {signedIn && (
-        <section className="panel-gold mx-auto mt-8 max-w-3xl p-5">
+        <section className="panel-gold fx-rise mx-auto mt-8 max-w-3xl p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="muted text-xs">{isAr ? 'رصيدك الحالي' : 'Your balance'}</p>
@@ -93,15 +100,17 @@ export default async function VipPage() {
           return (
             <article
               key={tier.level}
-              className={`panel relative overflow-hidden p-5 ${isCurrent ? 'ring-2 ring-gold-500/60' : ''}`}
+              className={`fx-tier fx-rise relative overflow-hidden p-5 ${isCurrent ? 'fx-tier-current' : ''} ${reached ? '' : 'fx-tier-locked'}`}
+              style={{ ['--tier' as string]: tier.color, animationDelay: `${tier.level * 70}ms` }}
             >
+              <span className="fx-tier-num" aria-hidden="true">{tier.level}</span>
               <div
                 className="pointer-events-none absolute -end-10 -top-10 h-32 w-32 rounded-full opacity-20 blur-2xl"
                 style={{ background: tier.color }}
               />
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="text-3xl leading-none">{tier.icon}</p>
+                  <p className="fx-medal">{tier.icon}</p>
                   <h2 className="mt-2 text-lg font-bold" style={{ color: tier.color }}>
                     {isAr ? tier.name : tier.nameEn}
                   </h2>

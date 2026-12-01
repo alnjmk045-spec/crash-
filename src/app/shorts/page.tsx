@@ -214,7 +214,7 @@ export default function ShortsPage() {
   return (
     <div className="-mx-4 -my-6 sm:mx-0 sm:my-0">
       <div className="mb-3 flex items-center justify-between px-4 sm:px-0">
-        <h1 className="heading">FORTRESS SHORTS</h1>
+        <h1 className="fx-title text-2xl sm:text-3xl">FORTRESS SHORTS</h1>
         <div className="flex gap-1">
           <Link href="/shorts?sort=trending" className={cn('tab', sort === 'trending' && 'tab-active')}>
             الرائج
