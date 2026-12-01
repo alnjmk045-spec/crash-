@@ -2,6 +2,7 @@ import { prisma } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
 import { ok, handleError } from '@/lib/http';
 import { CASINO_GAMES, CASINO_LIMITS, getOrCreateSeed } from '@/lib/casino';
+import { getChipBalance } from '@/lib/chips';
 import { getSettings } from '@/lib/settings';
 
 export const runtime = 'nodejs';
@@ -12,6 +13,7 @@ export async function GET() {
     const user = await requireUser();
     const settings = await getSettings();
     const seed = await getOrCreateSeed(user.id);
+    const chipBalance = await getChipBalance(user.id);
 
     const since = new Date();
     since.setUTCHours(0, 0, 0, 0);
@@ -36,7 +38,7 @@ export async function GET() {
         where: { userId: user.id, createdAt: { gte: since }, status: 'SETTLED' },
         select: { betPoints: true, payoutPoints: true }
       }),
-      prisma.pointsLedger.findFirst({
+      prisma.casinoLedger.findFirst({
         where: { userId: user.id, reason: 'DAILY_BONUS', createdAt: { gte: new Date(Date.now() - 24 * 3600 * 1000) } },
         select: { createdAt: true }
       })
@@ -47,7 +49,7 @@ export async function GET() {
 
     return ok({
       enabled: settings.gamesEnabled,
-      balance: user.pointsBalance,
+      balance: chipBalance,
       limits: CASINO_LIMITS,
       games: CASINO_GAMES,
       seed: {

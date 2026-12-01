@@ -25,6 +25,7 @@ describe('points / levels', () => {
     for (let l = 2; l <= 6; l++) {
       expect(levelThreshold(l)).toBeGreaterThan(levelThreshold(l - 1));
     }
+    expect(levelThreshold(6)).toBe(21000);
   });
 
   it('level matches threshold boundaries', () => {
@@ -220,5 +221,48 @@ describe('games scoring', () => {
 
   it('memory max score = pairs * 10', () => {
     expect(maxScoreFor({ type: 'MEMORY', config: { pairs: 6 } })).toBe(60);
+  });
+});
+
+import { base32Decode, base32Encode, hotp, verifyTotp, encryptSecret, decryptSecret } from '../src/lib/totp';
+
+describe('totp (RFC 6238)', () => {
+  const secret = base32Encode(Buffer.from('12345678901234567890'));
+  it('matches RFC 6238 SHA-1 test vectors', () => {
+    // T=59s -> counter 1 -> 94287082 (8 digits), last 6 digits = 287082
+    expect(hotp(secret, 1)).toBe('287082');
+    expect(hotp(secret, Math.floor(1111111109 / 30))).toBe('081804');
+  });
+  it('verifies within the window and rejects others', () => {
+    const now = 1111111109 * 1000;
+    expect(verifyTotp(secret, '081804', now)).toBe(Math.floor(1111111109 / 30));
+    expect(verifyTotp(secret, '000000', now)).toBeNull();
+    expect(verifyTotp(secret, 'abc', now)).toBeNull();
+  });
+  it('base32 roundtrip and secret encryption roundtrip', () => {
+    expect(base32Decode(secret).toString()).toBe('12345678901234567890');
+    expect(decryptSecret(encryptSecret('ABCDEF'))).toBe('ABCDEF');
+  });
+});
+
+import { isLive, periodKeyFor, utcDay, windowStart } from '../src/lib/tasks';
+
+describe('tasks', () => {
+  const noon = new Date('2026-12-01T12:00:00.000Z');
+  it('daily tasks use a UTC-day period and window', () => {
+    expect(utcDay(noon)).toBe('2026-12-01');
+    expect(periodKeyFor({ kind: 'DAILY' }, noon)).toBe('2026-12-01');
+    expect(windowStart({ kind: 'DAILY', startsAt: null }, noon)?.toISOString()).toBe('2026-12-01T00:00:00.000Z');
+  });
+  it('one-time and special tasks claim once', () => {
+    expect(periodKeyFor({ kind: 'ONE_TIME' }, noon)).toBe('once');
+    expect(periodKeyFor({ kind: 'SPECIAL' }, noon)).toBe('once');
+    expect(windowStart({ kind: 'ONE_TIME', startsAt: null }, noon)).toBeNull();
+  });
+  it('respects active flag and start/end dates', () => {
+    expect(isLive({ active: false, startsAt: null, endsAt: null }, noon)).toBe(false);
+    expect(isLive({ active: true, startsAt: new Date('2026-12-02T00:00:00Z'), endsAt: null }, noon)).toBe(false);
+    expect(isLive({ active: true, startsAt: null, endsAt: new Date('2026-11-30T00:00:00Z') }, noon)).toBe(false);
+    expect(isLive({ active: true, startsAt: null, endsAt: null }, noon)).toBe(true);
   });
 });

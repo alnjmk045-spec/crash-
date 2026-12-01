@@ -7,7 +7,7 @@ import { CASINO_LIMITS } from '@/lib/casino';
 import { GAMES, GAME_CATEGORIES } from '@/lib/games/registry';
 import { getSettings } from '@/lib/settings';
 import { fmt } from '@/lib/utils';
-import { pointsToEgp } from '@/lib/points';
+import { getChipBalance } from '@/lib/chips';
 import type { Lang } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
@@ -46,6 +46,7 @@ export default async function CasinoLobby() {
   const topMap = new Map(topUsers.map((u) => [u.id, u]));
 
   const enabled = settings?.gamesEnabled !== false;
+  const chips = me ? await getChipBalance(me.id) : 0;
 
   return (
     <div className="casino-shell space-y-10">
@@ -54,7 +55,7 @@ export default async function CasinoLobby() {
         <div className="pointer-events-none absolute -start-24 bottom-0 h-64 w-64 rounded-full bg-neon-cyan/20 blur-3xl" />
         <div className="relative">
           <span className="chip-gold">
-            {lang === 'ar' ? 'كازينو النقاط — بلا فلوس حقيقية' : 'Points Casino — no real money'}
+            {lang === 'ar' ? 'كازينو الرقائق — لعب فقط، بلا فلوس' : 'Chips Casino — play money only'}
           </span>
           <h1 className="mt-4 font-display text-4xl font-black tracking-tight text-white sm:text-5xl">
             {lang === 'ar' ? 'قاعة الألعاب' : 'The Game Floor'}
@@ -68,12 +69,9 @@ export default async function CasinoLobby() {
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <div className="casino-stat">
                 <span className="text-[11px] uppercase tracking-widest text-white/45">
-                  {lang === 'ar' ? 'رصيد اللعب' : 'Play balance'}
+                  {lang === 'ar' ? 'رقائق اللعب (بلا قيمة نقدية)' : 'Play chips (no cash value)'}
                 </span>
-                <span className="text-2xl font-black text-gold-300">{fmt(me.pointsBalance)} ★</span>
-                <span className="text-xs text-white/40">
-                  ≈ {pointsToEgp(me.pointsBalance).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US')} {lang === 'ar' ? 'ج.م' : 'EGP'}
-                </span>
+                <span className="text-2xl font-black text-gold-300">{fmt(chips)} 🪙</span>
               </div>
               <Link href="/wallet" className="chip-btn">
                 {lang === 'ar' ? 'المحفظة' : 'Wallet'}

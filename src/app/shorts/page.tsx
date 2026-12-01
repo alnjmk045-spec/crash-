@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { api, ago, fmt } from '@/lib/client';
 import { Avatar } from '@/components/Avatar';
@@ -46,6 +46,7 @@ export default function ShortsPage() {
   const [muted, setMuted] = useState(true);
   const [commentsFor, setCommentsFor] = useState<Short | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
 
   // Every request carries the device's watch history so a clip never shows up
   // twice. Signed-in viewers also get server-side `unseen=1` filtering.
@@ -95,11 +96,13 @@ export default function ShortsPage() {
     const obs = new IntersectionObserver(
       (entries) => {
         entries.forEach((e) => {
-          if (e.isIntersecting) {
-            const idx = Number((e.target as HTMLElement).dataset.index);
-            setActive(idx);
-            if (idx >= items.length - 2 && cursor) load(cursor).catch(() => null);
-          }
+          if (!e.isIntersecting) return;
+          const raw = (e.target as HTMLElement).dataset.index;
+          if (raw === undefined) return; // ad slide
+          const idx = Number(raw);
+          if (Number.isNaN(idx)) return;
+          setActive(idx);
+          if (idx >= items.length - 2 && cursor) load(cursor).catch(() => null);
         });
       },
       { root, threshold: 0.6 }
@@ -107,6 +110,29 @@ export default function ShortsPage() {
     Array.from(root.children).forEach((c) => obs.observe(c));
     return () => obs.disconnect();
   }, [items.length, cursor, load]);
+
+  // --- Playback control ----------------------------------------------------
+  // Only the active clip may play. Every other <video> is paused, muted and
+  // rewound, which is what stops the "all audio at once / only the first clip
+  // is audible" bug and saves bandwidth on long feeds.
+  useEffect(() => {
+    videoRefs.current.forEach((el, i) => {
+      if (!el) return;
+      if (i === active) {
+        el.muted = muted;
+        const p = el.play();
+        if (p && typeof p.catch === 'function') p.catch(() => null);
+      } else {
+        el.pause();
+        el.muted = true;
+        try {
+          el.currentTime = 0;
+        } catch {
+          /* not seekable yet */
+        }
+      }
+    });
+  }, [active, muted, items.length]);
 
   // --- View tracking -------------------------------------------------------
   // A view is registered once the clip has actually been watched for a few
@@ -232,19 +258,21 @@ export default function ShortsPage() {
           className="no-scrollbar h-[calc(100vh-9rem)] snap-y snap-mandatory overflow-y-scroll rounded-2xl"
         >
           {items.map((s, i) => (
-            <div key={s.id} className="contents">
+            <Fragment key={s.id}>
             <section
               data-index={i}
               className="relative flex h-full snap-start items-center justify-center overflow-hidden bg-ink-950"
             >
               <video
+                ref={(el) => {
+                  videoRefs.current[i] = el;
+                }}
                 src={s.playbackUrl}
                 poster={s.thumbnailUrl || undefined}
                 className="h-full w-full object-contain"
                 loop
                 playsInline
                 muted={muted}
-                autoPlay={i === active}
                 preload={Math.abs(i - active) <= 1 ? 'auto' : 'none'}
                 onClick={() => setMuted((m) => !m)}
                 onTimeUpdate={(e) => {
@@ -324,7 +352,7 @@ export default function ShortsPage() {
                 </div>
               </section>
             )}
-            </div>
+            </Fragment>
           ))}
           <div className="grid h-40 place-items-center bg-ink-950">
             <div className="w-64">

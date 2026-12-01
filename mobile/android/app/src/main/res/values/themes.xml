@@ -1,8 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Fortress" parent="Theme.AppCompat.NoActionBar">
-        <item name="android:windowBackground">#0B0B0F</item>
-        <item name="android:statusBarColor">#0B0B0F</item>
-        <item name="android:navigationBarColor">#0B0B0F</item>
+        <item name="android:windowBackground">@color/fortress_ink</item>
+        <item name="android:statusBarColor">@color/fortress_ink</item>
+        <item name="android:navigationBarColor">@color/fortress_ink</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <!-- Cold-start splash: brand mark on ink, replaced by the WebView once
+         the activity is ready. -->
+    <style name="Theme.Fortress.Splash" parent="Theme.Fortress">
+        <item name="android:windowBackground">@drawable/splash_bg</item>
+        <item name="android:windowFullscreen">false</item>
     </style>
 </resources>

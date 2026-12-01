@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { cookies } from 'next/headers';
 import './globals.css';
 import { Shell } from '@/components/Shell';
+import Splash from '@/components/Splash';
 import { AdSenseScript } from '@/components/AdSense';
 import { AdsterraSiteFormats } from '@/components/Adsterra';
 import { dir, type Lang } from '@/lib/i18n';
@@ -29,8 +30,16 @@ export const metadata: Metadata = {
     'FORTRESS V3.0 — منصة متكاملة للفيديوهات القصيرة، الألعاب، النقاط، والإعلانات. Social, entertainment and advertising platform.',
   applicationName: 'FORTRESS',
   icons: {
-    icon: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Crect width="24" height="24" rx="6" fill="%23d4af37"/%3E%3Cpath d="M12 4 6 6.5v4.8c0 3.7 2.5 6.9 6 8.2 3.5-1.3 6-4.5 6-8.2V6.5L12 4Z" fill="%230a0a0b"/%3E%3C/svg%3E'
-  }
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' }
+    ],
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+    shortcut: ['/favicon.ico'],
+    other: [{ rel: 'mask-icon', url: '/fortress-icon.png', color: '#D4AF37' }]
+  },
+  manifest: '/manifest.webmanifest'
 };
 
 export const viewport: Viewport = {
@@ -67,6 +76,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               : 'Platform is in maintenance mode — some services may be temporarily unavailable.'}
           </div>
         )}
+        <Splash />
         <Shell lang={lang}>{children}</Shell>
         <AdSenseScript />
         <AdsterraSiteFormats />

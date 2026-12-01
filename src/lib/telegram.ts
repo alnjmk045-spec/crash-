@@ -186,7 +186,12 @@ export const BTN = {
   payouts: '💸 طلبات الصرف',
   broadcast: '📣 رسالة جماعية',
   invite: '🎁 دعوة أصدقاء',
-  site: '🌐 فتح المنصة'
+  site: '🌐 فتح المنصة',
+  shorts: '🎬 الفيديوهات',
+  rewards: '🏆 المكافآت',
+  wallet: '👛 المحفظة',
+  vip: '👑 عضوية VIP',
+  download: '📲 تحميل التطبيق'
 } as const;
 
 /** Main menu for regular users. */
@@ -195,8 +200,11 @@ export function userMenu(): InlineKeyboard {
     [{ text: BTN.balance, callback_data: 'menu:balance' }, { text: BTN.daily, callback_data: 'menu:daily' }],
     [{ text: BTN.games, callback_data: 'menu:games' }, { text: BTN.casino, callback_data: 'menu:casino' }],
     [{ text: BTN.redeem, callback_data: 'menu:redeem' }, { text: BTN.leaderboard, callback_data: 'menu:leaderboard' }],
+    [{ text: BTN.shorts, callback_data: 'menu:shorts' }, { text: BTN.rewards, callback_data: 'menu:rewards' }],
+    [{ text: BTN.wallet, callback_data: 'menu:wallet' }, { text: BTN.vip, callback_data: 'menu:vip' }],
     [{ text: BTN.invite, callback_data: 'menu:invite' }],
     [{ text: BTN.link, callback_data: 'menu:link' }, { text: BTN.support, callback_data: 'menu:support' }],
+    [{ text: BTN.download, callback_data: 'menu:download' }, { text: BTN.help, callback_data: 'menu:help' }],
     [{ text: BTN.site, url: appUrl('/') }]
   ];
 }

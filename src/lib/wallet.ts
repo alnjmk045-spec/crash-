@@ -154,6 +154,8 @@ export type TransferInput = {
   amount: number;
   note?: string;
   idempotencyKey?: string;
+  /** Reserved for audited internal use; the public API never sets it. */
+  adminOverride?: boolean;
 };
 
 /**
@@ -162,6 +164,11 @@ export type TransferInput = {
  * can never exist in two ledgers at once.
  */
 export async function transfer(input: TransferInput) {
+  // Player-initiated transfers are switched off: free demo/reward balances must
+  // never flow into the redeemable points balance (or any other ledger).
+  if (!input.adminOverride) {
+    throw new ApiError(403, 'التحويل بين المحافظ معطّل', 'TRANSFERS_DISABLED');
+  }
   const { userId, from, to, amount, note, idempotencyKey } = input;
   if (from === to) throw new ApiError(422, 'لا يمكن التحويل لنفس المحفظة', 'SAME_WALLET');
   if (from === 'CASH' || to === 'CASH') {

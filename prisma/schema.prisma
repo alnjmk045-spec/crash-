@@ -92,6 +92,7 @@ enum CreativeType {
 }
 
 enum PointsReason {
+  TASK_REWARD
   VIDEO_WATCHED
   SIGNUP_BONUS
   DAILY_LOGIN
@@ -203,6 +204,8 @@ enum GameSessionStatus {
 }
 
 enum AuditAction {
+  TOTP_ENABLED
+  TOTP_DISABLED
   LOGIN
   LOGOUT
   REGISTER
@@ -266,6 +269,13 @@ model User {
   createdAt           DateTime   @default(now())
   updatedAt           DateTime   @updatedAt
   lastLoginAt         DateTime?
+  // Two-factor authentication (TOTP). Secret is AES-GCM encrypted at rest.
+  totpSecretEnc       String?
+  totpEnabled         Boolean    @default(false)
+  totpBackupHashes    String[]   @default([])
+  totpLastStep        Int?
+  // Casino play-money chips. Sealed off from pointsBalance: no code path moves value between them.
+  casinoBalance       Int        @default(0)
 
   profile              Profile?
   verificationRequests VerificationRequest[]
@@ -278,6 +288,8 @@ model User {
   referredBy           User?                 @relation("Referrals", fields: [referredById], references: [id], onDelete: SetNull)
   referrals            User[]                @relation("Referrals")
   pointsLedger         PointsLedger[]
+  taskClaims           TaskClaim[]
+  casinoLedger         CasinoLedger[]
   earningsLedger       EarningsLedger[]
   payouts              Payout[]
   notifications        Notification[]
@@ -1063,6 +1075,95 @@ model AdRewardClaim {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+}
+
+
+enum TaskKind {
+  DAILY
+  SPECIAL
+  ONE_TIME
+}
+
+enum TaskMetric {
+  DAILY_LOGIN
+  WATCH_VIDEOS
+  LIKE_VIDEOS
+  COMMENT_VIDEOS
+  PUBLISH_VIDEO
+  FOLLOW_USERS
+  PLAY_GAMES
+  WATCH_REWARDED_ADS
+  INVITE_FRIENDS
+}
+
+/// Daily tasks, special missions and one-time tasks. Progress is always computed
+/// on the server from real activity; only claims are stored.
+model Task {
+  id           String     @id @default(cuid())
+  code         String     @unique
+  kind         TaskKind   @default(DAILY)
+  metric       TaskMetric
+  titleAr      String
+  titleEn      String
+  descriptionAr String    @default("")
+  descriptionEn String    @default("")
+  icon         String     @default("🎯")
+  target       Int        @default(1)
+  rewardPoints Int        @default(10)
+  active       Boolean    @default(true)
+  sortOrder    Int        @default(0)
+  startsAt     DateTime?
+  endsAt       DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  claims TaskClaim[]
+
+  @@index([active, kind, sortOrder])
+}
+
+model TaskClaim {
+  id            String   @id @default(cuid())
+  taskId        String
+  userId        String
+  /// DAILY: YYYY-MM-DD (UTC). SPECIAL/ONE_TIME: "once".
+  periodKey     String
+  pointsAwarded Int
+  createdAt     DateTime @default(now())
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, userId, periodKey])
+  @@index([userId, createdAt])
+}
+
+enum CasinoLedgerReason {
+  BET
+  WIN
+  REFUND
+  DAILY_BONUS
+  START_GRANT
+  REFILL
+}
+
+/// Play-money chips ledger. Chips have no cash value and are never convertible
+/// to or from points or earnings. Separate from PointsLedger on purpose.
+model CasinoLedger {
+  id             String             @id @default(cuid())
+  userId         String
+  amount         Int
+  reason         CasinoLedgerReason
+  refId          String?
+  note           String?
+  balanceAfter   Int
+  idempotencyKey String?            @unique
+  createdAt      DateTime           @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, reason, createdAt])
 }
 
 // ==================================================================

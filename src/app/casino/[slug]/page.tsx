@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { getCurrentUser } from '@/lib/auth';
 import { CASINO_LIMITS, getOrCreateSeed } from '@/lib/casino';
+import { getChipBalance } from '@/lib/chips';
 import { getSettings } from '@/lib/settings';
 import { findGame } from '@/lib/games/registry';
 import { CasinoClient } from '@/components/casino/CasinoClient';
@@ -27,6 +28,7 @@ export default async function CasinoGamePage({ params }: { params: { slug: strin
   if (settings?.gamesEnabled === false) redirect('/games');
 
   const seed = await getOrCreateSeed(me.id);
+  const chips = await getChipBalance(me.id);
   const isClassic = CLASSIC_BOARDS.has(game.slug);
 
   return (
@@ -51,7 +53,7 @@ export default async function CasinoGamePage({ params }: { params: { slug: strin
       {isClassic ? (
         <CasinoClient
           game={game.casinoKind ?? 'SLOTS'}
-          initialBalance={me.pointsBalance}
+          initialBalance={chips}
           limits={CASINO_LIMITS}
           seedHash={seed.serverSeedHash}
           clientSeed={seed.clientSeed}
@@ -59,7 +61,7 @@ export default async function CasinoGamePage({ params }: { params: { slug: strin
       ) : (
         <OriginalsClient
           game={game}
-          initialBalance={me.pointsBalance}
+          initialBalance={chips}
           limits={CASINO_LIMITS}
           seedHash={seed.serverSeedHash}
           clientSeed={seed.clientSeed}

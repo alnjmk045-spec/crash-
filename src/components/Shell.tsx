@@ -453,6 +453,8 @@ const FOOTER_LINKS = [
   { href: '/casino', ar: 'الكازينو', en: 'Casino' },
   { href: '/games', ar: 'الألعاب', en: 'Games' },
   { href: '/rewards', ar: 'المكافآت', en: 'Rewards' },
+  { href: '/tasks', ar: 'المهام', en: 'Tasks' },
+  { href: '/wallet', ar: 'المحفظة', en: 'Wallet' },
   { href: '/vip', ar: 'VIP', en: 'VIP' },
   { href: '/premium', ar: 'الباقات', en: 'Plans' },
   { href: '/invite', ar: 'ادعُ أصدقاءك', en: 'Invite' },

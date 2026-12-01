@@ -28,7 +28,9 @@ export const registerSchema = z.object({
 
 export const loginSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(1).max(128)
+  password: z.string().min(1).max(128),
+  // 6-digit authenticator code or a backup code (only needed when 2FA is on).
+  code: z.string().trim().max(32).optional()
 });
 
 export const videoCreateSchema = z.object({
