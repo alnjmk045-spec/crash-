@@ -56,6 +56,8 @@ export type PushPayload = {
   body?: string;
   url?: string;
   icon?: string;
+  /** large picture shown in the notification (https URL or same-site path) */
+  image?: string;
   tag?: string;
 };
 

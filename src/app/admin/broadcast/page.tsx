@@ -20,6 +20,7 @@ export default function BroadcastPage() {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [link, setLink] = useState('');
+  const [image, setImage] = useState('');
   const [segment, setSegment] = useState<string>('all');
   const [inApp, setInApp] = useState(true);
   const [push, setPush] = useState(true);
@@ -34,12 +35,13 @@ export default function BroadcastPage() {
     try {
       const res = await api<SendResult>('/api/admin/broadcast', {
         method: 'POST',
-        json: { title, body: body || undefined, link: link || undefined, segment, inApp, push }
+        json: { title, body: body || undefined, link: link || undefined, image: image || undefined, segment, inApp, push }
       });
       setResult(res);
       setTitle('');
       setBody('');
       setLink('');
+      setImage('');
     } catch (e) {
       setError(e instanceof ApiClientError ? e.message : 'تعذّر إرسال الإشعار');
     } finally {
@@ -115,6 +117,17 @@ export default function BroadcastPage() {
                 ))}
               </select>
             </div>
+          </div>
+
+          <div>
+            <label className="muted mb-1 block text-xs">صورة الإشعار (رابط https، اختياري)</label>
+            <input
+              value={image}
+              onChange={(e) => setImage(e.target.value)}
+              placeholder="https://..."
+              className="input w-full"
+              dir="ltr"
+            />
           </div>
 
           <div className="flex flex-wrap gap-4">

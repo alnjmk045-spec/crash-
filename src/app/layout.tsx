@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { cookies } from 'next/headers';
 import './globals.css';
 import { Shell } from '@/components/Shell';
+import { UpdatePrompt } from '@/components/UpdatePrompt';
 import Splash from '@/components/Splash';
 import { AdSenseScript } from '@/components/AdSense';
 import { AdsterraSiteFormats } from '@/components/Adsterra';
@@ -80,6 +81,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
         <Splash />
         <Shell lang={lang}>{children}</Shell>
+        <UpdatePrompt />
         <AdSenseScript />
         <AdsterraSiteFormats />
       </body>
