@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomBytes } from 'crypto';
 import { prisma } from './db';
 import { claimDailyChips, creditChips, debitChips, ensureChipWallet } from './chips';
+import { playOlympus, playCrystal } from './casino/themedSlots';
 import { ApiError } from './http';
 import {
   playMines,
@@ -45,7 +46,9 @@ export type CasinoGameKind =
   | 'SICBO'
   | 'NUMBER_CHALLENGE'
   | 'DICE_ARENA'
-  | 'TEXAS_HOLDEM';
+  | 'TEXAS_HOLDEM'
+  | 'OLYMPUS'
+  | 'CRYSTAL';
 
 export const CASINO_LIMITS = {
   minBet: 10,
@@ -615,6 +618,12 @@ export async function playInstant(input: PlayInput): Promise<PlayOutput> {
   switch (game) {
     case 'SLOTS':
       round = playSlots(f);
+      break;
+    case 'OLYMPUS':
+      round = playOlympus(f);
+      break;
+    case 'CRYSTAL':
+      round = playCrystal(f);
       break;
     case 'ROULETTE':
       round = playRoulette(f, String(params.betType || 'red'), params.number as number | undefined);

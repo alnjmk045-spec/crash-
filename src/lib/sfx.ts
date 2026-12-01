@@ -131,5 +131,18 @@ export const sfx = {
   },
   lose() {
     tone({ freq: 300, ms: 220, type: 'sine', gain: 0.06, slideTo: 150 });
+  },
+  /** Thunder crack then rumble (Olympus lightning orbs). */
+  thunder() {
+    noise(140, { freq: 5000, gain: 0.16 });
+    noise(900, { freq: 140, gain: 0.2, delay: 0.08 });
+    tone({ freq: 90, ms: 800, type: 'sawtooth', gain: 0.07, delay: 0.08, slideTo: 35 });
+  },
+  /** Glassy gem chime, pitch rises with step (Crystal). */
+  chime(step = 0) {
+    const base = 880 * Math.pow(1.122, step);
+    tone({ freq: base, ms: 260, type: 'sine', gain: 0.06 });
+    tone({ freq: base * 1.5, ms: 320, type: 'sine', gain: 0.04, delay: 0.04 });
+    tone({ freq: base * 2.01, ms: 380, type: 'triangle', gain: 0.025, delay: 0.08 });
   }
 };

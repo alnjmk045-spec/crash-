@@ -188,6 +188,8 @@ enum CasinoGameKind {
   NUMBER_CHALLENGE
   DICE_ARENA
   TEXAS_HOLDEM
+  OLYMPUS
+  CRYSTAL
 }
 
 enum CasinoBetStatus {

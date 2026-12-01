@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { olympusTile, crystalTile } from './ThemedSlotArt';
 
 /**
  * Hand-drawn SVG artwork per game (no emoji, no network). Black and gold base,
@@ -9,7 +10,7 @@ const GOLD2 = '#b8902a';
 const INK = '#0b0b0e';
 
 const ACCENT: Record<string, string> = {
-  slots: '#c455f0', 'european-roulette': '#ef4a4a', 'american-roulette': '#e0405f', blackjack: '#f0cd5c',
+  slots: '#c455f0', olympus: '#4ea8ff', crystal: '#b57bff', 'european-roulette': '#ef4a4a', 'american-roulette': '#e0405f', blackjack: '#f0cd5c',
   baccarat: '#f0a830', 'texas-holdem': '#2fbf84', 'sic-bo': '#38bdf8', keno: '#7c8cff', crash: '#3b82f6',
   plinko: '#d36bff', mines: '#7ddc4a', 'lucky-wheel': '#ff9d2e', 'dice-arena': '#ff5c8a', 'number-challenge': '#2dd4bf',
   chess: '#d6c6a0', checkers: '#ef4a4a', dominoes: '#9fb0c0', sudoku: '#6d8bff', trivia: '#f5b83a',
@@ -79,6 +80,10 @@ function grid(x: number, y: number, n: number, s: number, gap: number, fn: (i: n
 
 function art(slug: string, a: string): ReactNode {
   switch (slug) {
+    case 'olympus':
+      return olympusTile();
+    case 'crystal':
+      return crystalTile();
     case 'slots':
       return (
         <g>
