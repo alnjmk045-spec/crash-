@@ -245,37 +245,41 @@ enum AuditAction {
 // ============================ USERS ============================
 
 model User {
-  id                  String     @id @default(cuid())
-  email               String     @unique
-  username            String     @unique
+  id                  String          @id @default(cuid())
+  dmSent              DirectMessage[] @relation("dmSent")
+  dmReceived          DirectMessage[] @relation("dmReceived")
+  blocksMade          UserBlock[]     @relation("blocker")
+  blocksReceived      UserBlock[]     @relation("blocked")
+  email               String          @unique
+  username            String          @unique
   passwordHash        String
-  role                Role       @default(USER)
-  status              UserStatus @default(ACTIVE)
-  isRoot              Boolean    @default(false)
-  emailVerified       Boolean    @default(false)
-  verified            Boolean    @default(false)
+  role                Role            @default(USER)
+  status              UserStatus      @default(ACTIVE)
+  isRoot              Boolean         @default(false)
+  emailVerified       Boolean         @default(false)
+  verified            Boolean         @default(false)
   // Set when the platform grants the blue check; null means never verified.
   verifiedAt          DateTime?
   // Optional note shown to the owner when a verification request is decided.
   verificationNote    String?
-  pointsBalance       Int        @default(0)
-  telegramId          String?    @unique
+  pointsBalance       Int             @default(0)
+  telegramId          String?         @unique
   // Short, human-shareable invite handle. Lazily created on first use.
-  referralCode        String?    @unique
+  referralCode        String?         @unique
   // Who invited this account. Set once at signup, never rewritten.
   referredById        String?
   telegramLinkCode    String?
   telegramLinkExpires DateTime?
-  createdAt           DateTime   @default(now())
-  updatedAt           DateTime   @updatedAt
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
   lastLoginAt         DateTime?
   // Two-factor authentication (TOTP). Secret is AES-GCM encrypted at rest.
   totpSecretEnc       String?
-  totpEnabled         Boolean    @default(false)
-  totpBackupHashes    String[]   @default([])
+  totpEnabled         Boolean         @default(false)
+  totpBackupHashes    String[]        @default([])
   totpLastStep        Int?
   // Casino play-money chips. Sealed off from pointsBalance: no code path moves value between them.
-  casinoBalance       Int        @default(0)
+  casinoBalance       Int             @default(0)
 
   profile              Profile?
   verificationRequests VerificationRequest[]
@@ -334,6 +338,8 @@ model Profile {
   creatorSince     DateTime?
   // Open/closed switch for the followers list on the public profile.
   followersVisible Boolean   @default(true)
+  // Lets other users start a chat with this person. Off = nobody can message them.
+  dmEnabled        Boolean   @default(true)
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
@@ -834,12 +840,14 @@ model SupportTicket {
 }
 
 model TicketMessage {
-  id        String   @id @default(cuid())
-  ticketId  String
-  userId    String
-  body      String   @db.Text
-  isStaff   Boolean  @default(false)
-  createdAt DateTime @default(now())
+  id          String    @id @default(cuid())
+  ticketId    String
+  userId      String
+  body        String    @db.Text
+  isStaff     Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  deliveredAt DateTime?
+  readAt      DateTime?
 
   ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
   user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1061,22 +1069,21 @@ model AutoPilotLog {
 /// server-side verification (SSV) callback. `transactionId` is unique so a
 /// replayed callback can never credit points twice.
 model AdRewardClaim {
-  id             String   @id @default(cuid())
-  userId         String
-  transactionId  String   @unique
-  adUnit         String?
-  adNetwork      String?
-  rewardAmount   Int      @default(0)
-  rewardItem     String?
-  pointsAwarded  Int      @default(0)
-  platform       String   @default("android")
-  createdAt      DateTime @default(now())
+  id            String   @id @default(cuid())
+  userId        String
+  transactionId String   @unique
+  adUnit        String?
+  adNetwork     String?
+  rewardAmount  Int      @default(0)
+  rewardItem    String?
+  pointsAwarded Int      @default(0)
+  platform      String   @default("android")
+  createdAt     DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
 }
-
 
 enum TaskKind {
   DAILY
@@ -1099,23 +1106,23 @@ enum TaskMetric {
 /// Daily tasks, special missions and one-time tasks. Progress is always computed
 /// on the server from real activity; only claims are stored.
 model Task {
-  id           String     @id @default(cuid())
-  code         String     @unique
-  kind         TaskKind   @default(DAILY)
-  metric       TaskMetric
-  titleAr      String
-  titleEn      String
-  descriptionAr String    @default("")
-  descriptionEn String    @default("")
-  icon         String     @default("🎯")
-  target       Int        @default(1)
-  rewardPoints Int        @default(10)
-  active       Boolean    @default(true)
-  sortOrder    Int        @default(0)
-  startsAt     DateTime?
-  endsAt       DateTime?
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  id            String     @id @default(cuid())
+  code          String     @unique
+  kind          TaskKind   @default(DAILY)
+  metric        TaskMetric
+  titleAr       String
+  titleEn       String
+  descriptionAr String     @default("")
+  descriptionEn String     @default("")
+  icon          String     @default("🎯")
+  target        Int        @default(1)
+  rewardPoints  Int        @default(10)
+  active        Boolean    @default(true)
+  sortOrder     Int        @default(0)
+  startsAt      DateTime?
+  endsAt        DateTime?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
 
   claims TaskClaim[]
 
@@ -1277,16 +1284,16 @@ model SportsEvent {
 }
 
 model SportsPrediction {
-  id           String                  @id @default(cuid())
-  userId       String
-  eventId      String
-  pick         SportsPick
-  stake        Int
-  odds         Float
-  status       SportsPredictionStatus   @default(PENDING)
-  payout       Int                     @default(0)
-  createdAt    DateTime                @default(now())
-  settledAt    DateTime?
+  id        String                 @id @default(cuid())
+  userId    String
+  eventId   String
+  pick      SportsPick
+  stake     Int
+  odds      Float
+  status    SportsPredictionStatus @default(PENDING)
+  payout    Int                    @default(0)
+  createdAt DateTime               @default(now())
+  settledAt DateTime?
 
   user  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   event SportsEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
@@ -1370,4 +1377,41 @@ model SkillRun {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, game, startedAt])
+}
+
+model DirectMessage {
+  id          String    @id @default(cuid())
+  senderId    String
+  recipientId String
+  body        String    @db.Text
+  createdAt   DateTime  @default(now())
+  // Delivered = the recipient's app fetched it. Read = they opened the thread.
+  deliveredAt DateTime?
+  readAt      DateTime?
+
+  sender    User @relation("dmSent", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient User @relation("dmReceived", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([senderId, recipientId, createdAt])
+  @@index([recipientId, readAt])
+}
+
+model UserBlock {
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  blocker User @relation("blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@id([blockerId, blockedId])
+}
+
+/// Short-lived "is typing" marker. scope is "dm:<lowId>:<highId>" or "ticket:<id>".
+model ChatTyping {
+  scope     String
+  userId    String
+  expiresAt DateTime
+
+  @@id([scope, userId])
 }

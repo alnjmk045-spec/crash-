@@ -102,12 +102,19 @@ export default async function ProfilePage({ params }: { params: { username: stri
                   تعديل الملف
                 </Link>
               ) : (
-                <FollowButton
-                  username={user.username}
-                  initialFollowing={Boolean(isFollowing)}
-                  initialFollowers={followers}
-                  isMe={false}
-                />
+                <>
+                  <FollowButton
+                    username={user.username}
+                    initialFollowing={Boolean(isFollowing)}
+                    initialFollowers={followers}
+                    isMe={false}
+                  />
+                  {me && user.profile?.dmEnabled !== false && (
+                    <Link href={`/messages?u=${user.username}`} className="btn-ghost">
+                      {lang === 'ar' ? 'مراسلة' : 'Message'}
+                    </Link>
+                  )}
+                </>
               )}
             </div>
           </div>
