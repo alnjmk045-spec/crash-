@@ -1248,6 +1248,22 @@ h1, h2, h3, .font-display {
     color: transparent !important;
   }
 
+  .fx-tile-art {
+    position: relative;
+    margin: -0.25rem -0.25rem 0;
+    height: 9.5rem;
+    overflow: hidden;
+    border-radius: 0.9rem;
+    border: 1px solid rgba(240, 205, 92, 0.25);
+    background: #08080b;
+  }
+  .fx-tile-art svg {
+    transition: transform 0.5s;
+  }
+  .fx-casino-tile:hover .fx-tile-art svg {
+    transform: scale(1.08) rotate(-1deg);
+  }
+
   .fx-game {
     border-radius: 1.1rem;
     border: 1px solid rgba(240, 205, 92, 0.18);

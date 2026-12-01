@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { PageHero } from '@/components/PageHero';
+import { SlugArt } from '@/components/casino/SlugArt';
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { getCurrentUser } from '@/lib/auth';
@@ -139,8 +140,10 @@ export default async function CasinoLobby() {
                     className={`casino-card fx-casino-tile fx-rise group relative overflow-hidden bg-gradient-to-br ${g.accent} p-5`}
                   >
                     <div className="pointer-events-none absolute inset-0 bg-glass-sheen opacity-0 transition group-hover:opacity-100" />
-                    <div className="relative flex items-start justify-between">
-                      <span className="text-4xl drop-shadow-lg">{g.icon}</span>
+                    <div className="fx-tile-art">
+                      <SlugArt slug={g.slug} className="h-full w-full" />
+                    </div>
+                    <div className="relative mt-3 flex items-start justify-between">
                       <span className="rounded-full border border-white/15 bg-black/30 px-2 py-1 text-[10px] font-bold text-white/70">
                         {g.mode === 'skill' ? (lang === 'ar' ? 'مهارة' : 'Skill') : `RTP ${g.rtp}`}
                       </span>
