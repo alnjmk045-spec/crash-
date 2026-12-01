@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomBytes } from 'crypto';
 import { prisma } from './db';
 import { claimDailyChips, creditChips, debitChips, ensureChipWallet } from './chips';
+import { playOlympus, playCrystal, OLYMPUS_FLOATS } from './casino/themedSlots';
 import { ApiError } from './http';
 import {
   playMines,
@@ -45,7 +46,9 @@ export type CasinoGameKind =
   | 'SICBO'
   | 'NUMBER_CHALLENGE'
   | 'DICE_ARENA'
-  | 'TEXAS_HOLDEM';
+  | 'TEXAS_HOLDEM'
+  | 'OLYMPUS'
+  | 'CRYSTAL';
 
 export const CASINO_LIMITS = {
   minBet: 10,
@@ -217,7 +220,7 @@ const SLOT_PAY: Record<number, number>[] = [
   { 3: 0.4, 4: 1.0, 5: 3 },
   { 3: 0.3, 4: 0.8, 5: 2 }
 ];
-const SLOT_PAY_SCALE = 2.76;
+const SLOT_PAY_SCALE = 3.1;
 const SLOT_SCATTER_INDEX = 0;
 const SLOT_SCATTER_PAY: Record<number, number> = { 3: 2, 4: 10, 5: 50 };
 
@@ -609,12 +612,18 @@ export async function playInstant(input: PlayInput): Promise<PlayOutput> {
 
   const seed = await getOrCreateSeed(userId);
   const nonce = seed.nonce + 1;
-  const f = floats(seed.serverSeed, seed.clientSeed, nonce, 64);
+  const f = floats(seed.serverSeed, seed.clientSeed, nonce, game === 'OLYMPUS' ? OLYMPUS_FLOATS : 64);
 
   let round: RoundResult;
   switch (game) {
     case 'SLOTS':
       round = playSlots(f);
+      break;
+    case 'OLYMPUS':
+      round = playOlympus(f);
+      break;
+    case 'CRYSTAL':
+      round = playCrystal(f);
       break;
     case 'ROULETTE':
       round = playRoulette(f, String(params.betType || 'red'), params.number as number | undefined);

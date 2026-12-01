@@ -306,7 +306,7 @@ export function OriginalsClient({
             void play({ mines: mineCount, picks: tiles });
             setTiles([]);
           }}
-          className="rounded-xl bg-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
+          className="rounded-xl btn-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
         >
           {busy ? t.playing : t.play}
         </button>
@@ -345,7 +345,7 @@ export function OriginalsClient({
             setSpinning(true);
             void play({}).finally(() => setTimeout(() => setSpinning(false), 2200));
           }}
-          className="w-full rounded-xl bg-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
+          className="w-full rounded-xl btn-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
         >
           {busy ? t.playing : t.spin}
         </button>
@@ -389,7 +389,7 @@ export function OriginalsClient({
           type="button"
           disabled={busy || kenoPicks.length === 0}
           onClick={() => void play({ picks: kenoPicks })}
-          className="rounded-xl bg-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
+          className="rounded-xl btn-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
         >
           {busy ? t.playing : t.play}
         </button>
@@ -443,7 +443,7 @@ export function OriginalsClient({
           type="button"
           disabled={busy}
           onClick={() => void play({ bet: baccaratBet })}
-          className="rounded-xl bg-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
+          className="rounded-xl btn-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
         >
           {busy ? t.playing : t.play}
         </button>
@@ -502,7 +502,7 @@ export function OriginalsClient({
           type="button"
           disabled={busy}
           onClick={() => void play({ bet: sicboBet, totalPick: sicboTotal })}
-          className="rounded-xl bg-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
+          className="rounded-xl btn-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
         >
           {busy ? t.playing : t.play}
         </button>
@@ -571,7 +571,7 @@ export function OriginalsClient({
           type="button"
           disabled={busy}
           onClick={() => void play({ betType: rouletteBet, number: rouletteNumber })}
-          className="rounded-xl bg-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
+          className="rounded-xl btn-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
         >
           {busy ? t.playing : t.play}
         </button>
@@ -626,7 +626,7 @@ export function OriginalsClient({
           type="button"
           disabled={busy}
           onClick={() => void play({ bet: diceBet, target: diceTarget })}
-          className="rounded-xl bg-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
+          className="rounded-xl btn-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
         >
           {busy ? t.playing : t.play}
         </button>
@@ -703,7 +703,7 @@ export function OriginalsClient({
           type="button"
           disabled={busy}
           onClick={() => void play({ bet: numBet, pick: numPick, combo: numCombo })}
-          className="rounded-xl bg-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
+          className="rounded-xl btn-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
         >
           {busy ? t.playing : t.play}
         </button>
@@ -750,7 +750,7 @@ export function OriginalsClient({
           type="button"
           disabled={busy}
           onClick={() => void play({ bet: pokerBet })}
-          className="rounded-xl bg-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
+          className="rounded-xl btn-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
         >
           {busy ? t.playing : t.play}
         </button>

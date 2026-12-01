@@ -23,7 +23,9 @@ const schema = z.object({
     'SICBO',
     'NUMBER_CHALLENGE',
     'DICE_ARENA',
-    'TEXAS_HOLDEM'
+    'TEXAS_HOLDEM',
+    'OLYMPUS',
+    'CRYSTAL'
   ]),
   bet: z.number().int(),
   params: z.record(z.unknown()).optional()

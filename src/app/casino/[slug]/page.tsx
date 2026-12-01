@@ -7,6 +7,7 @@ import { getChipBalance } from '@/lib/chips';
 import { getSettings } from '@/lib/settings';
 import { findGame } from '@/lib/games/registry';
 import { CasinoClient } from '@/components/casino/CasinoClient';
+import ThemedSlotClient from '@/components/casino/ThemedSlotClient';
 import { OriginalsClient } from '@/components/casino/OriginalsClient';
 import type { Lang } from '@/lib/i18n';
 
@@ -51,7 +52,16 @@ export default async function CasinoGamePage({ params }: { params: { slug: strin
         </div>
       </div>
 
-      {isClassic ? (
+      {game.casinoKind === 'OLYMPUS' || game.casinoKind === 'CRYSTAL' ? (
+        <ThemedSlotClient
+          kind={game.casinoKind}
+          initialBalance={chips}
+          limits={CASINO_LIMITS}
+          seedHash={seed.serverSeedHash}
+          clientSeed={seed.clientSeed}
+          lang={lang}
+        />
+      ) : isClassic ? (
         <CasinoClient
           game={game.casinoKind ?? 'SLOTS'}
           initialBalance={chips}

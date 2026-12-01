@@ -146,12 +146,14 @@ body {
   }
 
   .casino-shell {
-    @apply relative overflow-hidden rounded-3xl border border-white/10 bg-casino-royal p-5 sm:p-7;
+    @apply relative overflow-hidden rounded-3xl border border-gold-500/20 p-5 sm:p-7;
+    background: linear-gradient(180deg, #0d0d10, #050506);
   }
 
   .casino-shell::before {
     content: '';
-    @apply pointer-events-none absolute inset-0 bg-casino-neon opacity-70;
+    @apply pointer-events-none absolute inset-0 opacity-70;
+    background: radial-gradient(60% 40% at 50% 0%, rgba(240, 205, 92, 0.1), transparent 70%);
   }
 
   .casino-card {
@@ -1228,6 +1230,57 @@ h1, h2, h3, .font-display {
     background: color-mix(in srgb, var(--tier) 22%, #000);
     border: 1px solid color-mix(in srgb, var(--tier) 60%, transparent);
     box-shadow: 0 0 28px -4px color-mix(in srgb, var(--tier) 70%, transparent);
+  }
+
+  .fx-casino-tile {
+    border-color: rgba(240, 205, 92, 0.25) !important;
+    box-shadow: 0 22px 50px -30px #000, inset 0 1px 0 rgba(247, 231, 163, 0.12);
+  }
+  .fx-casino-tile:hover {
+    transform: translateY(-6px) scale(1.02) !important;
+    border-color: rgba(240, 205, 92, 0.75) !important;
+    box-shadow: 0 30px 70px -24px rgba(212, 175, 55, 0.6) !important;
+  }
+  .fx-casino-tile h3 {
+    background: var(--gold-grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent !important;
+  }
+
+  .fx-tile-art {
+    position: relative;
+    margin: -0.25rem -0.25rem 0;
+    height: 9.5rem;
+    overflow: hidden;
+    border-radius: 0.9rem;
+    border: 1px solid rgba(240, 205, 92, 0.25);
+    background: #08080b;
+  }
+  .fx-tile-art svg {
+    transition: transform 0.5s;
+  }
+  .fx-casino-tile:hover .fx-tile-art svg {
+    transform: scale(1.08) rotate(-1deg);
+  }
+
+  .fx-game {
+    border-radius: 1.1rem;
+    border: 1px solid rgba(240, 205, 92, 0.18);
+    background: #08080a;
+    box-shadow: 0 18px 40px -28px #000, inset 0 1px 0 rgba(247, 231, 163, 0.08);
+    transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s;
+  }
+  .fx-game:hover {
+    transform: translateY(-5px) scale(1.015);
+    border-color: rgba(240, 205, 92, 0.7);
+    box-shadow: 0 28px 60px -24px rgba(212, 175, 55, 0.55);
+  }
+  .fx-game h3 {
+    transition: color 0.3s;
+  }
+  .fx-game:hover h3 {
+    color: #f7e7a3;
   }
 
   .fx-stat {

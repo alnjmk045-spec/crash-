@@ -71,7 +71,12 @@ function isDuplicate(e: unknown) {
  * refill when they are out of chips. Returns the current chip balance.
  */
 export async function ensureChipWallet(userId: string, minBet = 10): Promise<number> {
-  try {
+  // Skip the write (and the duplicate-key error it would raise) once the grant exists.
+  const granted = await prisma.casinoLedger.findUnique({
+    where: { idempotencyKey: `chips-start:${userId}` },
+    select: { id: true }
+  });
+  if (!granted) try {
     await prisma.$transaction((tx) =>
       creditChips(tx, userId, CHIPS.START_GRANT, 'START_GRANT', {
         note: 'رقائق البداية',
