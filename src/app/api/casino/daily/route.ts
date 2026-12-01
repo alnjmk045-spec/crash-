@@ -10,8 +10,8 @@ export async function POST() {
   try {
     const user = await requireUser();
     const result = await claimDailyBonus(user.id);
-    const fresh = await prisma.user.findUnique({ where: { id: user.id }, select: { pointsBalance: true } });
-    return ok({ ...result, balance: fresh?.pointsBalance ?? user.pointsBalance });
+    const fresh = await prisma.user.findUnique({ where: { id: user.id }, select: { casinoBalance: true } });
+    return ok({ ...result, balance: fresh?.casinoBalance ?? 0 });
   } catch (e) {
     return handleError(e);
   }

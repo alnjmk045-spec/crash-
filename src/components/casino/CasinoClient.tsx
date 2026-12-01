@@ -129,7 +129,7 @@ export function CasinoClient({
           <div className="flex items-center gap-2">
             <div className="casino-stat">
               <p className="text-[10px] text-white/45">رصيدك</p>
-              <p className="font-display text-base font-bold text-gold-300">{fmt(balance)} ★</p>
+              <p className="font-display text-base font-bold text-gold-300">{fmt(balance)} 🪙</p>
             </div>
             <div className="casino-stat">
               <p className="text-[10px] text-white/45">الرهان</p>
