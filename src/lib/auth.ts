@@ -72,10 +72,18 @@ export function clearSessionCookie() {
   cookies().set(SESSION_COOKIE, '', { httpOnly: true, path: '/', maxAge: 0 });
 }
 
-export type SafeUser = Omit<User, 'passwordHash'> & { passwordHash?: never };
+export type SafeUser = Omit<User, 'passwordHash' | 'totpSecretEnc' | 'totpBackupHashes' | 'totpLastStep'> & {
+  passwordHash?: never;
+};
 
 export function toSafeUser(u: User): SafeUser {
-  const { passwordHash: _ignored, ...rest } = u;
+  const {
+    passwordHash: _ignored,
+    totpSecretEnc: _s,
+    totpBackupHashes: _b,
+    totpLastStep: _l,
+    ...rest
+  } = u;
   return rest;
 }
 

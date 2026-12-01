@@ -15,15 +15,18 @@ import {
 import { maxScoreFor, minDurationMsFor, publicConfig, scoreQuiz } from '../src/lib/games';
 
 describe('points / levels', () => {
-  it('level 1 at zero and negative', () => {
-    expect(levelForPoints(0)).toBe(1);
-    expect(levelForPoints(-10)).toBe(1);
+  it('level 0 below the first VIP threshold', () => {
+    expect(levelForPoints(0)).toBe(0);
+    expect(levelForPoints(-10)).toBe(0);
+    expect(levelForPoints(levelThreshold(1) - 1)).toBe(0);
+    expect(levelForPoints(levelThreshold(1))).toBe(1);
   });
 
-  it('threshold is monotonic', () => {
-    for (let l = 2; l < 20; l++) {
+  it('threshold is monotonic across the 6 VIP levels', () => {
+    for (let l = 2; l <= 6; l++) {
       expect(levelThreshold(l)).toBeGreaterThan(levelThreshold(l - 1));
     }
+    expect(levelThreshold(6)).toBe(21000);
   });
 
   it('level matches threshold boundaries', () => {
@@ -34,9 +37,12 @@ describe('points / levels', () => {
 
   it('pointsToNextLevel reports remaining correctly', () => {
     const p = pointsToNextLevel(0);
-    expect(p.level).toBe(1);
-    expect(p.remaining).toBe(p.nextThreshold - p.currentFloor);
-    expect(pointsToNextLevel(p.nextThreshold).level).toBe(2);
+    expect(p.level).toBe(0);
+    expect(p.remaining).toBe(p.nextThreshold);
+    expect(pointsToNextLevel(p.nextThreshold).level).toBe(1);
+    const max = pointsToNextLevel(levelThreshold(6));
+    expect(max.isMax).toBe(true);
+    expect(max.remaining).toBe(0);
   });
 
   it('daily game cap is a fixed rule', () => {
@@ -219,5 +225,26 @@ describe('games scoring', () => {
 
   it('memory max score = pairs * 10', () => {
     expect(maxScoreFor({ type: 'MEMORY', config: { pairs: 6 } })).toBe(60);
+  });
+});
+
+import { base32Decode, base32Encode, hotp, verifyTotp, encryptSecret, decryptSecret } from '../src/lib/totp';
+
+describe('totp (RFC 6238)', () => {
+  const secret = base32Encode(Buffer.from('12345678901234567890'));
+  it('matches RFC 6238 SHA-1 test vectors', () => {
+    // T=59s -> counter 1 -> 94287082 (8 digits), last 6 digits = 287082
+    expect(hotp(secret, 1)).toBe('287082');
+    expect(hotp(secret, Math.floor(1111111109 / 30))).toBe('081804');
+  });
+  it('verifies within the window and rejects others', () => {
+    const now = 1111111109 * 1000;
+    expect(verifyTotp(secret, '081804', now)).toBe(Math.floor(1111111109 / 30));
+    expect(verifyTotp(secret, '000000', now)).toBeNull();
+    expect(verifyTotp(secret, 'abc', now)).toBeNull();
+  });
+  it('base32 roundtrip and secret encryption roundtrip', () => {
+    expect(base32Decode(secret).toString()).toBe('12345678901234567890');
+    expect(decryptSecret(encryptSecret('ABCDEF'))).toBe('ABCDEF');
   });
 });

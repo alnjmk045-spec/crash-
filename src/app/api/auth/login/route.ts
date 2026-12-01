@@ -5,6 +5,7 @@ import { loginSchema } from '@/lib/validation';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { awardPoints, POINTS_RULES } from '@/lib/points';
 import { audit } from '@/lib/audit';
+import { verifySecondFactor } from '@/lib/twofactor';
 
 export const runtime = 'nodejs';
 
@@ -22,6 +23,15 @@ export async function POST(req: Request) {
     }
     if (user.status !== 'ACTIVE') {
       throw new ApiError(403, 'الحساب موقوف / Account is not active', 'ACCOUNT_INACTIVE');
+    }
+
+    if (user.totpEnabled) {
+      if (!body.code) {
+        throw new ApiError(401, 'أدخل كود التحقق بخطوتين / Two-factor code required', 'TOTP_REQUIRED');
+      }
+      if (!(await verifySecondFactor(user, body.code))) {
+        throw new ApiError(401, 'كود التحقق غير صحيح / Invalid two-factor code', 'INVALID_TOTP');
+      }
     }
 
     await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });

@@ -194,6 +194,8 @@ enum GameSessionStatus {
 }
 
 enum AuditAction {
+  TOTP_ENABLED
+  TOTP_DISABLED
   LOGIN
   LOGOUT
   REGISTER
@@ -250,6 +252,11 @@ model User {
   createdAt           DateTime   @default(now())
   updatedAt           DateTime   @updatedAt
   lastLoginAt         DateTime?
+  // Two-factor authentication (TOTP). Secret is AES-GCM encrypted at rest.
+  totpSecretEnc       String?
+  totpEnabled         Boolean    @default(false)
+  totpBackupHashes    String[]   @default([])
+  totpLastStep        Int?
 
   profile              Profile?
   verificationRequests VerificationRequest[]
