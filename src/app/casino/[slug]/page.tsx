@@ -57,6 +57,7 @@ export default async function CasinoGamePage({ params }: { params: { slug: strin
           limits={CASINO_LIMITS}
           seedHash={seed.serverSeedHash}
           clientSeed={seed.clientSeed}
+          lang={lang}
         />
       ) : (
         <OriginalsClient

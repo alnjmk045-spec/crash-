@@ -4,6 +4,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { api, ApiClientError, fmt } from '@/lib/client';
 import { cn } from '@/lib/utils';
+import SlotMachine from './SlotMachine';
+import { themeFor } from '@/lib/gameTheme';
+import type { CatalogGame } from '@/lib/casinoCatalog';
 
 type Limits = { minBet: number; maxBet: number; maxDailyLoss: number; maxPayout: number };
 
@@ -30,6 +33,21 @@ type BjState = {
   multiplier: number;
   detailAr: string;
   detailEn: string;
+};
+
+/** Look of the flagship slot: the engine returns a 5x3 grid with 10 paylines. */
+const SLOTS_ENTRY: CatalogGame = {
+  slug: 'slots',
+  nameEn: 'Lucky Slots',
+  nameAr: 'ماكينة الحظ',
+  provider: 'Fortress',
+  category: 'SLOTS',
+  engine: 'SLOTS',
+  rtp: '95%',
+  volatility: 'medium',
+  symbol: '🎰',
+  c1: '#a21caf',
+  c2: '#4c1d95'
 };
 
 const SUITS = ['♠', '♥', '♦', '♣'];
@@ -60,8 +78,10 @@ export function CasinoClient({
   initialBalance,
   limits,
   seedHash,
-  clientSeed
+  clientSeed,
+  lang = 'ar'
 }: {
+  lang?: 'ar' | 'en';
   game: string;
   initialBalance: number;
   limits: Limits;
@@ -168,7 +188,19 @@ export function CasinoClient({
 
       <div className="grid gap-5 lg:grid-cols-[1fr_280px]">
         <div className="casino-card p-4 sm:p-6">
-          {g === 'slots' && <Slots bet={bet} busy={busy} onPlay={play} last={last} />}
+          {g === 'slots' && (
+            <SlotMachine
+              theme={themeFor(SLOTS_ENTRY)}
+              bet={bet}
+              busy={busy}
+              onPlay={play}
+              last={last}
+              nameAr="ماكينة الحظ"
+              nameEn="Lucky Slots"
+              lang={lang}
+              rtp="95%"
+            />
+          )}
           {g === 'roulette' && <Roulette busy={busy} onPlay={play} last={last} />}
           {g === 'dice' && <Dice busy={busy} onPlay={play} last={last} />}
           {g === 'crash' && <Crash busy={busy} onPlay={play} last={last} />}

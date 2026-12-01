@@ -1,12 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
 import { api, ApiClientError } from '@/lib/client';
 
 export function TwoFactorCard() {
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [secret, setSecret] = useState('');
   const [uri, setUri] = useState('');
+  const [qr, setQr] = useState('');
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
   const [backup, setBackup] = useState<string[]>([]);
@@ -19,6 +21,16 @@ export function TwoFactorCard() {
       .then((r) => setEnabled(!!r.user?.totpEnabled))
       .catch(() => setEnabled(false));
   }, []);
+
+  useEffect(() => {
+    if (!uri) {
+      setQr('');
+      return;
+    }
+    QRCode.toDataURL(uri, { margin: 1, width: 200 })
+      .then(setQr)
+      .catch(() => setQr(''));
+  }, [uri]);
 
   async function run(fn: () => Promise<void>) {
     setErr('');
@@ -84,7 +96,11 @@ export function TwoFactorCard() {
 
       {!enabled && secret && (
         <form onSubmit={enable} className="mt-3 space-y-3">
-          <p className="text-xs">أضف الحساب في تطبيق المصادقة بالمفتاح ده (إدخال يدوي)، ثم اكتب الكود:</p>
+          <p className="text-xs">امسح الـ QR بتطبيق المصادقة (Google Authenticator / Authy)، أو أدخل المفتاح يدويًا، ثم اكتب الكود:</p>
+          {qr && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={qr} alt="2FA QR code" width={200} height={200} className="mx-auto rounded-lg bg-white p-2" />
+          )}
           <code dir="ltr" className="block break-all rounded-lg bg-black/50 p-2 text-sm">{secret}</code>
           <a href={uri} className="text-xs text-gold-300 underline">فتح في تطبيق المصادقة</a>
           <input
