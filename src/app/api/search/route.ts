@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
-import { ok, handleError } from '@/lib/http';
+import { ok, handleError, clientIp } from '@/lib/http';
+import { checkRateLimit } from '@/lib/rate-limit';
 import { videoInclude, decorateForViewer } from '@/lib/videos';
 
 export const runtime = 'nodejs';
@@ -9,6 +10,8 @@ export const dynamic = 'force-dynamic';
 export async function GET(req: Request) {
   try {
     const viewer = await getCurrentUser();
+    // Public search: cap per account (or per IP when signed out).
+    await checkRateLimit(`search:${viewer?.id ?? clientIp(req)}`, 60, 60);
     const q = (new URL(req.url).searchParams.get('q') || '').trim().slice(0, 60);
     if (q.length < 2) return ok({ users: [], videos: [] });
 
@@ -18,6 +21,7 @@ export async function GET(req: Request) {
           status: 'ACTIVE',
           OR: [{ username: { contains: q, mode: 'insensitive' } }, { profile: { displayName: { contains: q, mode: 'insensitive' } } }]
         },
+        // Public profile fields only (name, handle, avatar, creator flag).
         select: { id: true, username: true, profile: { select: { displayName: true, avatarUrl: true, isCreator: true } } },
         take: 10
       }),

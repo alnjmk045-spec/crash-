@@ -5,6 +5,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { decorateForViewer, videoInclude, visibilityWhere } from '@/lib/videos';
 import { getSettings } from '@/lib/settings';
 import { VideoCard, type FeedVideo } from '@/components/VideoCard';
+import { HomeSearch } from '@/components/HomeSearch';
 import { AdSlot } from '@/components/AdSlot';
 import { AdSenseUnit } from '@/components/AdSense';
 import { AdsterraNativeBanner } from '@/components/Adsterra';
@@ -67,6 +68,7 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-12">
+      <HomeSearch lang={lang} />
       {/* ── Hero ──────────────────────────────────────────────────────── */}
       <section className="fx-hero bracket fx-rise">
         <div className="grid-veil pointer-events-none absolute inset-0" />
