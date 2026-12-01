@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="fortress_ink">#0B0B0F</color>
+    <color name="fortress_icon_bg">#050505</color>
     <color name="fortress_gold">#D4AF37</color>
 </resources>

@@ -99,10 +99,65 @@ public class MainActivity extends AppCompatActivity {
 
         webView.loadUrl(getString(R.string.fortress_url));
 
+        checkForUpdate();
+
         MobileAds.initialize(this, status -> {
             Log.d(TAG, "MobileAds initialized: " + status.getAdapterStatusMap().keySet());
             loadRewardedAd();
         });
+    }
+
+    /**
+     * Checks <site>/downloads/version.json on every launch. When the published
+     * versionCode is higher than the installed one, asks the user to update and
+     * hands the APK to the in-app installer. Only same-host https URLs are used.
+     */
+    private void checkForUpdate() {
+        final String base = getString(R.string.fortress_url);
+        new Thread(() -> {
+            java.net.HttpURLConnection c = null;
+            try {
+                c = (java.net.HttpURLConnection) new java.net.URL(base + "/downloads/version.json").openConnection();
+                c.setConnectTimeout(8000);
+                c.setReadTimeout(8000);
+                if (c.getResponseCode() != 200) return;
+                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[4096];
+                int n;
+                java.io.InputStream in = c.getInputStream();
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                JSONObject j = new JSONObject(out.toString("UTF-8"));
+                long remote = j.optLong("versionCode", 0);
+                String name = j.optString("versionName", "");
+                String apk = j.optString("url", "/downloads/fortress-v3.apk");
+                long installed;
+                if (android.os.Build.VERSION.SDK_INT >= 28) {
+                    installed = getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode();
+                } else {
+                    installed = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+                }
+                if (remote <= installed) return;
+                final String full = apk.startsWith("/") ? base + apk : apk;
+                String h1 = android.net.Uri.parse(full).getHost();
+                String h2 = android.net.Uri.parse(base).getHost();
+                if (h1 == null || !h1.equalsIgnoreCase(h2) || !full.startsWith("https://")) return;
+                final String label = name;
+                runOnUiThread(() -> {
+                    if (isFinishing()) return;
+                    new androidx.appcompat.app.AlertDialog.Builder(MainActivity.this)
+                            .setTitle("تحديث جديد متاح")
+                            .setMessage("يوجد إصدار جديد من FORTRESS" + (label.isEmpty() ? "" : " (" + label + ")") + ". اضغط تحديث لتثبيته الآن.")
+                            .setPositiveButton("تحديث الآن", (d, w) ->
+                                    ApkInstaller.downloadAndInstall(MainActivity.this, full, "fortress-update.apk"))
+                            .setNegativeButton("لاحقًا", null)
+                            .show();
+                });
+            } catch (Exception e) {
+                Log.w(TAG, "update check failed: " + e.getMessage());
+            } finally {
+                if (c != null) c.disconnect();
+            }
+        }).start();
     }
 
     /**
