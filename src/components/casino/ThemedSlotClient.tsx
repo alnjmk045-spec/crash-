@@ -57,6 +57,8 @@ export default function ThemedSlotClient({
   const [error, setError] = useState('');
   const [sound, setSound] = useState(true);
   const [flash, setFlash] = useState(false);
+  const [fsIdx, setFsIdx] = useState(-1); // -1 = not playing free spins
+  const [fsRun, setFsRun] = useState(0);
   const timers = useRef<number[]>([]);
 
   useEffect(() => {
@@ -64,10 +66,39 @@ export default function ThemedSlotClient({
     return () => timers.current.forEach((x) => window.clearTimeout(x));
   }, []);
 
+  // Free spins playback: one spin every 1.5s, then show the total.
+  useEffect(() => {
+    if (!res || freeSpins.length === 0 || spinning) return;
+    let i = 0;
+    setFsIdx(0);
+    const step = () => {
+      const sp = freeSpins[i];
+      if (!sp) return;
+      setGrid(sp.grid);
+      setFsIdx(i);
+      setFsRun(sp.accMult);
+      sfx.reelStop();
+      if (sp.orbs.length) {
+        setFlash(true);
+        sfx.thunder();
+        timers.current.push(window.setTimeout(() => setFlash(false), 700));
+      } else if (sp.win > 0) sfx.chime(i % 6);
+      i++;
+      if (i < freeSpins.length) timers.current.push(window.setTimeout(step, 1500));
+      else timers.current.push(window.setTimeout(() => { setFsIdx(-1); sfx.win(res.multiplier); }, 1500));
+    };
+    timers.current.push(window.setTimeout(step, 1200));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [res, spinning]);
+
   const cols = grid.length;
+  type FS = { grid: number[][]; orbs: number[]; accMult: number; win: number };
+  const freeSpins = (res?.outcome.freeSpins as FS[] | undefined) ?? [];
+  const fsPlaying = fsIdx >= 0 && fsIdx < freeSpins.length;
   const winSymbols = new Set<number>(
-    ((res?.outcome.wins as { symbol: number }[] | undefined) ?? []).map((w) => w.symbol)
+    (fsPlaying ? [] : ((res?.outcome.wins as { symbol: number }[] | undefined) ?? [])).map((w) => w.symbol)
   );
+  const fsTotal = (res?.outcome.freeSpinsTotal as number | undefined) ?? 0;
   const orbs = (res?.outcome.orbs as number[] | undefined) ?? [];
   const burst = (res?.outcome.burst as number | undefined) ?? 1;
 
@@ -196,6 +227,15 @@ export default function ThemedSlotClient({
           ))}
         </div>
 
+        {oly && freeSpins.length > 0 && (
+          <div className="relative z-10 mt-2 text-center">
+            <p className="font-display text-lg font-black text-sky-200">
+              {lang === 'ar' ? 'لفات مجانية' : 'FREE SPINS'} {fsPlaying ? `${fsIdx + 1}/${freeSpins.length}` : `${freeSpins.length}`}
+              {fsPlaying && fsRun > 0 && <span className="ms-3 text-gold-300">{lang === 'ar' ? 'المضاعف' : 'Multiplier'} ×{fsRun}</span>}
+            </p>
+            {!fsPlaying && fsTotal > 0 && <p className="text-xs text-white/60">{lang === 'ar' ? 'مجموع اللفات المجانية' : 'Free spins total'}: {fsTotal}×</p>}
+          </div>
+        )}
         <div className="relative z-10 mt-3 min-h-[3.2rem] text-center">
           {res && (
             <div>
@@ -225,7 +265,7 @@ export default function ThemedSlotClient({
         </div>
         <button
           type="button"
-          disabled={spinning || bet > balance}
+          disabled={spinning || fsPlaying || bet > balance}
           onClick={() => void spin()}
           className="btn-gold rounded-xl px-8 py-3 text-base font-black text-black disabled:opacity-40"
         >

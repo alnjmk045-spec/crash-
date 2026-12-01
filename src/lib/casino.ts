@@ -1,7 +1,7 @@
 import { createHash, createHmac, randomBytes } from 'crypto';
 import { prisma } from './db';
 import { claimDailyChips, creditChips, debitChips, ensureChipWallet } from './chips';
-import { playOlympus, playCrystal } from './casino/themedSlots';
+import { playOlympus, playCrystal, OLYMPUS_FLOATS } from './casino/themedSlots';
 import { ApiError } from './http';
 import {
   playMines,
@@ -612,7 +612,7 @@ export async function playInstant(input: PlayInput): Promise<PlayOutput> {
 
   const seed = await getOrCreateSeed(userId);
   const nonce = seed.nonce + 1;
-  const f = floats(seed.serverSeed, seed.clientSeed, nonce, 64);
+  const f = floats(seed.serverSeed, seed.clientSeed, nonce, game === 'OLYMPUS' ? OLYMPUS_FLOATS : 64);
 
   let round: RoundResult;
   switch (game) {

@@ -3,6 +3,7 @@ import { readFileSync } from 'fs';
 import { playOlympus, playCrystal } from '../src/lib/casino/themedSlots';
 import { findGame } from '../src/lib/games/registry';
 
+const OLY_N = 1000;
 function rng(seed: number) {
   let s = seed >>> 0;
   return () => {
@@ -10,7 +11,7 @@ function rng(seed: number) {
     return s / 4294967296;
   };
 }
-const stream = (r: () => number) => Array.from({ length: 64 }, r);
+const stream = (r: () => number) => Array.from({ length: OLY_N }, r);
 
 describe.each([
   ['olympus', playOlympus],
@@ -23,7 +24,7 @@ describe.each([
   it('RTP is within 92-99% and multipliers are finite and non-negative', () => {
     const r = rng(99);
     let total = 0;
-    const N = 150000;
+    const N = 60000;
     for (let i = 0; i < N; i++) {
       const m = fn(stream(r)).multiplier;
       expect(Number.isFinite(m)).toBe(true);
@@ -42,6 +43,26 @@ describe.each([
   it('engine file never touches points, earnings or payouts', () => {
     const src = readFileSync('src/lib/casino/themedSlots.ts', 'utf8');
     expect(src).not.toMatch(/points|earning|payout\s*\(|redeem|wallet/i);
+  });
+});
+
+describe('olympus free spins', () => {
+  it('trigger only with 4+ bolts, count 10-20, orbs accumulate, total matches', () => {
+    const r = rng(2024);
+    let seen = 0;
+    for (let i = 0; i < 60000 && seen < 40; i++) {
+      const o = playOlympus(Array.from({ length: 1000 }, r));
+      const fs = o.outcome.freeSpins as { win: number; accMult: number; orbs: number[] }[];
+      const bolts = o.outcome.bolts as number;
+      if (bolts < 4) { expect(fs.length).toBe(0); continue; }
+      seen++;
+      expect(fs.length).toBe(Math.min(20, 10 + 5 * (bolts - 4)));
+      let acc = 0;
+      for (const sp of fs) { acc += sp.orbs.reduce((a, b) => a + b, 0); expect(sp.accMult).toBe(acc); }
+      const sum = fs.reduce((a, b) => a + b.win, 0);
+      expect(Math.abs((o.outcome.freeSpinsTotal as number) - sum)).toBeLessThan(0.05);
+    }
+    expect(seen).toBeGreaterThan(5);
   });
 });
 

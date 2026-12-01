@@ -242,14 +242,14 @@ const RULES = {
     ar: [
       'شبكة ٦×٥: ٨ رموز متطابقة أو أكثر في أي مكان تدفع.',
       'كلما زاد عدد الرموز المتطابقة زادت الجائزة (٨ و١٠ و١٢ فأكثر).',
-      'أربع صواعق فأكثر تدفع جائزة مستقلة.',
+      '٤ صواعق أو أكثر تطلق لفات مجانية (١٠ لفات، و٥ إضافية لكل صاعقة زائدة) والمضاعفات تتراكم طوال اللفات.',
       'في الجولة الرابحة قد تضرب صواعق زيوس وتضاعف الفوز حتى ١٠٠×.',
       'فيشات لعب فقط، والنتيجة تُحسب على الخادم من بذرة موثقة.'
     ],
     en: [
       '6x5 grid: 8 or more matching symbols anywhere pay.',
       'More matches pay more (8, 10 and 12+ tiers).',
-      '4 or more lightning bolts pay a separate prize.',
+      '4 or more lightning bolts start free spins (10, plus 5 per extra bolt). Orbs stack into a running multiplier for the whole bonus.',
       'On a winning spin, Zeus lightning orbs can multiply the win up to 100x.',
       'Play chips only; the result is computed server-side from a committed seed.'
     ]
