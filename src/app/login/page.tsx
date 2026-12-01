@@ -10,6 +10,8 @@ export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [needCode, setNeedCode] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -18,10 +20,15 @@ export default function LoginPage() {
     setError('');
     setBusy(true);
     try {
-      await api('/api/auth/login', { method: 'POST', json: { email, password } });
+      await api('/api/auth/login', { method: 'POST', json: { email, password, ...(needCode ? { code } : {}) } });
       router.push('/');
       router.refresh();
     } catch (err) {
+      if (err instanceof ApiClientError && err.code === 'TOTP_REQUIRED') {
+        setNeedCode(true);
+        setError('');
+        return;
+      }
       setError(err instanceof ApiClientError ? err.message : 'تعذّر تسجيل الدخول');
     } finally {
       setBusy(false);
@@ -65,6 +72,23 @@ export default function LoginPage() {
               </Link>
             </div>
           </div>
+
+          {needCode && (
+            <div>
+              <label className="label">كود التحقق بخطوتين / 2FA code</label>
+              <input
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                autoFocus
+                required
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                className="input"
+                placeholder="123456"
+              />
+              <p className="mt-1 text-[11px] text-white/40">افتح تطبيق المصادقة، أو استخدم كود احتياطي.</p>
+            </div>
+          )}
 
           {error && (
             <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">

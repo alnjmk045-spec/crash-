@@ -6,6 +6,7 @@ import { Avatar } from '@/components/Avatar';
 import { ImageUploader } from '@/components/ImageUploader';
 import { TelegramLinkCard } from '@/components/TelegramLinkCard';
 import { ChangePasswordCard } from '@/components/ChangePasswordCard';
+import { TwoFactorCard } from '@/components/TwoFactorCard';
 import { VerificationCard } from '@/components/VerificationCard';
 
 type Me = {
@@ -199,6 +200,7 @@ export default function SettingsPage() {
           <TelegramLinkCard />
 
           <ChangePasswordCard />
+          <TwoFactorCard />
 
           <div className="panel p-5">
             <h2 className="mb-3 font-semibold">اللغة</h2>

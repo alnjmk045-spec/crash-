@@ -160,14 +160,14 @@ async function dailyScreen(telegramId: number) {
     };
   }
   const res = await claimDailyBonus(u.id);
-  const fresh = await prisma.user.findUnique({ where: { id: u.id }, select: { pointsBalance: true } });
-  const balance = fresh?.pointsBalance ?? u.pointsBalance;
+  const fresh = await prisma.user.findUnique({ where: { id: u.id }, select: { casinoBalance: true } });
+  const balance = fresh?.casinoBalance ?? 0;
   const text = res.claimed
     ? [
         '🎁 <b>مبروك! استلمت مكافأة اليوم</b>',
         '',
-        `➕ أضفنا <b>${fmt(res.amount)} نقطة</b> لرصيدك.`,
-        `💰 رصيدك الحالي: <b>${fmt(balance)} نقطة</b>`,
+        `➕ أضفنا <b>${fmt(res.amount)} رقاقة</b> لرصيد الكازينو (للعب فقط، مش بتتحوّل لفلوس أو نقاط).`,
+        `💰 رقائقك الحالية: <b>${fmt(balance)}</b>`,
         '',
         'ارجع بكره نفس الوقت لمكافأة جديدة 😉'
       ].join('\n')
@@ -175,7 +175,7 @@ async function dailyScreen(telegramId: number) {
         '⏳ <b>استلمت مكافأة اليوم بالفعل</b>',
         '',
         `⏰ المكافأة الجاية متاحة: <b>${res.nextAt.toLocaleString('ar-EG')}</b>`,
-        `💰 رصيدك الحالي: <b>${fmt(balance)} نقطة</b>`
+        `💰 رقائقك الحالية: <b>${fmt(balance)}</b>`
       ].join('\n');
   return {
     text,

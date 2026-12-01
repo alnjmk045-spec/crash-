@@ -319,6 +319,7 @@ const LEGAL_LINKS = [
 const FOOTER_LINKS = [
   { href: '/shorts', ar: 'شورتس', en: 'Shorts' },
   { href: '/games', ar: 'الألعاب', en: 'Games' },
+  { href: '/tasks', ar: 'المهام', en: 'Tasks' },
   { href: '/wallet', ar: 'المحفظة', en: 'Wallet' },
   { href: '/vip', ar: 'VIP', en: 'VIP' },
   { href: '/premium', ar: 'الباقات', en: 'Plans' },
