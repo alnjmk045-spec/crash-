@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { permissionsFor } from '@/lib/rbac';
 import { alertAdmins } from '@/lib/admin-alerts';
 import { notify } from '@/lib/notify';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,7 +23,23 @@ export async function GET(_req: Request, { params }: Params) {
     });
     if (!ticket) throw new ApiError(404, 'التذكرة غير موجودة', 'NOT_FOUND');
     if (ticket.userId !== user.id && !isStaff) throw new ApiError(403, 'غير مصرح', 'FORBIDDEN');
-    return ok({ ticket });
+    // Opening the ticket marks the other side's messages delivered and read.
+    const viewerIsOwner = ticket.userId === user.id;
+    const now = new Date();
+    await prisma.ticketMessage.updateMany({
+      where: { ticketId: ticket.id, isStaff: viewerIsOwner, OR: [{ readAt: null }, { deliveredAt: null }] },
+      data: { readAt: now, deliveredAt: now }
+    });
+    const typingRows = await prisma.chatTyping.findMany({
+      where: { scope: `ticket:${ticket.id}`, userId: { not: user.id }, expiresAt: { gt: now } },
+      select: { userId: true }
+    });
+    const messages = ticket.messages.map((m) => ({
+      ...m,
+      // Ticks only on the viewer's own messages.
+      status: m.isStaff !== viewerIsOwner ? (m.readAt ? 'read' : m.deliveredAt ? 'delivered' : 'sent') : undefined
+    }));
+    return ok({ ticket: { ...ticket, messages }, otherTyping: typingRows.length > 0 });
   } catch (e) {
     return handleError(e);
   }
@@ -41,9 +58,11 @@ export async function POST(req: Request, { params }: Params) {
     if (ticket.status === 'CLOSED') throw new ApiError(409, 'التذكرة مغلقة', 'TICKET_CLOSED');
 
     const { body } = messageSchema.parse(await readJson(req));
+    await checkRateLimit(`ticket-msg:${user.id}`, 20, 60);
     const message = await prisma.ticketMessage.create({
       data: { ticketId: ticket.id, userId: user.id, body, isStaff }
     });
+    await prisma.chatTyping.deleteMany({ where: { scope: `ticket:${ticket.id}`, userId: user.id } });
     await prisma.supportTicket.update({
       where: { id: ticket.id },
       data: { status: isStaff ? 'PENDING_USER' : 'OPEN' }
