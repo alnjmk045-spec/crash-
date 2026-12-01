@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { api, ago, ApiClientError } from '@/lib/client';
+import { ChatTicks, TypingDots } from '@/components/ChatTicks';
+import { useTicketLive } from '@/lib/useTicketLive';
 
 type Ticket = {
   id: string;
@@ -19,6 +21,7 @@ type Message = {
   isStaff: boolean;
   createdAt: string;
   userId: string;
+  status?: 'sent' | 'delivered' | 'read';
 };
 
 type TicketDetail = Ticket & { messages: Message[]; user?: { username: string } };
@@ -50,6 +53,7 @@ export default function SupportPage() {
   const [body, setBody] = useState('');
   const [reply, setReply] = useState('');
   const [busy, setBusy] = useState(false);
+  const live = useTicketLive<TicketDetail>(active?.id ?? null, false, setActive);
 
   function loadTickets() {
     api<{ items: Ticket[] }>('/api/support/tickets')
@@ -156,20 +160,22 @@ export default function SupportPage() {
                   <h2 className="font-semibold">{active.subject}</h2>
                   <p className="muted text-xs">{STATUS_AR[active.status] || active.status} · {ago(active.createdAt)}</p>
                 </div>
+                <button type="button" className="chip text-xs" aria-pressed={live.sound} onClick={live.toggleSound}>الصوت: {live.sound ? 'يعمل' : 'مكتوم'}</button>
               </div>
               <div className="flex-1 space-y-3 overflow-y-auto py-2">
                 {active.messages.map((m) => (
                   <div key={m.id} className={`max-w-[85%] rounded-xl p-3 text-sm ${m.isStaff ? 'ml-auto bg-gold-500/15' : 'bg-ink-700'}`}>
                     <p className="whitespace-pre-wrap">{m.body}</p>
-                    <p className="muted mt-1 text-[10px]">{m.isStaff ? 'فريق الدعم' : 'أنت'} · {ago(m.createdAt)}</p>
+                    <p className="muted mt-1 flex items-center gap-1 text-[10px]">{m.isStaff ? 'فريق الدعم' : 'أنت'} · {ago(m.createdAt)} {!m.isStaff && <ChatTicks status={m.status} />}</p>
                   </div>
                 ))}
+                {live.otherTyping && <TypingDots label="فريق الدعم يكتب الآن..." />}
               </div>
               {active.status === 'CLOSED' ? (
                 <p className="muted border-t border-[color:var(--line)] pt-3 text-sm">التذكرة مغلقة.</p>
               ) : (
                 <form onSubmit={sendReply} className="flex gap-2 border-t border-[color:var(--line)] pt-3">
-                  <input className="input flex-1" placeholder="اكتب ردّك..." value={reply} onChange={(e) => setReply(e.target.value)} maxLength={2000} />
+                  <input className="input flex-1" placeholder="اكتب ردّك..." value={reply} onChange={(e) => { setReply(e.target.value); live.notifyTyping(); }} maxLength={2000} />
                   <button className="btn btn-gold" disabled={busy || !reply.trim()}>إرسال</button>
                 </form>
               )}

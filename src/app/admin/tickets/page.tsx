@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { useAdminData, AdminHeading, Panel, State, Badge, Th, Td } from '@/components/admin/AdminUI';
 import { api, ago, ApiClientError } from '@/lib/client';
+import { ChatTicks, TypingDots } from '@/components/ChatTicks';
+import { useTicketLive } from '@/lib/useTicketLive';
 
 type Row = {
   id: string;
@@ -14,7 +16,7 @@ type Row = {
   _count: { messages: number };
 };
 
-type Detail = Row & { messages: { id: string; body: string; isStaff: boolean; createdAt: string }[] };
+type Detail = Row & { messages: { id: string; body: string; isStaff: boolean; createdAt: string; status?: 'sent' | 'delivered' | 'read' }[] };
 
 export default function AdminTickets() {
   const { data, loading, error, reload } = useAdminData<{ items: Row[] }>('/api/admin/tickets');
@@ -22,6 +24,7 @@ export default function AdminTickets() {
   const [reply, setReply] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const live = useTicketLive<Detail>(active?.id ?? null, true, setActive);
 
   async function open(id: string) {
     const r = await api<{ ticket: Detail }>(`/api/support/tickets/${id}`);
@@ -80,18 +83,22 @@ export default function AdminTickets() {
                 <h3 className="font-semibold">{active.subject}</h3>
                 <p className="muted text-xs">@{active.user.username} · {active.status}</p>
               </div>
-              <button onClick={() => setActive(null)} className="btn btn-ghost h-7 px-2 text-xs">إغلاق</button>
+              <div className="flex gap-2">
+                <button type="button" className="btn btn-ghost h-7 px-2 text-xs" aria-pressed={live.sound} onClick={live.toggleSound}>الصوت: {live.sound ? 'يعمل' : 'مكتوم'}</button>
+                <button onClick={() => setActive(null)} className="btn btn-ghost h-7 px-2 text-xs">إغلاق</button>
+              </div>
             </div>
             <div className="flex-1 space-y-2 overflow-y-auto py-2">
               {active.messages.map((m) => (
                 <div key={m.id} className={`max-w-[85%] rounded-xl p-3 text-sm ${m.isStaff ? 'ml-auto bg-gold-500/15' : 'bg-ink-700'}`}>
                   <p className="whitespace-pre-wrap">{m.body}</p>
-                  <p className="muted mt-1 text-[10px]">{m.isStaff ? 'الدعم' : 'المستخدم'} · {ago(m.createdAt)}</p>
+                  <p className="muted mt-1 flex items-center gap-1 text-[10px]">{m.isStaff ? 'الدعم' : 'المستخدم'} · {ago(m.createdAt)} {m.isStaff && <ChatTicks status={m.status} />}</p>
                 </div>
               ))}
+              {live.otherTyping && <TypingDots label="المستخدم يكتب الآن..." />}
             </div>
             <form onSubmit={send} className="flex gap-2 border-t border-[color:var(--line)] pt-3">
-              <input className="input flex-1" value={reply} onChange={(e) => setReply(e.target.value)} placeholder="ردّك..." maxLength={2000} />
+              <input className="input flex-1" value={reply}  onChange={(e) => { setReply(e.target.value); live.notifyTyping(); }} placeholder="ردّك..." maxLength={2000} />
               <button className="btn btn-gold" disabled={busy || !reply.trim()}>إرسال</button>
             </form>
           </div>
