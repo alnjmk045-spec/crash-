@@ -1,3 +1,4 @@
+import { getChipBalance } from '@/lib/chips';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
@@ -50,7 +51,7 @@ export default async function CasinoGamePage({ params }: { params: { slug: strin
 
       <CasinoClient
         game={game}
-        initialBalance={me.pointsBalance}
+        initialBalance={await getChipBalance(me.id)}
         limits={CASINO_LIMITS}
         seedHash={seed.serverSeedHash}
         clientSeed={seed.clientSeed}

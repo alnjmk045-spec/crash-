@@ -1,3 +1,4 @@
+import { getChipBalance } from '@/lib/chips';
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { getCurrentUser } from '@/lib/auth';
@@ -47,7 +48,7 @@ export default async function CasinoLobbyPage() {
   return (
     <CasinoLobby
       lang={lang}
-      balance={me ? me.pointsBalance : null}
+      balance={me ? await getChipBalance(me.id) : null}
       enabled={enabled}
       recent={recent.map((r) => ({
         id: r.id,

@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomBytes } from 'crypto';
 import { prisma } from './db';
-import { awardPoints } from './points';
+import { claimDailyChips, creditChips, debitChips, ensureChipWallet } from './chips';
 import { ApiError } from './http';
 
 /**
@@ -554,10 +554,10 @@ async function dailyLoss(userId: string): Promise<number> {
 
 export function validateBet(bet: number) {
   if (!Number.isInteger(bet) || bet < CASINO_LIMITS.minBet) {
-    throw new ApiError(422, `الحد الأدنى للرهان ${CASINO_LIMITS.minBet} نقطة`, 'BET_TOO_LOW');
+    throw new ApiError(422, `الحد الأدنى للرهان ${CASINO_LIMITS.minBet} رقاقة`, 'BET_TOO_LOW');
   }
   if (bet > CASINO_LIMITS.maxBet) {
-    throw new ApiError(422, `الحد الأقصى للرهان ${CASINO_LIMITS.maxBet} نقطة`, 'BET_TOO_HIGH');
+    throw new ApiError(422, `الحد الأقصى للرهان ${CASINO_LIMITS.maxBet} رقاقة`, 'BET_TOO_HIGH');
   }
 }
 
@@ -565,12 +565,13 @@ export function validateBet(bet: number) {
 export async function playInstant(input: PlayInput): Promise<PlayOutput> {
   const { userId, game, bet, params } = input;
   validateBet(bet);
+  await ensureChipWallet(userId, CASINO_LIMITS.minBet);
 
   const lost = await dailyLoss(userId);
   if (lost + bet > CASINO_LIMITS.maxDailyLoss) {
     throw new ApiError(
       429,
-      `وصلت للحد اليومي المسموح للخسارة (${CASINO_LIMITS.maxDailyLoss} نقطة). جرّب غدًا.`,
+      `وصلت للحد اليومي المسموح للخسارة (${CASINO_LIMITS.maxDailyLoss} رقاقة). جرّب غدًا.`,
       'DAILY_LOSS_CAP'
     );
   }
@@ -605,44 +606,12 @@ export async function playInstant(input: PlayInput): Promise<PlayOutput> {
   const payout = Math.min(CASINO_LIMITS.maxPayout, Math.floor(bet * round.multiplier));
 
   const result = await prisma.$transaction(async (tx) => {
-    // Deduct stake, then credit payout — two ledger rows, fully auditable.
-    const debited = await tx.user.update({
-      where: { id: userId },
-      data: { pointsBalance: { decrement: bet } },
-      select: { pointsBalance: true }
-    });
-    if (debited.pointsBalance < 0) throw new ApiError(422, 'رصيد النقاط غير كافٍ', 'INSUFFICIENT_POINTS');
-
-    await tx.pointsLedger.create({
-      data: {
-        userId,
-        amount: -bet,
-        reason: 'CASINO_BET',
-        refType: 'casino',
-        refId: `${game}:${nonce}`,
-        note: `رهان ${game}`,
-        balanceAfter: debited.pointsBalance
-      }
-    });
-
-    let balance = debited.pointsBalance;
+    // Deduct stake, then credit payout: two chip ledger rows, fully auditable.
+    let balance = await debitChips(tx, userId, bet, 'BET', { refId: `${game}:${nonce}`, note: `رهان ${game}` });
     if (payout > 0) {
-      const credited = await tx.user.update({
-        where: { id: userId },
-        data: { pointsBalance: { increment: payout } },
-        select: { pointsBalance: true }
-      });
-      balance = credited.pointsBalance;
-      await tx.pointsLedger.create({
-        data: {
-          userId,
-          amount: payout,
-          reason: 'CASINO_WIN',
-          refType: 'casino',
-          refId: `${game}:${nonce}`,
-          note: `فوز ${game} ×${round.multiplier}`,
-          balanceAfter: balance
-        }
+      balance = await creditChips(tx, userId, payout, 'WIN', {
+        refId: `${game}:${nonce}`,
+        note: `فوز ${game} ×${round.multiplier}`
       });
     }
 
@@ -686,6 +655,7 @@ export async function playInstant(input: PlayInput): Promise<PlayOutput> {
 /** Deals a blackjack hand and freezes the stake. */
 export async function dealBlackjackRound(userId: string, bet: number) {
   validateBet(bet);
+  await ensureChipWallet(userId, CASINO_LIMITS.minBet);
   const lost = await dailyLoss(userId);
   if (lost + bet > CASINO_LIMITS.maxDailyLoss) {
     throw new ApiError(429, 'وصلت للحد اليومي المسموح للخسارة. جرّب غدًا.', 'DAILY_LOSS_CAP');
@@ -697,24 +667,7 @@ export async function dealBlackjackRound(userId: string, bet: number) {
   const { state, result } = dealBlackjack(f, bet);
 
   const created = await prisma.$transaction(async (tx) => {
-    const debited = await tx.user.update({
-      where: { id: userId },
-      data: { pointsBalance: { decrement: bet } },
-      select: { pointsBalance: true }
-    });
-    if (debited.pointsBalance < 0) throw new ApiError(422, 'رصيد النقاط غير كافٍ', 'INSUFFICIENT_POINTS');
-
-    await tx.pointsLedger.create({
-      data: {
-        userId,
-        amount: -bet,
-        reason: 'CASINO_BET',
-        refType: 'casino',
-        refId: `BLACKJACK:${nonce}`,
-        note: 'رهان BLACKJACK',
-        balanceAfter: debited.pointsBalance
-      }
-    });
+    const newBalance = await debitChips(tx, userId, bet, 'BET', { refId: `BLACKJACK:${nonce}`, note: 'رهان BLACKJACK' });
 
     const row = await tx.casinoBet.create({
       data: {
@@ -734,28 +687,17 @@ export async function dealBlackjackRound(userId: string, bet: number) {
     });
 
     await tx.casinoSeed.update({ where: { userId }, data: { nonce } });
-    return { row, balance: debited.pointsBalance };
+    return { row, balance: newBalance };
   });
 
   let balance = created.balance;
   if (result && result.payout > 0) {
-    const credited = await prisma.user.update({
-      where: { id: userId },
-      data: { pointsBalance: { increment: result.payout } },
-      select: { pointsBalance: true }
-    });
-    balance = credited.pointsBalance;
-    await prisma.pointsLedger.create({
-      data: {
-        userId,
-        amount: result.payout,
-        reason: 'CASINO_WIN',
-        refType: 'casino',
+    balance = await prisma.$transaction((tx) =>
+      creditChips(tx, userId, result.payout, 'WIN', {
         refId: `BLACKJACK:${nonce}`,
-        note: `فوز BLACKJACK ×${result.multiplier}`,
-        balanceAfter: balance
-      }
-    });
+        note: `فوز BLACKJACK ×${result.multiplier}`
+      })
+    );
   }
 
   return {
@@ -782,8 +724,8 @@ export async function blackjackTurn(userId: string, betId: string, action: 'hit'
   if (action === 'double') {
     if (state.player.length !== 2) throw new ApiError(422, 'المضاعفة متاحة في أول دورين فقط', 'DOUBLE_NOT_ALLOWED');
     extraStake = state.bet;
-    const user = await prisma.user.findUnique({ where: { id: userId }, select: { pointsBalance: true } });
-    if (!user || user.pointsBalance < extraStake) throw new ApiError(422, 'رصيد النقاط غير كافٍ للمضاعفة', 'INSUFFICIENT_POINTS');
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { casinoBalance: true } });
+    if (!user || user.casinoBalance < extraStake) throw new ApiError(422, 'رصيد الرقائق غير كافٍ للمضاعفة', 'INSUFFICIENT_CHIPS');
   }
 
   const { state: next, result } = blackjackAction(state, action);
@@ -791,23 +733,7 @@ export async function blackjackTurn(userId: string, betId: string, action: 'hit'
   let balance = 0;
   await prisma.$transaction(async (tx) => {
     if (extraStake > 0) {
-      const debited = await tx.user.update({
-        where: { id: userId },
-        data: { pointsBalance: { decrement: extraStake } },
-        select: { pointsBalance: true }
-      });
-      if (debited.pointsBalance < 0) throw new ApiError(422, 'رصيد النقاط غير كافٍ', 'INSUFFICIENT_POINTS');
-      await tx.pointsLedger.create({
-        data: {
-          userId,
-          amount: -extraStake,
-          reason: 'CASINO_BET',
-          refType: 'casino',
-          refId: `BLACKJACK:${row.nonce}:double`,
-          note: 'مضاعفة BLACKJACK',
-          balanceAfter: debited.pointsBalance
-        }
-      });
+      await debitChips(tx, userId, extraStake, 'BET', { refId: `BLACKJACK:${row.nonce}:double`, note: 'مضاعفة BLACKJACK' });
     }
 
     await tx.casinoBet.update({
@@ -825,28 +751,17 @@ export async function blackjackTurn(userId: string, betId: string, action: 'hit'
       }
     });
 
-    const fresh = await tx.user.findUnique({ where: { id: userId }, select: { pointsBalance: true } });
-    balance = fresh?.pointsBalance ?? 0;
+    const fresh = await tx.user.findUnique({ where: { id: userId }, select: { casinoBalance: true } });
+    balance = fresh?.casinoBalance ?? 0;
   });
 
   if (result && result.payout > 0) {
-    const credited = await prisma.user.update({
-      where: { id: userId },
-      data: { pointsBalance: { increment: result.payout } },
-      select: { pointsBalance: true }
-    });
-    balance = credited.pointsBalance;
-    await prisma.pointsLedger.create({
-      data: {
-        userId,
-        amount: result.payout,
-        reason: 'CASINO_WIN',
-        refType: 'casino',
+    balance = await prisma.$transaction((tx) =>
+      creditChips(tx, userId, result.payout, 'WIN', {
         refId: `BLACKJACK:${row.nonce}`,
-        note: `فوز BLACKJACK ×${result.multiplier}`,
-        balanceAfter: balance
-      }
-    });
+        note: `فوز BLACKJACK ×${result.multiplier}`
+      })
+    );
   }
 
   return {
@@ -873,44 +788,14 @@ export async function abandonBlackjack(userId: string, betId: string) {
       where: { id: row.id },
       data: { status: 'CANCELLED', payoutPoints: refund, multiplier: 0.5, settledAt: new Date() }
     });
-    const user = await tx.user.update({
-      where: { id: userId },
-      data: { pointsBalance: { increment: refund } },
-      select: { pointsBalance: true }
-    });
-    await tx.pointsLedger.create({
-      data: {
-        userId,
-        amount: refund,
-        reason: 'CASINO_REFUND',
-        refType: 'casino',
-        refId: row.id,
-        note: 'استرداد جزئي لجولة بلاك جاك متروكة',
-        balanceAfter: user.pointsBalance
-      }
-    });
+    if (refund > 0) {
+      await creditChips(tx, userId, refund, 'REFUND', { refId: row.id, note: 'استرداد جزئي لجولة بلاك جاك متروكة' });
+    }
   });
   return { refunded: refund };
 }
 
-/** Daily casino bonus (once per 24h) — keeps the loop alive for new players. */
+/** Daily casino bonus (once per 24h), paid in play chips only. */
 export async function claimDailyBonus(userId: string) {
-  const since = new Date(Date.now() - 24 * 3600 * 1000);
-  const recent = await prisma.pointsLedger.findFirst({
-    where: { userId, reason: 'DAILY_BONUS', createdAt: { gte: since } }
-  });
-  if (recent) {
-    const nextAt = new Date(recent.createdAt.getTime() + 24 * 3600 * 1000);
-    return { claimed: false, amount: 0, nextAt };
-  }
-  const base = 250;
-  const res = await awardPoints({
-    userId,
-    amount: base,
-    reason: 'DAILY_BONUS',
-    refType: 'casino_daily',
-    note: 'مكافأة يومية للكازينو',
-    boost: true
-  });
-  return { claimed: true, amount: res.amount, nextAt: new Date(Date.now() + 24 * 3600 * 1000) };
+  return claimDailyChips(userId);
 }
