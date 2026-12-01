@@ -8,7 +8,7 @@ type T = {
   target: number; rewardPoints: number; active: boolean; _count: { claims: number };
 };
 
-const METRICS = ['DAILY_LOGIN', 'WATCH_VIDEOS', 'LIKE_VIDEOS', 'COMMENT_VIDEOS', 'PUBLISH_VIDEO', 'FOLLOW_USERS', 'PLAY_GAMES', 'PLAY_CASINO', 'WATCH_REWARDED_ADS', 'INVITE_FRIENDS'];
+const METRICS = ['DAILY_LOGIN', 'WATCH_VIDEOS', 'LIKE_VIDEOS', 'COMMENT_VIDEOS', 'PUBLISH_VIDEO', 'FOLLOW_USERS', 'PLAY_GAMES', 'WATCH_REWARDED_ADS', 'INVITE_FRIENDS'];
 
 export default function AdminTasksPage() {
   const [items, setItems] = useState<T[]>([]);

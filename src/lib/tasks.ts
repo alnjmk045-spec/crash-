@@ -20,7 +20,6 @@ export const DEFAULT_TASKS: Array<
   { code: 'daily-like-5', kind: 'DAILY', metric: 'LIKE_VIDEOS', titleAr: 'اعمل 5 إعجابات', titleEn: 'Like 5 videos', descriptionAr: 'ادعم صنّاع المحتوى بـ 5 إعجابات.', descriptionEn: 'Support creators with 5 likes.', icon: '❤️', target: 5, rewardPoints: 8, sortOrder: 30 },
   { code: 'daily-comment-2', kind: 'DAILY', metric: 'COMMENT_VIDEOS', titleAr: 'اكتب تعليقين', titleEn: 'Write 2 comments', descriptionAr: 'شارك رأيك في تعليقين.', descriptionEn: 'Share your thoughts in 2 comments.', icon: '💬', target: 2, rewardPoints: 8, sortOrder: 40 },
   { code: 'daily-games-2', kind: 'DAILY', metric: 'PLAY_GAMES', titleAr: 'العب لعبتين', titleEn: 'Play 2 games', descriptionAr: 'أكمل لعبتين من قسم الألعاب.', descriptionEn: 'Finish 2 games from the Games section.', icon: '🎮', target: 2, rewardPoints: 12, sortOrder: 50 },
-  { code: 'daily-casino-3', kind: 'DAILY', metric: 'PLAY_CASINO', titleAr: 'العب 3 جولات كازينو', titleEn: 'Play 3 casino rounds', descriptionAr: 'العب 3 جولات بالنقاط في الكازينو.', descriptionEn: 'Play 3 rounds with points in the casino.', icon: '🎰', target: 3, rewardPoints: 10, sortOrder: 60 },
   { code: 'daily-ad-1', kind: 'DAILY', metric: 'WATCH_REWARDED_ADS', titleAr: 'شاهد إعلان مكافأة', titleEn: 'Watch a rewarded ad', descriptionAr: 'شاهد إعلانًا مكافئًا واحدًا.', descriptionEn: 'Watch one rewarded ad.', icon: '📺', target: 1, rewardPoints: 6, sortOrder: 70 },
   { code: 'once-publish', kind: 'ONE_TIME', metric: 'PUBLISH_VIDEO', titleAr: 'انشر أول فيديو', titleEn: 'Publish your first video', descriptionAr: 'ارفع وانشر فيديو واحد.', descriptionEn: 'Upload and publish one video.', icon: '🚀', target: 1, rewardPoints: 50, sortOrder: 100 },
   { code: 'once-follow-3', kind: 'ONE_TIME', metric: 'FOLLOW_USERS', titleAr: 'تابع 3 صنّاع', titleEn: 'Follow 3 creators', descriptionAr: 'تابع 3 حسابات.', descriptionEn: 'Follow 3 accounts.', icon: '➕', target: 3, rewardPoints: 20, sortOrder: 110 },
@@ -74,8 +73,6 @@ export async function countMetric(userId: string, metric: TaskMetric, since: Dat
       return prisma.follow.count({ where: { followerId: userId, createdAt: created } });
     case 'PLAY_GAMES':
       return prisma.gameSession.count({ where: { userId, status: 'SUBMITTED', createdAt: created } });
-    case 'PLAY_CASINO':
-      return prisma.casinoBet.count({ where: { userId, createdAt: created } });
     case 'WATCH_REWARDED_ADS':
       return prisma.adRewardClaim.count({ where: { userId, createdAt: created } });
     case 'INVITE_FRIENDS':

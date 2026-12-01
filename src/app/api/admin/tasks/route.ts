@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 
 const METRICS = [
   'DAILY_LOGIN', 'WATCH_VIDEOS', 'LIKE_VIDEOS', 'COMMENT_VIDEOS', 'PUBLISH_VIDEO',
-  'FOLLOW_USERS', 'PLAY_GAMES', 'PLAY_CASINO', 'WATCH_REWARDED_ADS', 'INVITE_FRIENDS'
+  'FOLLOW_USERS', 'PLAY_GAMES', 'WATCH_REWARDED_ADS', 'INVITE_FRIENDS'
 ] as const;
 
 const body = z.object({
