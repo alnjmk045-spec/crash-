@@ -20,8 +20,10 @@ export const metadata: Metadata = {
     type: 'website',
     siteName: 'FORTRESS',
     url: SITE_URL,
-    locale: 'ar_AR'
+    locale: 'ar_AR',
+    images: [{ url: '/og-banner.jpg', width: 1200, height: 675, alt: 'FORTRESS V3.0' }]
   },
+  twitter: { card: 'summary_large_image', images: ['/og-banner.jpg'] },
   title: {
     default: 'FORTRESS V3.0 — منصة اجتماعية وترفيهية وإعلانية',
     template: '%s · FORTRESS'
