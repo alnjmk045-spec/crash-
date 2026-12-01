@@ -45,6 +45,7 @@ const REASON_AR: Record<string, string> = {
   REFERRAL: 'إحالة',
   ADMIN_ADJUSTMENT: 'تعديل إداري',
   REDEMPTION: 'استبدال',
+  TASK_REWARD: 'مكافأة مهمة',
   AD_REWARDED: 'مكافأة إعلان'
 };
 
@@ -173,6 +174,8 @@ export default function WalletPage() {
               <p className="mt-2 text-center text-[11px] text-emerald-300">{redeemed}</p>
             )}
           </section>
+
+          <a href="/tasks" className="btn-ghost w-full">🎯 المهام اليومية والمكافآت</a>
 
           <RewardedAdCard onCredited={load} />
 

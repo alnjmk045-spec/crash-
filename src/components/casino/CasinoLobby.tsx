@@ -109,7 +109,7 @@ export default function CasinoLobby({
                 <span className="text-[11px] uppercase tracking-widest text-white/45">
                   {ar ? 'رصيدك' : 'Balance'}
                 </span>
-                <span className="text-2xl font-black text-gold-300">{fmt(balance)} ★</span>
+                <span className="text-2xl font-black text-gold-300">{fmt(balance)} 🪙</span>
               </div>
               <Link href="/wallet" className="chip-btn">
                 {ar ? 'المحفظة' : 'Wallet'}
