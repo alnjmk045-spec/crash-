@@ -256,17 +256,17 @@ const RULES = {
   },
   crystal: {
     ar: [
-      '٥ بكرات و٣ صفوف و٢٤٣ طريقة للفوز من اليسار إلى اليمين.',
-      'رموز متطابقة على بكرات متجاورة تبدأ من البكرة الأولى تدفع.',
-      'البريزم رمز بديل يظهر على البكرات ٢ و٣ و٤.',
-      'الفوز الكبير قد يشغّل انفجار الكريستال بمضاعف ٢× أو ٣× أو ٥×.',
+      'شبكة ٧×٧: اجمع ٥ جواهر أو أكثر من نفس اللون متلاصقة أفقياً أو رأسياً.',
+      'الجواهر الفايزة تختفي وتنزل جواهر جديدة حتى لا يبقى تجمع رابح.',
+      'العملة الذهبية رمز بديل يكمّل أي لون في التجمع.',
+      'كلما كبر التجمع (٥، ٦، ٧، ٨، ٩+) زاد الدفع.',
       'فيشات لعب فقط، والنتيجة تُحسب على الخادم من بذرة موثقة.'
     ],
     en: [
-      '5 reels, 3 rows, 243 ways to win from left to right.',
-      'Matching gems on adjacent reels starting from reel 1 pay.',
-      'The prism is a wild that appears on reels 2, 3 and 4.',
-      'A big win can trigger a crystal burst of 2x, 3x or 5x.',
+      '7x7 grid: match 5 or more same-colour gems touching horizontally or vertically.',
+      'Winning gems vanish and new gems drop in until no winning cluster is left.',
+      'The gold coin is a wild that completes any colour in a cluster.',
+      'Bigger clusters (5, 6, 7, 8, 9+) pay more.',
       'Play chips only; the result is computed server-side from a committed seed.'
     ]
   },
@@ -438,7 +438,7 @@ export const GAMES: GameEntry[] = [
   /* ── Classic casino ─────────────────────────────────────────────── */
   entry('slots', 'classic', 'casino', '🎰', 'from-fuchsia-500/30 via-violet-500/20 to-indigo-500/10', 'ماكينة الحظ', 'Lucky Reels', '٣ بكرات، ٦ رموز، حتى ٦٠×', '3 reels, 6 symbols, up to 60x', '95%', 'slots', { casinoKind: 'SLOTS' }),
   entry('olympus', 'classic', 'casino', '⚡', 'from-sky-400/30 via-indigo-500/20 to-amber-500/10', 'أوليمبوس', 'Olympus Thunder', 'آلهة وصواعق — ٦×٥ وحتى ١٠٠×', 'Gods and thunder, 6x5, orbs up to 100x', '95%', 'olympus', { casinoKind: 'OLYMPUS' }),
-  entry('crystal', 'classic', 'casino', '💠', 'from-cyan-400/30 via-fuchsia-500/20 to-violet-500/10', 'كريستالا', 'Crystal Cascade', '٢٤٣ طريقة للفوز بالأحجار', '243 ways to win with gems', '95%', 'crystal', { casinoKind: 'CRYSTAL' }),
+  entry('crystal', 'classic', 'casino', '💠', 'from-cyan-400/30 via-fuchsia-500/20 to-violet-500/10', 'كريستالا', 'Crystal Cascade', 'تجمعات جواهر وانهيارات ٧×٧', '7x7 gem clusters and cascades', '95%', 'crystal', { casinoKind: 'CRYSTAL' }),
   entry('european-roulette', 'classic', 'casino', '🎡', 'from-ruby-500/30 via-orange-500/20 to-amber-500/10', 'الروليت الأوروبي', 'European Roulette', '٣٧ رقمًا، رهانات داخلية وخارجية', '37 numbers, inside & outside bets', '97.3%', 'roulette', { casinoKind: 'ROULETTE' }),
   entry('american-roulette', 'classic', 'casino', '🎯', 'from-red-500/30 via-rose-500/20 to-orange-500/10', 'الروليت الأمريكي', 'American Roulette', 'صفران — ٣٨ خانة', 'Double zero — 38 pockets', '94.7%', 'americanRoulette', { casinoKind: 'AMERICAN_ROULETTE' }),
   entry('blackjack', 'classic', 'casino', '🃏', 'from-gold-500/30 via-amber-500/20 to-yellow-500/10', 'بلاك جاك', 'Blackjack', 'اقترب من ٢١ دون أن تتجاوزها', 'Get close to 21 without busting', '99.5%', 'blackjack', { casinoKind: 'BLACKJACK' }),

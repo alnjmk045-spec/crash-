@@ -242,7 +242,7 @@ export function ControlBar({
           </div>
         </div>
       </div>
-      {extras && <div className="mt-3 grid grid-cols-4 gap-2">{extras}</div>}
+      {extras && <div className="mt-3 grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(0, 1fr))' }}>{extras}</div>}
       <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">{chips}</div>
     </div>
   );

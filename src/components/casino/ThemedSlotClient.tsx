@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { sfx, soundEnabled, setSoundEnabled } from '@/lib/sfx';
 import { SkyScene, ReelFrame, ControlBar, cellStyle } from './SlotChrome';
 import { OLYMPUS_ART, CRYSTAL_ART, Symbol, OlympusGod, CrystalOracle } from './ThemedSlotArt';
-import { OLYMPUS_COLS, OLYMPUS_ROWS, CRYSTAL_REELS, CRYSTAL_ROWS } from '@/lib/casino/themedSlots';
+import { OLYMPUS_COLS, OLYMPUS_ROWS, CRYSTAL_REELS, CRYSTAL_ROWS, CRY_PAY, CRY_SCALE } from '@/lib/casino/themedSlots';
 
 type Kind = 'OLYMPUS' | 'CRYSTAL';
 type Res = {
@@ -21,8 +21,8 @@ type Res = {
 };
 
 const T = {
-  ar: { spin: 'لف', spinning: 'جارٍ اللف...', bet: 'الرهان', chips: 'فيشة', win: 'ربحت', none: 'حظ أوفر', sound: 'الصوت', fair: 'بصمة البذرة', error: 'تعذّر تنفيذ الرهان', orb: 'صاعقة زيوس', burst: 'انفجار الكريستال', balance: 'رصيد الفيشات', pays: 'فيشات لعب فقط', big: 'فوز كبير!', mega: 'فوز أسطوري!', fs: 'لفات مجانية!', auto: 'تلقائي', turbo: 'سريع', hunt: 'صيد البونص', settings: 'الإعدادات', drops: 'ضربات الفوز', start: 'ابدأ', quick: 'لف سريع', intro: 'شاشة التعريف', close: 'إغلاق', stop: 'إيقاف', huntT: 'صيد البونص', huntD: 'لف تلقائي بفيشاتك حتى تنزل اللفات المجانية (حد أقصى ٥٠ لفة). بتدفع الرهان كل لفة، ومفيش شراء مباشر ولا تحويل لفلوس.', howOly: 'شبكة ٦×٥. رموز الآثار والجواهر بتدفع، صواعق زيوس بتضاعف الفوز، ورموز النشر بتفتح اللفات المجانية.', howCry: '٢٤٣ طريقة للفوز على ٥ أعمدة. الجواهر المتطابقة بتتجمع وانفجار الكريستال بيضاعف الفوز.', chipsOnly: 'فيشات لعب فقط، مفيش أي قيمة نقدية.' },
-  en: { spin: 'SPIN', spinning: 'Spinning...', bet: 'Bet', chips: 'chips', win: 'You won', none: 'No win', sound: 'Sound', fair: 'Seed hash', error: 'Could not place the bet', orb: 'Zeus lightning', burst: 'Crystal burst', balance: 'Chip balance', pays: 'Play chips only', big: 'BIG WIN!', mega: 'MEGA WIN!', fs: 'FREE SPINS!', auto: 'AUTO', turbo: 'TURBO', hunt: 'BONUS HUNT', settings: 'SETTINGS', drops: 'DROPS WIN', start: 'START', quick: 'Quick spin', intro: 'Intro screen', close: 'Close', stop: 'STOP', huntT: 'Bonus Hunt', huntD: 'Auto-spins with your chips until free spins trigger (max 50 spins). Each spin costs the bet. No direct purchase, no cash value.', howOly: '6x5 grid. Relic and gem symbols pay, Zeus bolts multiply wins, scatters trigger free spins.', howCry: '243 ways to win over 5 reels. Matching gems cluster and a crystal burst multiplies the win.', chipsOnly: 'Play chips only. No cash value.' }
+  ar: { spin: 'لف', spinning: 'جارٍ اللف...', bet: 'الرهان', chips: 'فيشة', win: 'ربحت', none: 'حظ أوفر', sound: 'الصوت', fair: 'بصمة البذرة', error: 'تعذّر تنفيذ الرهان', orb: 'صاعقة زيوس', burst: 'انفجار الكريستال', balance: 'رصيد الفيشات', pays: 'فيشات لعب فقط', big: 'فوز كبير!', mega: 'فوز أسطوري!', fs: 'لفات مجانية!', auto: 'تلقائي', turbo: 'سريع', hunt: 'صيد البونص', settings: 'الإعدادات', drops: 'ضربات الفوز', start: 'ابدأ', quick: 'لف سريع', intro: 'شاشة التعريف', close: 'إغلاق', stop: 'إيقاف', huntT: 'صيد البونص', huntD: 'لف تلقائي بفيشاتك حتى تنزل اللفات المجانية (حد أقصى ٥٠ لفة). بتدفع الرهان كل لفة، ومفيش شراء مباشر ولا تحويل لفلوس.', howOly: 'شبكة ٦×٥. رموز الآثار والجواهر بتدفع، صواعق زيوس بتضاعف الفوز، ورموز النشر بتفتح اللفات المجانية.', howCry: 'شبكة ٧×٧. اجمع ٥ جواهر أو أكتر من نفس اللون متلاصقة (أفقي أو رأسي) تكسب. الجواهر الفايزة بتختفي وجواهر جديدة بتنزل لحد ما مفيش تجمع. الرمز البديل بيكمل أي لون.', chipsOnly: 'فيشات لعب فقط، مفيش أي قيمة نقدية.', rules: 'القواعد', size: 'الحجم', ways: 'الدفع بالفيشات ×الرهان' },
+  en: { spin: 'SPIN', spinning: 'Spinning...', bet: 'Bet', chips: 'chips', win: 'You won', none: 'No win', sound: 'Sound', fair: 'Seed hash', error: 'Could not place the bet', orb: 'Zeus lightning', burst: 'Crystal burst', balance: 'Chip balance', pays: 'Play chips only', big: 'BIG WIN!', mega: 'MEGA WIN!', fs: 'FREE SPINS!', auto: 'AUTO', turbo: 'TURBO', hunt: 'BONUS HUNT', settings: 'SETTINGS', drops: 'DROPS WIN', start: 'START', quick: 'Quick spin', intro: 'Intro screen', close: 'Close', stop: 'STOP', huntT: 'Bonus Hunt', huntD: 'Auto-spins with your chips until free spins trigger (max 50 spins). Each spin costs the bet. No direct purchase, no cash value.', howOly: '6x5 grid. Relic and gem symbols pay, Zeus bolts multiply wins, scatters trigger free spins.', howCry: '7x7 grid. Get 5 or more same-colour gems touching horizontally or vertically to win. Winning gems vanish and new gems drop in until no cluster is left. The wild completes any colour.', chipsOnly: 'Play chips only. No cash value.', rules: 'Rules', size: 'Size', ways: 'Pays x bet (chips)' }
 };
 
 function randomGrid(kind: Kind): number[][] {
@@ -62,7 +62,8 @@ export default function ThemedSlotClient({
 }) {
   const t = T[lang];
   const oly = kind === 'OLYMPUS';
-  const art = oly ? OLYMPUS_ART : CRYSTAL_ART;
+  // Crystal engine order: ruby, amethyst, emerald, topaz, diamond, sapphire, wild.
+  const art = oly ? OLYMPUS_ART : [1, 4, 2, 5, 0, 3, 6].map((i) => CRYSTAL_ART[i]);
   const [balance, setBalance] = useState(initialBalance);
   const [bet, setBet] = useState(Math.max(limits.minBet, 50));
   const [grid, setGrid] = useState<number[][]>(() => (oly ? Array.from({ length: OLYMPUS_COLS }, (_, c) => Array.from({ length: OLYMPUS_ROWS }, (_, r) => (c * 3 + r * 5) % 8)) : Array.from({ length: CRYSTAL_REELS }, (_, c) => Array.from({ length: CRYSTAL_ROWS }, (_, r) => (c + r * 2) % 6))));
@@ -79,11 +80,14 @@ export default function ThemedSlotClient({
   const [autoLeft, setAutoLeft] = useState(0);
   const [huntLeft, setHuntLeft] = useState(0);
   const [turbo, setTurbo] = useState(false);
-  const [panel, setPanel] = useState<'' | 'settings' | 'hunt'>('');
+  const [panel, setPanel] = useState<'' | 'settings' | 'hunt' | 'rules'>('');
   const [showIntro, setShowIntro] = useState(false);
   const [introOn, setIntroOn] = useState(true);
   const [fsDone, setFsDone] = useState(true);
   const speed = turbo ? 0.35 : 1;
+  const [cryHit, setCryHit] = useState<Set<string>>(new Set());
+  const [cryDrops, setCryDrops] = useState(0);
+  const [cryBusy, setCryBusy] = useState(false);
 
   useEffect(() => {
     setSound(soundEnabled());
@@ -143,10 +147,46 @@ export default function ThemedSlotClient({
   const orbs = (res?.outcome.orbs as number[] | undefined) ?? [];
   const burst = (res?.outcome.burst as number | undefined) ?? 1;
 
-  const drops = ((res?.outcome.wins as unknown[] | undefined) ?? []).length;
+  const drops = oly ? ((res?.outcome.wins as unknown[] | undefined) ?? []).length : cryDrops;
+  type CStep = { grid: number[][]; wins: { cells: [number, number][] }[] };
+  // Crystal cascade playback: highlight each winning cluster, drop new gems, repeat.
+  useEffect(() => {
+    if (oly || !res || spinning) return;
+    const steps = (res.outcome.steps as CStep[] | undefined) ?? [];
+    if (!steps.length) return;
+    const finalGrid = res.outcome.final as number[][];
+    const delay = turbo ? 0.4 : 1;
+    let i = 0;
+    setCryBusy(true);
+    const run = () => {
+      const st = steps[i];
+      setGrid(st.grid);
+      setCryHit(new Set(st.wins.flatMap((w) => w.cells.map(([x, y]) => `${x}-${y}`))));
+      setCryDrops(i + 1);
+      sfx.chime(i % 6);
+      timers.current.push(
+        window.setTimeout(() => {
+          setCryHit(new Set());
+          i++;
+          setGrid(i < steps.length ? steps[i].grid : finalGrid);
+          if (i < steps.length) timers.current.push(window.setTimeout(run, 650 * delay));
+          else {
+            setCryBusy(false);
+            sfx.win(res.multiplier);
+            if (res.payout >= res.bet * 10) {
+              setCelebrate(res.payout >= res.bet * 25 ? 'mega' : 'big');
+              timers.current.push(window.setTimeout(() => setCelebrate(''), 3600));
+            }
+          }
+        }, 800 * delay)
+      );
+    };
+    timers.current.push(window.setTimeout(run, 500 * delay));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [res, spinning]);
   const fsBusy = freeSpins.length > 0 && !fsDone;
   useEffect(() => {
-    if (spinning || fsPlaying || fsBusy || celebrate) return;
+    if (spinning || fsPlaying || fsBusy || cryBusy || celebrate) return;
     const running = autoLeft > 0 || huntLeft > 0;
     if (!running) return;
     if (bet > balance) { setAutoLeft(0); setHuntLeft(0); return; }
@@ -158,7 +198,7 @@ export default function ThemedSlotClient({
     }, turbo ? 350 : 900);
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spinning, fsPlaying, fsBusy, celebrate, autoLeft, huntLeft, res]);
+  }, [spinning, fsPlaying, fsBusy, cryBusy, celebrate, autoLeft, huntLeft, res]);
 
   async function spin() {
     if (spinning) return;
@@ -167,6 +207,8 @@ export default function ThemedSlotClient({
     setCelebrate('');
     setSpinning(true);
     setFsDone(false);
+    setCryDrops(0);
+    setCryHit(new Set());
     setStopped(-1);
     sfx.chip();
     sfx.spin();
@@ -210,7 +252,7 @@ export default function ThemedSlotClient({
           }
           if (r.payout > r.bet) {
             sfx.win(r.multiplier);
-            if (!fs.length && r.payout >= r.bet * 10) {
+            if (oly && !fs.length && r.payout >= r.bet * 10) {
               setCelebrate(r.payout >= r.bet * 25 ? 'mega' : 'big');
               timers.current.push(window.setTimeout(() => setCelebrate(''), 3600));
             }
@@ -227,7 +269,7 @@ export default function ThemedSlotClient({
   }
   const stopped_ref = useRef(-1);
 
-  const cell = oly ? 'h-12 w-12 sm:h-16 sm:w-16' : 'h-12 w-12 sm:h-20 sm:w-20';
+  const cell = oly ? 'h-12 w-12 sm:h-16 sm:w-16' : 'h-[2.55rem] w-[2.55rem] sm:h-14 sm:w-14';
   const quick = [limits.minBet, 50, 100, 250, 500, 1000].filter((v, i, a) => v <= limits.maxBet && a.indexOf(v) === i);
 
   return (
@@ -329,6 +371,7 @@ export default function ThemedSlotClient({
           <span>
             {t.balance}: <b className="text-gold-300">{balance.toLocaleString('en-US')}</b>
           </span>
+          <button type="button" aria-label={t.rules} onClick={() => setPanel('rules')} className="grid h-7 w-7 place-items-center rounded-full border border-white/25 bg-black/40 font-display text-sm font-black text-gold-200">i</button>
           <button
             type="button"
             className="rounded-full border border-white/20 bg-black/40 px-3 py-1 hover:bg-white/10"
@@ -344,7 +387,7 @@ export default function ThemedSlotClient({
 
         {/* hero: large painted character over the sky, title banner */}
         <div className="relative z-10 -mt-2 flex flex-col items-center">
-          <div className="tsl-float pointer-events-none w-[17rem] shrink-0 sm:w-80" style={{ filter: oly ? 'drop-shadow(0 0 24px rgba(255,170,90,.55)) drop-shadow(0 6px 8px rgba(0,0,0,.45))' : 'drop-shadow(0 0 24px rgba(214,150,255,.6)) drop-shadow(0 6px 8px rgba(0,0,0,.45))' }}>
+          <div className={cn('tsl-float pointer-events-none shrink-0 sm:w-80', oly ? 'w-[17rem]' : 'w-44')} style={{ filter: oly ? 'drop-shadow(0 0 24px rgba(255,170,90,.55)) drop-shadow(0 6px 8px rgba(0,0,0,.45))' : 'drop-shadow(0 0 24px rgba(214,150,255,.6)) drop-shadow(0 6px 8px rgba(0,0,0,.45))' }}>
             {oly ? <OlympusGod className="h-auto w-full" /> : <CrystalOracle className="h-auto w-full" />}
           </div>
           <div className="relative -mt-14 rounded-xl border border-gold-300/70 px-6 py-1.5 text-center" style={{ background: oly ? 'linear-gradient(180deg,#1b2f78,#08143f)' : 'linear-gradient(180deg,#3a1a8a,#14073f)', boxShadow: '0 0 22px rgba(255,200,100,.35), inset 0 1px 0 rgba(255,255,255,.25)' }}>
@@ -352,7 +395,7 @@ export default function ThemedSlotClient({
               {oly ? 'Olympus Thunder' : 'Crystal Cascade'}
             </p>
             <p className={cn('text-[10px] font-bold', oly ? 'text-sky-200' : 'text-fuchsia-200')}>
-              {oly ? (lang === 'ar' ? 'غضب الآلهة · صواعق حتى ١٠٠×' : 'Wrath of the gods · bolts up to 100x') : lang === 'ar' ? '٢٤٣ طريقة · انفجار الكريستال' : '243 ways · crystal burst'}
+              {oly ? (lang === 'ar' ? 'غضب الآلهة · صواعق حتى ١٠٠×' : 'Wrath of the gods · bolts up to 100x') : lang === 'ar' ? 'تجمعات ٧×٧ · انهيارات متتالية' : '7x7 clusters · cascades'}
             </p>
           </div>
         </div>
@@ -367,7 +410,7 @@ export default function ThemedSlotClient({
             <div key={c} className="flex flex-col gap-1">
               {col.map((s, r) => {
                 const isSpin = spinning && c > stopped;
-                const hit = !spinning && res && (winSymbols.has(s) || (!oly && s === 6 && winSymbols.size > 0) || (oly && s === 8 && (res.outcome.scatterPay as number) > 0));
+                const hit = !spinning && res && (oly ? winSymbols.has(s) || (s === 8 && (res.outcome.scatterPay as number) > 0) : cryHit.has(`${c}-${r}`));
                 return (
                   <div
                     key={`${c}-${r}-${isSpin ? 'x' : s}`}
@@ -375,7 +418,7 @@ export default function ThemedSlotClient({
                     style={cellStyle(oly ? 'oly' : 'cry')}
                     className={cn('grid place-items-center rounded-lg', cell, isSpin ? 'tsl-spin' : 'tsl-drop', hit && 'tsl-win bg-gold-500/15 ring-1 ring-gold-300/60')}
                   >
-                    <Symbol node={art[s]} size={oly ? 44 : 50} />
+                    <Symbol node={art[s]} size={oly ? 44 : 38} />
                   </div>
                 );
               })}
@@ -422,6 +465,31 @@ export default function ThemedSlotClient({
                   <p className="mt-2 text-sm leading-relaxed text-white/85">{oly ? t.howOly : t.howCry}</p>
                   <p className="mt-2 text-xs text-white/55">{t.chipsOnly}</p>
                   <button type="button" onClick={() => setShowIntro(false)} className="mt-4 w-full rounded-full py-2 font-display text-sm font-black text-black" style={{ background: 'linear-gradient(180deg,#fff1b0,#e0a93a)' }}>{t.start}</button>
+                </>
+              ) : panel === 'rules' ? (
+                <>
+                  <p className="font-display text-lg font-black text-gold-200">{t.rules}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-white/85">{oly ? t.howOly : t.howCry}</p>
+                  {!oly && (
+                    <div className="mt-3 overflow-hidden rounded-lg border border-white/15 text-xs" dir="ltr">
+                      <div className="grid grid-cols-[2.4rem_repeat(6,1fr)] gap-px bg-white/10">
+                        <span className="bg-black/50 p-1 text-white/60">{t.size}</span>
+                        {[1, 2, 3, 4, 5, 0].map((g) => (
+                          <span key={g} className="grid place-items-center bg-black/50 p-0.5"><Symbol node={art[g]} size={20} /></span>
+                        ))}
+                        {['5', '6', '7', '8', '9+'].map((lab, b) => (
+                          <div key={lab} className="contents">
+                            <span className="bg-black/50 p-1 font-black text-gold-200">{lab}</span>
+                            {[1, 2, 3, 4, 5, 0].map((g) => (
+                              <span key={g} className="bg-black/40 p-1 text-center text-white/90">{+(CRY_PAY[[1, 2, 3, 4, 5, 0].indexOf(g) >= 0 ? g : 0][b] * CRY_SCALE).toFixed(2)}</span>
+                            ))}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  <p className="mt-2 text-[11px] text-white/55">{t.ways} · {t.chipsOnly}</p>
+                  <button type="button" onClick={() => setPanel('')} className="mt-3 w-full rounded-full border border-white/25 py-2 text-sm font-bold text-white/80">{t.close}</button>
                 </>
               ) : panel === 'hunt' ? (
                 <>
@@ -554,7 +622,7 @@ export default function ThemedSlotClient({
             <>
               {B(autoLeft > 0 ? `${t.stop} ${autoLeft}` : t.auto, autoLeft > 0, () => { if (autoLeft > 0) setAutoLeft(0); else if (!spinning) setAutoLeft(10); }, ic('M17 2l4 4-4 4M3 11V9a3 3 0 013-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 01-3 3H3'))}
               {B(t.turbo, turbo, () => { const v = !turbo; setTurbo(v); try { window.localStorage.setItem('fortress-slot-turbo', v ? '1' : '0'); } catch {} }, ic('M13 2L4 14h7l-1 8 9-12h-7z'))}
-              {B(huntLeft > 0 ? `${t.stop} ${huntLeft}` : t.hunt, huntLeft > 0, () => { if (huntLeft > 0) setHuntLeft(0); else setPanel('hunt'); }, ic('M12 2l3 6 6 .9-4.5 4.3 1.1 6.3L12 16.5 6.4 19.5l1.1-6.3L3 8.9 9 8z'))}
+              {oly && B(huntLeft > 0 ? `${t.stop} ${huntLeft}` : t.hunt, huntLeft > 0, () => { if (huntLeft > 0) setHuntLeft(0); else setPanel('hunt'); }, ic('M12 2l3 6 6 .9-4.5 4.3 1.1 6.3L12 16.5 6.4 19.5l1.1-6.3L3 8.9 9 8z'))}
               {B(t.settings, false, () => setPanel('settings'), ic('M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z'))}
             </>
           );
