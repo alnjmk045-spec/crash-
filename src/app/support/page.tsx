@@ -13,6 +13,7 @@ type Ticket = {
   createdAt: string;
   updatedAt: string;
   _count?: { messages: number };
+  rating?: number | null;
 };
 
 type Message = {
@@ -171,6 +172,19 @@ export default function SupportPage() {
                 ))}
                 {live.otherTyping && <TypingDots label="فريق الدعم يكتب الآن..." />}
               </div>
+              {active.messages.some((m) => m.isStaff) && (
+                <div className="flex items-center gap-1 border-t border-[color:var(--line)] pt-2 text-sm" role="group" aria-label="تقييم الدعم">
+                  <span className="muted text-xs">{active.rating ? 'تقييمك للدعم:' : 'قيّم خدمة الدعم:'}</span>
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <button key={n} type="button" aria-label={`${n}`} className={`text-xl ${n <= (active.rating ?? 0) ? 'text-gold-300' : 'text-white/25'}`} onClick={async () => {
+                      try {
+                        await api(`/api/support/tickets/${active.id}`, { method: 'PATCH', json: { action: 'rate', rating: n } });
+                        await openTicket(active.id);
+                      } catch {}
+                    }}>★</button>
+                  ))}
+                </div>
+              )}
               {active.status === 'CLOSED' ? (
                 <p className="muted border-t border-[color:var(--line)] pt-3 text-sm">التذكرة مغلقة.</p>
               ) : (

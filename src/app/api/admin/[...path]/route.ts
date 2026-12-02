@@ -300,7 +300,10 @@ export async function GET(req: Request, { params }: Ctx) {
           take: 50,
           include: { user: { select: { username: true } }, _count: { select: { messages: true } } }
         });
-        return ok({ items });
+        const aIds = Array.from(new Set(items.map((t) => t.assigneeId).filter((x): x is string => Boolean(x))));
+        const aUsers = aIds.length ? await prisma.user.findMany({ where: { id: { in: aIds } }, select: { id: true, username: true } }) : [];
+        const aMap = new Map(aUsers.map((u) => [u.id, u.username]));
+        return ok({ items: items.map((t) => ({ ...t, assigneeUsername: t.assigneeId ? aMap.get(t.assigneeId) ?? null : null })) });
       }
       default:
         throw new ApiError(404, 'مسار إداري غير معروف', 'NOT_FOUND');

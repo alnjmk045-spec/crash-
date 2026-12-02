@@ -834,6 +834,12 @@ model SupportTicket {
   category  String       @default("general")
   status    TicketStatus @default(OPEN)
   priority  String       @default("normal")
+  /// Staff member handling the ticket (plain id, no FK so deleting staff never blocks).
+  assigneeId String?
+  /// Customer satisfaction 1-5, set by the ticket owner.
+  rating     Int?
+  ratingNote String?
+  ratedAt    DateTime?
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 
@@ -841,6 +847,7 @@ model SupportTicket {
   messages TicketMessage[]
 
   @@index([status, createdAt])
+  @@index([assigneeId])
 }
 
 model TicketMessage {

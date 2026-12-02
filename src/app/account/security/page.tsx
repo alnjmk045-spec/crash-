@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { api, ApiClientError } from '@/lib/client';
 import { ChangePasswordCard } from '@/components/ChangePasswordCard';
 import { TwoFactorCard } from '@/components/TwoFactorCard';
+import { VerifyEmailCard } from '@/components/VerifyEmailCard';
 import { flagOf, countryName } from '@/lib/countries';
 
 type Session = {
@@ -261,6 +262,10 @@ export default function SecurityPage() {
           </ul>
         )}
       </section>
+
+      <div className="mt-6">
+        <VerifyEmailCard />
+      </div>
 
       <section className="mt-6 rounded-2xl border border-white/10 bg-panel p-5 sm:p-6">
         <h2 className="text-lg font-semibold text-white">{t.password}</h2>

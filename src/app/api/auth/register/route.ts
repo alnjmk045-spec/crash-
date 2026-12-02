@@ -12,6 +12,7 @@ import { alertAdmins } from '@/lib/admin-alerts';
 import { normalizeCountry } from '@/lib/countries';
 import { detectCountry } from '@/lib/geo';
 import { recordLoginSession } from '@/lib/sessions';
+import { sendVerificationEmail } from '@/lib/email-verify';
 
 export const runtime = 'nodejs';
 
@@ -80,6 +81,9 @@ export async function POST(req: Request) {
     // Every new member follows the platform owner on day one, so the owner's
     // follower count grows by itself with each signup. Best-effort only.
     await followPlatformOwner(user.id);
+
+    // Best-effort: send the email verification link when a mail provider is configured.
+    await sendVerificationEmail(user.id).catch(() => null);
 
     // Attribution happens after the account exists so a bad invite code can
     // never block a signup. Failures are swallowed on purpose.
