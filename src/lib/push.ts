@@ -5,6 +5,7 @@ import * as webPushModule from 'web-push';
 const webpush = ((webPushModule as unknown as { default?: typeof webPushModule }).default ??
   webPushModule) as typeof webPushModule;
 import { prisma } from './db';
+import { fcmToUser } from './fcm';
 
 /**
  * Web Push (background notifications).
@@ -70,8 +71,10 @@ async function client() {
 
 /** Sends to every device of a single user. Dead endpoints are pruned. */
 export async function pushToUser(userId: string, payload: PushPayload): Promise<{ sent: number; failed: number }> {
+  // Native Android devices first (no-op when FCM is not configured or the user has no app token).
+  const native = await fcmToUser(userId, { title: payload.title, body: payload.body, url: payload.url, tag: payload.tag }).catch(() => ({ sent: 0, failed: 0 }));
   const subs = await prisma.pushSubscription.findMany({ where: { userId } });
-  if (subs.length === 0) return { sent: 0, failed: 0 };
+  if (subs.length === 0) return native;
 
   const wp = await client();
   const body = JSON.stringify(payload);
@@ -99,7 +102,7 @@ export async function pushToUser(userId: string, payload: PushPayload): Promise<
     })
   );
 
-  return { sent, failed };
+  return { sent: sent + native.sent, failed: failed + native.failed };
 }
 
 /** Sends to a list of users in small batches to stay inside serverless limits. */

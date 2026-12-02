@@ -314,6 +314,7 @@ model User {
   views                ViewEvent[]
   adEvents             AdEvent[]
   pushSubs             PushSubscription[]
+  fcmTokens            FcmToken[]
   subscriptions        Subscription[]
   orders               PaymentOrder[]
   adRewardClaims       AdRewardClaim[]
@@ -1416,4 +1417,18 @@ model ChatTyping {
   expiresAt DateTime
 
   @@id([scope, userId])
+}
+
+/// Native Android (Firebase Cloud Messaging) device token for the APK.
+model FcmToken {
+  id         String   @id @default(cuid())
+  userId     String
+  token      String   @unique
+  platform   String   @default("android")
+  createdAt  DateTime @default(now())
+  lastUsedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

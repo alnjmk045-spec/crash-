@@ -100,11 +100,45 @@ public class MainActivity extends AppCompatActivity {
         webView.loadUrl(getString(R.string.fortress_url));
 
         checkForUpdate();
+        setupPush();
+        handleOpenIntent(getIntent());
 
         MobileAds.initialize(this, status -> {
             Log.d(TAG, "MobileAds initialized: " + status.getAdapterStatusMap().keySet());
             loadRewardedAd();
         });
+    }
+
+    /** Asks for notification permission (Android 13+) and fetches the FCM token. */
+    private void setupPush() {
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 33
+                    && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 7001);
+            }
+            if (!FortressApplication.firebaseReady(this)) return;
+            com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken().addOnCompleteListener(t -> {
+                if (t.isSuccessful() && t.getResult() != null) {
+                    getSharedPreferences(FortressMessagingService.PREFS, MODE_PRIVATE).edit().putString("fcm_token", t.getResult()).apply();
+                }
+            });
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void handleOpenIntent(android.content.Intent intent) {
+        if (intent == null || webView == null) return;
+        String u = intent.getStringExtra("open_url");
+        if (u == null || u.isEmpty()) return;
+        String base = getString(R.string.fortress_url);
+        if (u.startsWith("/")) webView.loadUrl(base + u);
+    }
+
+    @Override
+    protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleOpenIntent(intent);
     }
 
     /**
@@ -177,6 +211,12 @@ public class MainActivity extends AppCompatActivity {
             } catch (Exception e) {
                 return "3.0.0";
             }
+        }
+
+        /** Current FCM token ("" when push is not configured in this build). */
+        @JavascriptInterface
+        public String getPushToken() {
+            return FortressMessagingService.savedToken(MainActivity.this);
         }
 
         @JavascriptInterface
