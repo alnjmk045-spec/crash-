@@ -86,7 +86,18 @@ describe('crystal cluster engine', () => {
       expect(o.grid.length).toBe(7);
       expect(o.grid[0].length).toBe(7);
       expect(o.steps.length).toBeLessThanOrEqual(12);
-      for (const st of o.steps) for (const w of st.wins) expect(w.size).toBeGreaterThanOrEqual(5);
+      for (const st of o.steps) {
+        const claimed = new Set<string>();
+        for (const w of st.wins) {
+          expect(w.size).toBeGreaterThanOrEqual(5);
+          for (const [x, y] of w.cells) {
+            const key = `${x}-${y}`;
+            // A wild gem may contribute to only one colour cluster per cascade step.
+            expect(claimed.has(key)).toBe(false);
+            claimed.add(key);
+          }
+        }
+      }
       if (o.steps.length < 12) expect(crystalClusters(o.final)).toHaveLength(0);
     }
   });
