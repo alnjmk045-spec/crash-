@@ -122,7 +122,7 @@ export default function AdminHome() {
       {data && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {tiles.map((t) => (
-            <div key={t.label} className="luxe-flat p-4">
+            <div key={t.label} className="fx-stat fx-rise p-4 text-start">
               <div className="text-[11px] text-white/45">{t.label}</div>
               <div className={`mt-1 font-display text-xl font-black ${t.tone || 'gold-text'}`}>{t.value}</div>
             </div>
@@ -132,7 +132,7 @@ export default function AdminHome() {
 
       <div>
         <div className="mb-3 flex items-end justify-between">
-          <h2 className="heading text-lg">الوحدات</h2>
+          <h2 className="fx-kicker text-lg"><span aria-hidden="true">◆</span>الوحدات</h2>
           <span className="text-[11px] text-white/35">{visible.length} وحدة متاحة لك</span>
         </div>
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
@@ -140,7 +140,7 @@ export default function AdminHome() {
             <Link
               key={m.href}
               href={m.href}
-              className="group flex items-start gap-3 rounded-2xl border border-white/[0.07] bg-ink-850/60 p-4 transition hover:-translate-y-0.5 hover:border-gold-500/40 hover:bg-gold-500/[0.05]"
+              className="fx-card group flex items-start gap-3 transition hover:-translate-y-0.5"
             >
               <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border ${TONE[m.tone || 'gold']}`}>
                 <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
