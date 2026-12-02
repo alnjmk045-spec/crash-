@@ -62,4 +62,16 @@ describe('handoff intent detection', () => {
     expect(bubble).toMatch(/تحويل لخدمة العملاء/);
     expect(bubble).toMatch(/onClick={escalate}/);
   });
+  it('handoff is only via the in-chat button: no header/strip escalate buttons', () => {
+    const bubble = readFileSync('src/components/Assistant.tsx', 'utf8');
+    expect(bubble).not.toMatch(/محتاج مساعدة بشرية؟/);
+    expect(bubble).not.toMatch(/✓ موظف/);
+    expect(bubble).not.toMatch(/تحويل إلى موظف خدمة عملاء/);
+    // exactly one escalate trigger left: the inline intent button
+    expect(bubble.match(/onClick={escalate}/g)).toHaveLength(1);
+    // greeting points the user at typing instead of a button
+    expect(bubble).toMatch(/اكتب «خدمة العملاء»/);
+    // the close button stays
+    expect(bubble).toMatch(/تأكيد الإنهاء/);
+  });
 });
