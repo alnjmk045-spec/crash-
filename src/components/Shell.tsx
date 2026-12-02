@@ -104,6 +104,33 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
       .catch(() => setFlags({ casinoEnabled: false, gamesEnabled: true }));
   }, []);
 
+  const [unread, setUnread] = useState({ notifs: 0, chat: 0 });
+  const signedIn = Boolean(me);
+  useEffect(() => {
+    if (!signedIn) {
+      setUnread({ notifs: 0, chat: 0 });
+      return;
+    }
+    let alive = true;
+    const load = async () => {
+      try {
+        const [n, m] = await Promise.all([
+          api<{ unread: number }>('/api/notifications').catch(() => ({ unread: 0 })),
+          api<{ totalUnread: number }>('/api/messages').catch(() => ({ totalUnread: 0 }))
+        ]);
+        if (alive) setUnread({ notifs: n.unread ?? 0, chat: m.totalUnread ?? 0 });
+      } catch {
+        /* offline */
+      }
+    };
+    void load();
+    const t = window.setInterval(() => void load(), 20000);
+    return () => {
+      alive = false;
+      window.clearInterval(t);
+    };
+  }, [signedIn, pathname]);
+
   function toggleSidebar() {
     setCollapsed((v) => {
       const next = !v;
@@ -180,6 +207,7 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
               >
                 <Icon path={n.icon} className={cn('h-5 w-5 shrink-0', active ? 'text-gold-300' : 'text-white/45 group-hover:text-gold-300')} />
                 {!collapsed && <span className="truncate">{t[n.key]}</span>}
+                {(n.key as string) === 'chat' && unread.chat > 0 && <span className="ms-auto grid h-5 min-w-5 place-items-center rounded-full bg-gold-400 px-1 text-[10px] font-black text-black">{unread.chat > 99 ? '99+' : unread.chat}</span>}
               </Link>
             );
           })}
@@ -329,6 +357,15 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
               )}
 
               {me && (
+                <Link href="/notifications" aria-label={t.notifications} className="relative grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/[0.03] text-white/80 transition hover:border-gold-500/40">
+                  <Icon path={ICON.bell} className="h-5 w-5" />
+                  {unread.notifs > 0 && (
+                    <span className="absolute -end-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-gold-400 px-1 text-[10px] font-black text-black">{unread.notifs > 99 ? '99+' : unread.notifs}</span>
+                  )}
+                </Link>
+              )}
+
+              {me && (
                 <div className="relative">
                   <button
                     onClick={() => setMenu((v) => !v)}
@@ -421,7 +458,10 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
                   active ? 'bg-gold-500/15 text-gold-200 shadow-[inset_0_0_0_1px_rgba(212,175,55,0.35)]' : 'text-white/50 active:scale-95'
                 )}
               >
-                <Icon path={n.icon} className="h-5 w-5" />
+                <span className="relative">
+                  <Icon path={n.icon} className="h-5 w-5" />
+                  {(n.key as string) === 'chat' && unread.chat > 0 && <span className="absolute -end-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold-400 px-1 text-[9px] font-black text-black">{unread.chat > 99 ? '99+' : unread.chat}</span>}
+                </span>
                 {t[n.key]}
               </Link>
             );
