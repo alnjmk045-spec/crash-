@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api, ApiClientError } from '@/lib/client';
 import { cn } from '@/lib/utils';
 import { sfx, soundEnabled, setSoundEnabled } from '@/lib/sfx';
+import { SkyScene, ReelFrame, ControlBar, cellStyle } from './SlotChrome';
 import { OLYMPUS_ART, CRYSTAL_ART, Symbol, OlympusGod, CrystalOracle } from './ThemedSlotArt';
 import { OLYMPUS_COLS, OLYMPUS_ROWS, CRYSTAL_REELS, CRYSTAL_ROWS } from '@/lib/casino/themedSlots';
 
@@ -193,7 +194,7 @@ export default function ThemedSlotClient({
   }
   const stopped_ref = useRef(-1);
 
-  const cell = oly ? 'h-12 w-12 sm:h-16 sm:w-16' : 'h-16 w-16 sm:h-20 sm:w-20';
+  const cell = oly ? 'h-12 w-12 sm:h-16 sm:w-16' : 'h-12 w-12 sm:h-20 sm:w-20';
   const quick = [limits.minBet, 50, 100, 250, 500, 1000].filter((v, i, a) => v <= limits.maxBet && a.indexOf(v) === i);
 
   return (
@@ -213,6 +214,12 @@ export default function ThemedSlotClient({
         @keyframes tsl-shard{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--dx),190px) rotate(340deg);opacity:0}}
         @keyframes tsl-beam{0%,100%{opacity:.05;transform:rotate(-8deg)}50%{opacity:.16;transform:rotate(8deg)}}
         @keyframes tsl-glowpulse{0%,100%{opacity:.55}50%{opacity:1}}
+        @keyframes tsl-parx{0%{transform:translateX(-6%)}100%{transform:translateX(6%)}}
+        @keyframes tsl-turn{to{transform:rotate(360deg)}}
+        @keyframes tsl-sheen{0%,100%{opacity:.35}50%{opacity:.8}}
+        .tsl-par-a{animation:tsl-parx 26s ease-in-out infinite alternate}
+        .tsl-par-b{animation:tsl-parx 15s ease-in-out infinite alternate-reverse}
+        .tsl-turn{animation:tsl-turn .8s linear infinite}
         .tsl-drop{animation:tsl-drop .32s ease-out}
         .tsl-win{animation:tsl-pulse 1s ease-in-out infinite}
         .tsl-spin{filter:blur(1.5px);opacity:.75}
@@ -232,37 +239,14 @@ export default function ThemedSlotClient({
         className="relative overflow-hidden rounded-3xl border border-gold-500/30 p-3 sm:p-5"
         style={{
           background: oly
-            ? 'radial-gradient(120% 90% at 50% 0%, #2c4aa8 0%, #101c4e 42%, #05060f 100%)'
-            : 'radial-gradient(120% 90% at 50% 0%, #5a2aa8 0%, #220f52 42%, #06040f 100%)'
+            ? 'linear-gradient(180deg, #1b2a6b 0%, #0a1448 45%, #050a22 100%)'
+            : 'linear-gradient(180deg, #2a1370 0%, #12073a 45%, #06031a 100%)'
         }}
       >
+        <SkyScene theme={oly ? 'oly' : 'cry'} />
         {/* animated background layers */}
         {oly ? (
           <>
-            {/* temple silhouette */}
-            <svg className="pointer-events-none absolute bottom-0 left-0 w-full opacity-50" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true" style={{ height: '34%' }}>
-              <g fill="#070b1d">
-                <path d="M0 120 V70 H18 V120 Z M30 120 V52 H34 V46 H38 V52 H42 V120 Z M60 120 V52 H64 V46 H68 V52 H72 V120 Z M24 52 L48 34 L78 52 Z" />
-                <path d="M322 120 V52 H326 V46 H330 V52 H334 V120 Z M352 120 V52 H356 V46 H360 V52 H364 V120 Z M316 52 L340 34 L370 52 Z M382 120 V70 H400 V120 Z" />
-                <path d="M120 120 C150 84 250 84 280 120 Z" opacity="0.85" />
-              </g>
-            </svg>
-            {/* drifting clouds */}
-            {[0, 1, 2].map((i) => (
-              <div
-                key={i}
-                className="tsl-cloud pointer-events-none absolute rounded-full"
-                style={{
-                  top: `${6 + i * 9}%`,
-                  width: 150 + i * 40,
-                  height: 34 + i * 8,
-                  background: 'radial-gradient(closest-side, rgba(180,200,255,.20), transparent)',
-                  filter: 'blur(6px)',
-                  animationDuration: `${38 + i * 17}s`,
-                  animationDelay: `${-i * 12}s`
-                }}
-              />
-            ))}
             {/* background lightning */}
             <div className="tsl-storm pointer-events-none absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(200,225,255,.9), rgba(120,160,255,.25) 60%, transparent)' }} />
             {/* rising embers */}
@@ -324,22 +308,22 @@ export default function ThemedSlotClient({
           </button>
         </div>
 
-        {/* hero strip: painted character + game title */}
-        <div className="relative z-10 mb-2 flex items-end justify-between">
-          <div className={cn('pb-1', oly ? '' : 'order-2 text-right')}>
-            <p className="font-display text-xl font-black text-white drop-shadow-[0_2px_6px_rgba(0,0,0,.8)] sm:text-2xl">
+        {/* hero: large painted character over the sky, title banner */}
+        <div className="relative z-10 -mb-3 flex flex-col items-center">
+          <div className="tsl-float pointer-events-none w-44 shrink-0 sm:w-56" style={{ filter: oly ? 'drop-shadow(0 0 24px rgba(255,170,90,.55)) drop-shadow(0 6px 8px rgba(0,0,0,.45))' : 'drop-shadow(0 0 24px rgba(214,150,255,.6)) drop-shadow(0 6px 8px rgba(0,0,0,.45))' }}>
+            {oly ? <OlympusGod className="h-auto w-full" /> : <CrystalOracle className="h-auto w-full" />}
+          </div>
+          <div className="relative -mt-5 rounded-xl border border-gold-300/70 px-6 py-1.5 text-center" style={{ background: oly ? 'linear-gradient(180deg,#1b2f78,#08143f)' : 'linear-gradient(180deg,#3a1a8a,#14073f)', boxShadow: '0 0 22px rgba(255,200,100,.35), inset 0 1px 0 rgba(255,255,255,.25)' }}>
+            <p className="font-display text-xl font-black uppercase tracking-wide text-gold-200 drop-shadow-[0_2px_4px_rgba(0,0,0,.9)] sm:text-2xl">
               {oly ? 'Olympus Thunder' : 'Crystal Cascade'}
             </p>
-            <p className={cn('text-[11px] font-bold', oly ? 'text-sky-300' : 'text-fuchsia-300')}>
+            <p className={cn('text-[10px] font-bold', oly ? 'text-sky-200' : 'text-fuchsia-200')}>
               {oly ? (lang === 'ar' ? 'غضب الآلهة · صواعق حتى ١٠٠×' : 'Wrath of the gods · bolts up to 100x') : lang === 'ar' ? '٢٤٣ طريقة · انفجار الكريستال' : '243 ways · crystal burst'}
             </p>
           </div>
-          <div className={cn('tsl-float pointer-events-none -mb-1 w-24 shrink-0 sm:w-28', oly ? '' : 'order-1')}>
-            {oly ? <OlympusGod className="h-auto w-full drop-shadow-[0_0_18px_rgba(88,180,255,.45)]" /> : <CrystalOracle className="h-auto w-full drop-shadow-[0_0_18px_rgba(180,120,255,.45)]" />}
-          </div>
         </div>
 
-        <div className={cn('relative z-10 mx-auto flex w-fit gap-1 rounded-2xl border-2 border-gold-500/50 bg-black/55 p-2 shadow-[0_0_40px_rgba(240,205,92,.15)]')}>
+        <div className="relative z-10 mt-6"><ReelFrame theme={oly ? 'oly' : 'cry'} label={oly ? 'THUNDER REELS' : 'CRYSTAL REELS'}><div className="flex gap-1">
           {grid.map((col, c) => (
             <div key={c} className="flex flex-col gap-1">
               {col.map((s, r) => {
@@ -349,15 +333,16 @@ export default function ThemedSlotClient({
                   <div
                     key={`${c}-${r}-${isSpin ? 'x' : s}`}
                     data-cell
-                    className={cn('grid place-items-center rounded-lg bg-white/5', cell, isSpin ? 'tsl-spin' : 'tsl-drop', hit && 'tsl-win bg-gold-500/15 ring-1 ring-gold-300/60')}
+                    style={cellStyle(oly ? 'oly' : 'cry')}
+                    className={cn('grid place-items-center rounded-lg', cell, isSpin ? 'tsl-spin' : 'tsl-drop', hit && 'tsl-win bg-gold-500/15 ring-1 ring-gold-300/60')}
                   >
-                    <Symbol node={art[s]} size={oly ? 44 : 62} />
+                    <Symbol node={art[s]} size={oly ? 44 : 50} />
                   </div>
                 );
               })}
             </div>
           ))}
-        </div>
+        </div></ReelFrame></div>
 
         {oly && freeSpins.length > 0 && (
           <div className="relative z-10 mt-2 text-center">
@@ -457,24 +442,32 @@ export default function ThemedSlotClient({
         )}
       </div>
 
-      <div className="casino-shell flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-white/50">{t.bet}</span>
-          {quick.map((q) => (
-            <button key={q} type="button" onClick={() => setBet(q)} className={cn('bet-chip', bet === q && 'ring-1 ring-gold-300')}>
-              {q}
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          disabled={spinning || fsPlaying || bet > balance}
-          onClick={() => void spin()}
-          className="btn-gold rounded-xl px-8 py-3 text-base font-black text-black disabled:opacity-40"
-        >
-          {spinning ? t.spinning : t.spin}
-        </button>
-      </div>
+      <ControlBar
+        theme={oly ? 'oly' : 'cry'}
+        balance={balance}
+        bet={bet}
+        win={res ? res.payout : 0}
+        spinning={spinning}
+        disabled={spinning || fsPlaying || bet > balance}
+        spinLabel={spinning ? t.spinning : t.spin}
+        balanceLabel={t.balance}
+        betLabel={t.bet}
+        winLabel={t.win}
+        onMinus={() => {
+          const i = quick.indexOf(bet);
+          setBet(quick[Math.max(0, (i < 0 ? 0 : i) - 1)]);
+        }}
+        onPlus={() => {
+          const i = quick.indexOf(bet);
+          setBet(quick[Math.min(quick.length - 1, (i < 0 ? 0 : i) + 1)]);
+        }}
+        onSpin={() => void spin()}
+        chips={quick.map((q) => (
+          <button key={q} type="button" onClick={() => setBet(q)} className={cn('bet-chip', bet === q && 'ring-1 ring-gold-300')}>
+            {q}
+          </button>
+        ))}
+      />
       <p className="break-all text-center text-[10px] text-white/30">
         {t.fair}: {seedHash} · {t.pays}
       </p>
