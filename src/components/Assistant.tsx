@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiClientError } from '@/lib/client';
 import { cn } from '@/lib/utils';
+import { wantsHuman } from '@/lib/handoff-intent';
 
 type Tick = 'sent' | 'delivered' | 'read' | 'failed';
-type Turn = { role: 'user' | 'assistant' | 'system'; content: string; at?: number; tick?: Tick; name?: string | null };
+type Turn = { role: 'user' | 'assistant' | 'system'; content: string; at?: number; tick?: Tick; name?: string | null; cta?: 'handoff' };
 
 type TicketMessageDto = {
   id: string;
@@ -178,7 +179,7 @@ export function Assistant() {
       });
       clearTimeout(deliveredTimer);
       setTick('read');
-      setTurns((prev) => [...prev, { role: 'assistant', content: r.answer, at: Date.now() }]);
+      setTurns((prev) => [...prev, { role: 'assistant', content: r.answer, at: Date.now(), cta: wantsHuman(text) ? 'handoff' : undefined }]);
       if (r.viewer) setViewer(r.viewer);
       setLive(Boolean(r.live));
       if (r.provider) setProvider(r.provider);
@@ -366,9 +367,22 @@ export function Assistant() {
                     <span className="rounded-full bg-white/[0.05] px-3 py-1 text-center text-[10px] text-white/45">{t.content}</span>
                   </div>
                 ) : (
-                  <Bubble key={i} role={t.role} at={t.at} tick={t.tick} name={t.name}>
-                    {t.content}
-                  </Bubble>
+                  <div key={i}>
+                    <Bubble role={t.role} at={t.at} tick={t.tick} name={t.name}>
+                      {t.content}
+                    </Bubble>
+                    {t.cta === 'handoff' && handoff !== 'done' && !ticketId && (
+                      <div className="mt-1 flex justify-end">
+                        <button
+                          onClick={escalate}
+                          disabled={handoff === 'busy'}
+                          className="rounded-full border border-gold-500/40 bg-gold-500/10 px-3 py-1.5 text-[11px] font-bold text-gold-200 transition hover:bg-gold-500/20 disabled:opacity-50"
+                        >
+                          {handoff === 'busy' ? '… بيحوّل' : '👤 تحويل لخدمة العملاء'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 )
               )}
 

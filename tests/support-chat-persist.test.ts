@@ -44,3 +44,22 @@ describe('support bubble persistence + staff presence', () => {
     expect(bubble).toMatch(/دعم فورتريس<\/p>/);
   });
 });
+
+describe('handoff intent detection', () => {
+  it('matches Arabic, Egyptian and English "want a human" phrasing', async () => {
+    const { wantsHuman } = await import('../src/lib/handoff-intent');
+    for (const t of ['عايز أكلم خدمة العملاء', 'ممكن موظف يرد عليا', 'أنا عايز أتكلم مع حد حقيقي', 'عايز أكلم حد', 'customer service please', 'can I talk to a human', 'I want a real person', 'speak to an agent']) {
+      expect(wantsHuman(t), t).toBe(true);
+    }
+    for (const t of ['إزاي أجمع نقاط أسرع؟', 'ما هي الألعاب الموجودة؟', 'how do I earn more points', 'شكرا ليك']) {
+      expect(wantsHuman(t), t).toBe(false);
+    }
+  });
+  it('the bubble shows an inline transfer button under the AI answer on intent', () => {
+    const bubble = readFileSync('src/components/Assistant.tsx', 'utf8');
+    expect(bubble).toMatch(/wantsHuman\(text\)/);
+    expect(bubble).toMatch(/cta: wantsHuman/);
+    expect(bubble).toMatch(/تحويل لخدمة العملاء/);
+    expect(bubble).toMatch(/onClick={escalate}/);
+  });
+});
