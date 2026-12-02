@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { api, ApiClientError } from '@/lib/client';
 import { cn } from '@/lib/utils';
 
-type Turn = { role: 'user' | 'assistant'; content: string };
+type Tick = 'sent' | 'delivered' | 'read' | 'failed';
+type Turn = { role: 'user' | 'assistant'; content: string; at?: number; tick?: Tick };
 
 type Viewer = {
   displayName: string;
@@ -60,20 +61,28 @@ export function Assistant() {
     if (!text || busy) return;
     setBusy(true);
     setInput('');
-    const history = turns.slice(-6);
-    setTurns((prev) => [...prev, { role: 'user', content: text }]);
+    const history = turns.slice(-6).map(({ role, content }) => ({ role, content }));
+    const at = Date.now();
+    const setTick = (tick: Tick) =>
+      setTurns((prev) => prev.map((t) => (t.at === at && t.role === 'user' ? { ...t, tick } : t)));
+    setTurns((prev) => [...prev, { role: 'user', content: text, at, tick: 'sent' }]);
+    const deliveredTimer = setTimeout(() => setTick('delivered'), 450);
     try {
       const r = await api<{ answer: string; live: boolean; provider?: string; viewer: Viewer }>('/api/ai/chat', {
         method: 'POST',
         json: { message: text, history }
       });
-      setTurns((prev) => [...prev, { role: 'assistant', content: r.answer }]);
+      clearTimeout(deliveredTimer);
+      setTick('read');
+      setTurns((prev) => [...prev, { role: 'assistant', content: r.answer, at: Date.now() }]);
       if (r.viewer) setViewer(r.viewer);
       setLive(Boolean(r.live));
       if (r.provider) setProvider(r.provider);
     } catch (e) {
+      clearTimeout(deliveredTimer);
+      setTick('failed');
       const msg = e instanceof Error ? e.message : 'حصلت مشكلة — جرّب تاني.';
-      setTurns((prev) => [...prev, { role: 'assistant', content: msg }]);
+      setTurns((prev) => [...prev, { role: 'assistant', content: msg, at: Date.now() }]);
     } finally {
       setBusy(false);
     }
@@ -203,17 +212,21 @@ export function Assistant() {
               )}
 
               {turns.map((t, i) => (
-                <Bubble key={i} role={t.role}>
+                <Bubble key={i} role={t.role} at={t.at} tick={t.tick}>
                   {t.content}
                 </Bubble>
               ))}
 
               {busy && (
-                <div className="flex items-center gap-1.5 ps-1 text-[11px] text-white/40">
-                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-gold-400" />
-                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-gold-400 [animation-delay:120ms]" />
-                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-gold-400 [animation-delay:240ms]" />
-                  بيفكر…
+                <div className="flex justify-end" role="status" aria-live="polite">
+                  <div className="flex items-center gap-2 rounded-2xl rounded-ee-md bg-ink-850 px-3 py-2 text-[11px] text-white/55 ring-1 ring-white/[0.06]">
+                    <span className="flex gap-1">
+                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-gold-400" />
+                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-gold-400 [animation-delay:120ms]" />
+                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-gold-400 [animation-delay:240ms]" />
+                    </span>
+                    فورتريس بيكتب…
+                  </div>
                 </div>
               )}
 
@@ -275,18 +288,52 @@ export function Assistant() {
   );
 }
 
-function Bubble({ role, children }: { role: 'user' | 'assistant'; children: React.ReactNode }) {
+function Ticks({ tick }: { tick: Tick }) {
+  if (tick === 'failed') return <span className="text-ruby-300" title="لم تُرسل">!</span>;
+  const double = tick !== 'sent';
+  return (
+    <span
+      className={cn('inline-flex', tick === 'read' ? 'text-sky-300' : 'text-white/45')}
+      title={tick === 'sent' ? 'اتبعتت' : tick === 'delivered' ? 'وصلت' : 'اتقرت'}
+      aria-label={tick === 'sent' ? 'اتبعتت' : tick === 'delivered' ? 'وصلت' : 'اتقرت'}
+    >
+      <svg viewBox="0 0 20 12" className="h-2.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="m1 6.5 3.5 3.5L11 2.5" />
+        {double && <path d="m8 9.5 1 .9L16 2.5" />}
+      </svg>
+    </span>
+  );
+}
+
+function Bubble({
+  role,
+  children,
+  at,
+  tick
+}: {
+  role: 'user' | 'assistant';
+  children: React.ReactNode;
+  at?: number;
+  tick?: Tick;
+}) {
+  const time = at ? new Date(at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '';
   return (
     <div className={cn('flex', role === 'user' ? 'justify-start' : 'justify-end')}>
       <div
         className={cn(
           'max-w-[85%] whitespace-pre-line rounded-2xl px-3 py-2 text-[12.5px] leading-relaxed',
           role === 'user'
-            ? 'bg-gold-500/15 text-gold-100 ring-1 ring-gold-500/25'
-            : 'bg-ink-850 text-white/85 ring-1 ring-white/[0.06]'
+            ? 'rounded-ss-md bg-gold-500/15 text-gold-100 ring-1 ring-gold-500/25'
+            : 'rounded-ee-md bg-ink-850 text-white/85 ring-1 ring-white/[0.06]'
         )}
       >
         {children}
+        {(time || tick) && (
+          <span className="mt-1 flex items-center justify-end gap-1 text-[9px] text-white/35">
+            {time}
+            {role === 'user' && tick && <Ticks tick={tick} />}
+          </span>
+        )}
       </div>
     </div>
   );
