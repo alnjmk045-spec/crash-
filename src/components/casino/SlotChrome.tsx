@@ -109,7 +109,30 @@ export function ReelFrame({ theme, children, label }: { theme: SlotTheme; childr
     </div>
   );
   return (
-    <div className="relative mx-auto w-fit px-3 pb-3 pt-5">
+    <div className="relative mx-auto mt-9 w-fit px-3 pb-3 pt-5">
+      {/* lit pediment / crown above the lintel */}
+      <svg className="pointer-events-none absolute -top-[34px] left-[-14px] right-[-14px] z-20 h-[40px] w-[calc(100%+28px)]" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id={`pd-${theme}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={p.metal[0]} />
+            <stop offset="0.5" stopColor={p.metal[1]} />
+            <stop offset="1" stopColor={p.metal[2]} />
+          </linearGradient>
+        </defs>
+        {theme === 'oly' ? (
+          <>
+            <polygon points="0,20 50,1 100,20" fill={`url(#pd-${theme})`} />
+            <polygon points="9,19 50,5 91,19" fill="#0b1650" />
+            <polygon points="9,19 50,5 91,19" fill="none" stroke="#ffe3a0" strokeOpacity=".5" strokeWidth=".5" vectorEffect="non-scaling-stroke" />
+          </>
+        ) : (
+          <>
+            <polygon points="0,20 8,8 16,16 28,2 38,15 50,0 62,15 72,2 84,16 92,8 100,20" fill={`url(#pd-${theme})`} />
+            <polygon points="10,19 28,7 38,17 50,6 62,17 72,7 90,19" fill="#1a0b48" />
+          </>
+        )}
+      </svg>
+      <div className="pointer-events-none absolute -top-[22px] left-1/2 z-30 h-5 w-5 -translate-x-1/2 rounded-full" style={{ background: `radial-gradient(circle at 35% 30%, #fff, ${p.metal[0]} 40%, ${p.metal[2]})`, boxShadow: `0 0 14px 3px ${p.glow}` }} />
       {/* lintel */}
       <div className="absolute inset-x-0 top-0 z-20 h-5 rounded-t-xl" style={{ background: `linear-gradient(180deg, ${p.metal[0]}, ${p.metal[1]} 55%, ${p.metal[2]})`, boxShadow: `0 4px 14px ${p.glow}` }}>
         <div className="absolute inset-x-2 bottom-0 h-1.5" style={{ background: 'repeating-linear-gradient(90deg, rgba(0,0,0,.35) 0 3px, transparent 3px 7px)' }} />
@@ -157,7 +180,8 @@ export function ControlBar({
   onMinus,
   onPlus,
   onSpin,
-  chips
+  chips,
+  extras
 }: {
   theme: SlotTheme;
   balance: number;
@@ -173,6 +197,7 @@ export function ControlBar({
   onPlus: () => void;
   onSpin: () => void;
   chips: ReactNode;
+  extras?: ReactNode;
 }) {
   const p = PAL[theme];
   const ring = `conic-gradient(from 200deg, ${p.metal[2]}, ${p.metal[0]}, ${p.metal[1]}, ${p.metal[2]}, ${p.metal[0]}, ${p.metal[2]})`;
@@ -217,6 +242,7 @@ export function ControlBar({
           </div>
         </div>
       </div>
+      {extras && <div className="mt-3 grid grid-cols-4 gap-2">{extras}</div>}
       <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">{chips}</div>
     </div>
   );
