@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
-import { playOlympus, playCrystal } from '../src/lib/casino/themedSlots';
+import { playOlympus, playCrystal, crystalClusters } from '../src/lib/casino/themedSlots';
 import { findGame } from '../src/lib/games/registry';
 
 const OLY_N = 1000;
@@ -78,14 +78,22 @@ describe('olympus grid', () => {
     }
   });
 });
-describe('crystal grid', () => {
-  it('is 5x3 and wilds only land on reels 2-4', () => {
+describe('crystal cluster engine', () => {
+  it('is 7x7, every win is a 5+ cluster, and cascades end with no cluster left', () => {
     const r = rng(11);
-    for (let i = 0; i < 5000; i++) {
-      const g = playCrystal(stream(r)).outcome.grid as number[][];
-      expect(g.length).toBe(5);
-      expect(g[0].includes(6)).toBe(false);
-      expect(g[4].includes(6)).toBe(false);
+    for (let i = 0; i < 3000; i++) {
+      const o = playCrystal(stream(r)).outcome as any;
+      expect(o.grid.length).toBe(7);
+      expect(o.grid[0].length).toBe(7);
+      expect(o.steps.length).toBeLessThanOrEqual(12);
+      for (const st of o.steps) for (const w of st.wins) expect(w.size).toBeGreaterThanOrEqual(5);
+      if (o.steps.length < 12) expect(crystalClusters(o.final)).toHaveLength(0);
     }
+  });
+  it('wild counts for a colour but a wild-only group never pays', () => {
+    const g = Array.from({ length: 7 }, () => Array(7).fill(6));
+    expect(crystalClusters(g)).toHaveLength(0);
+    const h = Array.from({ length: 7 }, (_, c) => Array.from({ length: 7 }, (_, r) => (c === 0 && r < 4 ? 2 : c === 0 && r === 4 ? 6 : 5 - ((c + r) % 2) * 3)));
+    expect(crystalClusters(h).some((w) => w.symbol === 2 && w.size >= 5)).toBe(true);
   });
 });

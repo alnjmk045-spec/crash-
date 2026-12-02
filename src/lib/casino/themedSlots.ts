@@ -133,62 +133,104 @@ export function playOlympus(f: number[]): RoundResult {
 
 /* ------------------------------ CRYSTAL ------------------------------ */
 
-export const CRYSTAL_REELS = 5;
-export const CRYSTAL_ROWS = 3;
-/** 0 diamond, 1 ruby, 2 emerald, 3 sapphire, 4 amethyst, 5 citrine, 6 prism wild (reels 2-4) */
-export const CRYSTAL_NAMES = ['diamond', 'ruby', 'emerald', 'sapphire', 'amethyst', 'citrine', 'prism'] as const;
-const CRY_WEIGHTS = [4, 7, 10, 13, 16, 18];
-const CRY_WILD_CHANCE = 0.07;
-/** Pay per way for 3, 4, 5 reels. */
-const CRY_PAY: [number, number, number][] = [
-  [0.8, 4, 20],
-  [0.5, 2, 10],
-  [0.3, 1.2, 6],
-  [0.2, 0.8, 4],
-  [0.15, 0.5, 2.5],
-  [0.1, 0.4, 2]
+/**
+ * Crystal Cascade: 7x7 cluster pays. 5+ same-colour gems touching horizontally or vertically
+ * win. A wild coin counts as any colour inside a cluster. Winning gems vanish, the rest drop
+ * and new gems fall in, repeating until nothing wins. Chips only.
+ */
+export const CRYSTAL_REELS = 7;
+export const CRYSTAL_ROWS = 7;
+/** 0 ruby, 1 amethyst, 2 emerald, 3 topaz, 4 diamond, 5 sapphire, 6 wild coin */
+export const CRYSTAL_NAMES = ['ruby', 'amethyst', 'emerald', 'topaz', 'diamond', 'sapphire', 'coin'] as const;
+export const CRYSTAL_FLOATS = 700;
+export const CRY_MAX_STEPS = 12;
+const CRY_WEIGHTS = [1, 1, 1, 1, 1, 1];
+const CRY_WILD_CHANCE = 0.02;
+/** Pay (x bet, before scale) for a cluster of 5, 6, 7, 8, 9+ gems. */
+export const CRY_PAY: number[][] = [
+  [0.5, 1, 2.5, 8, 14],
+  [0.5, 1, 2.4, 8, 14],
+  [0.5, 0.9, 2.2, 7, 12],
+  [0.3, 0.9, 2, 6, 10],
+  [0.3, 0.8, 1.9, 5, 10],
+  [0.3, 0.8, 1.8, 5, 10]
 ];
-export const CRY_SCALE = 0.182;
-const BURST_THRESHOLD = 4;
-const BURST_MULT = [2, 3, 5];
-const BURST_WEIGHTS = [60, 30, 10];
+export const CRY_SCALE = 0.813;
+const CRY_MAX_MULT = 2000;
+
+export type CrystalWin = { symbol: number; size: number; amount: number; cells: [number, number][] };
+export type CrystalStep = { grid: number[][]; wins: CrystalWin[]; amount: number };
+
+function cryCell(f: number): number {
+  if (f < CRY_WILD_CHANCE) return 6;
+  return pick((f - CRY_WILD_CHANCE) / (1 - CRY_WILD_CHANCE), CRY_WEIGHTS);
+}
+
+export function crystalClusters(grid: number[][]): CrystalWin[] {
+  const out: CrystalWin[] = [];
+  for (let s = 0; s < 6; s++) {
+    const seen = new Set<number>();
+    for (let c = 0; c < CRYSTAL_REELS; c++) {
+      for (let r = 0; r < CRYSTAL_ROWS; r++) {
+        const key = c * CRYSTAL_ROWS + r;
+        if (seen.has(key) || grid[c][r] !== s) continue;
+        const cells: [number, number][] = [];
+        const stack: [number, number][] = [[c, r]];
+        const local = new Set<number>([key]);
+        while (stack.length) {
+          const [x, y] = stack.pop()!;
+          cells.push([x, y]);
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= CRYSTAL_REELS || ny >= CRYSTAL_ROWS) continue;
+            const k = nx * CRYSTAL_ROWS + ny;
+            if (local.has(k)) continue;
+            const v = grid[nx][ny];
+            if (v === s || v === 6) {
+              local.add(k);
+              stack.push([nx, ny]);
+            }
+          }
+        }
+        for (const [x, y] of cells) if (grid[x][y] === s) seen.add(x * CRYSTAL_ROWS + y);
+        if (cells.length >= 5) {
+          const bucket = Math.min(4, cells.length - 5);
+          out.push({ symbol: s, size: cells.length, amount: Number((CRY_PAY[s][bucket] * CRY_SCALE).toFixed(4)), cells });
+        }
+      }
+    }
+  }
+  return out;
+}
 
 export function playCrystal(f: number[]): RoundResult {
-  const grid: number[][] = [];
-  for (let c = 0; c < CRYSTAL_REELS; c++) {
-    const col: number[] = [];
-    for (let r = 0; r < CRYSTAL_ROWS; r++) {
-      const i = c * CRYSTAL_ROWS + r;
-      const wildOk = c >= 1 && c <= 3;
-      if (wildOk && (f[i + 15] ?? 1) < CRY_WILD_CHANCE) col.push(6);
-      else col.push(pick(f[i] ?? 0.5, CRY_WEIGHTS));
-    }
-    grid.push(col);
+  let k = 0;
+  const next = () => f[k++] ?? 0.5;
+  let grid: number[][] = Array.from({ length: CRYSTAL_REELS }, () => Array.from({ length: CRYSTAL_ROWS }, () => cryCell(next())));
+  const first = grid.map((c) => c.slice());
+  const steps: CrystalStep[] = [];
+  let total = 0;
+  while (steps.length < CRY_MAX_STEPS && total < CRY_MAX_MULT) {
+    const wins = crystalClusters(grid);
+    if (!wins.length) break;
+    const amount = wins.reduce((a, w) => a + w.amount, 0);
+    total += amount;
+    steps.push({ grid: grid.map((c) => c.slice()), wins, amount: Number(amount.toFixed(4)) });
+    const gone = new Set<number>();
+    for (const w of wins) for (const [x, y] of w.cells) gone.add(x * CRYSTAL_ROWS + y);
+    grid = grid.map((col, c) => {
+      const keep = col.filter((_, r) => !gone.has(c * CRYSTAL_ROWS + r));
+      const fill = Array.from({ length: CRYSTAL_ROWS - keep.length }, () => cryCell(next()));
+      return [...fill, ...keep];
+    });
   }
-  let base = 0;
-  const wins: { symbol: number; reels: number; ways: number; amount: number }[] = [];
-  for (let s = 0; s < 6; s++) {
-    let ways = 1;
-    let reels = 0;
-    for (let c = 0; c < CRYSTAL_REELS; c++) {
-      const n = grid[c].filter((x) => x === s || x === 6).length;
-      if (n === 0) break;
-      ways *= n;
-      reels++;
-    }
-    if (reels >= 3) {
-      const amount = CRY_PAY[s][reels - 3] * ways * CRY_SCALE;
-      base += amount;
-      wins.push({ symbol: s, reels, ways, amount: Number(amount.toFixed(3)) });
-    }
-  }
-  let burst = 1;
-  if (base >= BURST_THRESHOLD) burst = BURST_MULT[pick(f[30] ?? 0.5, BURST_WEIGHTS)];
-  const multiplier = Number((base * burst).toFixed(3));
-  const detailAr = multiplier === 0 ? 'لا يوجد فوز' : burst > 1 ? `انفجار الكريستال ${burst}× — ${multiplier}×` : `${multiplier}×`;
-  const detailEn = multiplier === 0 ? 'No win' : burst > 1 ? `Crystal burst ${burst}x — ${multiplier}x` : `${multiplier}x`;
+  const multiplier = Number(Math.min(total, CRY_MAX_MULT).toFixed(3));
+  const drops = steps.length;
+  const detailAr = multiplier === 0 ? 'لا يوجد فوز' : `${drops} ضربة — ${multiplier}×`;
+  const detailEn = multiplier === 0 ? 'No win' : `${drops} drop${drops > 1 ? 's' : ''} — ${multiplier}x`;
   return {
-    outcome: { game: 'crystal', grid, wins, burst, base: Number(base.toFixed(3)) },
+    outcome: { game: 'crystal', grid: first, steps, final: grid, wins: steps.flatMap((s) => s.wins.map((w) => ({ symbol: w.symbol, size: w.size, amount: w.amount }))), drops, burst: 1, base: multiplier },
     multiplier,
     payout: 0,
     detailAr,
