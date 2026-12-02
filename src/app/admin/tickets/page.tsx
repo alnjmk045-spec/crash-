@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useAdminData, AdminHeading, Panel, State, Badge, Th, Td } from '@/components/admin/AdminUI';
+import { useAdminData, AdminHeading, Panel, State, Badge, Th, Td, usePaged, TableTools, Pager } from '@/components/admin/AdminUI';
 import { api, ago, ApiClientError } from '@/lib/client';
 import { ChatTicks, TypingDots } from '@/components/ChatTicks';
 import { useTicketLive } from '@/lib/useTicketLive';
@@ -41,6 +41,7 @@ export default function AdminTickets() {
   const [tDept, setTDept] = useState('finance_review');
   const [tNote, setTNote] = useState('');
   const { data, loading, error, reload } = useAdminData<{ items: Row[] }>('/api/admin/tickets');
+  const pg = usePaged(data?.items, (t, n) => `${t.subject} ${t.user.username} ${t.category} ${t.status} ${t.assigneeUsername ?? ''}`.toLowerCase().includes(n), 12);
   const [active, setActive] = useState<Detail | null>(null);
   const [reply, setReply] = useState('');
   const [busy, setBusy] = useState(false);
@@ -86,13 +87,15 @@ export default function AdminTickets() {
       {msg && <p className="mb-2 text-sm text-red-300">{msg}</p>}
       <State loading={loading} error={error} empty={!data?.items.length} />
       {data && data.items.length > 0 && (
+        <>
+        <TableTools q={pg.q} setQ={pg.setQ} total={pg.total} all={pg.all} placeholder="بحث بالموضوع أو المستخدم أو الحالة" />
         <Panel>
           <table className="w-full">
             <thead><tr className="border-b border-[color:var(--line)]">
               <Th>الموضوع</Th><Th>المستخدم</Th><Th>التصنيف</Th><Th>الحالة</Th><Th>القسم</Th><Th>المسؤول</Th><Th>التقييم</Th><Th>الرسائل</Th><Th>آخر تحديث</Th><Th></Th>
             </tr></thead>
             <tbody>
-              {data.items.map((t) => (
+              {pg.rows.map((t) => (
                 <tr key={t.id} className="border-b border-[color:var(--line)]/50">
                   <Td><span className="block max-w-[200px] truncate">{t.subject}</span></Td>
                   <Td>@{t.user.username}</Td>
@@ -109,6 +112,8 @@ export default function AdminTickets() {
             </tbody>
           </table>
         </Panel>
+        <Pager page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+        </>
       )}
 
       {active && (

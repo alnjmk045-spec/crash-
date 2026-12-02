@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useAdminData, AdminHeading, Panel, State, Badge, Th, Td } from '@/components/admin/AdminUI';
+import { useAdminData, AdminHeading, Panel, State, Badge, Th, Td, usePaged, Pager } from '@/components/admin/AdminUI';
 import { api, ago, ApiClientError } from '@/lib/client';
 import { UserBadges } from '@/components/UserBadges';
 import { flagOf, countryName, isCountryMismatch } from '@/lib/countries';
@@ -26,6 +26,7 @@ type Row = {
 export default function AdminUsers() {
   const [q, setQ] = useState('');
   const { data, loading, error, reload } = useAdminData<{ items: Row[] }>(`/api/admin/users?q=${encodeURIComponent(q)}`);
+  const pg = usePaged(data?.items, () => true, 20);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [resetLink, setResetLink] = useState<{ username: string; link: string; emailed: boolean } | null>(null);
@@ -89,13 +90,14 @@ export default function AdminUsers() {
       {msg && <p className="mb-2 text-sm text-gold-300">{msg}</p>}
       <State loading={loading} error={error} empty={!data?.items.length} />
       {data && data.items.length > 0 && (
+        <>
         <Panel>
           <table className="w-full">
             <thead><tr className="border-b border-[color:var(--line)]">
               <Th>المستخدم</Th><Th>الدولة / الاتصال</Th><Th>الدور</Th><Th>الحالة</Th><Th>النقاط</Th><Th>فيديوهات</Th><Th>آخر دخول</Th><Th>إجراء</Th>
             </tr></thead>
             <tbody>
-              {data.items.map((u) => (
+              {pg.rows.map((u) => (
                 <tr key={u.id} className="border-b border-[color:var(--line)]/50">
                   <Td>
                     <div className="flex items-center gap-1 font-medium">
@@ -153,6 +155,8 @@ export default function AdminUsers() {
             </tbody>
           </table>
         </Panel>
+        <Pager page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+        </>
       )}
 
       {resetLink && (
