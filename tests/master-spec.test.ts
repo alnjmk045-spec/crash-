@@ -126,13 +126,13 @@ describe('keno', () => {
 });
 
 describe('baccarat / sicbo / roulette / dice / numbers', () => {
-  it('baccarat returns 2x player, 1.95x banker, 8x tie', () => {
+  it('baccarat returns 2x player, 1.95x banker, 8x tie, ties push player/banker bets', () => {
     const seen = new Set<number>();
     for (let s = 0; s < 120; s++) {
       for (const bet of ['player', 'banker', 'tie'] as const) {
         const r = playBaccarat(stream(s / 120, 16), bet);
         seen.add(r.multiplier);
-        expect([0, 2, 1.95, 8]).toContain(r.multiplier);
+        expect([0, 1, 2, 1.95, 8]).toContain(r.multiplier);
       }
     }
     expect(seen.size).toBeGreaterThan(1);
@@ -222,12 +222,12 @@ describe('texas holdem', () => {
     expect(r.payout).toBe(0);
   });
 
-  it('call pays 2x on win, 1x on tie, 0 on loss', () => {
+  it('call pays 1.95x on win, 1x on tie, 0 on loss', () => {
     const seen = new Set<number>();
     for (let s = 0; s < 200; s++) {
       const r = playTexasHoldem(stream(s / 200, 64), 'call');
       seen.add(r.multiplier);
-      expect([0, 1, 2]).toContain(r.multiplier);
+      expect([0, 1, 1.95]).toContain(r.multiplier);
       const o = r.outcome as { player: string[]; house: string[]; board: string[] };
       expect(o.player).toHaveLength(2);
       expect(o.house).toHaveLength(2);
