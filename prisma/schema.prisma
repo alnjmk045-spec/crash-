@@ -242,6 +242,7 @@ enum AuditAction {
   SPORTS_CREATE
   WALLET_ADJUST
   VIP_UPDATE
+  CHIPS_GRANT
 }
 
 // ============================ USERS ============================
@@ -1155,6 +1156,7 @@ enum CasinoLedgerReason {
   DAILY_BONUS
   START_GRANT
   REFILL
+  ADMIN_GRANT
 }
 
 /// Play-money chips ledger. Chips have no cash value and are never convertible
