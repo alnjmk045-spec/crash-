@@ -77,7 +77,7 @@ export default function AdminTickets() {
 
       {active && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => setActive(null)}>
-          <div className="panel flex max-h-[85vh] w-full max-w-xl flex-col p-4" onClick={(e) => e.stopPropagation()}>
+          <div className="fx-edge flex max-h-[85vh] w-full max-w-xl flex-col p-4" onClick={(e) => e.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between border-b border-[color:var(--line)] pb-2">
               <div>
                 <h3 className="font-semibold">{active.subject}</h3>
@@ -90,7 +90,7 @@ export default function AdminTickets() {
             </div>
             <div className="flex-1 space-y-2 overflow-y-auto py-2">
               {active.messages.map((m) => (
-                <div key={m.id} className={`max-w-[85%] rounded-xl p-3 text-sm ${m.isStaff ? 'ml-auto bg-gold-500/15' : 'bg-ink-700'}`}>
+                <div key={m.id} className={`max-w-[85%] rounded-xl p-3 text-sm ${m.isStaff ? 'ml-auto border border-gold-400/30 bg-gold-500/15' : 'border border-white/[0.06] bg-ink-700'}`}>
                   <p className="whitespace-pre-wrap">{m.body}</p>
                   <p className="muted mt-1 flex items-center gap-1 text-[10px]">{m.isStaff ? 'الدعم' : 'المستخدم'} · {ago(m.createdAt)} {m.isStaff && <ChatTicks status={m.status} />}</p>
                 </div>
