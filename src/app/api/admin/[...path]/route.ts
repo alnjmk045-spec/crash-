@@ -272,6 +272,7 @@ export async function GET(req: Request, { params }: Ctx) {
         return ok({ tiers: VIP_TIERS, counts });
       }
       case 'settings': {
+        await requirePermission(actor, 'settings.read');
         const rows = await prisma.setting.findMany();
         return ok({ items: rows });
       }
@@ -579,6 +580,7 @@ export async function POST(req: Request, { params }: Ctx) {
         return ok({ updated: true });
       }
       case 'settings': {
+        await requirePermission(actor, 'settings.write');
         const key = z.string().min(2).max(50).parse(body.key);
         await setSetting(key as never, body.value, actor.id);
         await audit({ actorId: actor.id, action: 'SETTINGS_UPDATE', targetType: 'setting', targetId: key, metadata: { value: body.value as never }, ip });
