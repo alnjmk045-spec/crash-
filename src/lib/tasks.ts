@@ -21,6 +21,8 @@ export const DEFAULT_TASKS: Array<
   { code: 'daily-comment-2', kind: 'DAILY', metric: 'COMMENT_VIDEOS', titleAr: 'اكتب تعليقين', titleEn: 'Write 2 comments', descriptionAr: 'شارك رأيك في تعليقين.', descriptionEn: 'Share your thoughts in 2 comments.', icon: '💬', target: 2, rewardPoints: 8, sortOrder: 40 },
   { code: 'daily-games-2', kind: 'DAILY', metric: 'PLAY_GAMES', titleAr: 'العب لعبتين', titleEn: 'Play 2 games', descriptionAr: 'أكمل لعبتين من قسم الألعاب.', descriptionEn: 'Finish 2 games from the Games section.', icon: '🎮', target: 2, rewardPoints: 12, sortOrder: 50 },
   { code: 'daily-ad-1', kind: 'DAILY', metric: 'WATCH_REWARDED_ADS', titleAr: 'شاهد إعلان مكافأة', titleEn: 'Watch a rewarded ad', descriptionAr: 'شاهد إعلانًا مكافئًا واحدًا.', descriptionEn: 'Watch one rewarded ad.', icon: '📺', target: 1, rewardPoints: 6, sortOrder: 70 },
+  { code: 'weekly-watch-25', kind: 'WEEKLY', metric: 'WATCH_VIDEOS', titleAr: 'شاهد 25 فيديو الأسبوع ده', titleEn: 'Watch 25 videos this week', descriptionAr: 'بتتجدد كل اثنين.', descriptionEn: 'Resets every Monday.', icon: '🗓️', target: 25, rewardPoints: 40, sortOrder: 80 },
+  { code: 'weekly-games-10', kind: 'WEEKLY', metric: 'PLAY_GAMES', titleAr: 'العب 10 ألعاب الأسبوع ده', titleEn: 'Play 10 games this week', descriptionAr: 'بتتجدد كل اثنين.', descriptionEn: 'Resets every Monday.', icon: '🏆', target: 10, rewardPoints: 50, sortOrder: 85 },
   { code: 'once-publish', kind: 'ONE_TIME', metric: 'PUBLISH_VIDEO', titleAr: 'انشر أول فيديو', titleEn: 'Publish your first video', descriptionAr: 'ارفع وانشر فيديو واحد.', descriptionEn: 'Upload and publish one video.', icon: '🚀', target: 1, rewardPoints: 50, sortOrder: 100 },
   { code: 'once-follow-3', kind: 'ONE_TIME', metric: 'FOLLOW_USERS', titleAr: 'تابع 3 صنّاع', titleEn: 'Follow 3 creators', descriptionAr: 'تابع 3 حسابات.', descriptionEn: 'Follow 3 accounts.', icon: '➕', target: 3, rewardPoints: 20, sortOrder: 110 },
   { code: 'once-invite-1', kind: 'ONE_TIME', metric: 'INVITE_FRIENDS', titleAr: 'ادعُ صديقًا', titleEn: 'Invite a friend', descriptionAr: 'سجّل صديق بكود الدعوة بتاعك.', descriptionEn: 'Get a friend to sign up with your code.', icon: '🎁', target: 1, rewardPoints: 30, sortOrder: 120 }
@@ -29,21 +31,38 @@ export const DEFAULT_TASKS: Array<
 /** Creates the starter tasks the first time the table is empty. */
 export async function ensureDefaultTasks() {
   const count = await prisma.task.count();
-  if (count > 0) return;
-  await prisma.task.createMany({ data: DEFAULT_TASKS, skipDuplicates: true });
+  if (count === 0) {
+    await prisma.task.createMany({ data: DEFAULT_TASKS, skipDuplicates: true });
+    return;
+  }
+  // Existing installs: add the starter weekly tasks once, if no weekly task exists yet.
+  const weekly = await prisma.task.count({ where: { kind: 'WEEKLY' } });
+  if (weekly === 0) {
+    await prisma.task.createMany({ data: DEFAULT_TASKS.filter((t) => t.kind === 'WEEKLY'), skipDuplicates: true });
+  }
 }
 
 export function utcDay(now = new Date()): string {
   return now.toISOString().slice(0, 10);
 }
 
+/** Monday 00:00 UTC of the week containing `now`. */
+export function weekStart(now = new Date()): Date {
+  const d = new Date(`${utcDay(now)}T00:00:00.000Z`);
+  const back = (d.getUTCDay() + 6) % 7; // Mon=0 … Sun=6
+  return new Date(d.getTime() - back * 86400000);
+}
+
 export function periodKeyFor(task: Pick<Task, 'kind'>, now = new Date()): string {
-  return task.kind === 'DAILY' ? utcDay(now) : 'once';
+  if (task.kind === 'DAILY') return utcDay(now);
+  if (task.kind === 'WEEKLY') return utcDay(weekStart(now));
+  return 'once';
 }
 
 /** Start of the window in which activity counts toward a task. */
 export function windowStart(task: Pick<Task, 'kind' | 'startsAt'>, now = new Date()): Date | null {
   if (task.kind === 'DAILY') return new Date(`${utcDay(now)}T00:00:00.000Z`);
+  if (task.kind === 'WEEKLY') return weekStart(now);
   return task.startsAt ?? null; // SPECIAL: from startsAt; ONE_TIME: all time
 }
 

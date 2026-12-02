@@ -16,7 +16,7 @@ const METRICS = [
 
 const body = z.object({
   code: z.string().trim().min(2).max(40).regex(/^[a-z0-9-]+$/),
-  kind: z.enum(['DAILY', 'SPECIAL', 'ONE_TIME']),
+  kind: z.enum(['DAILY', 'WEEKLY', 'SPECIAL', 'ONE_TIME']),
   metric: z.enum(METRICS),
   titleAr: z.string().trim().min(1).max(120),
   titleEn: z.string().trim().min(1).max(120),

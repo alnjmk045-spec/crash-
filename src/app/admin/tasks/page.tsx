@@ -47,7 +47,7 @@ export default function AdminTasksPage() {
         <input className="input" placeholder="العنوان بالعربي" value={f.titleAr} onChange={(e) => setF({ ...f, titleAr: e.target.value })} required />
         <input className="input" placeholder="English title" value={f.titleEn} onChange={(e) => setF({ ...f, titleEn: e.target.value })} required />
         <select className="input" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>
-          <option>DAILY</option><option>SPECIAL</option><option>ONE_TIME</option>
+          <option>DAILY</option><option>WEEKLY</option><option>SPECIAL</option><option>ONE_TIME</option>
         </select>
         <select className="input" value={f.metric} onChange={(e) => setF({ ...f, metric: e.target.value })}>
           {METRICS.map((m) => <option key={m}>{m}</option>)}

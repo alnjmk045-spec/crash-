@@ -1098,6 +1098,7 @@ model AdRewardClaim {
 
 enum TaskKind {
   DAILY
+  WEEKLY
   SPECIAL
   ONE_TIME
 }
@@ -1144,7 +1145,7 @@ model TaskClaim {
   id            String   @id @default(cuid())
   taskId        String
   userId        String
-  /// DAILY: YYYY-MM-DD (UTC). SPECIAL/ONE_TIME: "once".
+  /// DAILY: YYYY-MM-DD (UTC). WEEKLY: Monday's YYYY-MM-DD (UTC). SPECIAL/ONE_TIME: "once".
   periodKey     String
   pointsAwarded Int
   createdAt     DateTime @default(now())

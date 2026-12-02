@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 
 type TaskView = {
   id: string;
-  kind: 'DAILY' | 'SPECIAL' | 'ONE_TIME';
+  kind: 'DAILY' | 'WEEKLY' | 'SPECIAL' | 'ONE_TIME';
   titleAr: string;
   descriptionAr: string;
   icon: string;
@@ -20,6 +20,7 @@ type TaskView = {
 
 const SECTIONS: { kind: TaskView['kind']; title: string; hint: string }[] = [
   { kind: 'DAILY', title: 'مهام اليوم', hint: 'بتتجدد كل يوم 12 بالليل بتوقيت UTC.' },
+  { kind: 'WEEKLY', title: 'مهام الأسبوع', hint: 'بتتجدد كل اثنين 12 بالليل بتوقيت UTC.' },
   { kind: 'SPECIAL', title: 'مهام خاصة', hint: 'لفترة محدودة.' },
   { kind: 'ONE_TIME', title: 'إنجازات لمرة واحدة', hint: 'تكمّلها مرة وتاخد مكافأتها.' }
 ];
