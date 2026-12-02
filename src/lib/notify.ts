@@ -1,6 +1,7 @@
 import type { NotificationType } from '@prisma/client';
 import { prisma } from './db';
 import { SITE_URL } from './site';
+import { pushToUser } from './push';
 
 export async function notify(args: {
   userId: string;
@@ -22,6 +23,14 @@ export async function notify(args: {
   // Mirror to Telegram when the user has linked their account. Fire-and-forget
   // so a Telegram hiccup never blocks the in-app notification.
   void mirrorToTelegram(args).catch(() => null);
+
+  // Real device push (web push / installed app). Never blocks or breaks the caller.
+  await pushToUser(args.userId, {
+    title: args.title,
+    body: args.body,
+    url: args.link || '/notifications',
+    tag: `${args.type}:${args.link || notification.id}`
+  }).catch(() => null);
 
   return notification;
 }

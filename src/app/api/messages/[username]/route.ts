@@ -4,6 +4,7 @@ import { ok, handleError, readJson, ApiError } from '@/lib/http';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { assertCanMessage, findPeer, isBlockedEitherWay, isTyping, typingScope, DM_MAX_LEN } from '@/lib/dm';
 import { notify } from '@/lib/notify';
+import { pushToUser } from '@/lib/push';
 import { z } from 'zod';
 
 export const runtime = 'nodejs';
@@ -78,14 +79,15 @@ export async function POST(req: Request, { params }: Params) {
 
     const message = await prisma.directMessage.create({ data: { senderId: me.id, recipientId: peer.id, body } });
     await prisma.chatTyping.deleteMany({ where: { scope: typingScope(me.id, peer.id), userId: me.id } });
-    if (existing === 0) {
-      await notify({
-        userId: peer.id,
-        type: 'SYSTEM',
-        title: `رسالة جديدة من @${me.username}`,
-        body: body.slice(0, 80),
-        link: `/messages?u=${me.username}`
-      }).catch(() => null);
+    const link = `/messages?u=${me.username}`;
+    const title = `رسالة جديدة من @${me.username}`;
+    const unreadNotif = await prisma.notification.findFirst({ where: { userId: peer.id, link, read: false }, select: { id: true } }).catch(() => null);
+    if (unreadNotif) {
+      // Keep one bell entry per conversation, but still ping the device.
+      await prisma.notification.update({ where: { id: unreadNotif.id }, data: { body: body.slice(0, 80), createdAt: new Date() } }).catch(() => null);
+      await pushToUser(peer.id, { title, body: body.slice(0, 80), url: link, tag: `dm:${me.username}` }).catch(() => null);
+    } else {
+      await notify({ userId: peer.id, type: 'SYSTEM', title, body: body.slice(0, 80), link }).catch(() => null);
     }
     return ok({ message: { id: message.id, mine: true, body: message.body, createdAt: message.createdAt, status: 'sent' } }, { status: 201 });
   } catch (e) {
