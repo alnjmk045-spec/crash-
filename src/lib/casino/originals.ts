@@ -224,6 +224,8 @@ export function playBaccarat(f: number[], bet: BaccaratBet): RoundResult {
   if (bet === 'tie' && winner === 'tie') multiplier = 8;
   else if (bet === 'player' && winner === 'player') multiplier = 2;
   else if (bet === 'banker' && winner === 'banker') multiplier = 1.95;
+  // Standard rule: a tie returns the stake on player and banker bets (push).
+  else if (winner === 'tie' && (bet === 'player' || bet === 'banker')) multiplier = 1;
 
   return {
     outcome: { player, banker, playerTotal: p, bankerTotal: b, winner, bet },
@@ -486,7 +488,7 @@ export function playTexasHoldem(f: number[], bet: PokerBet): RoundResult {
   const h = bestFive([...house, ...board]);
 
   let multiplier = 0;
-  if (bet === 'call') multiplier = p.score > h.score ? 2 : p.score === h.score ? 1 : 0;
+  if (bet === 'call') multiplier = p.score > h.score ? 1.95 : p.score === h.score ? 1 : 0;
 
   return {
     outcome: {
