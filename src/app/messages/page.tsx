@@ -38,12 +38,14 @@ function Inner() {
   const endRef = useRef<HTMLDivElement>(null);
   const unreadPrev = useRef(0);
 
-  useEffect(() => setSound(soundEnabled()), []);
+  useEffect(() => {
+    setSound(soundEnabled());
+  }, []);
 
   const loadList = useCallback(async () => {
     try {
       const r = await api<{ items: Conv[]; dmEnabled: boolean; totalUnread: number }>('/api/messages');
-      setConvs(r.items);
+      setConvs(Array.isArray(r.items) ? r.items : []);
       setDmEnabled(r.dmEnabled);
       if (r.totalUnread > unreadPrev.current && !active) sfx.message();
       unreadPrev.current = r.totalUnread;
@@ -56,6 +58,7 @@ function Inner() {
     if (!active) return;
     try {
       const r = await api<Thread>(`/api/messages/${encodeURIComponent(active)}`);
+      if (!r || !Array.isArray(r.messages) || !r.peer) throw new Error('bad thread');
       const lastIn = [...r.messages].reverse().find((m) => !m.mine)?.id ?? null;
       if (lastIncoming.current !== null && lastIn && lastIn !== lastIncoming.current) sfx.message();
       lastIncoming.current = lastIn ?? '';
@@ -81,7 +84,13 @@ function Inner() {
     return () => window.clearInterval(t);
   }, [loadThread]);
 
-  useEffect(() => endRef.current?.scrollIntoView({ block: 'end' }), [thread?.messages.length, thread?.peerTyping]);
+  useEffect(() => {
+    try {
+      endRef.current?.scrollIntoView({ block: 'end' });
+    } catch {
+      /* old webview */
+    }
+  }, [thread?.messages.length, thread?.peerTyping]);
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
@@ -158,7 +167,7 @@ function Inner() {
                       <span className="truncate text-sm font-semibold">{c.displayName}</span>
                       <span className="muted shrink-0 text-[10px]">{ago(c.lastAt)}</span>
                     </span>
-                    <span className="muted block truncate text-xs">{c.blocked ? 'محظور' : `${c.lastMine ? 'أنت: ' : ''}${c.lastBody}`}</span>
+                    <span className="muted block truncate text-xs">{c.blocked ? 'محظور' : `${c.lastMine ? 'أنت: ' : ''}${c.lastBody ?? ''}`}</span>
                   </span>
                   {c.unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-gold-400 px-1 text-[10px] font-bold text-black">{c.unread}</span>}
                 </Link>
