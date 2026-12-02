@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
 import { ok, handleError, ApiError } from '@/lib/http';
-import { permissionsFor } from '@/lib/rbac';
+import { ticketAccess } from '@/lib/ticket-access';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { setTyping } from '@/lib/dm';
 
@@ -13,10 +13,9 @@ export async function POST(_req: Request, { params }: { params: { id: string } }
   try {
     const user = await requireUser();
     await checkRateLimit(`ticket-typing:${user.id}`, 60, 60);
-    const perms = await permissionsFor(user);
-    const isStaff = user.isRoot || perms.includes('support.reply');
-    const ticket = await prisma.supportTicket.findUnique({ where: { id: params.id }, select: { id: true, userId: true } });
+    const ticket = await prisma.supportTicket.findUnique({ where: { id: params.id }, select: { id: true, userId: true, department: true } });
     if (!ticket) throw new ApiError(404, 'التذكرة غير موجودة', 'NOT_FOUND');
+    const isStaff = (await ticketAccess(user, ticket)).reply;
     if (ticket.userId !== user.id && !isStaff) throw new ApiError(403, 'غير مصرح', 'FORBIDDEN');
     await setTyping(`ticket:${ticket.id}`, user.id);
     return ok({ ok: true });

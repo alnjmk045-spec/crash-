@@ -3,7 +3,10 @@ import { requireUser } from '@/lib/auth';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { ok, handleError, readJson, ApiError } from '@/lib/http';
 import { z } from 'zod';
-import { permissionsFor } from '@/lib/rbac';
+import { DEPARTMENTS, isTransferDepartment } from '@/lib/rbac';
+import { ticketAccess } from '@/lib/ticket-access';
+import { audit } from '@/lib/audit';
+import { clientIp } from '@/lib/http';
 import { alertAdmins } from '@/lib/admin-alerts';
 import { notify } from '@/lib/notify';
 import { creditRating } from '@/lib/staff-ratings';
@@ -16,13 +19,12 @@ type Params = { params: { id: string } };
 export async function GET(_req: Request, { params }: Params) {
   try {
     const user = await requireUser();
-    const perms = await permissionsFor(user);
-    const isStaff = user.isRoot || perms.includes('support.read');
     const ticket = await prisma.supportTicket.findUnique({
       where: { id: params.id },
-      include: { messages: { orderBy: { createdAt: 'asc' } }, user: { select: { username: true } } }
+      include: { messages: { orderBy: { createdAt: 'asc' } }, user: { select: { username: true } }, transfers: { orderBy: { createdAt: 'asc' } } }
     });
     if (!ticket) throw new ApiError(404, 'التذكرة غير موجودة', 'NOT_FOUND');
+    const isStaff = (await ticketAccess(user, ticket)).read;
     if (ticket.userId !== user.id && !isStaff) throw new ApiError(403, 'غير مصرح', 'FORBIDDEN');
     // Opening the ticket marks the other side's messages delivered and read.
     const viewerIsOwner = ticket.userId === user.id;
@@ -43,7 +45,20 @@ export async function GET(_req: Request, { params }: Params) {
     const assignee = ticket.assigneeId
       ? await prisma.user.findUnique({ where: { id: ticket.assigneeId }, select: { username: true } })
       : null;
-    return ok({ ticket: { ...ticket, messages, assigneeUsername: assignee?.username ?? null }, otherTyping: typingRows.length > 0 });
+    // Transfer history (internal notes) is for staff only; the customer just sees the current department.
+    let transfers: unknown[] = [];
+    if (isStaff && ticket.userId !== user.id) {
+      const byIds = [...new Set(ticket.transfers.map((t) => t.byId))];
+      const byUsers = byIds.length ? await prisma.user.findMany({ where: { id: { in: byIds } }, select: { id: true, username: true } }) : [];
+      const bn = new Map(byUsers.map((u) => [u.id, u.username]));
+      transfers = ticket.transfers.map((t) => ({ ...t, by: bn.get(t.byId) ?? '—', toLabel: DEPARTMENTS[t.toDepartment]?.labelAr ?? t.toDepartment, fromLabel: t.fromDepartment ? DEPARTMENTS[t.fromDepartment]?.labelAr ?? t.fromDepartment : null }));
+    }
+    const { transfers: _omit, ...rest } = ticket;
+    void _omit;
+    return ok({
+      ticket: { ...rest, messages, assigneeUsername: assignee?.username ?? null, departmentLabel: ticket.department ? DEPARTMENTS[ticket.department]?.labelAr ?? ticket.department : null, transfers },
+      otherTyping: typingRows.length > 0
+    });
   } catch (e) {
     return handleError(e);
   }
@@ -53,7 +68,8 @@ const patchSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('rate'), rating: z.number().int().min(1).max(5), note: z.string().max(300).optional() }),
   z.object({ action: z.literal('assign'), to: z.enum(['me', 'none']).default('me') }),
   z.object({ action: z.literal('status'), status: z.enum(['OPEN', 'PENDING_USER', 'RESOLVED', 'CLOSED']) }),
-  z.object({ action: z.literal('priority'), priority: z.enum(['low', 'normal', 'high', 'urgent']) })
+  z.object({ action: z.literal('priority'), priority: z.enum(['low', 'normal', 'high', 'urgent']) }),
+  z.object({ action: z.literal('transfer'), department: z.string().min(2).max(40), note: z.string().trim().min(3).max(300) })
 ]);
 
 /** Owner rates the support; staff take, resolve or re-prioritise a ticket. */
@@ -61,10 +77,9 @@ export async function PATCH(req: Request, { params }: Params) {
   try {
     const user = await requireUser();
     await checkRateLimit(`support-ticket-patch:${user.id}`, 60, 3600);
-    const perms = await permissionsFor(user);
-    const isStaff = user.isRoot || perms.includes('support.reply');
     const ticket = await prisma.supportTicket.findUnique({ where: { id: params.id }, include: { messages: { select: { isStaff: true } } } });
     if (!ticket) throw new ApiError(404, 'التذكرة غير موجودة', 'NOT_FOUND');
+    const isStaff = (await ticketAccess(user, ticket)).reply;
     const b = patchSchema.parse(await readJson(req));
 
     if (b.action === 'rate') {
@@ -76,6 +91,23 @@ export async function PATCH(req: Request, { params }: Params) {
       return ok({ rated: true, staffCredited: staff.length });
     }
     if (!isStaff) throw new ApiError(403, 'غير مصرح', 'FORBIDDEN');
+    if (b.action === 'transfer') {
+      if (!isTransferDepartment(b.department)) throw new ApiError(422, 'قسم غير صالح', 'BAD_DEPARTMENT');
+      if (ticket.department === b.department) throw new ApiError(409, 'التذكرة في نفس القسم بالفعل', 'SAME_DEPARTMENT');
+      if (ticket.status === 'CLOSED') throw new ApiError(409, 'التذكرة مغلقة', 'TICKET_CLOSED');
+      await prisma.$transaction([
+        prisma.ticketTransfer.create({ data: { ticketId: ticket.id, fromDepartment: ticket.department, toDepartment: b.department, note: b.note, byId: user.id } }),
+        prisma.supportTicket.update({ where: { id: ticket.id }, data: { department: b.department, assigneeId: null, status: 'OPEN' } })
+      ]);
+      await audit({ actorId: user.id, action: 'TICKET_TRANSFER', targetType: 'ticket', targetId: ticket.id, metadata: { from: ticket.department, to: b.department, note: b.note }, ip: clientIp(req) });
+      const label = DEPARTMENTS[b.department]?.labelAr ?? b.department;
+      const members = await prisma.staffMember.findMany({ where: { department: b.department, active: true, userId: { not: user.id } }, select: { userId: true }, take: 100 });
+      await Promise.all(
+        members.map((m) => notify({ userId: m.userId, type: 'SUPPORT', title: `تذكرة محوّلة لقسمك: ${ticket.subject}`, body: `${user.username}: ${b.note}`.slice(0, 200), link: '/admin/tickets' }).catch(() => null))
+      );
+      await notify({ userId: ticket.userId, type: 'SUPPORT', title: `تم تحويل تذكرتك للقسم المختص (${label})`, body: ticket.subject.slice(0, 120), link: `/support/${ticket.id}` }).catch(() => null);
+      return ok({ transferred: true, department: b.department, notified: members.length });
+    }
     if (b.action === 'assign') {
       await prisma.supportTicket.update({ where: { id: ticket.id }, data: { assigneeId: b.to === 'me' ? user.id : null } });
     } else if (b.action === 'status') {
@@ -98,10 +130,9 @@ export async function POST(req: Request, { params }: Params) {
   try {
     const user = await requireUser();
     await checkRateLimit(`support-tickets-id:${user.id}`, 30, 3600);
-    const perms = await permissionsFor(user);
-    const isStaff = user.isRoot || perms.includes('support.reply');
     const ticket = await prisma.supportTicket.findUnique({ where: { id: params.id } });
     if (!ticket) throw new ApiError(404, 'التذكرة غير موجودة', 'NOT_FOUND');
+    const isStaff = (await ticketAccess(user, ticket)).reply;
     if (ticket.userId !== user.id && !isStaff) throw new ApiError(403, 'غير مصرح', 'FORBIDDEN');
     if (ticket.status === 'CLOSED') throw new ApiError(409, 'التذكرة مغلقة', 'TICKET_CLOSED');
 

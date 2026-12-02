@@ -36,6 +36,9 @@ const NAV: NavItem[] = [
   { href: '/admin/broadcast', label: 'إشعارات جماعية', perm: 'users.read' },
   { href: '/admin/autopilot', label: 'الطيار الآلي', perm: 'users.read' },
   { href: '/admin/tickets', label: 'تذاكر الدعم', perm: 'support.read' },
+  { href: '/admin/tickets', label: 'التذاكر المحوّلة لقسمي', perm: 'dept' },
+  { href: '/admin/supervisor', label: 'لوحة المشرف', perm: 'supervisor.read' },
+  { href: '/admin/balance-requests', label: 'طلبات الرصيد', perm: 'balance.request' },
   { href: '/admin/support-ratings', label: 'تقييمات الدعم', perm: 'support.read' },
   { href: '/admin/staff', label: 'الموظفون', perm: 'staff.manage' },
   { href: '/admin/ai', label: 'Fortress AI', perm: 'settings.read' },
@@ -89,7 +92,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const perms = me.permissions || [];
   const isStaff = me.role === 'STAFF' || me.role === 'ADMIN' || me.isRoot;
-  const allowed = (p: string) => Boolean(me.isRoot) || perms.includes(p);
+  const allowed = (p: string) => (p === 'dept' ? me.role === 'STAFF' && !perms.includes('support.read') : Boolean(me.isRoot) || perms.includes(p));
 
   if (!isStaff) {
     return (

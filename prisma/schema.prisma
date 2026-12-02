@@ -217,6 +217,10 @@ enum AuditAction {
   CAMPAIGN_REVIEW
   POINTS_ADJUST
   BALANCE_CREDIT
+  BALANCE_REQUEST
+  BALANCE_APPROVE
+  BALANCE_REJECT
+  TICKET_TRANSFER
   EARNINGS_UPDATE
   PAYOUT_REVIEW
   STAFF_UPDATE
@@ -840,14 +844,54 @@ model SupportTicket {
   rating     Int?
   ratingNote String?
   ratedAt    DateTime?
+  /// Department currently responsible (set by a transfer). Null = general support.
+  department String?
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 
   user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  messages TicketMessage[]
+  messages  TicketMessage[]
+  transfers TicketTransfer[]
 
   @@index([status, createdAt])
+  @@index([department])
   @@index([assigneeId])
+}
+
+/// History of a ticket moving between departments.
+model TicketTransfer {
+  id             String   @id @default(cuid())
+  ticketId       String
+  fromDepartment String?
+  toDepartment   String
+  note           String
+  byId           String
+  createdAt      DateTime @default(now())
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId, createdAt])
+}
+
+/// A balance change requested by non-root staff. Only ROOT_ADMIN can approve; nothing applies before that.
+model BalanceRequest {
+  id           String    @id @default(cuid())
+  requesterId  String
+  targetUserId String
+  /// POINTS | CASH | REWARD
+  kind         String
+  /// POINTS: points. CASH: EGP cents. REWARD: wallet units.
+  amount       Int
+  note         String
+  status       String    @default("PENDING")
+  reviewerId   String?
+  reviewNote   String?
+  createdAt    DateTime  @default(now())
+  decidedAt    DateTime?
+  appliedAt    DateTime?
+
+  @@index([status, createdAt])
+  @@index([requesterId, createdAt])
 }
 
 /// One customer rating credited to one staff member who handled the ticket.

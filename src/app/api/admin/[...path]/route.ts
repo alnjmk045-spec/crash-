@@ -1,7 +1,8 @@
 import { prisma } from '@/lib/db';
 import { requireStaff } from '@/lib/auth';
 import { ok, handleError, readJson, clientIp, ApiError } from '@/lib/http';
-import { requirePermission, DEPARTMENTS, PERMISSIONS, dualApprovalOk } from '@/lib/rbac';
+import { permissionsFor, requirePermission, DEPARTMENTS, PERMISSIONS, dualApprovalOk, isRootActor } from '@/lib/rbac';
+import { createBalanceRequest } from '@/lib/balance-requests';
 import { audit } from '@/lib/audit';
 import { notify } from '@/lib/notify';
 import { transitionEarning, canTransition, isPayoutsEnabled, consumePayable } from '@/lib/earnings';
@@ -294,8 +295,16 @@ export async function GET(req: Request, { params }: Ctx) {
         return ok({ recentPoints, recentCash });
       }
       case 'tickets': {
-        await requirePermission(actor, 'support.read');
+        // support.read sees everything; other staff see only tickets transferred to their department.
+        const perms = await permissionsFor(actor);
+        let scope: { department: string } | undefined;
+        if (!isRootActor(actor) && !perms.includes('support.read')) {
+          const sm = await prisma.staffMember.findUnique({ where: { userId: actor.id }, select: { department: true, active: true } });
+          if (!sm?.active) throw new ApiError(403, 'غير مصرح', 'FORBIDDEN');
+          scope = { department: sm.department };
+        }
         const items = await prisma.supportTicket.findMany({
+          where: scope,
           orderBy: { updatedAt: 'desc' },
           take: 50,
           include: { user: { select: { username: true } }, _count: { select: { messages: true } } }
@@ -560,6 +569,10 @@ export async function POST(req: Request, { params }: Ctx) {
         const kind = z.enum(['DEMO', 'REWARD']).parse(body.kind);
         const amount = z.number().int().min(-100000).max(100000).parse(body.amount);
         const note = typeof body.note === 'string' ? body.note.slice(0, 200) : 'تعديل إداري';
+        if (kind === 'REWARD' && !isRootActor(actor)) {
+          const r = await createBalanceRequest({ requesterId: actor.id, targetUserId: userId, kind: 'REWARD', amount, note: note.length >= 3 ? note : 'تعديل إداري', ip });
+          return ok({ updated: false, pendingApproval: true, requestId: r.id });
+        }
         await ensureAccounts(userId);
         const res = await applyEntry({
           userId,
@@ -592,6 +605,10 @@ export async function POST(req: Request, { params }: Ctx) {
         const userId = z.string().cuid().parse(body.userId);
         const amount = z.number().int().min(-10000).max(10000).parse(body.amount);
         const note = typeof body.note === 'string' ? body.note.slice(0, 300) : 'تعديل إداري';
+        if (!isRootActor(actor)) {
+          const r = await createBalanceRequest({ requesterId: actor.id, targetUserId: userId, kind: 'POINTS', amount, note: note.length >= 3 ? note : 'تعديل إداري', ip });
+          return ok({ updated: false, pendingApproval: true, requestId: r.id });
+        }
         await awardPoints({ userId, amount, reason: 'ADMIN_ADJUSTMENT', note, idempotencyKey: `admin:${actor.id}:${Date.now()}` });
         await audit({ actorId: actor.id, action: 'POINTS_ADJUST', targetType: 'user', targetId: userId, metadata: { amount, note }, ip });
         return ok({ updated: true });
@@ -611,6 +628,19 @@ export async function POST(req: Request, { params }: Ctx) {
           select: { id: true, username: true, pointsBalance: true }
         });
         if (!target) throw new ApiError(404, 'المستخدم غير موجود — راجع الآيدي أو اليوزر', 'NOT_FOUND');
+
+        // Non-root staff never change a balance directly: it becomes a request for ROOT_ADMIN approval.
+        if (!isRootActor(actor)) {
+          const r = await createBalanceRequest({
+            requesterId: actor.id,
+            targetUserId: target.id,
+            kind: kind === 'points' ? 'POINTS' : 'CASH',
+            amount: kind === 'points' ? Math.round(amount) : Math.round(amount * 100),
+            note,
+            ip
+          });
+          return ok({ updated: false, pendingApproval: true, requestId: r.id, username: target.username });
+        }
 
         if (kind === 'points') {
           const pts = Math.round(amount);

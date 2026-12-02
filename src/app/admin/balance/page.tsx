@@ -42,12 +42,14 @@ export default function AdminBalancePage() {
     setMsg(null);
     setErr(null);
     try {
-      const r = await api<{ kind: string; username: string; points?: number; egp?: number }>('/api/admin/balance', {
+      const r = await api<{ kind: string; username: string; points?: number; egp?: number; pendingApproval?: boolean }>('/api/admin/balance', {
         method: 'POST',
         json: { target: target.trim(), kind, amount: Number(amount), note }
       });
       setMsg(
-        r.kind === 'points'
+        r.pendingApproval
+          ? 'تم إرسال الطلب للإدارة العليا للموافقة. لن يتغير الرصيد قبل الاعتماد. تابعه من «طلبات الرصيد».'
+          : r.kind === 'points'
           ? `تمت إضافة ${r.points?.toLocaleString('en-US')} نقطة لـ @${r.username} ✅`
           : `تمت إضافة ${r.egp?.toLocaleString('en-US')} جنيه لأرباح @${r.username} ✅`
       );

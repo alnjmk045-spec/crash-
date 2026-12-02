@@ -16,14 +16,30 @@ type Row = {
   assigneeId?: string | null;
   assigneeUsername?: string | null;
   priority?: string;
+  department?: string | null;
+  departmentLabel?: string | null;
   rating?: number | null;
   ratingNote?: string | null;
   _count: { messages: number };
 };
 
-type Detail = Row & { messages: { id: string; body: string; isStaff: boolean; createdAt: string; status?: 'sent' | 'delivered' | 'read' }[] };
+type Transfer = { id: string; fromLabel: string | null; toLabel: string; note: string; by: string; createdAt: string };
+type Detail = Row & { transfers?: Transfer[]; messages: { id: string; body: string; isStaff: boolean; createdAt: string; status?: 'sent' | 'delivered' | 'read' }[] };
+
+const DEPTS: [string, string][] = [
+  ['finance_review', 'المالية'],
+  ['technical_support', 'الدعم الفني'],
+  ['user_management', 'الحسابات'],
+  ['customer_support', 'خدمة العملاء'],
+  ['content_review', 'مراجعة المحتوى'],
+  ['ads_management', 'الإعلانات'],
+  ['creator_management', 'صناع المحتوى'],
+  ['cybersecurity', 'الأمن السيبراني']
+];
 
 export default function AdminTickets() {
+  const [tDept, setTDept] = useState('finance_review');
+  const [tNote, setTNote] = useState('');
   const { data, loading, error, reload } = useAdminData<{ items: Row[] }>('/api/admin/tickets');
   const [active, setActive] = useState<Detail | null>(null);
   const [reply, setReply] = useState('');
@@ -73,7 +89,7 @@ export default function AdminTickets() {
         <Panel>
           <table className="w-full">
             <thead><tr className="border-b border-[color:var(--line)]">
-              <Th>الموضوع</Th><Th>المستخدم</Th><Th>التصنيف</Th><Th>الحالة</Th><Th>المسؤول</Th><Th>التقييم</Th><Th>الرسائل</Th><Th>آخر تحديث</Th><Th></Th>
+              <Th>الموضوع</Th><Th>المستخدم</Th><Th>التصنيف</Th><Th>الحالة</Th><Th>القسم</Th><Th>المسؤول</Th><Th>التقييم</Th><Th>الرسائل</Th><Th>آخر تحديث</Th><Th></Th>
             </tr></thead>
             <tbody>
               {data.items.map((t) => (
@@ -82,6 +98,7 @@ export default function AdminTickets() {
                   <Td>@{t.user.username}</Td>
                   <Td className="text-xs">{t.category}</Td>
                   <Td><Badge tone={t.status === 'OPEN' ? 'amber' : t.status === 'RESOLVED' ? 'green' : 'muted'}>{t.status}</Badge></Td>
+                  <Td className="text-xs">{t.department ? (DEPTS.find((d) => d[0] === t.department)?.[1] ?? t.department) : 'عام'}</Td>
                   <Td className="text-xs">{t.assigneeUsername ? `@${t.assigneeUsername}` : '—'}</Td>
                   <Td className="text-xs">{t.rating ? `${'★'.repeat(t.rating)}` : '—'}</Td>
                   <Td>{t._count.messages}</Td>
@@ -117,7 +134,25 @@ export default function AdminTickets() {
               <select className="input h-7 w-auto py-0 text-xs" value={active.priority ?? 'normal'} onChange={(e) => void patch({ action: 'priority', priority: e.target.value })} aria-label="الأولوية">
                 {['low', 'normal', 'high', 'urgent'].map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
+              {active.departmentLabel && <span className="rounded-full border border-gold-500/40 px-2 py-0.5 text-gold-200">القسم: {active.departmentLabel}</span>}
               {active.rating ? <span className="text-gold-300">تقييم العميل: {'★'.repeat(active.rating)}{active.ratingNote ? ` — ${active.ratingNote}` : ''}</span> : null}
+            </div>
+            <div className="mb-2 rounded-xl border border-[color:var(--line)] p-2 text-xs">
+              <p className="mb-1 font-semibold text-gold-200">تحويل لقسم</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <select className="input h-8 w-auto py-0 text-xs" value={tDept} onChange={(e) => setTDept(e.target.value)} aria-label="القسم">
+                  {DEPTS.filter((d) => d[0] !== active.department).map((d) => <option key={d[0]} value={d[0]}>{d[1]}</option>)}
+                </select>
+                <input className="input h-8 min-w-[140px] flex-1 py-0 text-xs" placeholder="ملاحظة التحويل (مطلوبة)" maxLength={300} value={tNote} onChange={(e) => setTNote(e.target.value)} />
+                <button type="button" className="btn btn-gold h-8 px-3 text-xs" disabled={tNote.trim().length < 3} onClick={async () => { await patch({ action: 'transfer', department: tDept, note: tNote.trim() }); setTNote(''); }}>تحويل</button>
+              </div>
+              {active.transfers && active.transfers.length > 0 && (
+                <ul className="mt-2 space-y-1 text-[11px] text-white/60">
+                  {active.transfers.map((t) => (
+                    <li key={t.id}>↪ {t.fromLabel ?? 'عام'} ← {t.toLabel} · @{t.by} · {ago(t.createdAt)}: {t.note}</li>
+                  ))}
+                </ul>
+              )}
             </div>
             <div className="flex-1 space-y-2 overflow-y-auto py-2">
               {active.messages.map((m) => (

@@ -31,7 +31,9 @@ export const PERMISSIONS = {
   'settings.write': 'تعديل الإعدادات',
   'staff.manage': 'إدارة الموظفين والصلاحيات',
   'audit.read': 'عرض سجل العمليات',
-  'security.manage': 'إدارة الأمان والحظر'
+  'security.manage': 'إدارة الأمان والحظر',
+  'supervisor.read': 'لوحة مشرف الإدارة (عرض فقط)',
+  'balance.request': 'طلب إضافة رصيد (يحتاج موافقة الإدارة العليا)'
 } as const;
 
 export type Permission = keyof typeof PERMISSIONS;
@@ -86,6 +88,11 @@ export const DEPARTMENTS: Record<string, { labelAr: string; permissions: Permiss
     labelAr: 'المراجعة المالية',
     permissions: ['earnings.read', 'earnings.review', 'payouts.review', 'creators.read', 'audit.read']
   },
+  management_supervisor: {
+    labelAr: 'مشرف الإدارة',
+    // Read-only oversight. No users.write: balance changes go through approval requests.
+    permissions: ['supervisor.read', 'balance.request', 'support.read', 'users.read', 'reports.read', 'audit.read']
+  },
   operations: {
     labelAr: 'المهام والتشغيل',
     permissions: ['notifications.send', 'settings.read', 'support.read', 'reports.read']
@@ -122,4 +129,26 @@ export async function requirePermission(user: User, permission: Permission): Pro
  */
 export function dualApprovalOk(actorId: string, approverId: string | null | undefined): boolean {
   return Boolean(approverId && approverId !== actorId);
+}
+
+/** True for the top administration (the only role that may approve balance requests). */
+export function isRootActor(user: Pick<User, 'role' | 'isRoot'>): boolean {
+  return Boolean(user.isRoot || user.role === 'ROOT_ADMIN');
+}
+
+/** Departments a support ticket can be transferred to. */
+export const TRANSFER_DEPARTMENTS = [
+  'finance_review',
+  'technical_support',
+  'user_management',
+  'customer_support',
+  'content_review',
+  'ads_management',
+  'creator_management',
+  'cybersecurity'
+] as const;
+export type TransferDepartment = (typeof TRANSFER_DEPARTMENTS)[number];
+
+export function isTransferDepartment(v: string): v is TransferDepartment {
+  return (TRANSFER_DEPARTMENTS as readonly string[]).includes(v);
 }
