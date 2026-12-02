@@ -850,6 +850,23 @@ model SupportTicket {
   @@index([assigneeId])
 }
 
+/// One customer rating credited to one staff member who handled the ticket.
+/// Plain ids (no FKs) so deleting staff or customers never blocks.
+model StaffRating {
+  id         String   @id @default(cuid())
+  ticketId   String
+  staffId    String
+  customerId String
+  rating     Int
+  note       String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([ticketId, staffId])
+  @@index([staffId, createdAt])
+  @@index([createdAt])
+}
+
 model TicketMessage {
   id          String    @id @default(cuid())
   ticketId    String

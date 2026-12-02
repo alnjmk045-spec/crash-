@@ -14,6 +14,7 @@ type Ticket = {
   updatedAt: string;
   _count?: { messages: number };
   rating?: number | null;
+  ratingNote?: string | null;
 };
 
 type Message = {
@@ -173,17 +174,14 @@ export default function SupportPage() {
                 {live.otherTyping && <TypingDots label="فريق الدعم يكتب الآن..." />}
               </div>
               {active.messages.some((m) => m.isStaff) && (
-                <div className="flex items-center gap-1 border-t border-[color:var(--line)] pt-2 text-sm" role="group" aria-label="تقييم الدعم">
-                  <span className="muted text-xs">{active.rating ? 'تقييمك للدعم:' : 'قيّم خدمة الدعم:'}</span>
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <button key={n} type="button" aria-label={`${n}`} className={`text-xl ${n <= (active.rating ?? 0) ? 'text-gold-300' : 'text-white/25'}`} onClick={async () => {
-                      try {
-                        await api(`/api/support/tickets/${active.id}`, { method: 'PATCH', json: { action: 'rate', rating: n } });
-                        await openTicket(active.id);
-                      } catch {}
-                    }}>★</button>
-                  ))}
-                </div>
+                <RatingBox
+                  key={`${active.id}:${active.rating ?? 0}`}
+                  ticketId={active.id}
+                  rating={active.rating ?? 0}
+                  note={active.ratingNote ?? ''}
+                  prompt={(active.status === 'RESOLVED' || active.status === 'CLOSED') && !active.rating}
+                  onDone={() => openTicket(active.id)}
+                />
               )}
               {active.status === 'CLOSED' ? (
                 <p className="muted border-t border-[color:var(--line)] pt-3 text-sm">التذكرة مغلقة.</p>
@@ -198,5 +196,42 @@ export default function SupportPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+function RatingBox({ ticketId, rating, note, prompt, onDone }: { ticketId: string; rating: number; note: string; prompt: boolean; onDone: () => void }) {
+  const [stars, setStars] = useState(rating);
+  const [text, setText] = useState(note);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  async function submit() {
+    if (!stars) return;
+    setBusy(true);
+    setErr('');
+    try {
+      await api(`/api/support/tickets/${ticketId}`, { method: 'PATCH', json: { action: 'rate', rating: stars, note: text.trim() || undefined } });
+      onDone();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'تعذّر إرسال التقييم');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className={`rounded-xl border p-3 text-sm ${prompt ? 'border-gold-400/50 bg-gold-500/10' : 'border-[color:var(--line)]'}`} role="group" aria-label="تقييم الدعم">
+      <p className="text-xs font-semibold text-gold-200">
+        {rating ? 'تقييمك لفريق الدعم (تقدر تعدّله)' : prompt ? 'تذكرتك اتحلّت. قيّم خدمة فريق الدعم' : 'قيّم خدمة فريق الدعم'}
+      </p>
+      <div className="mt-1 flex items-center gap-1">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button key={n} type="button" aria-label={`${n}`} className={`text-2xl ${n <= stars ? 'text-gold-300' : 'text-white/25'}`} onClick={() => setStars(n)}>★</button>
+        ))}
+      </div>
+      <input className="input mt-2 w-full text-xs" placeholder="تعليق (اختياري)" value={text} maxLength={300} onChange={(e) => setText(e.target.value)} />
+      {err && <p className="mt-1 text-xs text-red-300">{err}</p>}
+      <button type="button" className="btn btn-gold mt-2 !px-4 !py-1.5 text-xs" disabled={!stars || busy} onClick={submit}>
+        {rating ? 'تحديث التقييم' : 'إرسال التقييم'}
+      </button>
+    </div>
   );
 }

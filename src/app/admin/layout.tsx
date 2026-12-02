@@ -36,6 +36,7 @@ const NAV: NavItem[] = [
   { href: '/admin/broadcast', label: 'إشعارات جماعية', perm: 'users.read' },
   { href: '/admin/autopilot', label: 'الطيار الآلي', perm: 'users.read' },
   { href: '/admin/tickets', label: 'تذاكر الدعم', perm: 'support.read' },
+  { href: '/admin/support-ratings', label: 'تقييمات الدعم', perm: 'support.read' },
   { href: '/admin/staff', label: 'الموظفون', perm: 'staff.manage' },
   { href: '/admin/ai', label: 'Fortress AI', perm: 'settings.read' },
   { href: '/admin/audit', label: 'سجل العمليات', perm: 'audit.read' },
