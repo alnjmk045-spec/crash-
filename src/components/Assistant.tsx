@@ -37,7 +37,7 @@ const SUGGESTIONS = [
 ];
 
 const GREETING =
-  'أهلًا بيك في FORTRESS 👋 أنا فورتريس، مساعد المنصة. اسألني عن النقاط، مستويات VIP، الألعاب، أو إزاي ترفع فيديو يوصل لناس أكتر. ولو محتاج مساعدة بشرية، اضغط «تحويل لموظف» في أي وقت.';
+  'أهلًا بيك في FORTRESS 👋 أنا فورتريس، مساعد المنصة. اسألني عن النقاط، مستويات VIP، الألعاب، أو إزاي ترفع فيديو يوصل لناس أكتر. ولو عايز تكلّم موظف بشري، اكتب «خدمة العملاء» وهظهرلك زرار التحويل على طول.';
 
 export function Assistant() {
   const [open, setOpen] = useState(false);
@@ -292,14 +292,6 @@ export function Assistant() {
                     </button>
                   )
                 )}
-                <button
-                  onClick={escalate}
-                  disabled={handoff === 'busy' || handoff === 'done'}
-                  className="rounded-lg border border-gold-500/30 bg-gold-500/10 px-2 py-1 text-[10px] font-bold text-gold-200 transition hover:bg-gold-500/20 disabled:opacity-50"
-                  title="تحويل إلى موظف خدمة عملاء"
-                >
-                  {handoff === 'busy' ? '…' : handoff === 'done' ? '✓ موظف' : '👤 موظف'}
-                </button>
                 <button onClick={() => setOpen(false)} className="px-1 text-white/40 hover:text-white" aria-label="إغلاق">
                   ✕
                 </button>
@@ -417,18 +409,6 @@ export function Assistant() {
                 </div>
               )}
             </div>
-
-            {handoff !== 'done' && !ticketId && !viewingHistory && (
-              <div className="border-t border-white/[0.05] px-3 py-2">
-                <button
-                  onClick={escalate}
-                  disabled={handoff === 'busy'}
-                  className="w-full rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 py-2 text-[11px] font-semibold text-white/60 transition hover:border-gold-500/40 hover:text-gold-200 disabled:opacity-50"
-                >
-                  👤 محتاج مساعدة بشرية؟ حوّل المحادثة لموظف خدمة عملاء
-                </button>
-              </div>
-            )}
 
             <form
               onSubmit={(e) => {
