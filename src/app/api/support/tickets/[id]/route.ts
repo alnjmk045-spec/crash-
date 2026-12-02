@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { permissionsFor } from '@/lib/rbac';
 import { alertAdmins } from '@/lib/admin-alerts';
 import { notify } from '@/lib/notify';
+import { creditRating } from '@/lib/staff-ratings';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -69,8 +70,10 @@ export async function PATCH(req: Request, { params }: Params) {
     if (b.action === 'rate') {
       if (ticket.userId !== user.id) throw new ApiError(403, 'التقييم لصاحب التذكرة فقط', 'FORBIDDEN');
       if (!ticket.messages.some((m) => m.isStaff)) throw new ApiError(409, 'التقييم بعد رد فريق الدعم', 'NOT_ANSWERED');
-      await prisma.supportTicket.update({ where: { id: ticket.id }, data: { rating: b.rating, ratingNote: b.note?.trim() || null, ratedAt: new Date() } });
-      return ok({ rated: true });
+      const note = b.note?.trim() || null;
+      await prisma.supportTicket.update({ where: { id: ticket.id }, data: { rating: b.rating, ratingNote: note, ratedAt: new Date() } });
+      const staff = await creditRating(ticket.id, user.id, b.rating, note);
+      return ok({ rated: true, staffCredited: staff.length });
     }
     if (!isStaff) throw new ApiError(403, 'غير مصرح', 'FORBIDDEN');
     if (b.action === 'assign') {
@@ -78,7 +81,7 @@ export async function PATCH(req: Request, { params }: Params) {
     } else if (b.action === 'status') {
       await prisma.supportTicket.update({ where: { id: ticket.id }, data: { status: b.status } });
       if (b.status === 'RESOLVED' || b.status === 'CLOSED') {
-        await notify({ userId: ticket.userId, type: 'SUPPORT', title: `تم حل تذكرتك: ${ticket.subject}`, body: 'قيّم خدمة الدعم من صفحة الدعم.', link: '/support' }).catch(() => null);
+        await notify({ userId: ticket.userId, type: 'SUPPORT', title: `تم حل تذكرتك: ${ticket.subject}`, body: 'قيّم خدمة فريق الدعم من صفحة الدعم، تقييمك بيوصل للموظفين اللي ردّوا عليك.', link: '/support' }).catch(() => null);
       }
     } else {
       await prisma.supportTicket.update({ where: { id: ticket.id }, data: { priority: b.priority } });
