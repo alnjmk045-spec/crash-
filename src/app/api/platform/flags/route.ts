@@ -11,11 +11,13 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   try {
     const s = await getSettings().catch(() => null);
+    // Fail closed when settings cannot be read: do not advertise optional
+    // monetized/game modules using optimistic defaults during a DB outage.
     return ok({
-      casinoEnabled: s?.casinoEnabled ?? true,
-      gamesEnabled: s?.gamesEnabled ?? true,
-      adsEnabled: s?.adsEnabled ?? true,
-      maintenanceMode: s?.maintenanceMode ?? false
+      casinoEnabled: s?.casinoEnabled ?? false,
+      gamesEnabled: s?.gamesEnabled ?? false,
+      adsEnabled: s?.adsEnabled ?? false,
+      maintenanceMode: s?.maintenanceMode ?? true
     });
   } catch (e) {
     return handleError(e);
