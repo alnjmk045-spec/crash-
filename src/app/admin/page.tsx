@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useAdminData, AdminHeading, State } from '@/components/admin/AdminUI';
+import { BarChart, Sparkline, type Point } from '@/components/admin/AdminChart';
 import { api, money, fmt } from '@/lib/client';
 
 type Stats = {
@@ -18,26 +19,7 @@ type Stats = {
 
 type Me = { user: { role: string; isRoot?: boolean; permissions?: string[] } | null };
 
-const ICON = {
-  bell: 'M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0',
-  users: 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm14 14v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
-  badge: 'M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Zm-3 10 2 2 4-4',
-  coins: 'M12 3v18M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
-  video: 'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm4 4v8l6-4-6-4Z',
-  flag: 'M4 21V4h11l-1.5 4L15 12H4m0 0v9',
-  megaphone: 'M3 11v2a1 1 0 0 0 1 1h2l4 4V6L6 10H4a1 1 0 0 0-1 1Zm12-5a6 6 0 0 1 0 12M17 4a10 10 0 0 1 0 16',
-  chart: 'M4 20V10m5 10V4m5 16v-7m5 7V8',
-  card: 'M3 7h18v10H3V7Zm0 4h18M7 15h3',
-  wallet: 'M3 7h18v12H3V7Zm0 0 3-3h12l3 3M16 13h2',
-  bank: 'M3 10 12 3l9 7M5 10v9m4-9v9m6-9v9m4-9v9M3 21h18',
-  send: 'M4 12 20 4l-6 16-3-6-7-2Z',
-  robot: 'M12 3v3M7 9h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2Zm2 5h.01M15 14h.01M9 19v2m6-2v2',
-  ticket: 'M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2 2 2 0 0 0 0 4 2 2 0 0 1 0 4 2 2 0 0 1-2 2H5a2 2 0 0 1-2-2 2 2 0 0 0 0-4 2 2 0 0 1 0-4Zm9-2v12',
-  shield: 'M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z',
-  list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
-  cog: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7.5 7.5 0 0 0-2-1.2L14.6 3h-4l-.4 2.4a7.5 7.5 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5a7.4 7.4 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-1a7.5 7.5 0 0 0 2 1.2l.4 2.4h4l.4-2.4a7.5 7.5 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2Z',
-  download: 'M12 3v12m0 0 4-4m-4 4-4-4M5 21h14'
-} as const;
+import { ICON } from '@/components/admin/nav';
 
 type Module = {
   href: string;
@@ -88,6 +70,8 @@ const TONE: Record<string, string> = {
 
 export default function AdminHome() {
   const { data, loading, error } = useAdminData<Stats>('/api/admin/stats');
+  const overview = useAdminData<{ signups: Point[]; views: Point[]; tickets: Point[] }>('/api/admin/overview');
+  const queues = useAdminData<{ queues: { payouts: number; tickets: number; reports: number; verifications: number; campaigns: number } }>('/api/admin/alerts');
   const [me, setMe] = useState<Me['user']>(null);
 
   useEffect(() => {
@@ -100,16 +84,16 @@ export default function AdminHome() {
   const allowed = (p: string) => Boolean(me?.isRoot) || perms.includes(p);
   const visible = me ? MODULES.filter((m) => allowed(m.perm)) : MODULES;
 
-  const tiles: { label: string; value: string; tone?: string }[] = data
+  const tiles: { label: string; value: string; tone?: string; spark?: Point[] }[] = data
     ? [
-        { label: 'المستخدمون', value: fmt(data.users) },
+        { label: 'المستخدمون', value: fmt(data.users), spark: overview.data?.signups },
         { label: 'صنّاع المحتوى', value: fmt(data.creators) },
         { label: 'فيديوهات منشورة', value: fmt(data.videos) },
         { label: 'بلاغات مفتوحة', value: fmt(data.pendingReports), tone: 'text-ruby-300' },
         { label: 'حملات نشطة', value: fmt(data.activeCampaigns) },
         { label: 'أرباح معلّقة', value: money(data.pendingEarningsCents), tone: 'text-jade-300' },
         { label: 'جلسات ألعاب', value: fmt(data.gameSessions) },
-        { label: 'تذاكر مفتوحة', value: fmt(data.openTickets), tone: 'text-gold-300' }
+        { label: 'تذاكر مفتوحة', value: fmt(data.openTickets), tone: 'text-gold-300', spark: overview.data?.tickets }
       ]
     : [];
 
@@ -125,7 +109,33 @@ export default function AdminHome() {
             <div key={t.label} className="fx-stat fx-rise p-4 text-start">
               <div className="text-[11px] text-white/45">{t.label}</div>
               <div className={`mt-1 font-display text-xl font-black ${t.tone || 'gold-text'}`}>{t.value}</div>
+              {t.spark && <Sparkline data={t.spark} className="mt-2" />}
             </div>
+          ))}
+        </div>
+      )}
+
+      {overview.data && (
+        <div className="grid gap-3 lg:grid-cols-3">
+          <BarChart data={overview.data.signups} title="تسجيلات جديدة" />
+          <BarChart data={overview.data.views} title="مشاهدات مؤهلة" tone="jade" />
+          <BarChart data={overview.data.tickets} title="تذاكر دعم جديدة" tone="sapphire" />
+        </div>
+      )}
+
+      {queues.data && (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+          {[
+            { label: 'طلبات صرف', n: queues.data.queues.payouts, href: '/admin/payouts' },
+            { label: 'تذاكر مفتوحة', n: queues.data.queues.tickets, href: '/admin/tickets' },
+            { label: 'بلاغات', n: queues.data.queues.reports, href: '/admin/reports' },
+            { label: 'توثيق', n: queues.data.queues.verifications, href: '/admin/verifications' },
+            { label: 'حملات للمراجعة', n: queues.data.queues.campaigns, href: '/admin/campaigns' }
+          ].map((q) => (
+            <Link key={q.label} href={q.href} className={`panel flex items-center justify-between px-3 py-2.5 text-sm transition hover:border-gold-500/40 ${q.n > 0 ? 'ring-1 ring-gold-500/30' : ''}`}>
+              <span className="text-white/70">{q.label}</span>
+              <span className={`font-display text-lg font-black ${q.n > 0 ? 'text-gold-300' : 'text-white/30'}`}>{q.n}</span>
+            </Link>
           ))}
         </div>
       )}

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { api, ApiClientError } from '@/lib/client';
+import { NAV_GROUPS } from '@/components/admin/nav';
 
 type Me = {
   user: {
@@ -16,42 +17,13 @@ type Me = {
   } | null;
 };
 
-type NavItem = { href: string; label: string; perm: string };
-
-const NAV: NavItem[] = [
-  { href: '/admin', label: 'لوحة التحكم', perm: 'users.read' },
-  { href: '/admin/alerts', label: 'مركز التنبيهات', perm: 'users.read' },
-  { href: '/admin/users', label: 'المستخدمون', perm: 'users.read' },
-  { href: '/admin/verifications', label: 'توثيق الحسابات', perm: 'users.read' },
-  { href: '/admin/balance', label: 'إضافة رصيد', perm: 'users.read' },
-  { href: '/admin/videos', label: 'الفيديوهات', perm: 'videos.read' },
-  { href: '/admin/reports', label: 'البلاغات', perm: 'reports.read' },
-  { href: '/admin/messages', label: 'بلاغات المحادثات', perm: 'reports.read' },
-  { href: '/admin/tasks', label: 'المهام', perm: 'games.read' },
-  { href: '/admin/campaigns', label: 'الحملات', perm: 'ads.read' },
-  { href: '/admin/revenue', label: 'الإيرادات', perm: 'settings.read' },
-  { href: '/admin/orders', label: 'طلبات الاشتراك', perm: 'settings.read' },
-  { href: '/admin/earnings', label: 'الأرباح', perm: 'earnings.read' },
-  { href: '/admin/payouts', label: 'طلبات الصرف', perm: 'payouts.review' },
-  { href: '/admin/broadcast', label: 'إشعارات جماعية', perm: 'users.read' },
-  { href: '/admin/autopilot', label: 'الطيار الآلي', perm: 'users.read' },
-  { href: '/admin/tickets', label: 'تذاكر الدعم', perm: 'support.read' },
-  { href: '/admin/tickets', label: 'التذاكر المحوّلة لقسمي', perm: 'dept' },
-  { href: '/admin/supervisor', label: 'لوحة المشرف', perm: 'supervisor.read' },
-  { href: '/admin/balance-requests', label: 'طلبات الرصيد', perm: 'balance.request' },
-  { href: '/admin/support-ratings', label: 'تقييمات الدعم', perm: 'support.read' },
-  { href: '/admin/staff', label: 'الموظفون', perm: 'staff.manage' },
-  { href: '/admin/ai', label: 'Fortress AI', perm: 'settings.read' },
-  { href: '/admin/audit', label: 'سجل العمليات', perm: 'audit.read' },
-  { href: '/admin/settings', label: 'الإعدادات', perm: 'settings.read' }
-];
-
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [me, setMe] = useState<Me['user']>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [alertCount, setAlertCount] = useState(0);
+  const [drawer, setDrawer] = useState(false);
 
   useEffect(() => {
     api<Me>('/api/auth/me')
@@ -114,45 +86,77 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
 
-  const visible = NAV.filter((n) => allowed(n.perm));
+  const groups = NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((n) => allowed(n.perm)) })).filter((g) => g.items.length > 0);
+  const flat = groups.flatMap((g) => g.items);
+  const current = [...flat].sort((x, y) => y.href.length - x.href.length).find((n) => (n.href === '/admin' ? pathname === '/admin' : pathname === n.href || pathname.startsWith(`${n.href}/`)));
 
-  return (
-    <div className="container-fx py-6">
-      <div className="mb-4 flex items-center justify-between">
-        <div>
-          <h1 className="heading text-xl">لوحة إدارة FORTRESS</h1>
-          <p className="muted text-xs">@{me.username} · {me.isRoot ? 'المالك (كل الصلاحيات)' : me.role}</p>
-        </div>
-        <Link href="/" className="btn btn-ghost text-xs">الموقع</Link>
-      </div>
-
-      <div className="grid gap-5 lg:grid-cols-[210px_1fr]">
-        <nav className="panel h-max overflow-x-auto p-2">
-          <ul className="flex gap-1 lg:flex-col">
-            {visible.map((n) => {
-              const active = pathname === n.href;
+  const sidebar = (
+    <nav aria-label="التنقل الإداري" className="space-y-4">
+      {groups.map((g) => (
+        <div key={g.title}>
+          <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-gold-300/55">{g.title}</p>
+          <ul className="space-y-0.5">
+            {g.items.map((n) => {
+              const active = current?.href === n.href;
               return (
-                <li key={n.href}>
+                <li key={`${g.title}:${n.label}`}>
                   <Link
                     href={n.href}
-                    className={`block whitespace-nowrap rounded-lg px-3 py-2 text-sm transition ${
-                      active ? 'bg-gold-500/15 text-gold-300' : 'hover:bg-ink-700'
+                    onClick={() => setDrawer(false)}
+                    aria-current={active ? 'page' : undefined}
+                    className={`group flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] transition ${
+                      active ? 'bg-gold-500/15 text-gold-200 ring-1 ring-gold-500/30' : 'text-white/65 hover:bg-white/[0.05] hover:text-white'
                     }`}
                   >
-                    <span className="flex items-center justify-between gap-2">
-                      <span>{n.label}</span>
-                      {n.href === '/admin/alerts' && alertCount > 0 && (
-                        <span className="rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                          {alertCount > 99 ? '99+' : alertCount}
-                        </span>
-                      )}
-                    </span>
+                    <svg viewBox="0 0 24 24" className={`h-4 w-4 shrink-0 ${active ? 'text-gold-300' : 'text-white/35 group-hover:text-gold-300'}`} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d={n.icon} />
+                    </svg>
+                    <span className="min-w-0 flex-1 truncate">{n.label}</span>
+                    {n.href === '/admin/alerts' && alertCount > 0 && (
+                      <span className="rounded-full bg-ruby-500 px-1.5 py-0.5 text-[10px] font-bold text-white">{alertCount > 99 ? '99+' : alertCount}</span>
+                    )}
                   </Link>
                 </li>
               );
             })}
           </ul>
-        </nav>
+        </div>
+      ))}
+    </nav>
+  );
+
+  return (
+    <div className="container-fx py-4 sm:py-6">
+      <header className="panel sticky top-2 z-30 mb-4 flex items-center gap-3 px-3 py-2.5 backdrop-blur-xl">
+        <button type="button" className="btn btn-ghost h-9 w-9 shrink-0 !p-0 lg:hidden" aria-label="القائمة" aria-expanded={drawer} onClick={() => setDrawer(true)}>
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        </button>
+        <div className="min-w-0 flex-1">
+          <h1 className="heading truncate text-base sm:text-lg">{current?.label ?? 'لوحة إدارة FORTRESS'}</h1>
+          <p className="muted truncate text-[11px]">FORTRESS · @{me.username} · {me.isRoot ? 'المالك (كل الصلاحيات)' : me.role}</p>
+        </div>
+        <Link href="/admin/alerts" className="btn btn-ghost relative h-9 w-9 shrink-0 !p-0" aria-label={`التنبيهات${alertCount ? ` (${alertCount})` : ''}`}>
+          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" /></svg>
+          {alertCount > 0 && <span className="absolute -end-1 -top-1 rounded-full bg-ruby-500 px-1 text-[9px] font-bold text-white">{alertCount > 99 ? '99+' : alertCount}</span>}
+        </Link>
+        <Link href="/" className="btn btn-ghost h-9 shrink-0 px-3 text-xs">الموقع</Link>
+      </header>
+
+      {drawer && (
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="القائمة">
+          <button type="button" className="absolute inset-0 bg-black/70" aria-label="إغلاق" onClick={() => setDrawer(false)} />
+          <div className="absolute inset-y-0 end-0 w-[82%] max-w-[320px] overflow-y-auto border-s border-gold-500/20 bg-ink-900 p-3 shadow-2xl">
+            <div className="mb-3 flex items-center justify-between">
+              <span className="heading text-base">FORTRESS</span>
+              <button type="button" className="btn btn-ghost h-8 w-8 !p-0" onClick={() => setDrawer(false)} aria-label="إغلاق">✕</button>
+            </div>
+            {sidebar}
+          </div>
+        </div>
+      )}
+
+      <div className="grid gap-5 lg:grid-cols-[232px_minmax(0,1fr)]">
+        <aside className="panel sticky top-20 hidden h-[calc(100vh-7rem)] overflow-y-auto p-3 lg:block">{sidebar}</aside>
         <section className="min-w-0">{children}</section>
       </div>
     </div>

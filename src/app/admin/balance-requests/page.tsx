@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useAdminData, AdminHeading, Panel, State, Th, Td, Badge } from '@/components/admin/AdminUI';
+import { useAdminData, AdminHeading, Panel, State, Th, Td, Badge, usePaged, TableTools, Pager } from '@/components/admin/AdminUI';
 import { api, ago, ApiClientError } from '@/lib/client';
 
 type Item = {
@@ -15,6 +15,7 @@ function fmt(kind: string, amount: number) {
 
 export default function BalanceRequests() {
   const { data, loading, error, reload } = useAdminData<{ canApprove: boolean; items: Item[] }>('/api/admin/balance-requests');
+  const pg = usePaged(data?.items, (i, n) => `${i.requester} ${i.target} ${i.kind} ${i.status} ${i.note}`.toLowerCase().includes(n), 15);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [form, setForm] = useState({ target: '', kind: 'POINTS', amount: '', note: '' });
@@ -66,6 +67,8 @@ export default function BalanceRequests() {
       )}
       <State loading={loading} error={error} empty={!!data && data.items.length === 0} />
       {data && data.items.length > 0 && (
+        <>
+        <TableTools q={pg.q} setQ={pg.setQ} total={pg.total} all={pg.all} placeholder="بحث بالطالب أو المستخدم أو الحالة" />
         <Panel>
           <div className="overflow-x-auto">
             <table className="w-full">
@@ -73,7 +76,7 @@ export default function BalanceRequests() {
                 <Th>الطالب</Th><Th>المستخدم</Th><Th>المبلغ</Th><Th>السبب</Th><Th>الحالة</Th><Th>المراجع</Th><Th>الوقت</Th><Th></Th>
               </tr></thead>
               <tbody>
-                {data.items.map((i) => (
+                {pg.rows.map((i) => (
                   <tr key={i.id} className="border-b border-[color:var(--line)]/50">
                     <Td>@{i.requester}</Td><Td>@{i.target}</Td><Td>{fmt(i.kind, i.amount)}</Td>
                     <Td className="max-w-[220px] text-xs">{i.note}</Td>
@@ -94,6 +97,8 @@ export default function BalanceRequests() {
             </table>
           </div>
         </Panel>
+        <Pager page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+        </>
       )}
     </div>
   );
