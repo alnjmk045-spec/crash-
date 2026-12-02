@@ -20,6 +20,20 @@ jobs:
     name: Tests and production build
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: fortress
+          POSTGRES_PASSWORD: fortress
+          POSTGRES_DB: fortress
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fortress -d fortress"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
       DATABASE_URL: postgresql://fortress:fortress@localhost:5432/fortress?schema=public
       AUTH_SECRET: ci-only-secret-do-not-use-in-production-32chars
