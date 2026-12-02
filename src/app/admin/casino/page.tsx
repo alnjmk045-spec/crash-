@@ -24,28 +24,50 @@ function ChipGrants() {
   const [reason, setReason] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [ask, setAsk] = useState(false);
+  const [ok, setOk] = useState(false);
   const cap = data ? (target === 'ALL' ? data.caps.ALL_USERS_ADD : data.caps.PER_USER_ADD) : 0;
 
-  async function submit() {
-    setMsg('');
-    const n = Number(amount);
-    if (!Number.isInteger(n) || n < 0) return setMsg('اكتب رقم صحيح');
-    const who = target === 'ALL' ? 'كل المستخدمين النشطين' : user || '؟';
-    if (!window.confirm(`${mode === 'ADD' ? 'إضافة' : 'ضبط الرصيد على'} ${n} رقاقة لـ ${who}؟ (رقائق لعب فقط)`)) return;
+  const n = Number(amount);
+  const who = target === 'ALL' ? 'كل المستخدمين النشطين' : user.trim();
+  const problem = !amount ? 'اكتب المبلغ' : !Number.isInteger(n) ? 'المبلغ لازم رقم صحيح' : target === 'USER' && !user.trim() ? 'اكتب اسم المستخدم أو الإيميل' : reason.trim().length < 3 ? 'اكتب السبب (٣ حروف على الأقل)' : cap && !(target === 'USER' && mode === 'SET') && n > cap ? `الحد الأقصى ${fmt(cap)}` : '';
+
+  function newId() {
+    try {
+      if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+    } catch {}
+    return `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
+  }
+
+  async function run() {
+    setAsk(false);
     setBusy(true);
+    setMsg('');
     try {
       const r = await api<{ users: number; granted: number; skipped: number; totalDelta: number }>('/api/admin/chips', {
         method: 'POST',
-        json: { target, user: target === 'USER' ? user : undefined, mode: target === 'ALL' ? 'ADD' : mode, amount: n, reason, requestId: crypto.randomUUID() }
+        json: { target, user: target === 'USER' ? user.trim() : undefined, mode: target === 'ALL' ? 'ADD' : mode, amount: n, reason: reason.trim(), requestId: newId() }
       });
-      setMsg(`تم: ${r.granted} مستخدم، إجمالي ${r.totalDelta} رقاقة`);
+      setOk(true);
+      setMsg(r.granted === 0 ? 'ما اتغيرش حاجة (الرصيد نفسه)' : `تم ✓ ${r.granted} مستخدم، إجمالي ${fmt(r.totalDelta)} رقاقة`);
       setAmount('');
       reload();
     } catch (e) {
-      setMsg(e instanceof ApiClientError ? e.message : 'تعذّر التنفيذ');
+      setOk(false);
+      setMsg(e instanceof ApiClientError ? e.message : 'تعذّر التنفيذ، جرّب تاني');
     } finally {
       setBusy(false);
     }
+  }
+
+  function submit() {
+    setMsg('');
+    if (problem) {
+      setOk(false);
+      setMsg(problem);
+      return;
+    }
+    setAsk(true);
   }
 
   const inp = 'w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white';
@@ -66,8 +88,18 @@ function ChipGrants() {
       {target === 'USER' && <input className={inp} placeholder="اسم المستخدم أو الإيميل" value={user} onChange={(e) => setUser(e.target.value)} />}
       <input className={inp} inputMode="numeric" placeholder={mode === 'SET' && target === 'USER' ? 'الرصيد الجديد' : `المبلغ (حتى ${fmt(cap)})`} value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} />
       <input className={inp} placeholder="السبب (مطلوب)" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} />
-      <button type="button" disabled={busy || reason.trim().length < 3 || !amount} onClick={() => void submit()} className="w-full rounded-full py-2 text-sm font-black text-black disabled:opacity-50" style={{ background: 'linear-gradient(180deg,#fff1b0,#e0a93a)' }}>{busy ? '...' : 'تنفيذ'}</button>
-      {msg && <p className="text-xs text-gold-200">{msg}</p>}
+      {ask ? (
+        <div className="space-y-2 rounded-xl border border-gold-400/50 bg-black/40 p-3 text-sm text-white">
+          <p>{mode === 'SET' && target === 'USER' ? 'ضبط الرصيد على' : 'إضافة'} <b className="text-gold-200">{fmt(n)}</b> رقاقة لـ <b className="text-gold-200">{who}</b>؟ (رقائق لعب فقط)</p>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setAsk(false)} className="flex-1 rounded-full border border-white/25 py-2 text-xs font-bold text-white/80">إلغاء</button>
+            <button type="button" onClick={() => void run()} className="flex-1 rounded-full py-2 text-xs font-black text-black" style={{ background: 'linear-gradient(180deg,#fff1b0,#e0a93a)' }}>تأكيد</button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" disabled={busy} onClick={submit} className="w-full rounded-full py-2 text-sm font-black text-black disabled:opacity-50" style={{ background: 'linear-gradient(180deg,#fff1b0,#e0a93a)' }}>{busy ? 'جارٍ التنفيذ...' : 'تنفيذ'}</button>
+      )}
+      {msg && <p role="status" className={`rounded-lg px-3 py-2 text-xs font-bold ${ok ? 'bg-emerald-500/15 text-emerald-300' : 'bg-red-500/15 text-red-300'}`}>{msg}</p>}
       {data && data.grants.length > 0 && (
         <div className="max-h-52 space-y-1 overflow-auto text-[11px] text-white/70">
           {data.grants.map((g) => (

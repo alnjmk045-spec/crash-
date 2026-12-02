@@ -363,15 +363,6 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
                 {lang === 'ar' ? 'EN' : 'ع'}
               </button>
 
-              {me && (
-                <Link href="/notifications" className="btn-icon relative" aria-label={t.notifications}>
-                  <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                    <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-                    <path d="M13.7 21a2 2 0 0 1-3.4 0" />
-                  </svg>
-                </Link>
-              )}
-
               {ready && !me && (
                 <div className="flex items-center gap-2">
                   <Link href="/login" className="btn-ghost hidden h-10 sm:inline-flex">
