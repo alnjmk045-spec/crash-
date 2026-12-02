@@ -131,6 +131,33 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
     };
   }, [signedIn, pathname]);
 
+  // Android app: hand this device's FCM token to the server so native push reaches the closed app.
+  useEffect(() => {
+    if (!signedIn) return;
+    const bridge = (window as unknown as { FortressApp?: { getPushToken?: () => string } }).FortressApp;
+    if (!bridge?.getPushToken) return;
+    let tries = 0;
+    const send = () => {
+      let tok = '';
+      try {
+        tok = bridge.getPushToken?.() ?? '';
+      } catch {
+        tok = '';
+      }
+      if (tok.length >= 20) {
+        void api('/api/notifications/fcm', { method: 'POST', json: { token: tok } }).catch(() => null);
+        return true;
+      }
+      return false;
+    };
+    if (send()) return;
+    const t = window.setInterval(() => {
+      tries += 1;
+      if (send() || tries > 10) window.clearInterval(t);
+    }, 3000);
+    return () => window.clearInterval(t);
+  }, [signedIn]);
+
   function toggleSidebar() {
     setCollapsed((v) => {
       const next = !v;
