@@ -77,7 +77,11 @@ export async function sendEmail(to: string, subject: string, html: string, text:
 /* ----------------------------- templates ----------------------------- */
 
 /** Shared dark/gold shell so every transactional email matches the brand. */
-function shell(title: string, bodyHtml: string): string {
+function esc(v: string): string {
+  return v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function shell(title: string, bodyHtml: string, englishLine = ''): string {
   return `<!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;padding:0;background:#0b0b0f;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Tahoma,Arial,sans-serif">
@@ -92,6 +96,7 @@ function shell(title: string, bodyHtml: string): string {
           <h1 style="margin:0;font-size:19px;color:#ffffff;text-align:center">${title}</h1>
         </td></tr>
         <tr><td style="padding:12px 28px 26px;color:#c9c9d4;font-size:14px;line-height:1.9">${bodyHtml}</td></tr>
+        ${englishLine ? `<tr><td dir="ltr" style="padding:0 28px 16px;color:#9a9aa8;font-size:12px;line-height:1.7;text-align:center">${englishLine}</td></tr>` : ''}
         <tr><td style="padding:0 28px 24px">
           <p style="margin:0;font-size:11px;color:#6f6f7d;text-align:center;line-height:1.8">
             هذه رسالة آلية من منصة FORTRESS — لا ترد عليها.<br>
@@ -105,7 +110,7 @@ function shell(title: string, bodyHtml: string): string {
 }
 
 export function resetPasswordEmail(opts: { username: string; link: string; minutes: number }) {
-  const { username, link, minutes } = opts;
+  const username = esc(opts.username); const { link, minutes } = opts;
   const html = shell(
     'استعادة كلمة المرور',
     `<p style="margin:0 0 14px">مرحبًا <strong style="color:#f4d47c">@${username}</strong>،</p>
@@ -114,7 +119,8 @@ export function resetPasswordEmail(opts: { username: string; link: string; minut
        <a href="${link}" style="display:inline-block;background:linear-gradient(135deg,#f4d47c,#c9a227);color:#1a1408;font-weight:800;text-decoration:none;padding:14px 30px;border-radius:14px;font-size:14px">تعيين كلمة مرور جديدة</a>
      </p>
      <p style="margin:0 0 10px;font-size:12px;color:#9a9aa8">الرابط صالح لمدة ${minutes} دقيقة ويُستخدم مرة واحدة فقط.</p>
-     <p style="margin:0;font-size:11px;color:#6f6f7d;word-break:break-all">${link}</p>`
+     <p style="margin:0;font-size:11px;color:#6f6f7d;word-break:break-all">${link}</p>`,
+    `Reset your FORTRESS password. This link is valid for ${minutes} minutes and works once.`
   );
   const text = [
     `@${username}`,
@@ -126,7 +132,7 @@ export function resetPasswordEmail(opts: { username: string; link: string; minut
 }
 
 export function welcomeEmail(opts: { username: string; link: string }) {
-  const { username, link } = opts;
+  const username = esc(opts.username); const { link } = opts;
   const html = shell(
     'أهلًا بك في FORTRESS',
     `<p style="margin:0 0 14px">أهلًا <strong style="color:#f4d47c">@${username}</strong> 👋</p>
@@ -140,7 +146,7 @@ export function welcomeEmail(opts: { username: string; link: string }) {
 }
 
 export function verifyEmailMail(opts: { username: string; link: string; hours: number }) {
-  const { username, link, hours } = opts;
+  const username = esc(opts.username); const { link, hours } = opts;
   const html = shell(
     'تأكيد البريد الإلكتروني',
     `<p style="margin:0 0 14px">مرحبًا <strong style="color:#f4d47c">@${username}</strong>،</p>
@@ -149,7 +155,8 @@ export function verifyEmailMail(opts: { username: string; link: string; hours: n
        <a href="${link}" style="display:inline-block;background:linear-gradient(135deg,#f4d47c,#c9a227);color:#1a1408;font-weight:800;text-decoration:none;padding:14px 30px;border-radius:14px;font-size:14px">تأكيد البريد</a>
      </p>
      <p style="margin:0 0 10px;font-size:12px;color:#9a9aa8">الرابط صالح ${hours} ساعة ويُستخدم مرة واحدة.</p>
-     <p style="margin:0;font-size:11px;color:#6f6f7d;word-break:break-all">${link}</p>`
+     <p style="margin:0;font-size:11px;color:#6f6f7d;word-break:break-all">${link}</p>`,
+    `Confirm your email for FORTRESS. This link is valid for ${hours} hours and works once.`
   );
   const text = `@${username} — لتأكيد بريدك على FORTRESS (صالح ${hours} ساعة): ${link}`;
   return { html, text };
