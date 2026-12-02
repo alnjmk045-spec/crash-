@@ -16,6 +16,17 @@ export const dynamic = 'force-dynamic';
 
 type Params = { params: { id: string } };
 
+/** Adds a one-time "staff joined" system line the first time a given staff member enters the conversation. */
+async function ensureStaffJoinLine(ticketId: string, staff: { id: string; username: string }) {
+  const existing = await prisma.ticketMessage.findFirst({ where: { ticketId, userId: staff.id, kind: 'system' }, select: { id: true } });
+  if (existing) return;
+  const profile = await prisma.profile.findUnique({ where: { userId: staff.id }, select: { displayName: true } });
+  const name = profile?.displayName?.trim() || `@${staff.username}`;
+  await prisma.ticketMessage.create({
+    data: { ticketId, userId: staff.id, body: `انضم ${name} من فريق الدعم للمحادثة 👋`, isStaff: true, kind: 'system' }
+  });
+}
+
 export async function GET(_req: Request, { params }: Params) {
   try {
     const user = await requireUser();
@@ -37,8 +48,14 @@ export async function GET(_req: Request, { params }: Params) {
       where: { scope: `ticket:${ticket.id}`, userId: { not: user.id }, expiresAt: { gt: now } },
       select: { userId: true }
     });
+    const authorIds = [...new Set(ticket.messages.map((m) => m.userId))];
+    const authors = authorIds.length
+      ? await prisma.user.findMany({ where: { id: { in: authorIds } }, select: { id: true, username: true, profile: { select: { displayName: true } } } })
+      : [];
+    const authorById = new Map(authors.map((a) => [a.id, a.profile?.displayName?.trim() || `@${a.username}`]));
     const messages = ticket.messages.map((m) => ({
       ...m,
+      authorName: authorById.get(m.userId) ?? null,
       // Ticks only on the viewer's own messages.
       status: m.isStaff !== viewerIsOwner ? (m.readAt ? 'read' : m.deliveredAt ? 'delivered' : 'sent') : undefined
     }));
@@ -110,6 +127,7 @@ export async function PATCH(req: Request, { params }: Params) {
     }
     if (b.action === 'assign') {
       await prisma.supportTicket.update({ where: { id: ticket.id }, data: { assigneeId: b.to === 'me' ? user.id : null } });
+      if (b.to === 'me') await ensureStaffJoinLine(ticket.id, user);
     } else if (b.action === 'status') {
       await prisma.supportTicket.update({ where: { id: ticket.id }, data: { status: b.status } });
       if (b.status === 'RESOLVED' || b.status === 'CLOSED') {
@@ -138,6 +156,7 @@ export async function POST(req: Request, { params }: Params) {
 
     const { body } = messageSchema.parse(await readJson(req));
     await checkRateLimit(`ticket-msg:${user.id}`, 20, 60);
+    if (isStaff) await ensureStaffJoinLine(ticket.id, user);
     const message = await prisma.ticketMessage.create({
       data: { ticketId: ticket.id, userId: user.id, body, isStaff }
     });

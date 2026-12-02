@@ -1,0 +1,33 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'fs';
+
+describe('support bubble persistence + staff presence', () => {
+  const route = readFileSync('src/app/api/support/tickets/[id]/route.ts', 'utf8');
+  const bubble = readFileSync('src/components/Assistant.tsx', 'utf8');
+
+  it('ticket messages carry a kind so system lines can render', () => {
+    expect(readFileSync('prisma/schema.prisma', 'utf8')).toMatch(/model TicketMessage \{[\s\S]*kind\s+String\s+@default\("text"\)/);
+  });
+  it('a staff-joined system line is written on first reply and on taking a ticket', () => {
+    expect(route).toMatch(/ensureStaffJoinLine/);
+    expect(route).toMatch(/kind: 'system'/);
+    expect(route).toMatch(/if \(isStaff\) await ensureStaffJoinLine/);
+    expect(route).toMatch(/if \(b\.to === 'me'\) await ensureStaffJoinLine/);
+  });
+  it('the ticket API exposes staff author names for message labels', () => {
+    expect(route).toMatch(/authorName/);
+    expect(route).toMatch(/profile:\s*\{ select: \{ displayName: true \} \}/);
+  });
+  it('the bubble restores the latest ticket conversation and polls it', () => {
+    expect(bubble).toMatch(/\/api\/support\/tickets/);
+    expect(bubble).toMatch(/loadTicket/);
+    expect(bubble).toMatch(/setInterval\(\(\) => loadTicket\(ticketId\), 15000\)/);
+  });
+  it('inside a ticket the bubble posts to the ticket, not the AI', () => {
+    expect(bubble).toMatch(/if \(ticketId && ticketStatus !== 'CLOSED'\)/);
+  });
+  it('system lines render centered and staff bubbles carry the staff name', () => {
+    expect(bubble).toMatch(/t\.role === 'system'/);
+    expect(bubble).toMatch(/دعم فورتريس<\/p>/);
+  });
+});

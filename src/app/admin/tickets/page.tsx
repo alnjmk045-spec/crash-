@@ -24,7 +24,7 @@ type Row = {
 };
 
 type Transfer = { id: string; fromLabel: string | null; toLabel: string; note: string; by: string; createdAt: string };
-type Detail = Row & { transfers?: Transfer[]; messages: { id: string; body: string; isStaff: boolean; createdAt: string; status?: 'sent' | 'delivered' | 'read' }[] };
+type Detail = Row & { transfers?: Transfer[]; messages: { id: string; body: string; isStaff: boolean; kind?: string; authorName?: string | null; createdAt: string; status?: 'sent' | 'delivered' | 'read' }[] };
 
 const DEPTS: [string, string][] = [
   ['finance_review', 'المالية'],
@@ -160,10 +160,14 @@ export default function AdminTickets() {
               )}
             </div>
             <div className="flex-1 space-y-2 overflow-y-auto py-2">
-              {active.messages.map((m) => (
+              {active.messages.map((m) => m.kind === 'system' ? (
+                <div key={m.id} className="flex justify-center">
+                  <span className="rounded-full bg-white/[0.05] px-3 py-1 text-center text-[10px] text-white/45">{m.body}</span>
+                </div>
+              ) : (
                 <div key={m.id} className={`max-w-[85%] rounded-xl p-3 text-sm ${m.isStaff ? 'ml-auto border border-gold-400/30 bg-gold-500/15' : 'border border-white/[0.06] bg-ink-700'}`}>
                   <p className="whitespace-pre-wrap">{m.body}</p>
-                  <p className="muted mt-1 flex items-center gap-1 text-[10px]">{m.isStaff ? 'الدعم' : 'المستخدم'} · {ago(m.createdAt)} {m.isStaff && <ChatTicks status={m.status} />}</p>
+                  <p className="muted mt-1 flex items-center gap-1 text-[10px]">{m.isStaff ? (m.authorName ?? 'الدعم') : 'المستخدم'} · {ago(m.createdAt)} {m.isStaff && <ChatTicks status={m.status} />}</p>
                 </div>
               ))}
               {live.otherTyping && <TypingDots label="المستخدم يكتب الآن..." />}

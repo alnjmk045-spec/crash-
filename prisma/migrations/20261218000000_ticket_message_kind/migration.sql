@@ -1,0 +1,1 @@
+ALTER TABLE "TicketMessage" ADD COLUMN "kind" TEXT NOT NULL DEFAULT 'text';

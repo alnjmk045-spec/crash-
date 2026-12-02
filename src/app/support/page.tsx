@@ -21,6 +21,8 @@ type Message = {
   id: string;
   body: string;
   isStaff: boolean;
+  kind?: string;
+  authorName?: string | null;
   createdAt: string;
   userId: string;
   status?: 'sent' | 'delivered' | 'read';
@@ -165,10 +167,14 @@ export default function SupportPage() {
                 <button type="button" className="chip text-xs" aria-pressed={live.sound} onClick={live.toggleSound}>الصوت: {live.sound ? 'يعمل' : 'مكتوم'}</button>
               </div>
               <div className="flex-1 space-y-3 overflow-y-auto py-2">
-                {active.messages.map((m) => (
+                {active.messages.map((m) => m.kind === 'system' ? (
+                  <div key={m.id} className="flex justify-center">
+                    <span className="rounded-full bg-white/[0.05] px-3 py-1 text-center text-[10px] text-white/45">{m.body}</span>
+                  </div>
+                ) : (
                   <div key={m.id} className={`max-w-[85%] rounded-xl p-3 text-sm ${m.isStaff ? 'ml-auto bg-gold-500/15' : 'bg-ink-700'}`}>
                     <p className="whitespace-pre-wrap">{m.body}</p>
-                    <p className="muted mt-1 flex items-center gap-1 text-[10px]">{m.isStaff ? 'فريق الدعم' : 'أنت'} · {ago(m.createdAt)} {!m.isStaff && <ChatTicks status={m.status} />}</p>
+                    <p className="muted mt-1 flex items-center gap-1 text-[10px]">{m.isStaff ? `${m.authorName ?? 'فريق الدعم'} · فريق الدعم` : 'أنت'} · {ago(m.createdAt)} {!m.isStaff && <ChatTicks status={m.status} />}</p>
                   </div>
                 ))}
                 {live.otherTyping && <TypingDots label="فريق الدعم يكتب الآن..." />}

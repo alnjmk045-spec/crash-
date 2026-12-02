@@ -5,7 +5,17 @@ import { api, ApiClientError } from '@/lib/client';
 import { cn } from '@/lib/utils';
 
 type Tick = 'sent' | 'delivered' | 'read' | 'failed';
-type Turn = { role: 'user' | 'assistant'; content: string; at?: number; tick?: Tick };
+type Turn = { role: 'user' | 'assistant' | 'system'; content: string; at?: number; tick?: Tick; name?: string | null };
+
+type TicketMessageDto = {
+  id: string;
+  body: string;
+  isStaff: boolean;
+  kind?: string;
+  authorName?: string | null;
+  createdAt: string;
+  status?: Tick;
+};
 
 type Viewer = {
   displayName: string;
@@ -40,7 +50,47 @@ export function Assistant() {
   const [handoff, setHandoff] = useState<HandoffState>('idle');
   const [handoffMsg, setHandoffMsg] = useState('');
   const [ticketId, setTicketId] = useState<string | null>(null);
+  const [ticketStatus, setTicketStatus] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
+
+  // The staff conversation lives server-side on the ticket, so reopening the
+  // bubble (or the app, or another device) restores it for the logged-in user.
+  async function loadTicket(id: string) {
+    try {
+      const r = await api<{ ticket: { id: string; status: string; messages: TicketMessageDto[] } }>(`/api/support/tickets/${id}`);
+      setTicketId(r.ticket.id);
+      setTicketStatus(r.ticket.status);
+      setHandoff('done');
+      setTurns(
+        r.ticket.messages.map((m) => {
+          const at = new Date(m.createdAt).getTime();
+          if (m.kind === 'system') return { role: 'system' as const, content: m.body, at };
+          if (m.isStaff) return { role: 'assistant' as const, content: m.body, at, name: m.authorName ?? 'فريق الدعم' };
+          return { role: 'user' as const, content: m.body, at, tick: m.status ?? 'sent' };
+        })
+      );
+    } catch {
+      // Logged out or ticket gone - the bubble simply stays in AI mode.
+    }
+  }
+
+  useEffect(() => {
+    api<{ items: { id: string }[] }>('/api/support/tickets')
+      .then((r) => {
+        const latest = r.items?.[0];
+        if (latest) loadTicket(latest.id);
+      })
+      .catch(() => null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Light polling keeps an open staff conversation live without websockets.
+  useEffect(() => {
+    if (!open || !ticketId) return;
+    const timer = setInterval(() => loadTicket(ticketId), 15000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, ticketId]);
 
   useEffect(() => {
     api<{ live: boolean; provider?: string }>('/api/ai/chat')
@@ -67,6 +117,23 @@ export function Assistant() {
       setTurns((prev) => prev.map((t) => (t.at === at && t.role === 'user' ? { ...t, tick } : t)));
     setTurns((prev) => [...prev, { role: 'user', content: text, at, tick: 'sent' }]);
     const deliveredTimer = setTimeout(() => setTick('delivered'), 450);
+    // Inside an active staff conversation the message goes to the ticket, not the AI.
+    if (ticketId && ticketStatus !== 'CLOSED') {
+      try {
+        await api(`/api/support/tickets/${ticketId}`, { method: 'POST', json: { body: text } });
+        clearTimeout(deliveredTimer);
+        setTick('delivered');
+        await loadTicket(ticketId);
+      } catch (e) {
+        clearTimeout(deliveredTimer);
+        setTick('failed');
+        const msg = e instanceof Error ? e.message : 'حصلت مشكلة — جرّب تاني.';
+        setTurns((prev) => [...prev, { role: 'assistant', content: msg, at: Date.now() }]);
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     try {
       const r = await api<{ answer: string; live: boolean; provider?: string; viewer: Viewer }>('/api/ai/chat', {
         method: 'POST',
@@ -103,6 +170,7 @@ export function Assistant() {
       setTicketId(r.ticket?.id ?? null);
       setHandoffMsg(r.message || 'تم تحويل المحادثة إلى فريق الدعم.');
       setHandoff('done');
+      if (r.ticket?.id) await loadTicket(r.ticket.id);
     } catch (e) {
       const msg =
         e instanceof ApiClientError && e.status === 401
@@ -115,11 +183,15 @@ export function Assistant() {
     }
   }
 
-  const statusLabel = live
-    ? provider
-      ? `AI مباشر · ${provider}`
-      : 'AI مباشر'
-    : 'محرك المنصة الذكي';
+  const statusLabel = ticketId
+    ? ticketStatus === 'CLOSED'
+      ? 'محادثة دعم مغلقة'
+      : 'محادثة مع فريق الدعم'
+    : live
+      ? provider
+        ? `AI مباشر · ${provider}`
+        : 'AI مباشر'
+      : 'محرك المنصة الذكي';
 
   return (
     <>
@@ -211,11 +283,17 @@ export function Assistant() {
                 </div>
               )}
 
-              {turns.map((t, i) => (
-                <Bubble key={i} role={t.role} at={t.at} tick={t.tick}>
-                  {t.content}
-                </Bubble>
-              ))}
+              {turns.map((t, i) =>
+                t.role === 'system' ? (
+                  <div key={i} className="flex justify-center">
+                    <span className="rounded-full bg-white/[0.05] px-3 py-1 text-center text-[10px] text-white/45">{t.content}</span>
+                  </div>
+                ) : (
+                  <Bubble key={i} role={t.role} at={t.at} tick={t.tick} name={t.name}>
+                    {t.content}
+                  </Bubble>
+                )
+              )}
 
               {busy && (
                 <div className="flex justify-end" role="status" aria-live="polite">
@@ -230,7 +308,7 @@ export function Assistant() {
                 </div>
               )}
 
-              {handoff === 'done' && (
+              {handoff === 'done' && handoffMsg && (
                 <div className="rounded-xl border border-jade-400/30 bg-jade-400/[0.08] p-3 text-[11.5px] leading-relaxed text-jade-300">
                   <p className="font-bold">✓ تم التحويل لموظف خدمة العملاء</p>
                   <p className="mt-1 text-white/70">{handoffMsg}</p>
@@ -249,7 +327,7 @@ export function Assistant() {
               )}
             </div>
 
-            {handoff !== 'done' && (
+            {handoff !== 'done' && !ticketId && (
               <div className="border-t border-white/[0.05] px-3 py-2">
                 <button
                   onClick={escalate}
@@ -309,12 +387,14 @@ function Bubble({
   role,
   children,
   at,
-  tick
+  tick,
+  name
 }: {
   role: 'user' | 'assistant';
   children: React.ReactNode;
   at?: number;
   tick?: Tick;
+  name?: string | null;
 }) {
   const time = at ? new Date(at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '';
   return (
@@ -327,6 +407,7 @@ function Bubble({
             : 'rounded-ee-md bg-ink-850 text-white/85 ring-1 ring-white/[0.06]'
         )}
       >
+        {name && <p className="mb-0.5 text-[10px] font-bold text-gold-300">{name} · دعم فورتريس</p>}
         {children}
         {(time || tick) && (
           <span className="mt-1 flex items-center justify-end gap-1 text-[9px] text-white/35">

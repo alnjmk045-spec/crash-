@@ -917,6 +917,8 @@ model TicketMessage {
   userId      String
   body        String    @db.Text
   isStaff     Boolean   @default(false)
+  /// "text" = normal message, "system" = auto line (e.g. staff joined). Rendered centered.
+  kind        String    @default("text")
   createdAt   DateTime  @default(now())
   deliveredAt DateTime?
   readAt      DateTime?
