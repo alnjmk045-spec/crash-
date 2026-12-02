@@ -86,7 +86,8 @@ const patchSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('assign'), to: z.enum(['me', 'none']).default('me') }),
   z.object({ action: z.literal('status'), status: z.enum(['OPEN', 'PENDING_USER', 'RESOLVED', 'CLOSED']) }),
   z.object({ action: z.literal('priority'), priority: z.enum(['low', 'normal', 'high', 'urgent']) }),
-  z.object({ action: z.literal('transfer'), department: z.string().min(2).max(40), note: z.string().trim().min(3).max(300) })
+  z.object({ action: z.literal('transfer'), department: z.string().min(2).max(40), note: z.string().trim().min(3).max(300) }),
+  z.object({ action: z.literal('close') })
 ]);
 
 /** Owner rates the support; staff take, resolve or re-prioritise a ticket. */
@@ -106,6 +107,28 @@ export async function PATCH(req: Request, { params }: Params) {
       await prisma.supportTicket.update({ where: { id: ticket.id }, data: { rating: b.rating, ratingNote: note, ratedAt: new Date() } });
       const staff = await creditRating(ticket.id, user.id, b.rating, note);
       return ok({ rated: true, staffCredited: staff.length });
+    }
+    if (b.action === 'close') {
+      const isOwner = ticket.userId === user.id;
+      if (!isOwner && !isStaff) throw new ApiError(403, 'غير مصرح', 'FORBIDDEN');
+      if (ticket.status === 'CLOSED') return ok({ closed: true, already: true });
+      let line: string;
+      if (isOwner) {
+        line = 'أنهى العميل المحادثة';
+      } else {
+        const profile = await prisma.profile.findUnique({ where: { userId: user.id }, select: { displayName: true } });
+        const name = profile?.displayName?.trim() || `@${user.username}`;
+        line = `أغلق ${name} من فريق الدعم المحادثة ✅`;
+      }
+      await prisma.$transaction([
+        prisma.supportTicket.update({ where: { id: ticket.id }, data: { status: 'CLOSED' } }),
+        prisma.ticketMessage.create({ data: { ticketId: ticket.id, userId: user.id, body: line, isStaff: !isOwner, kind: 'system' } })
+      ]);
+      if (!isOwner) {
+        // Staff closed: prompt the customer to rate the service.
+        await notify({ userId: ticket.userId, type: 'SUPPORT', title: `اتقفلت محادثتك: ${ticket.subject}`, body: 'قيّم خدمة فريق الدعم من صفحة الدعم، تقييمك بيوصل للموظفين اللي ردّوا عليك.', link: '/support' }).catch(() => null);
+      }
+      return ok({ closed: true });
     }
     if (!isStaff) throw new ApiError(403, 'غير مصرح', 'FORBIDDEN');
     if (b.action === 'transfer') {

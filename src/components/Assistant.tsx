@@ -51,7 +51,49 @@ export function Assistant() {
   const [handoffMsg, setHandoffMsg] = useState('');
   const [ticketId, setTicketId] = useState<string | null>(null);
   const [ticketStatus, setTicketStatus] = useState<string | null>(null);
+  const [historyId, setHistoryId] = useState<string | null>(null);
+  const [viewingHistory, setViewingHistory] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
+
+  function toTurns(messages: TicketMessageDto[]): Turn[] {
+    return messages.map((m) => {
+      const at = new Date(m.createdAt).getTime();
+      if (m.kind === 'system') return { role: 'system' as const, content: m.body, at };
+      if (m.isStaff) return { role: 'assistant' as const, content: m.body, at, name: m.authorName ?? 'فريق الدعم' };
+      return { role: 'user' as const, content: m.body, at, tick: m.status ?? 'sent' };
+    });
+  }
+
+  // Read-only view of a closed conversation; history stays reachable from the bubble.
+  async function viewHistory(id: string) {
+    try {
+      const r = await api<{ ticket: { messages: TicketMessageDto[] } }>(`/api/support/tickets/${id}`);
+      setTurns(toTurns(r.ticket.messages));
+      setViewingHistory(true);
+    } catch {
+      // gone or logged out
+    }
+  }
+
+  async function closeChat() {
+    if (!ticketId) return;
+    try {
+      await api(`/api/support/tickets/${ticketId}`, { method: 'PATCH', json: { action: 'close' } });
+      // Next open starts fresh; the closed conversation stays under "عرض السجل".
+      setHistoryId(ticketId);
+      setTicketId(null);
+      setTicketStatus(null);
+      setTurns([]);
+      setHandoff('idle');
+      setHandoffMsg('');
+      setConfirmClose(false);
+    } catch (e) {
+      setConfirmClose(false);
+      const msg = e instanceof Error ? e.message : 'تعذّر إنهاء المحادثة — جرّب تاني.';
+      setTurns((prev) => [...prev, { role: 'assistant', content: msg, at: Date.now() }]);
+    }
+  }
 
   // The staff conversation lives server-side on the ticket, so reopening the
   // bubble (or the app, or another device) restores it for the logged-in user.
@@ -61,24 +103,19 @@ export function Assistant() {
       setTicketId(r.ticket.id);
       setTicketStatus(r.ticket.status);
       setHandoff('done');
-      setTurns(
-        r.ticket.messages.map((m) => {
-          const at = new Date(m.createdAt).getTime();
-          if (m.kind === 'system') return { role: 'system' as const, content: m.body, at };
-          if (m.isStaff) return { role: 'assistant' as const, content: m.body, at, name: m.authorName ?? 'فريق الدعم' };
-          return { role: 'user' as const, content: m.body, at, tick: m.status ?? 'sent' };
-        })
-      );
+      setTurns(toTurns(r.ticket.messages));
     } catch {
       // Logged out or ticket gone - the bubble simply stays in AI mode.
     }
   }
 
   useEffect(() => {
-    api<{ items: { id: string }[] }>('/api/support/tickets')
+    api<{ items: { id: string; status: string }[] }>('/api/support/tickets')
       .then((r) => {
         const latest = r.items?.[0];
-        if (latest) loadTicket(latest.id);
+        if (!latest) return;
+        if (latest.status === 'CLOSED') setHistoryId(latest.id);
+        else loadTicket(latest.id);
       })
       .catch(() => null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -238,6 +275,22 @@ export function Assistant() {
                 </div>
               </div>
               <div className="flex items-center gap-1">
+                {ticketId && !viewingHistory && (
+                  confirmClose ? (
+                    <span className="flex items-center gap-1 rounded-lg border border-ruby-500/40 bg-ruby-500/10 px-1.5 py-1">
+                      <button onClick={closeChat} className="text-[10px] font-bold text-ruby-300 hover:text-ruby-200">تأكيد الإنهاء</button>
+                      <button onClick={() => setConfirmClose(false)} className="px-1 text-[10px] text-white/50 hover:text-white" aria-label="تراجع">✕</button>
+                    </span>
+                  ) : (
+                    <button
+                      onClick={() => setConfirmClose(true)}
+                      className="rounded-lg border border-white/15 bg-white/[0.04] px-2 py-1 text-[10px] font-bold text-white/60 transition hover:border-ruby-500/40 hover:text-ruby-300"
+                      title="إنهاء المحادثة وبدء محادثة جديدة لاحقًا"
+                    >
+                      إنهاء
+                    </button>
+                  )
+                )}
                 <button
                   onClick={escalate}
                   disabled={handoff === 'busy' || handoff === 'done'}
@@ -252,8 +305,32 @@ export function Assistant() {
               </div>
             </div>
 
+            {viewingHistory && (
+              <div className="flex items-center justify-between border-b border-white/[0.07] bg-ink-850/60 px-3 py-1.5 text-[11px] text-white/60">
+                <span>سجل محادثة سابقة (مغلقة)</span>
+                <button
+                  onClick={() => {
+                    setViewingHistory(false);
+                    setTurns([]);
+                  }}
+                  className="font-semibold text-gold-300 hover:text-gold-200"
+                >
+                  رجوع للمحادثة الجديدة ←
+                </button>
+              </div>
+            )}
             <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto p-4">
-              <Bubble role="assistant">{GREETING}</Bubble>
+              {!viewingHistory && <Bubble role="assistant">{GREETING}</Bubble>}
+              {!viewingHistory && historyId && !ticketId && (
+                <div className="flex justify-center">
+                  <button
+                    onClick={() => viewHistory(historyId)}
+                    className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[10px] text-white/55 transition hover:border-gold-500/40 hover:text-gold-200"
+                  >
+                    محادثتك السابقة مغلقة · عرض السجل
+                  </button>
+                </div>
+              )}
 
               {viewer && (
                 <div className="rounded-xl border border-gold-500/20 bg-gold-500/[0.06] p-3 text-[11px] text-white/70">
@@ -327,7 +404,7 @@ export function Assistant() {
               )}
             </div>
 
-            {handoff !== 'done' && !ticketId && (
+            {handoff !== 'done' && !ticketId && !viewingHistory && (
               <div className="border-t border-white/[0.05] px-3 py-2">
                 <button
                   onClick={escalate}
@@ -349,11 +426,12 @@ export function Assistant() {
               <input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="اسأل عن أي حاجة في المنصة…"
+                placeholder={viewingHistory ? 'محادثة مغلقة — للعرض فقط' : 'اسأل عن أي حاجة في المنصة…'}
                 className="input text-sm"
                 maxLength={1000}
+                disabled={viewingHistory}
               />
-              <button disabled={busy || !input.trim()} className="btn-gold px-3" aria-label="إرسال">
+              <button disabled={busy || !input.trim() || viewingHistory} className="btn-gold px-3" aria-label="إرسال">
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M4 12 20 4l-6 16-3-6-7-2Z" />
                 </svg>

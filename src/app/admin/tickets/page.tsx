@@ -133,6 +133,11 @@ export default function AdminTickets() {
               <button type="button" className="btn btn-ghost h-7 px-2" onClick={() => void patch({ action: 'assign', to: active.assigneeId ? 'none' : 'me' })}>
                 {active.assigneeId ? `المسؤول @${active.assigneeUsername ?? ''} (إلغاء)` : 'استلام التذكرة'}
               </button>
+              {active.status !== 'CLOSED' && (
+                <button type="button" className="btn btn-ghost h-7 px-2 text-xs" onClick={() => void patch({ action: 'close' })} title="إغلاق المحادثة مع سطر نظام وتنبيه العميل للتقييم">
+                  إغلاق المحادثة
+                </button>
+              )}
               <select className="input h-7 w-auto py-0 text-xs" value={active.status} onChange={(e) => void patch({ action: 'status', status: e.target.value })} aria-label="الحالة">
                 {['OPEN', 'PENDING_USER', 'RESOLVED', 'CLOSED'].map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
