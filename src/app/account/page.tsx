@@ -45,7 +45,7 @@ export default async function AccountPage() {
         <div className="fx-page-hero-crest" aria-hidden="true" />
         <div className="pointer-events-none absolute -end-16 -top-20 h-56 w-56 rounded-full bg-gold-500/15 blur-3xl" />
         <div className="relative flex flex-wrap items-center gap-5">
-          <div className="grid h-16 w-16 place-items-center rounded-2xl bg-gold-500/15 text-2xl font-black text-gold-300">
+          <div className="grid h-20 w-20 place-items-center rounded-2xl border border-gold-400/60 bg-gold-500/15 text-3xl font-black text-gold-300 shadow-[0_0_28px_rgba(212,175,55,.3)]">
             {(profile?.displayName || me.username).slice(0, 1).toUpperCase()}
           </div>
           <div className="min-w-0">
@@ -98,9 +98,9 @@ export default async function AccountPage() {
             ['CASH', lang === 'ar' ? 'الرصيد النقدي' : 'Cash balance', '¤']
           ] as const
         ).map(([kind, label, sym]) => (
-          <div key={kind} className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+          <div key={kind} className="fx-card">
             <p className="text-[10px] uppercase tracking-widest text-white/40">{label}</p>
-            <p className="mt-1 text-xl font-black text-gold-300">
+            <p className="mt-1 font-display text-2xl font-black text-gold-300">
               {fmt(balances[kind])} <span className="text-sm text-white/35">{sym}</span>
             </p>
             {kind === 'CASH' && (
@@ -115,7 +115,7 @@ export default async function AccountPage() {
           <Link
             key={s.href}
             href={s.href}
-            className="group flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.02] px-4 py-3.5 transition hover:border-gold-500/40 hover:bg-gold-500/[0.05]"
+            className="fx-card group flex items-center gap-3 !py-3.5"
           >
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-gold-500/10 text-gold-300">
               <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">

@@ -56,8 +56,8 @@ export default async function ProfilePage({ params }: { params: { username: stri
 
   return (
     <div className="space-y-6">
-      <section className="overflow-hidden rounded-3xl border border-white/[0.06] bg-ink-850/60">
-        <div className="relative h-32 bg-ink-fade sm:h-44">
+      <section className="fx-edge fx-rise overflow-hidden rounded-3xl">
+        <div className="relative h-36 bg-ink-fade sm:h-48" style={{ backgroundImage: 'radial-gradient(120% 140% at 50% 0%, rgba(212,175,55,.28), transparent 60%), linear-gradient(180deg,#1a1a1f,#0a0a0c)' }}>
           {user.profile?.bannerUrl && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={user.profile.bannerUrl} alt="" className="h-full w-full object-cover opacity-70" />
@@ -67,7 +67,7 @@ export default async function ProfilePage({ params }: { params: { username: stri
         <div className="relative px-5 pb-5">
           <div className="-mt-10 flex flex-wrap items-end justify-between gap-3">
             <div className="flex items-end gap-3">
-              <Avatar src={user.profile?.avatarUrl} name={displayName} size={80} className="border-2 border-ink-850" />
+              <Avatar src={user.profile?.avatarUrl} name={displayName} size={88} className="border-2 border-gold-400/70 shadow-[0_0_28px_rgba(212,175,55,.35)]" />
               <div className="pb-1">
                 <h1 className="flex flex-wrap items-center gap-1.5 font-display text-xl font-bold text-white sm:text-2xl">
                   {displayName}
@@ -173,7 +173,7 @@ export default async function ProfilePage({ params }: { params: { username: stri
       </section>
 
       <section>
-        <h2 className="heading mb-3">{lang === 'ar' ? 'الفيديوهات' : 'Videos'}</h2>
+        <h2 className="fx-kicker mb-3"><span aria-hidden="true">▶</span>{lang === 'ar' ? 'الفيديوهات' : 'Videos'}</h2>
         {decorated.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-white/10 px-6 py-12 text-center text-sm text-white/40">
             {isMe ? (
@@ -204,11 +204,11 @@ export default async function ProfilePage({ params }: { params: { username: stri
 function Stat({ value, label, href }: { value: string; label: string; href?: string }) {
   const inner = (
     <>
-      <p className="text-sm font-bold text-gold-300">{value}</p>
+      <p className="font-display text-base font-black text-gold-300">{value}</p>
       <p className="text-[10px] text-white/40">{label}</p>
     </>
   );
-  const base = 'rounded-xl border border-white/[0.06] bg-ink-900/50 px-3 py-2';
+  const base = 'fx-stat min-w-[4.5rem] px-3 py-2';
   if (href) {
     return (
       <Link href={href} className={`${base} transition hover:border-gold-500/40 hover:bg-white/[0.04]`}>
