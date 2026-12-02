@@ -258,7 +258,7 @@ async function callOpenAiCompatible(cfg: ResolvedAiConfig, args: {
 }
 
 /** Models tried in order when the configured one is rejected (bad id, retired, quota). */
-const GEMINI_FALLBACK_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+const GEMINI_FALLBACK_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.7-flash'];
 
 /** Google Gemini `generateContent` — different request/response shape. */
 async function callGemini(cfg: ResolvedAiConfig, args: {
@@ -298,7 +298,7 @@ async function callGemini(cfg: ResolvedAiConfig, args: {
     if (!res.ok) {
       console.warn(`[ai] gemini ${model} -> HTTP ${res.status}`);
       // Bad key / quota will not be fixed by another model.
-      if (res.status === 401 || res.status === 403 || res.status === 429) return null;
+      if (res.status === 401 || res.status === 403) return null;
       continue;
     }
     const json = (await res.json()) as {
