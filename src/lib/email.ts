@@ -138,3 +138,19 @@ export function welcomeEmail(opts: { username: string; link: string }) {
   const text = `أهلًا @${username} — حسابك على FORTRESS جاهز: ${link}`;
   return { html, text };
 }
+
+export function verifyEmailMail(opts: { username: string; link: string; hours: number }) {
+  const { username, link, hours } = opts;
+  const html = shell(
+    'تأكيد البريد الإلكتروني',
+    `<p style="margin:0 0 14px">مرحبًا <strong style="color:#f4d47c">@${username}</strong>،</p>
+     <p style="margin:0 0 18px">اضغط الزر لتأكيد بريدك الإلكتروني على FORTRESS:</p>
+     <p style="margin:0 0 20px;text-align:center">
+       <a href="${link}" style="display:inline-block;background:linear-gradient(135deg,#f4d47c,#c9a227);color:#1a1408;font-weight:800;text-decoration:none;padding:14px 30px;border-radius:14px;font-size:14px">تأكيد البريد</a>
+     </p>
+     <p style="margin:0 0 10px;font-size:12px;color:#9a9aa8">الرابط صالح ${hours} ساعة ويُستخدم مرة واحدة.</p>
+     <p style="margin:0;font-size:11px;color:#6f6f7d;word-break:break-all">${link}</p>`
+  );
+  const text = `@${username} — لتأكيد بريدك على FORTRESS (صالح ${hours} ساعة): ${link}`;
+  return { html, text };
+}

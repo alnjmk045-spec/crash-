@@ -2,6 +2,8 @@ import { createHash, randomBytes } from 'crypto';
 import { prisma } from './db';
 
 /** Reset links stay valid for one hour. */
+/** Email-verification tokens share the table but are never valid for password reset. */
+export const VERIFY_CHANNEL = 'VERIFY_EMAIL';
 export const RESET_TTL_MS = 60 * 60 * 1000;
 
 export function hashResetToken(token: string) {
@@ -18,7 +20,7 @@ export async function createResetToken(userId: string, channel: 'EMAIL' | 'TELEG
   const expiresAt = new Date(Date.now() + RESET_TTL_MS);
 
   await prisma.passwordResetToken.updateMany({
-    where: { userId, usedAt: null },
+    where: { userId, usedAt: null, channel: { not: VERIFY_CHANNEL } },
     data: { usedAt: new Date() }
   });
 
@@ -32,7 +34,7 @@ export async function createResetToken(userId: string, channel: 'EMAIL' | 'TELEG
 /** Validate a raw token without consuming it. */
 export async function findResetToken(token: string) {
   const tokenHash = hashResetToken(token);
-  return prisma.passwordResetToken.findUnique({
+  const rec = await prisma.passwordResetToken.findUnique({
     where: { tokenHash },
     select: {
       id: true,
@@ -43,6 +45,7 @@ export async function findResetToken(token: string) {
       user: { select: { id: true, username: true, email: true, status: true } }
     }
   });
+  return rec && rec.channel !== VERIFY_CHANNEL ? rec : null;
 }
 
 /** Mark a token as used (single use). */

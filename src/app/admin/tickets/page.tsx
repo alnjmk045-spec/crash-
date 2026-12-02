@@ -13,6 +13,11 @@ type Row = {
   status: string;
   updatedAt: string;
   user: { username: string };
+  assigneeId?: string | null;
+  assigneeUsername?: string | null;
+  priority?: string;
+  rating?: number | null;
+  ratingNote?: string | null;
   _count: { messages: number };
 };
 
@@ -29,6 +34,18 @@ export default function AdminTickets() {
   async function open(id: string) {
     const r = await api<{ ticket: Detail }>(`/api/support/tickets/${id}`);
     setActive(r.ticket);
+  }
+
+  async function patch(json: Record<string, unknown>) {
+    if (!active) return;
+    setMsg(null);
+    try {
+      await api(`/api/support/tickets/${active.id}`, { method: 'PATCH', json });
+      await open(active.id);
+      reload();
+    } catch (e2) {
+      setMsg(e2 instanceof ApiClientError ? e2.message : 'فشل التحديث');
+    }
   }
 
   async function send(e: React.FormEvent) {
@@ -56,7 +73,7 @@ export default function AdminTickets() {
         <Panel>
           <table className="w-full">
             <thead><tr className="border-b border-[color:var(--line)]">
-              <Th>الموضوع</Th><Th>المستخدم</Th><Th>التصنيف</Th><Th>الحالة</Th><Th>الرسائل</Th><Th>آخر تحديث</Th><Th></Th>
+              <Th>الموضوع</Th><Th>المستخدم</Th><Th>التصنيف</Th><Th>الحالة</Th><Th>المسؤول</Th><Th>التقييم</Th><Th>الرسائل</Th><Th>آخر تحديث</Th><Th></Th>
             </tr></thead>
             <tbody>
               {data.items.map((t) => (
@@ -65,6 +82,8 @@ export default function AdminTickets() {
                   <Td>@{t.user.username}</Td>
                   <Td className="text-xs">{t.category}</Td>
                   <Td><Badge tone={t.status === 'OPEN' ? 'amber' : t.status === 'RESOLVED' ? 'green' : 'muted'}>{t.status}</Badge></Td>
+                  <Td className="text-xs">{t.assigneeUsername ? `@${t.assigneeUsername}` : '—'}</Td>
+                  <Td className="text-xs">{t.rating ? `${'★'.repeat(t.rating)}` : '—'}</Td>
                   <Td>{t._count.messages}</Td>
                   <Td>{ago(t.updatedAt)}</Td>
                   <Td><button onClick={() => open(t.id)} className="btn btn-ghost h-7 px-2 text-xs">فتح</button></Td>
@@ -87,6 +106,18 @@ export default function AdminTickets() {
                 <button type="button" className="btn btn-ghost h-7 px-2 text-xs" aria-pressed={live.sound} onClick={live.toggleSound}>الصوت: {live.sound ? 'يعمل' : 'مكتوم'}</button>
                 <button onClick={() => setActive(null)} className="btn btn-ghost h-7 px-2 text-xs">إغلاق</button>
               </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 pb-2 text-xs">
+              <button type="button" className="btn btn-ghost h-7 px-2" onClick={() => void patch({ action: 'assign', to: active.assigneeId ? 'none' : 'me' })}>
+                {active.assigneeId ? `المسؤول @${active.assigneeUsername ?? ''} (إلغاء)` : 'استلام التذكرة'}
+              </button>
+              <select className="input h-7 w-auto py-0 text-xs" value={active.status} onChange={(e) => void patch({ action: 'status', status: e.target.value })} aria-label="الحالة">
+                {['OPEN', 'PENDING_USER', 'RESOLVED', 'CLOSED'].map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+              <select className="input h-7 w-auto py-0 text-xs" value={active.priority ?? 'normal'} onChange={(e) => void patch({ action: 'priority', priority: e.target.value })} aria-label="الأولوية">
+                {['low', 'normal', 'high', 'urgent'].map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+              {active.rating ? <span className="text-gold-300">تقييم العميل: {'★'.repeat(active.rating)}{active.ratingNote ? ` — ${active.ratingNote}` : ''}</span> : null}
             </div>
             <div className="flex-1 space-y-2 overflow-y-auto py-2">
               {active.messages.map((m) => (

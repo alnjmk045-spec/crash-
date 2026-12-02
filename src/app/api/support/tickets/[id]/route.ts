@@ -39,7 +39,51 @@ export async function GET(_req: Request, { params }: Params) {
       // Ticks only on the viewer's own messages.
       status: m.isStaff !== viewerIsOwner ? (m.readAt ? 'read' : m.deliveredAt ? 'delivered' : 'sent') : undefined
     }));
-    return ok({ ticket: { ...ticket, messages }, otherTyping: typingRows.length > 0 });
+    const assignee = ticket.assigneeId
+      ? await prisma.user.findUnique({ where: { id: ticket.assigneeId }, select: { username: true } })
+      : null;
+    return ok({ ticket: { ...ticket, messages, assigneeUsername: assignee?.username ?? null }, otherTyping: typingRows.length > 0 });
+  } catch (e) {
+    return handleError(e);
+  }
+}
+
+const patchSchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('rate'), rating: z.number().int().min(1).max(5), note: z.string().max(300).optional() }),
+  z.object({ action: z.literal('assign'), to: z.enum(['me', 'none']).default('me') }),
+  z.object({ action: z.literal('status'), status: z.enum(['OPEN', 'PENDING_USER', 'RESOLVED', 'CLOSED']) }),
+  z.object({ action: z.literal('priority'), priority: z.enum(['low', 'normal', 'high', 'urgent']) })
+]);
+
+/** Owner rates the support; staff take, resolve or re-prioritise a ticket. */
+export async function PATCH(req: Request, { params }: Params) {
+  try {
+    const user = await requireUser();
+    await checkRateLimit(`support-ticket-patch:${user.id}`, 60, 3600);
+    const perms = await permissionsFor(user);
+    const isStaff = user.isRoot || perms.includes('support.reply');
+    const ticket = await prisma.supportTicket.findUnique({ where: { id: params.id }, include: { messages: { select: { isStaff: true } } } });
+    if (!ticket) throw new ApiError(404, 'التذكرة غير موجودة', 'NOT_FOUND');
+    const b = patchSchema.parse(await readJson(req));
+
+    if (b.action === 'rate') {
+      if (ticket.userId !== user.id) throw new ApiError(403, 'التقييم لصاحب التذكرة فقط', 'FORBIDDEN');
+      if (!ticket.messages.some((m) => m.isStaff)) throw new ApiError(409, 'التقييم بعد رد فريق الدعم', 'NOT_ANSWERED');
+      await prisma.supportTicket.update({ where: { id: ticket.id }, data: { rating: b.rating, ratingNote: b.note?.trim() || null, ratedAt: new Date() } });
+      return ok({ rated: true });
+    }
+    if (!isStaff) throw new ApiError(403, 'غير مصرح', 'FORBIDDEN');
+    if (b.action === 'assign') {
+      await prisma.supportTicket.update({ where: { id: ticket.id }, data: { assigneeId: b.to === 'me' ? user.id : null } });
+    } else if (b.action === 'status') {
+      await prisma.supportTicket.update({ where: { id: ticket.id }, data: { status: b.status } });
+      if (b.status === 'RESOLVED' || b.status === 'CLOSED') {
+        await notify({ userId: ticket.userId, type: 'SUPPORT', title: `تم حل تذكرتك: ${ticket.subject}`, body: 'قيّم خدمة الدعم من صفحة الدعم.', link: '/support' }).catch(() => null);
+      }
+    } else {
+      await prisma.supportTicket.update({ where: { id: ticket.id }, data: { priority: b.priority } });
+    }
+    return ok({ updated: true });
   } catch (e) {
     return handleError(e);
   }
