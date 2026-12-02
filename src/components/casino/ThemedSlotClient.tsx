@@ -291,6 +291,11 @@ export default function ThemedSlotClient({
         @keyframes tsl-glowpulse{0%,100%{opacity:.55}50%{opacity:1}}
         @keyframes tsl-parx{0%{transform:translateX(-6%)}100%{transform:translateX(6%)}}
         @keyframes tsl-turn{to{transform:rotate(360deg)}}
+        @keyframes tsl-aura{0%,100%{opacity:.35;transform:scale(.96)}50%{opacity:.75;transform:scale(1.04)}}
+        .tsl-shell{isolation:isolate;box-shadow:0 24px 70px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.18)}
+        .tsl-shell:before{content:'';position:absolute;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse at 50% 38%,rgba(255,255,255,.11),transparent 48%),linear-gradient(115deg,rgba(255,255,255,.06),transparent 28%,transparent 72%,rgba(255,255,255,.05))}
+        .tsl-shell:after{content:'';position:absolute;inset:7px;border:1px solid rgba(255,220,150,.16);border-radius:20px;pointer-events:none;z-index:1}
+        .tsl-aura{animation:tsl-aura 5s ease-in-out infinite}
         @keyframes tsl-tumble{0%{transform:scale(1)}35%{transform:scale(1.2);filter:brightness(1.7)}70%{transform:scale(.8);opacity:.6}100%{transform:scale(1);opacity:1}}
         @keyframes tsl-sheen{0%,100%{opacity:.35}50%{opacity:.8}}
         .tsl-par-a{animation:tsl-parx 26s ease-in-out infinite alternate}
@@ -312,11 +317,11 @@ export default function ThemedSlotClient({
         .tsl-beam{animation:tsl-beam 9s ease-in-out infinite;transform-origin:top center}
       `}</style>
       <div
-        className="relative overflow-hidden rounded-3xl border border-gold-500/30 p-3 sm:p-5"
+        className="tsl-shell relative overflow-hidden rounded-3xl border border-gold-400/50 p-3 sm:p-5"
         style={{
           background: oly
-            ? 'linear-gradient(180deg, #1b2a6b 0%, #0a1448 45%, #050a22 100%)'
-            : 'linear-gradient(180deg, #2a1370 0%, #12073a 45%, #06031a 100%)'
+            ? 'radial-gradient(ellipse at 50% 26%, rgba(88,143,255,.42), transparent 48%), radial-gradient(ellipse at 12% 80%, rgba(245,178,83,.12), transparent 38%), linear-gradient(180deg, #202f78 0%, #0a1448 48%, #030817 100%)'
+            : 'radial-gradient(ellipse at 50% 26%, rgba(188,111,255,.42), transparent 48%), radial-gradient(ellipse at 88% 78%, rgba(70,210,255,.13), transparent 38%), linear-gradient(180deg, #321778 0%, #160844 48%, #07031c 100%)'
         }}
       >
         <SkyScene theme={oly ? 'oly' : 'cry'} />
