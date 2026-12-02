@@ -257,6 +257,9 @@ async function callOpenAiCompatible(cfg: ResolvedAiConfig, args: {
   return json.choices?.[0]?.message?.content?.trim() ?? null;
 }
 
+/** Models tried in order when the configured one is rejected (bad id, retired, quota). */
+const GEMINI_FALLBACK_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+
 /** Google Gemini `generateContent` — different request/response shape. */
 async function callGemini(cfg: ResolvedAiConfig, args: {
   system: string;
@@ -265,8 +268,6 @@ async function callGemini(cfg: ResolvedAiConfig, args: {
   temperature: number;
   maxTokens: number;
 }): Promise<string | null> {
-  const url = `${cfg.baseUrl}/models/${encodeURIComponent(cfg.model)}:generateContent?key=${encodeURIComponent(cfg.key)}`;
-
   const contents = [
     ...args.history.map((t) => ({
       role: t.role === 'assistant' ? 'model' : 'user',
@@ -274,28 +275,40 @@ async function callGemini(cfg: ResolvedAiConfig, args: {
     })),
     { role: 'user', parts: [{ text: args.question }] }
   ];
-
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-goog-api-key': cfg.key },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: args.system }] },
-      contents,
-      generationConfig: {
-        temperature: args.temperature,
-        maxOutputTokens: args.maxTokens
-      }
-    }),
-    signal: AbortSignal.timeout(30000)
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: args.system }] },
+    contents,
+    generationConfig: { temperature: args.temperature, maxOutputTokens: args.maxTokens }
   });
-  if (!res.ok) return null;
 
-  const json = (await res.json()) as {
-    candidates?: { content?: { parts?: { text?: string }[] } }[];
-  };
-  const parts = json.candidates?.[0]?.content?.parts ?? [];
-  const text = parts.map((p) => p.text ?? '').join('').trim();
-  return text || null;
+  const models = [cfg.model, ...GEMINI_FALLBACK_MODELS.filter((m) => m !== cfg.model)];
+  for (const model of models) {
+    const url = `${cfg.baseUrl}/models/${encodeURIComponent(model)}:generateContent`;
+    let res: Response;
+    try {
+      res = await fetch(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': cfg.key },
+        body,
+        signal: AbortSignal.timeout(20000)
+      });
+    } catch {
+      continue;
+    }
+    if (!res.ok) {
+      console.warn(`[ai] gemini ${model} -> HTTP ${res.status}`);
+      // Bad key / quota will not be fixed by another model.
+      if (res.status === 401 || res.status === 403 || res.status === 429) return null;
+      continue;
+    }
+    const json = (await res.json()) as {
+      candidates?: { content?: { parts?: { text?: string }[] } }[];
+    };
+    const parts = json.candidates?.[0]?.content?.parts ?? [];
+    const text = parts.map((p) => p.text ?? '').join('').trim();
+    if (text) return text;
+  }
+  return null;
 }
 
 /* ------------------------------------------------------------------------- */
