@@ -26,6 +26,19 @@ describe('support bubble persistence + staff presence', () => {
   it('inside a ticket the bubble posts to the ticket, not the AI', () => {
     expect(bubble).toMatch(/if \(ticketId && ticketStatus !== 'CLOSED'\)/);
   });
+  it('staff or the customer can close the conversation with a system line', () => {
+    expect(route).toMatch(/action: z.literal\('close'\)/);
+    expect(route).toMatch(/أنهى العميل المحادثة/);
+    expect(route).toMatch(/من فريق الدعم المحادثة/);
+    expect(route).toMatch(/kind: 'system'/);
+    expect(route).toMatch(/notify\(\{ userId: ticket\.userId/);
+  });
+  it('the bubble can end the chat, then starts fresh with history kept viewable', () => {
+    expect(bubble).toMatch(/action: 'close'/);
+    expect(bubble).toMatch(/viewHistory/);
+    expect(bubble).toMatch(/محادثتك السابقة مغلقة · عرض السجل/);
+    expect(bubble).toMatch(/تأكيد الإنهاء/);
+  });
   it('system lines render centered and staff bubbles carry the staff name', () => {
     expect(bubble).toMatch(/t\.role === 'system'/);
     expect(bubble).toMatch(/دعم فورتريس<\/p>/);
