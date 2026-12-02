@@ -5,8 +5,8 @@ import type { RoundResult } from './originals';
  *
  *  - OLYMPUS: 6x5 grid, "scatter pays" (8+ of one symbol anywhere), plus
  *    lightning orbs that multiply a winning spin.
- *  - CRYSTAL: 5x3 grid, 243 ways (adjacent reels from the left), prism wilds
- *    on reels 2-4 and a gem-burst bonus on big wins.
+ *  - CRYSTAL: 7x7 cluster grid. Groups of 5+ matching gems connected
+ *    orthogonally pay; wild gems can join one winning colour cluster.
  *
  * Chips only. Pure math: no database, no imports besides a type.
  */
@@ -168,6 +168,9 @@ function cryCell(f: number): number {
 
 export function crystalClusters(grid: number[][]): CrystalWin[] {
   const out: CrystalWin[] = [];
+  // A wild cell can substitute for one colour only in a single winning cluster.
+  // Keep non-winning groups from claiming wilds so another colour can use them.
+  const claimedWilds = new Set<number>();
   for (let s = 0; s < 6; s++) {
     const seen = new Set<number>();
     for (let c = 0; c < CRYSTAL_REELS; c++) {
@@ -185,7 +188,7 @@ export function crystalClusters(grid: number[][]): CrystalWin[] {
             const ny = y + dy;
             if (nx < 0 || ny < 0 || nx >= CRYSTAL_REELS || ny >= CRYSTAL_ROWS) continue;
             const k = nx * CRYSTAL_ROWS + ny;
-            if (local.has(k)) continue;
+            if (local.has(k) || (grid[nx][ny] === 6 && claimedWilds.has(k))) continue;
             const v = grid[nx][ny];
             if (v === s || v === 6) {
               local.add(k);
@@ -195,6 +198,9 @@ export function crystalClusters(grid: number[][]): CrystalWin[] {
         }
         for (const [x, y] of cells) if (grid[x][y] === s) seen.add(x * CRYSTAL_ROWS + y);
         if (cells.length >= 5) {
+          for (const [x, y] of cells) {
+            if (grid[x][y] === 6) claimedWilds.add(x * CRYSTAL_ROWS + y);
+          }
           const bucket = Math.min(4, cells.length - 5);
           out.push({ symbol: s, size: cells.length, amount: Number((CRY_PAY[s][bucket] * CRY_SCALE).toFixed(4)), cells });
         }

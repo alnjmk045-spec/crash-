@@ -36,6 +36,7 @@ export async function POST(req: Request) {
     const user = await requireUser();
     const settings = await getSettings();
     if (!settings.gamesEnabled) throw new ApiError(403, 'قسم الألعاب متوقف حاليًا', 'GAMES_DISABLED');
+    if (!settings.casinoEnabled) throw new ApiError(403, 'قسم الكازينو متوقف حاليًا', 'CASINO_DISABLED');
     await checkRateLimit(`casino-bet:${user.id}`, 240, 3600);
 
     const body = schema.parse(await readJson(req));

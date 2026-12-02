@@ -269,11 +269,11 @@ export default function ThemedSlotClient({
   }
   const stopped_ref = useRef(-1);
 
-  const cell = oly ? 'h-12 w-12 sm:h-16 sm:w-16' : 'h-[2.55rem] w-[2.55rem] sm:h-14 sm:w-14';
+  const cell = oly ? 'h-10 w-10 sm:h-16 sm:w-16' : 'h-9 w-9 sm:h-14 sm:w-14';
   const quick = [limits.minBet, 50, 100, 250, 500, 1000].filter((v, i, a) => v <= limits.maxBet && a.indexOf(v) === i);
 
   return (
-    <div className="space-y-4" dir="ltr">
+    <div className="mx-auto w-full min-w-0 max-w-4xl space-y-4" dir="ltr">
       <style>{`
         @keyframes tsl-drop{0%{transform:translateY(-120%);opacity:.2}70%{transform:translateY(8%)}100%{transform:translateY(0);opacity:1}}
         @keyframes tsl-pulse{0%,100%{filter:drop-shadow(0 0 2px #f6d56a)}50%{filter:drop-shadow(0 0 12px #fff2a8)}}
@@ -291,6 +291,14 @@ export default function ThemedSlotClient({
         @keyframes tsl-glowpulse{0%,100%{opacity:.55}50%{opacity:1}}
         @keyframes tsl-parx{0%{transform:translateX(-6%)}100%{transform:translateX(6%)}}
         @keyframes tsl-turn{to{transform:rotate(360deg)}}
+        @keyframes tsl-aura{0%,100%{opacity:.35;transform:scale(.96)}50%{opacity:.75;transform:scale(1.04)}}
+        .tsl-shell{isolation:isolate;box-shadow:0 24px 70px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.18)}
+        .tsl-shell:before{content:'';position:absolute;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse at 50% 38%,rgba(255,255,255,.11),transparent 48%),linear-gradient(115deg,rgba(255,255,255,.06),transparent 28%,transparent 72%,rgba(255,255,255,.05))}
+        .tsl-shell:after{content:'';position:absolute;inset:7px;border:1px solid rgba(255,220,150,.16);border-radius:20px;pointer-events:none;z-index:1}
+        .tsl-aura{animation:tsl-aura 5s ease-in-out infinite}
+        .tsl-shell [data-cell]{transition:box-shadow .22s ease,filter .22s ease}
+        .tsl-shell [data-cell].tsl-win{box-shadow:inset 0 0 0 1px rgba(255,238,170,.8),0 0 18px rgba(255,210,100,.45)}
+        @media(prefers-reduced-motion:reduce){.tsl-shell *{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
         @keyframes tsl-tumble{0%{transform:scale(1)}35%{transform:scale(1.2);filter:brightness(1.7)}70%{transform:scale(.8);opacity:.6}100%{transform:scale(1);opacity:1}}
         @keyframes tsl-sheen{0%,100%{opacity:.35}50%{opacity:.8}}
         .tsl-par-a{animation:tsl-parx 26s ease-in-out infinite alternate}
@@ -312,11 +320,11 @@ export default function ThemedSlotClient({
         .tsl-beam{animation:tsl-beam 9s ease-in-out infinite;transform-origin:top center}
       `}</style>
       <div
-        className="relative overflow-hidden rounded-3xl border border-gold-500/30 p-3 sm:p-5"
+        className="tsl-shell relative overflow-hidden rounded-3xl border border-gold-400/50 p-2 sm:p-5"
         style={{
           background: oly
-            ? 'linear-gradient(180deg, #1b2a6b 0%, #0a1448 45%, #050a22 100%)'
-            : 'linear-gradient(180deg, #2a1370 0%, #12073a 45%, #06031a 100%)'
+            ? 'radial-gradient(ellipse at 50% 26%, rgba(88,143,255,.42), transparent 48%), radial-gradient(ellipse at 12% 80%, rgba(245,178,83,.12), transparent 38%), linear-gradient(180deg, #202f78 0%, #0a1448 48%, #030817 100%)'
+            : 'radial-gradient(ellipse at 50% 26%, rgba(188,111,255,.42), transparent 48%), radial-gradient(ellipse at 88% 78%, rgba(70,210,255,.13), transparent 38%), linear-gradient(180deg, #321778 0%, #160844 48%, #07031c 100%)'
         }}
       >
         <SkyScene theme={oly ? 'oly' : 'cry'} />
@@ -405,7 +413,7 @@ export default function ThemedSlotClient({
             {t.drops} <span className="ms-1 text-white">{drops}</span>
           </div>
         </div>
-        <div className="relative z-10 mt-1"><ReelFrame theme={oly ? 'oly' : 'cry'} label={oly ? 'THUNDER REELS' : 'CRYSTAL REELS'}><div className="flex gap-1">
+        <div className="relative z-10 mt-1"><ReelFrame theme={oly ? 'oly' : 'cry'} label={oly ? 'THUNDER REELS' : 'CRYSTAL REELS'}><div className="flex gap-0.5 sm:gap-1">
           {grid.map((col, c) => (
             <div key={c} className="flex flex-col gap-1">
               {col.map((s, r) => {
@@ -418,7 +426,7 @@ export default function ThemedSlotClient({
                     style={cellStyle(oly ? 'oly' : 'cry')}
                     className={cn('grid place-items-center rounded-lg', cell, isSpin ? 'tsl-spin' : 'tsl-drop', hit && 'tsl-win bg-gold-500/15 ring-1 ring-gold-300/60')}
                   >
-                    <Symbol node={art[s]} size={oly ? 44 : 38} />
+                    <Symbol node={art[s]} size={oly ? 36 : 32} />
                   </div>
                 );
               })}

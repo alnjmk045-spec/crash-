@@ -18,6 +18,8 @@ import { AI_PRESETS, loadAiConfig, type AiProviderId, type ResolvedAiConfig } fr
 import { prisma } from './db';
 import { VIP_TIERS, vipLevelForPoints, vipProgress, tierForLevel } from './levels';
 import { POINTS_RULES, POINTS_PER_EGP, MIN_REDEEM_POINTS } from './points';
+import { getSettings } from './settings';
+import { isPayoutsEnabled } from './earnings';
 
 export type AiTurn = { role: 'user' | 'assistant'; content: string };
 
@@ -38,6 +40,9 @@ export type PlatformContext = {
   creators: number;
   games: number;
   gameTitles: string[];
+  casinoEnabled: boolean;
+  gamesEnabled: boolean;
+  payoutsEnabled: boolean;
   viewer: AiViewer | null;
 };
 
@@ -98,6 +103,7 @@ export async function loadPlatformContext(viewerId?: string | null): Promise<Pla
       : Promise.resolve(null)
   ]);
 
+  const settings = await getSettings().catch(() => null);
   let aiViewer: AiViewer | null = null;
   if (viewer) {
     const level = vipLevelForPoints(viewer.pointsBalance);
@@ -121,6 +127,9 @@ export async function loadPlatformContext(viewerId?: string | null): Promise<Pla
     creators,
     games: games.length,
     gameTitles: games.map((g) => g.titleAr || g.titleEn),
+    casinoEnabled: Boolean(settings?.casinoEnabled),
+    gamesEnabled: Boolean(settings?.gamesEnabled),
+    payoutsEnabled: Boolean(settings?.payoutsEnabled) && isPayoutsEnabled(),
     viewer: aiViewer
   };
 }
@@ -147,6 +156,9 @@ export function contextBrief(ctx: PlatformContext): string {
     `- عدد الفيديوهات المنشورة: ${ctx.videos}`,
     `- عدد المبدعين: ${ctx.creators}`,
     `- عدد الألعاب المتاحة: ${ctx.games}${ctx.gameTitles.length ? ` (${ctx.gameTitles.join('، ')})` : ''}`,
+    `- قسم الألعاب: ${ctx.gamesEnabled ? 'متاح' : 'متوقف'}`,
+    `- الكازينو: ${ctx.casinoEnabled ? 'متاح برقائق افتراضية بلا قيمة نقدية' : 'متوقف'}`,
+    `- السحب النقدي: ${ctx.payoutsEnabled ? 'مفعّل وفق شروط المنصة' : 'معطّل حاليًا'}`,
     '',
     'مستويات VIP (6 مستويات فقط، ولا يوجد مستوى سابع):',
     tiers,
@@ -173,10 +185,11 @@ const SYSTEM_PROMPT = [
   '1) استخدم الأرقام والقواعد الموجودة في «بيانات المنصة» فقط. لو المعلومة مش موجودة قول إنك مش متأكد ومتخترعش.',
   '2) الرد 2 إلى 5 أسطر قصيرة، بدون مقدمات طويلة وبدون تكرار السؤال.',
   '3) لو سأل عن حاجة في المنصة، اديله خطوات عملية مرقّمة باختصار.',
-  '4) ممنوع أي كلام عن المقامرة أو الرهانات؛ الكازينو متوقف على المنصة نهائيًا.',
-  '5) ممنوع طلب بيانات شخصية أو كلمات مرور.',
-  '6) لو السؤال خارج المنصة، جاوب باختصار شديد وارجع للمنصة.',
-  '7) لا تستخدم Markdown عناوين؛ استخدم نص عادي مع ترقيم بسيط.'
+  '4) لا تصف الألعاب بأنها مقامرة بأموال حقيقية. الكازينو - إن كان مفعّلًا - يستخدم رقائق افتراضية بلا قيمة نقدية ولا يمكن تحويلها إلى أموال.',
+  '5) لا تعد المستخدم بسحب نقدي؛ اتبع حالة السحب المذكورة في بيانات المنصة فقط.',
+  '6) ممنوع طلب بيانات شخصية أو كلمات مرور.',
+  '7) لو السؤال خارج المنصة، جاوب باختصار شديد وارجع للمنصة.',
+  '8) لا تستخدم Markdown عناوين؛ استخدم نص عادي مع ترقيم بسيط.'
 ].join('\n');
 
 /**
@@ -321,7 +334,8 @@ const RULES: Rule[] = [
     test: /(نقاط|نقطة|نقطه|نقط|points|رصيد|كسب|اكسب|أكسب|زياده|زيادة|فلوس|جنيه)/i,
     answer: (ctx) => {
       const me = ctx.viewer ? `\n\nرصيدك الحالي: ${ctx.viewer.points} نقطة.` : '';
-      return `أسرع طرق تجميع النقاط:\n1) شاهد فيديو مؤهل: ${POINTS_RULES.VIDEO_WATCHED} نقاط (حتى ${POINTS_RULES.MAX_DAILY_WATCH_POINTS} يوميًا)\n2) العب وأنهِ لعبة: ${POINTS_RULES.GAME_COMPLETED} نقاط (حتى ${POINTS_RULES.MAX_DAILY_GAME_POINTS} يوميًا)\n3) انشر فيديو: ${POINTS_RULES.VIDEO_PUBLISHED} نقطة\n4) الإعجابات والتعليقات اللي بتستلمها بتضيف نقاط كمان\n\nكل ${POINTS_PER_EGP} نقطة = 1 جنيه، والحد الأدنى للتحويل ${MIN_REDEEM_POINTS} نقطة.${me}`;
+      const payout = ctx.payoutsEnabled ? 'طلبات السحب متاحة وفق شروط المنصة ومراجعتها.' : 'مهم: السحب النقدي متوقف حاليًا، حتى لو ظهر رصيد أرباح قابل للتحويل.';
+      return `أسرع طرق تجميع النقاط:\n1) شاهد فيديو مؤهل: ${POINTS_RULES.VIDEO_WATCHED} نقاط (حتى ${POINTS_RULES.MAX_DAILY_WATCH_POINTS} يوميًا)\n2) العب وأنهِ لعبة: ${POINTS_RULES.GAME_COMPLETED} نقاط (حتى ${POINTS_RULES.MAX_DAILY_GAME_POINTS} يوميًا)\n3) انشر فيديو: ${POINTS_RULES.VIDEO_PUBLISHED} نقطة\n4) الإعجابات والتعليقات اللي بتستلمها بتضيف نقاط كمان\n\nكل ${POINTS_PER_EGP} نقطة = 1 جنيه، والحد الأدنى للتحويل ${MIN_REDEEM_POINTS} نقطة. ${payout}${me}`;
     }
   },
   {
@@ -336,8 +350,8 @@ const RULES: Rule[] = [
   },
   {
     test: /(فلوس|جنيه|سحب|تحويل|محفظه|محفظة|wallet|payout)/i,
-    answer: () =>
-      `المحفظة: كل ${POINTS_PER_EGP} نقطة = 1 جنيه مصري، والحد الأدنى للتحويل ${MIN_REDEEM_POINTS} نقطة.\nافتح /wallet تشوف رصيدك وسجل العمليات، واطلب التحويل من نفس الصفحة. التحويلات بتُراجع يدويًا للأمان.`
+    answer: (ctx) =>
+      `المحفظة: كل ${POINTS_PER_EGP} نقطة = 1 جنيه مصري، والحد الأدنى للتحويل ${MIN_REDEEM_POINTS} نقطة.\nافتح /wallet لمراجعة رصيدك وسجل العمليات. ${ctx.payoutsEnabled ? 'السحب متاح وفق شروط المنصة وبعد المراجعة.' : 'السحب النقدي معطّل حاليًا؛ لا يوجد صرف نقدي حتى تفعيل الخدمة رسميًا.'}`
   },
   {
     test: /(بريميوم|premium|باقه|باقة|اشتراك)/i,
@@ -371,7 +385,7 @@ export function fallbackAnswer(question: string, ctx: PlatformContext): string {
     'أقدر أساعدك في:',
     `1) النقاط: ${POINTS_RULES.VIDEO_WATCHED} نقطة لكل فيديو مؤهل، ${POINTS_RULES.GAME_COMPLETED} لكل لعبة، ${POINTS_RULES.VIDEO_PUBLISHED} لكل فيديو تنشره.`,
     `2) VIP: 6 مستويات تبدأ من ${VIP_TIERS[0]?.threshold ?? 1000} نقطة.`,
-    `3) المحفظة: كل ${POINTS_PER_EGP} نقطة = 1 جنيه، والحد الأدنى ${MIN_REDEEM_POINTS} نقطة.`,
+    `3) المحفظة: كل ${POINTS_PER_EGP} نقطة = 1 جنيه، والحد الأدنى ${MIN_REDEEM_POINTS} نقطة. ${ctx.payoutsEnabled ? 'السحب متاح وفق الشروط.' : 'السحب النقدي معطّل حاليًا.'}`,
     'اسألني مثلًا: «إزاي أوصل VIP 3؟» أو «إزاي أكسب نقاط أسرع؟» أو «إزاي أرفع فيديو؟»'
   ].join('\n');
 }
