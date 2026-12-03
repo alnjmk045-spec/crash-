@@ -19,7 +19,9 @@ export async function POST() {
     }
     // Hobby cron is daily-only, so live traffic drives the shift start/end
     // notifier (throttled internally to one sweep every few minutes).
-    void runShiftBoundarySweepThrottled();
+    // Awaited (it is throttled to one real run every few minutes): an un-awaited
+    // promise can be frozen when the serverless response returns, dropping the alerts.
+    await runShiftBoundarySweepThrottled();
     return ok({ online: true });
   } catch (e) {
     return handleError(e);
