@@ -94,6 +94,49 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
+        webView.setWebChromeClient(new android.webkit.WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, android.webkit.ValueCallback<android.net.Uri[]> callback,
+                                             FileChooserParams params) {
+                if (fileCallback != null) fileCallback.onReceiveValue(null);
+                fileCallback = callback;
+                try {
+                    startActivityForResult(params.createIntent(), 7002);
+                } catch (Exception e) {
+                    fileCallback = null;
+                    return false;
+                }
+                return true;
+            }
+
+            @Override
+            public void onPermissionRequest(final android.webkit.PermissionRequest request) {
+                // Only grant the microphone, and only to the app's own site.
+                final String appHost = android.net.Uri.parse(getString(R.string.fortress_url)).getHost();
+                final String reqHost = request.getOrigin() == null ? null : request.getOrigin().getHost();
+                if (appHost == null || reqHost == null || !appHost.equalsIgnoreCase(reqHost)) {
+                    request.deny();
+                    return;
+                }
+                boolean wantsAudio = false;
+                for (String r : request.getResources()) {
+                    if (android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) wantsAudio = true;
+                }
+                if (!wantsAudio) {
+                    request.deny();
+                    return;
+                }
+                runOnUiThread(() -> {
+                    if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        request.grant(new String[]{android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                    } else {
+                        pendingAudioRequest = request;
+                        requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 7003);
+                    }
+                });
+            }
+        });
+
         root.addView(webView);
         setContentView(root);
 
@@ -107,6 +150,32 @@ public class MainActivity extends AppCompatActivity {
             Log.d(TAG, "MobileAds initialized: " + status.getAdapterStatusMap().keySet());
             loadRewardedAd();
         });
+    }
+
+    private android.webkit.ValueCallback<android.net.Uri[]> fileCallback;
+    private android.webkit.PermissionRequest pendingAudioRequest;
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
+        if (requestCode == 7002) {
+            if (fileCallback != null) {
+                fileCallback.onReceiveValue(android.webkit.WebChromeClient.FileChooserParams.parseResult(resultCode, data));
+                fileCallback = null;
+            }
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 7003 && pendingAudioRequest != null) {
+            boolean granted = grantResults.length > 0 && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+            if (granted) pendingAudioRequest.grant(new String[]{android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+            else pendingAudioRequest.deny();
+            pendingAudioRequest = null;
+        }
     }
 
     /** Asks for notification permission (Android 13+) and fetches the FCM token. */
@@ -164,6 +233,8 @@ public class MainActivity extends AppCompatActivity {
                 long remote = j.optLong("versionCode", 0);
                 String name = j.optString("versionName", "");
                 String apk = j.optString("url", "/downloads/fortress-v3.apk");
+                final String changelog = j.optString("changelog", "");
+                final boolean force = j.optBoolean("force", false);
                 long installed;
                 if (android.os.Build.VERSION.SDK_INT >= 28) {
                     installed = getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode();
@@ -178,13 +249,14 @@ public class MainActivity extends AppCompatActivity {
                 final String label = name;
                 runOnUiThread(() -> {
                     if (isFinishing()) return;
-                    new androidx.appcompat.app.AlertDialog.Builder(MainActivity.this)
+                    androidx.appcompat.app.AlertDialog.Builder b = new androidx.appcompat.app.AlertDialog.Builder(MainActivity.this)
                             .setTitle("تحديث جديد متاح")
-                            .setMessage("يوجد إصدار جديد من FORTRESS" + (label.isEmpty() ? "" : " (" + label + ")") + ". اضغط تحديث لتثبيته الآن.")
+                            .setMessage("يوجد إصدار جديد من FORTRESS" + (label.isEmpty() ? "" : " (" + label + ")") + ". اضغط تحديث لتثبيته الآن."
+                                    + (changelog.isEmpty() ? "" : "\n\n" + changelog))
                             .setPositiveButton("تحديث الآن", (d, w) ->
-                                    ApkInstaller.downloadAndInstall(MainActivity.this, full, "fortress-update.apk"))
-                            .setNegativeButton("لاحقًا", null)
-                            .show();
+                                    ApkInstaller.downloadAndInstall(MainActivity.this, full, "fortress-update.apk"));
+                    if (force) b.setCancelable(false); else b.setNegativeButton("لاحقًا", null);
+                    b.show();
                 });
             } catch (Exception e) {
                 Log.w(TAG, "update check failed: " + e.getMessage());

@@ -8,8 +8,8 @@ android {
         applicationId "com.fortress.app"
         minSdk 23
         targetSdk 34
-        versionCode 3
-        versionName "3.2.0"
+        versionCode 4
+        versionName "3.3.0"
         resValue "string", "admob_app_id", "ca-app-pub-5883534617644283~1318334877"
         resValue "string", "rewarded_ad_unit", "ca-app-pub-5883534617644283/9705246300"
         // Firebase (native push). Values come from google-services.json; pass them with
