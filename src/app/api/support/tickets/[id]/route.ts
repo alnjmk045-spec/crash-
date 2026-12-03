@@ -10,7 +10,7 @@ import { clientIp } from '@/lib/http';
 import { alertAdmins } from '@/lib/admin-alerts';
 import { notify } from '@/lib/notify';
 import { creditRating } from '@/lib/staff-ratings';
-import { reachableStaffIds } from '@/lib/shift';
+import { inShiftStaffIds } from '@/lib/shift';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -143,14 +143,14 @@ export async function PATCH(req: Request, { params }: Params) {
       await audit({ actorId: user.id, action: 'TICKET_TRANSFER', targetType: 'ticket', targetId: ticket.id, metadata: { from: ticket.department, to: b.department, note: b.note }, ip: clientIp(req) });
       const label = DEPARTMENTS[b.department]?.labelAr ?? b.department;
       const members = await prisma.staffMember.findMany({ where: { department: b.department, active: true, userId: { not: user.id } }, select: { userId: true }, take: 100 });
-      // Support notifications respect presence + shifts (owner decision,
-      // 2026-12-03): only online, in-shift staff hear about the transfer.
+      // Owner decision, 2026-12-03: every staff account whose shift is
+      // active hears about the transfer, online or not.
       let targets = members;
       try {
-        const reachable = await reachableStaffIds(members.map((m) => m.userId));
-        targets = members.filter((m) => reachable.has(m.userId));
+        const inShift = await inShiftStaffIds(members.map((m) => m.userId));
+        targets = members.filter((m) => inShift.has(m.userId));
       } catch {
-        /* availability check failed: keep the member list as-is */
+        /* shift check failed: keep the member list as-is */
       }
       await Promise.all(
         targets.map((m) => notify({ userId: m.userId, type: 'SUPPORT', title: `تذكرة محوّلة لقسمك: ${ticket.subject}`, body: `${user.username}: ${b.note}`.slice(0, 200), link: '/admin/tickets' }).catch(() => null))

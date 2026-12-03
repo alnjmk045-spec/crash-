@@ -2,7 +2,7 @@ import type { NotificationType } from '@prisma/client';
 import { prisma } from './db';
 import { notify, telegramAdminAlert } from './notify';
 import { SITE_URL } from './site';
-import { inShiftStaffIds, reachableStaffIds } from './shift';
+import { inShiftStaffIds } from './shift';
 import type { Permission } from './rbac';
 
 /**
@@ -60,9 +60,6 @@ const KIND_META: Record<AlertKind, KindMeta> = {
   SIGNUP: { type: 'SYSTEM', icon: '👤', label: 'عضو جديد', link: '/admin/users', permission: 'users.read' },
   SYSTEM: { type: 'SYSTEM', icon: '🔔', label: 'تنبيه إداري', link: '/admin' }
 };
-
-/** Support-desk events respect presence + shifts (owner decision, 2026-12-03). */
-const SUPPORT_KINDS: AlertKind[] = ['TICKET', 'TICKET_REPLY'];
 
 /**
  * Everyone who should hear about an event: the root owner(s) plus any active
@@ -123,15 +120,6 @@ export async function alertAdmins(input: AlertInput): Promise<number> {
       staff = staffIds.filter((id) => inShift.has(id));
     } catch {
       /* shift check failed: keep the staff list as-is */
-    }
-    if (SUPPORT_KINDS.includes(input.kind)) {
-      // Support additionally requires being online right now.
-      try {
-        const reachable = await reachableStaffIds(staff);
-        staff = staff.filter((id) => reachable.has(id));
-      } catch {
-        /* availability check failed: keep the staff list as-is */
-      }
     }
     recipients = Array.from(new Set([...rootIds, ...staff]));
   } catch {
