@@ -30,6 +30,7 @@ export const PERMISSIONS = {
   'settings.read': 'عرض الإعدادات',
   'settings.write': 'تعديل الإعدادات',
   'staff.manage': 'إدارة الموظفين والصلاحيات',
+  'staff.shifts': 'تحديد مواعيد عمل الموظفين',
   'audit.read': 'عرض سجل العمليات',
   'security.manage': 'إدارة الأمان والحظر',
   'supervisor.read': 'لوحة مشرف الإدارة (عرض فقط)',
@@ -93,7 +94,7 @@ export const DEPARTMENTS: Record<string, { labelAr: string; permissions: Permiss
   management_supervisor: {
     labelAr: 'مشرف الإدارة',
     // Read-only oversight. No users.write: balance changes go through approval requests.
-    permissions: ['staff.daily', 'staff.daily.read', 'supervisor.read', 'balance.request', 'support.read', 'users.read', 'reports.read', 'audit.read']
+    permissions: ['staff.daily', 'staff.daily.read', 'supervisor.read', 'balance.request', 'support.read', 'users.read', 'reports.read', 'audit.read', 'staff.shifts']
   },
   operations: {
     labelAr: 'المهام والتشغيل',
@@ -105,12 +106,23 @@ export type Principal = Pick<User, 'id' | 'role' | 'isRoot'> & {
   permissions?: string[];
 };
 
+/** Broader permissions that implicitly include narrower ones. */
+const IMPLIES: Partial<Record<Permission, Permission[]>> = {
+  'staff.manage': ['staff.shifts']
+};
+
+function expandImplied(perms: Permission[]): Permission[] {
+  const out = new Set(perms);
+  for (const p of perms) for (const q of IMPLIES[p] ?? []) out.add(q);
+  return [...out];
+}
+
 export async function permissionsFor(user: User): Promise<Permission[]> {
   if (user.isRoot || user.role === 'ROOT_ADMIN') return Object.keys(PERMISSIONS) as Permission[];
   if (user.role !== 'STAFF') return [];
   const staff = await prisma.staffMember.findUnique({ where: { userId: user.id } });
   if (!staff || !staff.active) return [];
-  return staff.permissions.filter((p): p is Permission => p in PERMISSIONS);
+  return expandImplied(staff.permissions.filter((p): p is Permission => p in PERMISSIONS));
 }
 
 export function hasPermission(principal: Principal, permission: Permission): boolean {

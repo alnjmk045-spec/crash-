@@ -17,6 +17,8 @@ type Staff = {
     username: string;
     email: string;
     status: string;
+    role?: string;
+    isRoot?: boolean;
     lastActiveAt: string | null;
     profile: { displayName: string } | null;
     shift: Shift;
@@ -28,6 +30,8 @@ type Data = {
   departments: Record<string, { labelAr: string; permissions: string[] }>;
   permissions: Record<string, string>;
   serverNow: string;
+  actorId: string;
+  canManage: boolean;
 };
 
 const DAY_SHORT = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
@@ -124,6 +128,7 @@ export default function AdminStaff() {
       <AdminHeading title="الموظفون والصلاحيات" subtitle="إدارة الحسابات الإدارية بأقل صلاحية ممكنة + مواعيد عمل كل حساب" />
       {msg && <p className="mb-2 text-sm text-gold-300">{msg}</p>}
 
+      {data?.canManage && (
       <form onSubmit={create} className="panel mb-4 grid gap-2 p-4 sm:grid-cols-2 lg:grid-cols-3">
         <input className="input" placeholder="الاسم الظاهر" value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} required />
         <input className="input" placeholder="اسم المستخدم" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} required />
@@ -136,6 +141,7 @@ export default function AdminStaff() {
         <input className="input" type="password" placeholder="كلمة مرور (10+)" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} minLength={10} required />
         <button className="btn btn-gold sm:col-span-2 lg:col-span-3" disabled={busy === 'new'}>إنشاء موظف</button>
       </form>
+      )}
 
       <State loading={loading} error={error} empty={!data?.items.length} />
       {data && data.items.length > 0 && (
@@ -162,15 +168,19 @@ export default function AdminStaff() {
                     <Td className="text-xs">{s.title}</Td>
                     <Td className="text-xs">
                       <div className="muted max-w-[180px]">{shiftSummary(s.user.shift)}</div>
-                      <button onClick={() => startEdit(s)} className="btn btn-ghost mt-1 h-6 px-2 text-[11px]">
-                        {s.user.shift ? 'تعديل المواعيد' : 'تحديد مواعيد'}
-                      </button>
+                      {s.user.id !== data.actorId && !s.user.isRoot && s.user.role !== 'ROOT_ADMIN' && (
+                        <button onClick={() => startEdit(s)} className="btn btn-ghost mt-1 h-6 px-2 text-[11px]">
+                          {s.user.shift ? 'تعديل المواعيد' : 'تحديد مواعيد'}
+                        </button>
+                      )}
                     </Td>
                     <Td><Badge tone={s.active ? 'green' : 'red'}>{s.active ? 'نشط' : 'موقوف'}</Badge></Td>
                     <Td>
-                      <button disabled={busy === s.id} onClick={() => toggle(s.id, !s.active)} className="btn btn-ghost h-7 px-2 text-xs">
-                        {s.active ? 'إيقاف' : 'تفعيل'}
-                      </button>
+                      {data.canManage && (
+                        <button disabled={busy === s.id} onClick={() => toggle(s.id, !s.active)} className="btn btn-ghost h-7 px-2 text-xs">
+                          {s.active ? 'إيقاف' : 'تفعيل'}
+                        </button>
+                      )}
                     </Td>
                   </tr>
                   {editing === s.user.id && (
