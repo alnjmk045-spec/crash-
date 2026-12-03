@@ -15,7 +15,12 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return {
     title,
     description: `سجّل الآن واحصل على ${REFERRAL_JOINEE_POINTS} نقطة إضافية هدية من الدعوة.`,
-    openGraph: { title, description: 'منصة الفيديو والألعاب — FORTRESS V3.0' }
+    openGraph: {
+      title,
+      description: 'منصة الفيديو والألعاب — FORTRESS V3.0',
+      images: [{ url: '/og-banner.jpg', width: 1200, height: 675, alt: 'FORTRESS V3.0' }]
+    },
+    twitter: { card: 'summary_large_image', title, images: ['/og-banner.jpg'] }
   };
 }
 

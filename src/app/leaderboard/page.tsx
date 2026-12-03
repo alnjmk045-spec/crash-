@@ -34,6 +34,7 @@ const TXT = {
     empty: 'لا يوجد متصدرون بعد — كن أول من يصل للقمة.',
     signInHint: 'سجّل دخولك لتشوف ترتيبك هنا.',
     viewProfile: 'الملف الشخصي',
+    share: 'شارك ترتيبك',
     weeklyNote: 'مجموع نقاط جلسات ألعاب المهارة خلال آخر ٧ أيام.'
   },
   en: {
@@ -51,6 +52,7 @@ const TXT = {
     empty: 'No leaders yet — be the first to reach the top.',
     signInHint: 'Sign in to see your rank here.',
     viewProfile: 'View profile',
+    share: 'Share your rank',
     weeklyNote: 'Total skill-game session scores over the last 7 days.'
   }
 };
@@ -148,6 +150,19 @@ export default function LeaderboardPage() {
       .catch(() => setWeekly({ items: [] }));
   }, []);
 
+  async function shareRank() {
+    if (!board?.mine) return;
+    const text = lang === 'ar'
+      ? `ترتيبي على FORTRESS: #${board.mine.points?.rank ?? '—'} في النقاط و#${board.mine.referrals?.rank ?? '—'} في الدعوات. تحدّاني!`
+      : `My FORTRESS ranks: #${board.mine.points?.rank ?? '—'} points, #${board.mine.referrals?.rank ?? '—'} invites. Beat me!`;
+    const url = `${window.location.origin}/leaderboard`;
+    if (navigator.share) {
+      try { await navigator.share({ title: 'FORTRESS', text, url }); } catch { /* dismissed */ }
+    } else {
+      window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, '_blank', 'noopener');
+    }
+  }
+
   const tabs = [
     { key: 'points' as const, label: t.pointsTab },
     { key: 'refs' as const, label: t.refsTab },
@@ -171,6 +186,11 @@ export default function LeaderboardPage() {
             <p className="text-xs text-zinc-500">{fmt(board.mine.referrals?.referrals ?? 0)} {t.refsUnit}</p>
           </div>
         </div>
+      ) : null}
+      {board?.mine ? (
+        <button type="button" onClick={shareRank} className="btn btn-gold mx-auto -mt-2 mb-5 block px-6">
+          {t.share}
+        </button>
       ) : board && !board.mine ? (
         <p className="mb-5 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-center text-xs text-zinc-400">
           <Link href="/login" className="font-bold text-gold-300 hover:text-gold-200">{t.signInHint}</Link>

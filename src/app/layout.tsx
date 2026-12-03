@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { cookies } from 'next/headers';
 import './globals.css';
-import { Cairo, Reem_Kufi } from 'next/font/google';
 import { Shell } from '@/components/Shell';
 import { UpdatePrompt } from '@/components/UpdatePrompt';
 import Splash from '@/components/Splash';
@@ -11,8 +10,6 @@ import { dir, type Lang } from '@/lib/i18n';
 import { getSettings } from '@/lib/settings';
 import { SITE_URL } from '@/lib/site';
 
-const cairo = Cairo({ subsets: ['arabic', 'latin'], weight: ['400', '500', '600', '700', '800', '900'], display: 'swap', variable: '--font-cairo' });
-const reem = Reem_Kufi({ subsets: ['arabic', 'latin'], weight: ['500', '700'], display: 'swap', variable: '--font-reem' });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -67,7 +64,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   }
 
   return (
-    <html lang={lang} dir={dir(lang)} className={`${cairo.variable} ${reem.variable}`} suppressHydrationWarning>
+    <html lang={lang} dir={dir(lang)} suppressHydrationWarning>
       <body
         style={
           {

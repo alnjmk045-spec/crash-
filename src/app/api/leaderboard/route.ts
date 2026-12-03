@@ -31,7 +31,8 @@ async function loadUsers(ids: string[]): Promise<Map<string, UserLite>> {
       {
         username: u.username,
         displayName: u.profile?.displayName ?? u.username,
-        avatarUrl: u.profile?.avatarUrl ?? null,
+        // data-URI avatars can be hundreds of KB: strip them so the board stays light on mobile
+        avatarUrl: u.profile?.avatarUrl?.startsWith('data:') ? null : u.profile?.avatarUrl ?? null,
         country: u.profile?.country ?? null
       }
     ])
