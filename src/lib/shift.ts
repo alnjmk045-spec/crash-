@@ -42,7 +42,7 @@ export function isInShift(shift: ShiftLike, at: Date = new Date()): boolean {
     // Overnight window, e.g. 22:00 -> 06:00. The early-morning tail belongs to
     // a shift that started on the previous weekday.
     const yesterday = (day + 6) % 7;
-    if (minutes <= shift.endMin) return shift.days.includes(day) || shift.days.includes(yesterday);
+    if (minutes <= shift.endMin) return shift.days.includes(yesterday);
     return shift.days.includes(day) && minutes >= shift.startMin;
   }
   return shift.days.includes(day) && minutes >= shift.startMin && minutes <= shift.endMin;

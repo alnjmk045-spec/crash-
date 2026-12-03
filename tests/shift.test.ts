@@ -42,6 +42,16 @@ describe('isInShift', () => {
     expect(isInShift(night, at('2026-12-08T05:30:00Z'))).toBe(false); // Tuesday 07:30 Cairo
     expect(isInShift(night, at('2026-12-07T10:00:00Z'))).toBe(false); // Monday 12:00 Cairo
   });
+
+  it('does not count the early-morning tail from the current day', () => {
+    // Tuesday-scheduled overnight shift starts Tuesday 22:00, so Tuesday
+    // 05:00 is NOT covered: that hour is the tail of Monday's (unscheduled)
+    // shift. The old code wrongly counted it via days.includes(day).
+    const tueNight = { days: [2], startMin: 22 * 60, endMin: 6 * 60, active: true };
+    expect(isInShift(tueNight, at('2026-12-08T03:00:00Z'))).toBe(false); // Tuesday 05:00 Cairo
+    expect(isInShift(tueNight, at('2026-12-09T03:00:00Z'))).toBe(true); // Wednesday 05:00 Cairo (tail of Tuesday's shift)
+    expect(isInShift(tueNight, at('2026-12-08T20:30:00Z'))).toBe(true); // Tuesday 22:30 Cairo (start)
+  });
 });
 
 describe('isOnlineAt', () => {
