@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/db';
 import { requireStaff } from '@/lib/auth';
 import { ok, handleError, readJson, clientIp, ApiError } from '@/lib/http';
-import { permissionsFor, requirePermission, DEPARTMENTS, PERMISSIONS, dualApprovalOk, isRootActor } from '@/lib/rbac';
+import { permissionsFor, requirePermission, hasPermission, DEPARTMENTS, PERMISSIONS, dualApprovalOk, isRootActor } from '@/lib/rbac';
 import { createBalanceRequest } from '@/lib/balance-requests';
 import { audit } from '@/lib/audit';
 import { notify } from '@/lib/notify';
@@ -127,14 +127,15 @@ export async function GET(req: Request, { params }: Ctx) {
         return ok({ items });
       }
       case 'staff': {
-        await requirePermission(actor, 'staff.manage');
+        await requirePermission(actor, 'staff.shifts');
         const items = await prisma.staffMember.findMany({
-          include: { user: { select: { id: true, username: true, email: true, status: true, lastActiveAt: true, profile: true, shift: true } } }
+          include: { user: { select: { id: true, username: true, email: true, status: true, role: true, isRoot: true, lastActiveAt: true, profile: true, shift: true } } }
         });
-        return ok({ items, departments: DEPARTMENTS, permissions: PERMISSIONS, serverNow: new Date() });
+        const actorPerms = await permissionsFor(actor);
+        return ok({ items, departments: DEPARTMENTS, permissions: PERMISSIONS, serverNow: new Date(), actorId: actor.id, canManage: hasPermission({ ...actor, permissions: actorPerms }, 'staff.manage') });
       }
       case 'shifts': {
-        await requirePermission(actor, 'staff.manage');
+        await requirePermission(actor, 'staff.shifts');
         const items = await prisma.staffShift.findMany({
           include: { user: { select: { id: true, username: true, profile: { select: { displayName: true } } } } }
         });
@@ -498,7 +499,10 @@ export async function POST(req: Request, { params }: Ctx) {
       case 'shifts': {
         // Per-account working hours (Africa/Cairo). An active shift limits
         // that account's panel access and support notifications to the window.
-        await requirePermission(actor, 'staff.manage');
+        // Owner decision, 2026-12-03: the admin supervisor (staff.shifts) sets
+        // schedules for the staff under him — never the root owner's, never
+        // his own. Root actors are unrestricted.
+        await requirePermission(actor, 'staff.shifts');
         const input = z
           .object({
             userId: z.string().min(1),
@@ -510,6 +514,12 @@ export async function POST(req: Request, { params }: Ctx) {
           .parse(body);
         const staff = await prisma.staffMember.findUnique({ where: { userId: input.userId } });
         if (!staff) throw new ApiError(404, 'الحساب ليس حساب موظف', 'NOT_STAFF');
+        const actorIsRoot = Boolean(actor.isRoot) || actor.role === 'ROOT_ADMIN';
+        if (!actorIsRoot) {
+          if (input.userId === actor.id) throw new ApiError(403, 'لا تقدر تحدد مواعيد حسابك بنفسك', 'NO_SELF_SHIFT');
+          const target = await prisma.user.findUnique({ where: { id: input.userId }, select: { isRoot: true, role: true } });
+          if (target?.isRoot || target?.role === 'ROOT_ADMIN') throw new ApiError(403, 'مواعيد المالك لا يحددها أحد غيره', 'NO_ROOT_SHIFT');
+        }
         const shift = await prisma.staffShift.upsert({
           where: { userId: input.userId },
           create: { userId: input.userId, days: input.days, startMin: input.startMin, endMin: input.endMin, active: input.active },
