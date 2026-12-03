@@ -14,3 +14,8 @@ export const LEADERBOARD_ENABLED = process.env.NEXT_PUBLIC_LEADERBOARD_ENABLED =
  * redeploy.
  */
 export const SPORTS_ENABLED = process.env.NEXT_PUBLIC_SPORTS_ENABLED === '1';
+
+/** True for the /sports page and its subpaths (used by the middleware 404 gate). */
+export function isSportsPath(pathname: string): boolean {
+  return pathname === '/sports' || pathname.startsWith('/sports/');
+}
