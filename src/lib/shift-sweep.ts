@@ -35,7 +35,7 @@ export async function runShiftBoundarySweep(now: Date = new Date()): Promise<{ s
     if (shift.user.status !== 'ACTIVE' || shift.user.staff?.active === false) continue;
     const boundary = boundaryDue(shift, day, minutes, SWEEP_WINDOW_MIN);
     if (!boundary) continue;
-    const title = boundary === 'start' ? 'بدأت مواعيد عملك' : 'انتهت مواعيد عملك';
+    const title = boundary === 'start' ? '🟢 بدأ وقت العمل' : '🔔 انتهى وقت العمل';
     const already = await prisma.notification.findFirst({
       where: { userId: shift.userId, title: { startsWith: title }, createdAt: { gte: midnight } },
       select: { id: true }
@@ -47,8 +47,25 @@ export async function runShiftBoundarySweep(now: Date = new Date()): Promise<{ s
       title,
       body:
         boundary === 'start'
-          ? `ميعاد شغلك ${fmtT(shift.startMin)} - ${fmtT(shift.endMin)} بتوقيت القاهرة. اللوحة متاحة وإشعارات الدعم شغالة دلوقتي.`
-          : 'خلصت مواعيد النهارده. متنساش تسجل انصرافك من صفحة التقارير اليومية.',
+          ? [
+              'مرحبًا بك في شفت جديد ضمن فريق FORTRESS V3.0.',
+              '',
+              'بدأت الآن ساعات عملك الرسمية:',
+              `🕒 ${fmtT(shift.startMin)} – ${fmtT(shift.endMin)} بتوقيت القاهرة`,
+              '',
+              'لوحة الموظفين متاحة الآن، وإشعارات الدعم والمتابعة مفعّلة.',
+              '',
+              'يرجى الالتزام بمهامك ومتابعة القسم المسؤول عنه طوال فترة العمل.',
+              '',
+              'نتمنى لك شفتًا موفقًا ومليئًا بالإنجازات. 💛',
+              '',
+              'ملاحظة: تختلف مواعيد بداية ونهاية الشفت حسب جدول العمل المحدد لكل موظف.'
+            ].join('\n')
+          : [
+              'نشكرك على مجهودك والتزامك خلال شفت اليوم. انتهت ساعات عملك الرسمية، ونرجو منك تسجيل الانصراف من خلال صفحة التقارير اليومية لضمان توثيق ساعات عملك بشكل صحيح.',
+              '',
+              'نتمنى لك وقتًا سعيدًا وراحة مستحقة. 💛'
+            ].join('\n'),
       link: '/admin/daily',
       awaitTelegram: true
     }).catch(() => null);
