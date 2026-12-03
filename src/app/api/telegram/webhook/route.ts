@@ -3,6 +3,7 @@ import { referralStats, REFERRAL_SIGNUP_POINTS, REFERRAL_ACTIVE_POINTS, REFERRAL
 import { awardPoints, pointsToEgp, MIN_REDEEM_POINTS, levelForPoints } from '@/lib/points';
 import { notify } from '@/lib/notify';
 import { audit } from '@/lib/audit';
+import { shiftSummaryAr } from '@/lib/shift';
 import { claimDailyBonus, CASINO_GAMES } from '@/lib/casino';
 import {
   sendTelegramMessage,
@@ -673,7 +674,7 @@ export async function POST(req: Request) {
           if (linked) {
             await sendTelegramMessage(
               chatId,
-              `✅ تم ربط حسابك <b>@${esc(linked.username)}</b> بنجاح.\n💰 رصيدك: ${fmt(linked.pointsBalance)} نقطة`,
+              `✅ تم ربط حسابك <b>@${esc(linked.username)}</b> بنجاح.\n💰 رصيدك: ${fmt(linked.pointsBalance)} نقطة${await staffNote(linked.id)}`,
               { markdown: true, keyboard: menuFor(owner) }
             );
             break;
@@ -719,10 +720,21 @@ export async function POST(req: Request) {
         await sendTelegramMessage(
           chatId,
           linked
-            ? `✅ تم ربط حسابك <b>@${esc(linked.username)}</b>.\n💰 رصيدك: ${fmt(linked.pointsBalance)} نقطة`
+            ? `✅ تم ربط حسابك <b>@${esc(linked.username)}</b>.\n💰 رصيدك: ${fmt(linked.pointsBalance)} نقطة${await staffNote(linked.id)}`
             : '❌ الكود غلط أو انتهت صلاحيته. اطلب كود جديد من إعدادات حسابك.',
           { markdown: true, keyboard: menuFor(owner) }
         );
+        break;
+      }
+
+      case '/shift': {
+        const me = await linkedUser(fromId);
+        if (!me) {
+          await sendTelegramMessage(chatId, '🔗 اربط حسابك الأول: <code>/link الكود</code>', { markdown: true });
+          break;
+        }
+        const note = await staffNote(me.id);
+        await sendTelegramMessage(chatId, note ? note.trim() : 'الأمر ده للموظفين بس.', { markdown: true });
         break;
       }
 
@@ -944,6 +956,15 @@ export async function POST(req: Request) {
 }
 
 /** Validates a one-time code and attaches the Telegram id to the account. */
+/** Extra lines for staff accounts: shift summary and a note that shift alerts arrive here. Empty for players. */
+async function staffNote(userId: string): Promise<string> {
+  const staff = await prisma.staffMember.findUnique({ where: { userId }, select: { active: true, user: { select: { shift: true } } } });
+  if (!staff?.active) return '';
+  const shift = staff.user.shift;
+  if (!shift || !shift.active) return '\n\n🛡️ حسابك موظف. لسه مفيش جدول دوام متحدد ليك، لما يتحدد هيوصلك تنبيه بداية ونهاية الشفت هنا.';
+  return `\n\n🛡️ حسابك موظف. تنبيهات بداية ونهاية الشفت هتوصلك هنا.\n🕒 ${esc(shiftSummaryAr(shift))}`;
+}
+
 async function linkByCode(code: string, telegramId: number) {
   const normalized = code.trim().toUpperCase();
   const user = await prisma.user.findFirst({
