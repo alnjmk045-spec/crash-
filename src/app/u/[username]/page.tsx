@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { AdSlot } from '@/components/AdSlot';
+import { AdsterraNativeBanner } from '@/components/Adsterra';
 import { AdSenseUnit } from '@/components/AdSense';
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
@@ -196,6 +197,7 @@ export default async function ProfilePage({ params }: { params: { username: stri
       <section className="mx-auto max-w-md">
         <AdSlot placement="CREATOR" />
         <AdSenseUnit format="auto" className="mt-4" />
+        <AdsterraNativeBanner className="mt-4" />
       </section>
     </div>
   );

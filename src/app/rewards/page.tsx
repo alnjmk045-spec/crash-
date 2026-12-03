@@ -2,6 +2,7 @@
 import { PageHero } from '@/components/PageHero';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AdsterraNativeBanner } from '@/components/Adsterra';
 import Link from 'next/link';
 import { api, ApiClientError } from '@/lib/client';
 import { VIP_TIERS, vipProgress } from '@/lib/levels';
@@ -408,6 +409,8 @@ export default function RewardsPage() {
           {t.allHistory}
         </Link>
       </div>
+
+      <AdsterraNativeBanner className="mt-6" />
     </div>
   );
 }

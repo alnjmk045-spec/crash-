@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { AdsterraNativeBanner } from '@/components/Adsterra';
 import { useSearchParams } from 'next/navigation';
 import { api, ago, fmt } from '@/lib/client';
 import { Avatar } from '@/components/Avatar';
@@ -358,6 +359,7 @@ export default function ShortsPage() {
             <div className="w-64">
               <AdSlot placement="SHORTS" compact />
               <AdSenseUnit format="horizontal" className="mt-3" />
+              <AdsterraNativeBanner className="mt-3" minHeight={120} />
             </div>
           </div>
         </div>
