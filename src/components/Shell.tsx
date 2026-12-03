@@ -127,7 +127,7 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
       api('/api/presence', { method: 'POST' }).catch(() => null);
     };
     beat();
-    const timer = setInterval(beat, 120_000);
+    const timer = setInterval(beat, 60_000);
     const onVisible = () => {
       if (document.visibilityState === 'visible') beat();
     };

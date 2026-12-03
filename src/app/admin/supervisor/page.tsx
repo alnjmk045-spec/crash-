@@ -1,8 +1,12 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { useAdminData, AdminHeading, Panel, State, Th, Td } from '@/components/admin/AdminUI';
-import { ago } from '@/lib/client';
+import { ago, api } from '@/lib/client';
+import { presenceView } from '@/lib/presence';
+
+type PresenceRow = { userId: string; lastActiveAt: string | null; lastLoginAt: string | null };
 
 type Data = {
   staff: { userId: string; username: string; departmentLabel: string; title: string; active: boolean; lastLoginAt: string | null; repliesLast7d: number; openAssigned: number; ratingAvg: number | null; ratingCount: number }[];
@@ -15,6 +19,30 @@ const STATUS: Record<string, string> = { OPEN: 'مفتوحة', PENDING_USER: 'ب
 
 export default function Supervisor() {
   const { data, loading, error } = useAdminData<Data>('/api/admin/supervisor');
+  const [presence, setPresence] = useState<Record<string, PresenceRow>>({});
+  const [skew, setSkew] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+
+  // Live presence: poll every 15s (cheap read-only endpoint) and tick labels every 5s.
+  useEffect(() => {
+    let on = true;
+    const load = () =>
+      api<{ serverTime: string; presence: PresenceRow[] }>('/api/admin/supervisor/presence')
+        .then((r) => {
+          if (!on) return;
+          setSkew(new Date(r.serverTime).getTime() - Date.now());
+          setPresence(Object.fromEntries(r.presence.map((p) => [p.userId, p])));
+        })
+        .catch(() => null);
+    void load();
+    const poll = window.setInterval(() => document.visibilityState === 'visible' && void load(), 15_000);
+    const tick = window.setInterval(() => setNow(Date.now()), 5_000);
+    return () => {
+      on = false;
+      window.clearInterval(poll);
+      window.clearInterval(tick);
+    };
+  }, []);
   return (
     <div className="space-y-5">
       <AdminHeading title="لوحة مشرف الإدارة" subtitle="عرض فقط. أي إضافة رصيد تُرسل كطلب للإدارة العليا" />
@@ -34,7 +62,7 @@ export default function Supervisor() {
           <Panel>
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead><tr className="border-b border-[color:var(--line)]"><Th>الموظف</Th><Th>القسم</Th><Th>ردود 7 أيام</Th><Th>تذاكر مفتوحة</Th><Th>التقييم</Th><Th>آخر دخول</Th></tr></thead>
+                <thead><tr className="border-b border-[color:var(--line)]"><Th>الموظف</Th><Th>القسم</Th><Th>ردود 7 أيام</Th><Th>تذاكر مفتوحة</Th><Th>التقييم</Th><Th>الحالة</Th><Th>آخر دخول</Th></tr></thead>
                 <tbody>
                   {data.staff.map((s) => (
                     <tr key={s.userId} className="border-b border-[color:var(--line)]/50">
@@ -43,6 +71,19 @@ export default function Supervisor() {
                       <Td>{s.repliesLast7d}</Td>
                       <Td>{s.openAssigned}</Td>
                       <Td className="text-xs">{s.ratingAvg ? `${s.ratingAvg.toFixed(2)} ★ (${s.ratingCount})` : '—'}</Td>
+                      <Td className="text-xs">
+                        {(() => {
+                          const p = presence[s.userId];
+                          if (!p) return '—';
+                          const v = presenceView(p.lastActiveAt, now + skew);
+                          return (
+                            <span className={`inline-flex items-center gap-1 ${v.online ? 'text-emerald-300' : 'text-white/50'}`}>
+                              <span className={`h-2 w-2 rounded-full ${v.online ? 'bg-emerald-400' : 'bg-white/25'}`} />
+                              {v.label}
+                            </span>
+                          );
+                        })()}
+                      </Td>
                       <Td className="text-xs">{s.lastLoginAt ? ago(s.lastLoginAt) : '—'}</Td>
                     </tr>
                   ))}
