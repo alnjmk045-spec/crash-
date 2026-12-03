@@ -17,7 +17,6 @@ export async function uploadChatMedia(file: Blob, kind: ChatMediaKind): Promise<
   fd.append('timestamp', String(u.timestamp));
   fd.append('folder', u.folder);
   fd.append('allowed_formats', u.allowedFormats.join(','));
-  fd.append('max_file_size', String(u.maxBytes));
   fd.append('signature', u.signature);
   const res = await fetch(u.uploadUrl, { method: 'POST', body: fd });
   const j = (await res.json().catch(() => ({}))) as { secure_url?: string };
