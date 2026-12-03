@@ -13,7 +13,7 @@ export async function GET() {
     const user = await requireStaff();
     await requirePermission(user, 'supervisor.read');
     const staff = await prisma.staffMember.findMany({
-      select: { userId: true, user: { select: { lastActiveAt: true, lastLoginAt: true, shift: true } } },
+      select: { userId: true, user: { select: { lastActiveAt: true, lastLoginAt: true, shift: true, telegramId: true } } },
       take: 200
     });
     return ok({
@@ -23,7 +23,8 @@ export async function GET() {
         lastActiveAt: s.user.lastActiveAt,
         lastLoginAt: s.user.lastLoginAt,
         // 'ok' | 'outside' (off shift) | 'no_shift' (no active schedule, shown to the supervisor whatever the enforcement flag says)
-        shift: shiftGate(s.user.shift, true)
+        shift: shiftGate(s.user.shift, true),
+        telegramLinked: Boolean(s.user.telegramId)
       }))
     });
   } catch (e) {

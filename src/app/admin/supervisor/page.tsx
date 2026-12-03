@@ -6,7 +6,7 @@ import { useAdminData, AdminHeading, Panel, State, Th, Td } from '@/components/a
 import { ago, api } from '@/lib/client';
 import { presenceView } from '@/lib/presence';
 
-type PresenceRow = { userId: string; lastActiveAt: string | null; lastLoginAt: string | null; shift?: 'ok' | 'outside' | 'no_shift' };
+type PresenceRow = { userId: string; lastActiveAt: string | null; lastLoginAt: string | null; shift?: 'ok' | 'outside' | 'no_shift'; telegramLinked?: boolean };
 
 type Data = {
   staff: { userId: string; username: string; departmentLabel: string; title: string; active: boolean; lastLoginAt: string | null; repliesLast7d: number; openAssigned: number; ratingAvg: number | null; ratingCount: number }[];
@@ -81,6 +81,7 @@ export default function Supervisor() {
                               <span className={`h-2 w-2 rounded-full ${v.online ? 'bg-emerald-400' : 'bg-white/25'}`} />
                               {v.label}
                               {p.shift === 'outside' ? <span className="rounded bg-amber-500/15 px-1.5 text-[10px] text-amber-300">خارج الدوام</span> : null}
+                              {p.telegramLinked === false ? <span className="rounded bg-sky-500/15 px-1.5 text-[10px] text-sky-300">تيليجرام غير مربوط</span> : null}
                               {p.shift === 'no_shift' ? <span className="rounded bg-white/10 px-1.5 text-[10px] text-white/50">بدون جدول</span> : null}
                             </span>
                           );
