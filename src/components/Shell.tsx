@@ -10,7 +10,7 @@ import { Avatar } from './Avatar';
 import { api, fmt } from '@/lib/client';
 import { cn } from '@/lib/utils';
 import type { Lang } from '@/lib/i18n';
-import { LEADERBOARD_ENABLED } from '@/lib/feature-flags';
+import { LEADERBOARD_ENABLED, SPORTS_ENABLED } from '@/lib/feature-flags';
 
 type Me = {
   user: {
@@ -29,7 +29,10 @@ type NavItem = { href: string; key: keyof typeof labels.ar; icon: string };
 /** Primary navigation — the spine of the product (spec §1). */
 const NAV: NavItem[] = [
   { href: '/', key: 'home', icon: 'M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9Z' },
-  { href: '/sports', key: 'sports', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0 0v-4m0-4a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm-8-3h4m8 0h4M4 17h4m8 0h4' },
+  // Sports is disabled per the owner's decision (see lib/feature-flags).
+  ...(SPORTS_ENABLED
+    ? ([{ href: '/sports', key: 'sports', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0 0v-4m0-4a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm-8-3h4m8 0h4M4 17h4m8 0h4' }] as NavItem[])
+    : []),
   { href: '/casino', key: 'casino', icon: 'M12 3 4 7v5c0 5 3.4 8.4 8 9 4.6-.6 8-4 8-9V7l-8-4Zm0 5.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7Z' },
   { href: '/shorts', key: 'videos', icon: 'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm4 4v8l6-4-6-4Z' },
   { href: '/rewards', key: 'rewards', icon: 'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6' },
@@ -55,7 +58,9 @@ const QUICK: NavItem[] = [
 /** Mobile bottom bar — exactly the six destinations from the spec. */
 const MOBILE: NavItem[] = [
   { href: '/', key: 'home', icon: 'M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9Z' },
-  { href: '/sports', key: 'sports', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0 0v-4m0-4a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm-8-3h4m8 0h4M4 17h4m8 0h4' },
+  ...(SPORTS_ENABLED
+    ? ([{ href: '/sports', key: 'sports', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0 0v-4m0-4a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm-8-3h4m8 0h4M4 17h4m8 0h4' }] as NavItem[])
+    : []),
   { href: '/casino', key: 'casino', icon: 'M12 3 4 7v5c0 5 3.4 8.4 8 9 4.6-.6 8-4 8-9V7l-8-4Zm0 5.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7Z' },
   { href: '/shorts', key: 'videos', icon: 'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm4 4v8l6-4-6-4Z' },
   { href: '/rewards', key: 'rewards', icon: 'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6' },
@@ -539,7 +544,7 @@ const LEGAL_LINKS = [
 
 const FOOTER_LINKS = [
   { href: '/shorts', ar: 'شورتس', en: 'Shorts' },
-  { href: '/sports', ar: 'الرياضة', en: 'Sports' },
+  ...(SPORTS_ENABLED ? [{ href: '/sports', ar: 'الرياضة', en: 'Sports' }] : []),
   { href: '/casino', ar: 'الكازينو', en: 'Casino' },
   { href: '/games', ar: 'الألعاب', en: 'Games' },
   { href: '/rewards', ar: 'المكافآت', en: 'Rewards' },
@@ -550,7 +555,7 @@ const FOOTER_LINKS = [
   { href: '/invite', ar: 'ادعُ أصدقاءك', en: 'Invite' },
   { href: '/download', ar: 'تحميل التطبيق', en: 'Download app' },
   { href: '/support', ar: 'الدعم', en: 'Support' }
-] as const;
+]
 
 function Footer({ lang }: { lang: Lang }) {
   const year = new Date().getFullYear();

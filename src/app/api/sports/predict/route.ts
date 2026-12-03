@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { requireUser } from '@/lib/auth';
-import { ok, handleError, readJson } from '@/lib/http';
+import { ok, fail, handleError, readJson } from '@/lib/http';
+import { SPORTS_ENABLED } from '@/lib/feature-flags';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { placePrediction } from '@/lib/sports';
 
@@ -14,6 +15,7 @@ const schema = z.object({
 });
 
 export async function POST(req: Request) {
+  if (!SPORTS_ENABLED) return fail(404, 'Not found', 'NOT_FOUND');
   try {
     const user = await requireUser();
     await checkRateLimit(`sports-predict:${user.id}`, 60, 3600);

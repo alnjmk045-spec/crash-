@@ -1,4 +1,5 @@
 /** Shared admin icons and sidebar structure. Pure data, no logic. */
+import { SPORTS_ENABLED } from '@/lib/feature-flags';
 export const ICON = {
   bell: 'M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0',
   users: 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm14 14v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
@@ -69,7 +70,9 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: '/admin/tasks', label: 'المهام', perm: 'games.read', icon: ICON.list },
       { href: '/admin/games', label: 'الألعاب والجولات', perm: 'games.read', icon: ICON.video },
-      { href: '/admin/sports', label: 'الرياضة', perm: 'games.read', icon: ICON.flag },
+      ...(SPORTS_ENABLED
+        ? [{ href: '/admin/sports', label: 'الرياضة', perm: 'games.read', icon: ICON.flag }]
+        : []),
       { href: '/admin/vip', label: 'عضوية VIP', perm: 'users.read', icon: ICON.badge }
     ]
   },
