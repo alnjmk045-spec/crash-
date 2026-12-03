@@ -29,7 +29,8 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: '/admin', label: 'لوحة التحكم', perm: 'users.read', icon: ICON.chart },
       { href: '/admin/alerts', label: 'مركز التنبيهات', perm: 'users.read', icon: ICON.bell },
-      { href: '/admin/supervisor', label: 'لوحة المشرف', perm: 'supervisor.read', icon: ICON.shield }
+      { href: '/admin/supervisor', label: 'لوحة المشرف', perm: 'supervisor.read', icon: ICON.shield },
+      { href: '/admin/daily', label: 'التقارير اليومية', perm: 'staff.daily', icon: ICON.list }
     ]
   },
   {

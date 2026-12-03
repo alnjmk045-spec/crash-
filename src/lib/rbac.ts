@@ -33,7 +33,9 @@ export const PERMISSIONS = {
   'audit.read': 'عرض سجل العمليات',
   'security.manage': 'إدارة الأمان والحظر',
   'supervisor.read': 'لوحة مشرف الإدارة (عرض فقط)',
-  'balance.request': 'طلب إضافة رصيد (يحتاج موافقة الإدارة العليا)'
+  'balance.request': 'طلب إضافة رصيد (يحتاج موافقة الإدارة العليا)',
+  'staff.daily': 'تقديم التقرير اليومي وتسجيل الحضور',
+  'staff.daily.read': 'عرض تقارير وحضور كل الموظفين'
 } as const;
 
 export type Permission = keyof typeof PERMISSIONS;
@@ -41,7 +43,7 @@ export type Permission = keyof typeof PERMISSIONS;
 export const DEPARTMENTS: Record<string, { labelAr: string; permissions: Permission[] }> = {
   administrator: {
     labelAr: 'مدير النظام',
-    permissions: [
+    permissions: ['staff.daily', 'staff.daily.read', 
       'users.read', 'users.write', 'videos.read', 'videos.moderate', 'comments.moderate',
       'reports.read', 'reports.resolve', 'ads.read', 'ads.review', 'ads.manage',
       'creators.read', 'creators.manage', 'games.read', 'games.manage',
@@ -50,52 +52,52 @@ export const DEPARTMENTS: Record<string, { labelAr: string; permissions: Permiss
   },
   hr_manager: {
     labelAr: 'مدير الموارد البشرية',
-    permissions: ['staff.manage', 'users.read', 'audit.read']
+    permissions: ['staff.daily', 'staff.daily.read', 'staff.manage', 'users.read', 'audit.read']
   },
   technical_support: {
     labelAr: 'الدعم الفني',
-    permissions: ['support.read', 'support.reply', 'users.read', 'reports.read', 'settings.read']
+    permissions: ['staff.daily', 'support.read', 'support.reply', 'users.read', 'reports.read', 'settings.read']
   },
   cybersecurity: {
     labelAr: 'الأمن السيبراني',
-    permissions: ['audit.read', 'security.manage', 'users.read', 'settings.read']
+    permissions: ['staff.daily', 'audit.read', 'security.manage', 'users.read', 'settings.read']
   },
   user_management: {
     labelAr: 'إدارة المستخدمين',
-    permissions: ['users.read', 'users.write', 'reports.read']
+    permissions: ['staff.daily', 'users.read', 'users.write', 'reports.read']
   },
   content_review: {
     labelAr: 'مراجعة المحتوى',
-    permissions: ['videos.read', 'videos.moderate', 'comments.moderate', 'reports.read', 'reports.resolve']
+    permissions: ['staff.daily', 'videos.read', 'videos.moderate', 'comments.moderate', 'reports.read', 'reports.resolve']
   },
   customer_support: {
     labelAr: 'خدمة العملاء',
-    permissions: ['support.read', 'support.reply', 'users.read', 'reports.read']
+    permissions: ['staff.daily', 'support.read', 'support.reply', 'users.read', 'reports.read']
   },
   ads_management: {
     labelAr: 'إدارة الإعلانات',
-    permissions: ['ads.read', 'ads.review', 'ads.manage']
+    permissions: ['staff.daily', 'ads.read', 'ads.review', 'ads.manage']
   },
   creator_management: {
     labelAr: 'إدارة صناع المحتوى',
-    permissions: ['creators.read', 'creators.manage', 'videos.read']
+    permissions: ['staff.daily', 'creators.read', 'creators.manage', 'videos.read']
   },
   games_management: {
     labelAr: 'إدارة الألعاب',
-    permissions: ['games.read', 'games.manage']
+    permissions: ['staff.daily', 'games.read', 'games.manage']
   },
   finance_review: {
     labelAr: 'المراجعة المالية',
-    permissions: ['earnings.read', 'earnings.review', 'payouts.review', 'creators.read', 'audit.read']
+    permissions: ['staff.daily', 'earnings.read', 'earnings.review', 'payouts.review', 'creators.read', 'audit.read']
   },
   management_supervisor: {
     labelAr: 'مشرف الإدارة',
     // Read-only oversight. No users.write: balance changes go through approval requests.
-    permissions: ['supervisor.read', 'balance.request', 'support.read', 'users.read', 'reports.read', 'audit.read']
+    permissions: ['staff.daily', 'staff.daily.read', 'supervisor.read', 'balance.request', 'support.read', 'users.read', 'reports.read', 'audit.read']
   },
   operations: {
     labelAr: 'المهام والتشغيل',
-    permissions: ['notifications.send', 'settings.read', 'support.read', 'reports.read']
+    permissions: ['staff.daily', 'notifications.send', 'settings.read', 'support.read', 'reports.read']
   }
 };
 
