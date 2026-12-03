@@ -5,3 +5,12 @@
  * NEXT_PUBLIC_LEADERBOARD_ENABLED=1 in the environment and redeploy.
  */
 export const LEADERBOARD_ENABLED = process.env.NEXT_PUBLIC_LEADERBOARD_ENABLED === '1';
+
+/**
+ * Sports section (the /sports page, the public sports APIs, the nav entries
+ * and the /admin/sports page). Disabled per the owner's decision
+ * (2026-12-03): no fixtures feed exists, so the section stayed empty. To
+ * bring it back, set NEXT_PUBLIC_SPORTS_ENABLED=1 in the environment and
+ * redeploy.
+ */
+export const SPORTS_ENABLED = process.env.NEXT_PUBLIC_SPORTS_ENABLED === '1';

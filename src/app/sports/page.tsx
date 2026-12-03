@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { cookies } from 'next/headers';
+import { notFound } from 'next/navigation';
 import { AdsterraNativeBanner } from '@/components/Adsterra';
+import { SPORTS_ENABLED } from '@/lib/feature-flags';
 import { getCurrentUser } from '@/lib/auth';
 import { SportsClient } from '@/components/sports/SportsClient';
 import type { Lang } from '@/lib/i18n';
@@ -9,6 +11,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Sports' };
 
 export default async function SportsPage() {
+  if (!SPORTS_ENABLED) notFound();
   const lang: Lang = cookies().get('fortress_lang')?.value === 'en' ? 'en' : 'ar';
   const me = await getCurrentUser().catch(() => null);
 

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useAdminData, AdminHeading, Panel, State, Badge, Th, Td } from '@/components/admin/AdminUI';
 import { api, fmt, ago, ApiClientError } from '@/lib/client';
+import { SPORTS_ENABLED } from '@/lib/feature-flags';
 
 type Event = {
   id: string;
@@ -26,6 +27,14 @@ export default function AdminSports() {
   const [scores, setScores] = useState<Record<string, { h: string; a: string }>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
+
+  if (!SPORTS_ENABLED) {
+    return (
+      <Panel>
+        <AdminHeading title="الرياضة" subtitle="القسم مخفي حالياً بقرار المالك" />
+      </Panel>
+    );
+  }
 
   async function settle(id: string) {
     const s = scores[id];
