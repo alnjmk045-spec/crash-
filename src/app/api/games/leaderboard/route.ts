@@ -20,26 +20,28 @@ export async function GET(req: Request) {
       _sum: { score: true },
       _count: { _all: true },
       orderBy: { _sum: { score: 'desc' } },
-      take: 20
+      take: 100
     });
 
+    // Public board: handles only, and users who opted out of leaderboards are excluded.
     const users = await prisma.user.findMany({
       where: { id: { in: rows.map((r) => r.userId) } },
-      select: { id: true, username: true, profile: { select: { displayName: true, avatarUrl: true } } }
+      select: { id: true, username: true, profile: { select: { showOnLeaderboard: true } } }
     });
     const map = new Map(users.map((u) => [u.id, u]));
+    const visible = rows.filter((r) => map.get(r.userId)?.profile?.showOnLeaderboard !== false).slice(0, 20);
 
     return ok({
       period: 'weekly',
-      items: rows.map((r, i) => ({
+      items: visible.map((r, i) => ({
         rank: i + 1,
         score: r._sum.score ?? 0,
         sessions: r._count._all,
-        user: map.get(r.userId)
+        user: map.has(r.userId)
           ? {
               username: map.get(r.userId)!.username,
-              displayName: map.get(r.userId)!.profile?.displayName ?? map.get(r.userId)!.username,
-              avatarUrl: map.get(r.userId)!.profile?.avatarUrl ?? null
+              displayName: map.get(r.userId)!.username,
+              avatarUrl: null
             }
           : null
       }))

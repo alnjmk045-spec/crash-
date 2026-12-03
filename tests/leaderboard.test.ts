@@ -57,3 +57,21 @@ describe('medal', () => {
     expect(medal(4)).toBeNull();
   });
 });
+
+describe('opt-out filtering (board pipeline shape)', () => {
+  it('dropping hidden users before ranking keeps order and closes gaps', () => {
+    const rows = [
+      { userId: 'a', value: 100 },
+      { userId: 'b', value: 90 },
+      { userId: 'c', value: 80 },
+      { userId: 'd', value: 70 }
+    ];
+    const hidden = new Set(['b', 'd']);
+    const visible = rows.filter((r) => !hidden.has(r.userId));
+    const board = withRanks(visible.map((r) => ({ value: r.value, item: r.userId })));
+    expect(board.map((r) => [r.rank, r.item])).toEqual([
+      [1, 'a'],
+      [2, 'c']
+    ]);
+  });
+});

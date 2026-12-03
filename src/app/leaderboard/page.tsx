@@ -110,7 +110,7 @@ function Row({
           {user ? user.displayName : '—'}
           {user?.country ? <span className="ms-1.5" title={getCountry(user.country)?.nameAr ?? user.country}>{flagOf(user.country)}</span> : null}
         </span>
-        {user ? <span className="block truncate text-xs text-zinc-500" dir="ltr">@{user.username}</span> : null}
+        {user && user.displayName !== user.username ? <span className="block truncate text-xs text-zinc-500" dir="ltr">@{user.username}</span> : null}
       </span>
       {extra ? <span className="hidden text-xs text-zinc-500 sm:block">{extra}</span> : null}
       <span className="text-end">

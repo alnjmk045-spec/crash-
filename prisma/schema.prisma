@@ -348,6 +348,7 @@ model Profile {
   creatorSince     DateTime?
   // Open/closed switch for the followers list on the public profile.
   followersVisible Boolean   @default(true)
+  showOnLeaderboard Boolean  @default(true)
   // Lets other users start a chat with this person. Off = nobody can message them.
   dmEnabled        Boolean   @default(true)
   createdAt        DateTime  @default(now())

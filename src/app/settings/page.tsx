@@ -27,6 +27,7 @@ type Me = {
       language: string;
       website: string | null;
       followersVisible?: boolean;
+      showOnLeaderboard?: boolean;
     } | null;
   } | null;
 };
@@ -45,6 +46,7 @@ export default function SettingsPage() {
   const [website, setWebsite] = useState('');
   const [country, setCountry] = useState('');
   const [followersVisible, setFollowersVisible] = useState(true);
+  const [showOnLeaderboard, setShowOnLeaderboard] = useState(true);
   const [geo, setGeo] = useState<{ detected: string | null; ip: string | null }>({ detected: null, ip: null });
 
   useEffect(() => {
@@ -60,6 +62,7 @@ export default function SettingsPage() {
           setWebsite(p.website || '');
           setCountry(p.country || '');
           setFollowersVisible(p.followersVisible ?? true);
+          setShowOnLeaderboard(p.showOnLeaderboard ?? true);
         }
       })
       .catch(() => setErr('تعذّر تحميل الإعدادات'))
@@ -89,7 +92,8 @@ export default function SettingsPage() {
           bannerUrl: bannerUrl || null,
           website: website || null,
           country: country || null,
-          followersVisible
+          followersVisible,
+          showOnLeaderboard
         }
       });
       setMsg('تم حفظ التغييرات.');
@@ -187,6 +191,31 @@ export default function SettingsPage() {
                 <span
                   className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${
                     followersVisible ? 'left-6' : 'left-1'
+                  }`}
+                />
+              </button>
+            </div>
+            <div className="mt-3 flex items-center justify-between gap-3 border-t border-white/[0.07] pt-3">
+              <div>
+                <p className="text-sm font-semibold text-white">الظهور في لوحات المتصدرين</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-white/40">
+                  {showOnLeaderboard
+                    ? 'مفتوح — اسم المستخدم بتاعك ممكن يظهر في الترتيب العام.'
+                    : 'مقفول — مش هتظهر في أي لوحة متصدرين عامة.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={showOnLeaderboard}
+                onClick={() => setShowOnLeaderboard((v) => !v)}
+                className={`relative h-7 w-12 shrink-0 rounded-full transition ${
+                  showOnLeaderboard ? 'bg-emerald-500/80' : 'bg-white/15'
+                }`}
+              >
+                <span
+                  className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${
+                    showOnLeaderboard ? 'left-6' : 'left-1'
                   }`}
                 />
               </button>

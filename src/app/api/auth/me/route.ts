@@ -32,7 +32,8 @@ const updateSchema = z.object({
   language: z.enum(['ar', 'en']).optional(),
   website: z.string().url().max(200).optional().nullable(),
   // Open/closed switch for the public followers list.
-  followersVisible: z.boolean().optional()
+  followersVisible: z.boolean().optional(),
+  showOnLeaderboard: z.boolean().optional()
 });
 
 export async function GET() {

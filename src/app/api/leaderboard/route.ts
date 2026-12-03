@@ -7,14 +7,21 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const TAKE = 50;
+// Fetch extra rows so opted-out users can be dropped without shrinking the board.
+const FETCH = 100;
 
 type UserLite = {
   username: string;
   displayName: string;
   avatarUrl: string | null;
   country: string | null;
+  hidden: boolean;
 };
 
+/**
+ * Public boards expose handles only: no display names, avatars or countries.
+ * Users who opted out (Profile.showOnLeaderboard=false) are excluded entirely.
+ */
 async function loadUsers(ids: string[]): Promise<Map<string, UserLite>> {
   if (ids.length === 0) return new Map();
   const users = await prisma.user.findMany({
@@ -22,7 +29,7 @@ async function loadUsers(ids: string[]): Promise<Map<string, UserLite>> {
     select: {
       id: true,
       username: true,
-      profile: { select: { displayName: true, avatarUrl: true, country: true } }
+      profile: { select: { showOnLeaderboard: true } }
     }
   });
   return new Map(
@@ -30,10 +37,10 @@ async function loadUsers(ids: string[]): Promise<Map<string, UserLite>> {
       u.id,
       {
         username: u.username,
-        displayName: u.profile?.displayName ?? u.username,
-        // data-URI avatars can be hundreds of KB: strip them so the board stays light on mobile
-        avatarUrl: u.profile?.avatarUrl?.startsWith('data:') ? null : u.profile?.avatarUrl ?? null,
-        country: u.profile?.country ?? null
+        displayName: u.username,
+        avatarUrl: null,
+        country: null,
+        hidden: u.profile?.showOnLeaderboard === false
       }
     ])
   );
@@ -53,14 +60,14 @@ export async function GET() {
         where: { amount: { gt: 0 } },
         _sum: { amount: true },
         orderBy: { _sum: { amount: 'desc' } },
-        take: TAKE
+        take: FETCH
       }),
       prisma.user.groupBy({
         by: ['referredById'],
         where: { referredById: { not: null } },
         _count: { referredById: true },
         orderBy: { _count: { referredById: 'desc' } },
-        take: TAKE
+        take: FETCH
       })
     ]);
 
@@ -70,11 +77,17 @@ export async function GET() {
     ]);
 
     const points = withRanks(
-      pointRows.map((r) => ({ value: r._sum.amount ?? 0, item: r.userId }))
+      pointRows
+        .filter((r) => !users.get(r.userId)?.hidden)
+        .slice(0, TAKE)
+        .map((r) => ({ value: r._sum.amount ?? 0, item: r.userId }))
     ).map(({ rank, value, item }) => ({ rank, points: value, user: users.get(item) ?? null }));
 
     const referrals = withRanks(
-      refRows.map((r) => ({ value: r._count.referredById, item: r.referredById as string }))
+      refRows
+        .filter((r) => !users.get(r.referredById as string)?.hidden)
+        .slice(0, TAKE)
+        .map((r) => ({ value: r._count.referredById, item: r.referredById as string }))
     ).map(({ rank, value, item }) => ({ rank, referrals: value, user: users.get(item) ?? null }));
 
     let mine: { points: { rank: number; points: number } | null; referrals: { rank: number; referrals: number } | null } | null = null;
