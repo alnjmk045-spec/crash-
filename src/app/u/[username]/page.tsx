@@ -33,7 +33,7 @@ export default async function ProfilePage({ params }: { params: { username: stri
   const followersVisible = isMe || (user.profile?.followersVisible ?? true);
   const visibility = isMe ? {} : { visibility: 'PUBLIC' as const };
 
-  const [videos, followers, following, videoAgg, isFollowing, likesReceived] = await Promise.all([
+  const [videos, followers, following, videoAgg, isFollowing, likesReceived, achievements] = await Promise.all([
     prisma.video.findMany({
       where: { authorId: user.id, status: 'PUBLISHED', ...visibility },
       include: videoInclude,
@@ -48,7 +48,13 @@ export default async function ProfilePage({ params }: { params: { username: stri
       _count: true
     }),
     me ? prisma.follow.findUnique({ where: { followerId_followingId: { followerId: me.id, followingId: user.id } } }) : null,
-    prisma.video.aggregate({ where: { authorId: user.id, status: 'PUBLISHED' }, _sum: { likeCount: true } })
+    prisma.video.aggregate({ where: { authorId: user.id, status: 'PUBLISHED' }, _sum: { likeCount: true } }),
+    prisma.userAchievement.findMany({
+      where: { userId: user.id },
+      include: { achievement: true },
+      orderBy: { unlockedAt: 'desc' },
+      take: 12
+    })
   ]);
 
   const decorated = (await decorateForViewer(videos, me?.id)) as unknown as FeedVideo[];
@@ -68,7 +74,7 @@ export default async function ProfilePage({ params }: { params: { username: stri
         <div className="relative px-5 pb-5">
           <div className="-mt-10 flex flex-wrap items-end justify-between gap-3">
             <div className="flex items-end gap-3">
-              <Avatar src={user.profile?.avatarUrl} name={displayName} size={88} className="border-2 border-gold-400/70 shadow-[0_0_28px_rgba(212,175,55,.35)]" />
+              <Avatar src={user.profile?.avatarUrl} name={displayName} size={88} frame={user.equippedFrame} className="border-2 border-gold-400/70 shadow-[0_0_28px_rgba(212,175,55,.35)]" />
               <div className="pb-1">
                 <h1 className="flex flex-wrap items-center gap-1.5 font-display text-xl font-bold text-white sm:text-2xl">
                   {displayName}
@@ -121,6 +127,21 @@ export default async function ProfilePage({ params }: { params: { username: stri
           </div>
 
           {user.profile?.bio && <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/65">{user.profile.bio}</p>}
+
+          {achievements.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {achievements.map((a) => (
+                <span
+                  key={a.id}
+                  title={a.achievement.description}
+                  className="inline-flex items-center gap-1 rounded-full border border-gold-500/25 bg-gold-500/10 px-2 py-0.5 text-[11px] text-gold-200"
+                >
+                  <span aria-hidden>{a.achievement.icon}</span>
+                  {a.achievement.titleAr}
+                </span>
+              ))}
+            </div>
+          )}
 
           <div className="mt-4 flex flex-wrap gap-2 text-center">
             <Stat value={fmt(videoAgg._count)} label={lang === 'ar' ? 'فيديو' : 'Videos'} />

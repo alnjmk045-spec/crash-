@@ -2,7 +2,7 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from './db';
 
 export const videoInclude = {
-  author: { select: { id: true, username: true, role: true, profile: true } }
+  author: { select: { id: true, username: true, role: true, equippedFrame: true, profile: true } }
 } satisfies Prisma.VideoInclude;
 
 export type VideoWithAuthor = Prisma.VideoGetPayload<{ include: typeof videoInclude }>;
@@ -33,6 +33,7 @@ export function serializeVideo(v: VideoWithAuthor, extra?: Record<string, unknow
       role: v.author.role,
       displayName: v.author.profile?.displayName ?? v.author.username,
       avatarUrl: v.author.profile?.avatarUrl ?? null,
+      equippedFrame: v.author.equippedFrame ?? null,
       isCreator: v.author.profile?.isCreator ?? false
     },
     ...extra

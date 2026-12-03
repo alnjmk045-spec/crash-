@@ -290,6 +290,9 @@ model User {
   // Casino play-money chips. Sealed off from pointsBalance: no code path moves value between them.
   casinoBalance       Int             @default(0)
 
+  // Equipped avatar frame code (see src/lib/frames.ts). Null = no frame.
+  equippedFrame       String?
+
   profile              Profile?
   verificationRequests VerificationRequest[]
   videos               Video[]
@@ -1574,4 +1577,22 @@ model StaffAttendance {
 
   @@unique([userId, dateKey])
   @@index([dateKey])
+}
+
+// ============================ OFFERS (promos, display-only) ============================
+
+/// A time-boxed promotional offer shown on /offers. Display-only content:
+/// the perk is a label, nothing is claimed or paid out from this model.
+model Offer {
+  id          String   @id @default(cuid())
+  titleAr     String
+  titleEn     String?
+  description String   @default("")
+  perkAr      String   @default("")
+  startsAt    DateTime
+  endsAt      DateTime
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  @@index([active, endsAt])
 }
