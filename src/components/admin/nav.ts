@@ -47,7 +47,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: 'المال',
     items: [
-      { href: '/admin/balance', label: 'إضافة رصيد', perm: 'users.read', icon: ICON.coins },
+      { href: '/admin/balance', label: 'إضافة رصيد', perm: 'users.write', icon: ICON.coins },
       { href: '/admin/balance-requests', label: 'طلبات الرصيد', perm: 'balance.request', icon: ICON.coins },
       { href: '/admin/earnings', label: 'الأرباح', perm: 'earnings.read', icon: ICON.wallet },
       { href: '/admin/payouts', label: 'طلبات الصرف', perm: 'payouts.review', icon: ICON.bank },
