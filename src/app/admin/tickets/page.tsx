@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { ChatMedia } from '@/components/ChatMedia';
 import { useAdminData, AdminHeading, Panel, State, Badge, Th, Td, usePaged, TableTools, Pager } from '@/components/admin/AdminUI';
 import { api, ago, ApiClientError } from '@/lib/client';
 import { ChatTicks, TypingDots } from '@/components/ChatTicks';
@@ -20,11 +21,12 @@ type Row = {
   departmentLabel?: string | null;
   rating?: number | null;
   ratingNote?: string | null;
+  imageAllowed?: boolean;
   _count: { messages: number };
 };
 
 type Transfer = { id: string; fromLabel: string | null; toLabel: string; note: string; by: string; createdAt: string };
-type Detail = Row & { transfers?: Transfer[]; messages: { id: string; body: string; isStaff: boolean; kind?: string; authorName?: string | null; createdAt: string; status?: 'sent' | 'delivered' | 'read' }[] };
+type Detail = Row & { transfers?: Transfer[]; messages: { id: string; body: string; mediaUrl?: string | null; isStaff: boolean; kind?: string; authorName?: string | null; createdAt: string; status?: 'sent' | 'delivered' | 'read' }[] };
 
 const DEPTS: [string, string][] = [
   ['finance_review', 'المالية'],
@@ -134,6 +136,11 @@ export default function AdminTickets() {
                 {active.assigneeId ? `المسؤول @${active.assigneeUsername ?? ''} (إلغاء)` : 'استلام التذكرة'}
               </button>
               {active.status !== 'CLOSED' && (
+                <button type="button" className="btn btn-ghost h-7 px-2 text-xs" onClick={() => void patch({ action: 'allow_images', allow: !active.imageAllowed })} title="السماح للعميل بإرسال صورة في هذه المحادثة">
+                  {active.imageAllowed ? '📷 إيقاف إرسال الصور' : '📷 السماح بإرسال صورة'}
+                </button>
+              )}
+              {active.status !== 'CLOSED' && (
                 <button type="button" className="btn btn-ghost h-7 px-2 text-xs" onClick={() => void patch({ action: 'close' })} title="إغلاق المحادثة مع سطر نظام وتنبيه العميل للتقييم">
                   إغلاق المحادثة
                 </button>
@@ -171,7 +178,8 @@ export default function AdminTickets() {
                 </div>
               ) : (
                 <div key={m.id} className={`max-w-[85%] rounded-xl p-3 text-sm ${m.isStaff ? 'ml-auto border border-gold-400/30 bg-gold-500/15' : 'border border-white/[0.06] bg-ink-700'}`}>
-                  <p className="whitespace-pre-wrap">{m.body}</p>
+                  <ChatMedia url={m.mediaUrl} type="image" />
+                  {m.mediaUrl && m.body === '📷 صورة' ? null : <p className="whitespace-pre-wrap">{m.body}</p>}
                   <p className="muted mt-1 flex items-center gap-1 text-[10px]">{m.isStaff ? (m.authorName ?? 'الدعم') : 'المستخدم'} · {ago(m.createdAt)} {m.isStaff && <ChatTicks status={m.status} />}</p>
                 </div>
               ))}

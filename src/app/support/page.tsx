@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { ChatMedia } from '@/components/ChatMedia';
+import { uploadChatMedia } from '@/lib/client-upload';
 import { api, ago, ApiClientError } from '@/lib/client';
 import { ChatTicks, TypingDots } from '@/components/ChatTicks';
 import { useTicketLive } from '@/lib/useTicketLive';
@@ -15,11 +17,13 @@ type Ticket = {
   _count?: { messages: number };
   rating?: number | null;
   ratingNote?: string | null;
+  imageAllowed?: boolean;
 };
 
 type Message = {
   id: string;
   body: string;
+  mediaUrl?: string | null;
   isStaff: boolean;
   kind?: string;
   authorName?: string | null;
@@ -89,6 +93,22 @@ export default function SupportPage() {
       setActive(r.ticket);
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'تعذّر إنشاء التذكرة');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function sendImage(file: File | undefined) {
+    if (!active || !file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return setError('الصورة لازم تكون JPG أو PNG أو WebP');
+    setBusy(true);
+    try {
+      const url = await uploadChatMedia(file, 'image');
+      await api(`/api/support/tickets/${active.id}`, { method: 'POST', json: { body: '', mediaUrl: url } });
+      await openTicket(active.id);
+      loadTickets();
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : err instanceof Error ? err.message : 'تعذّر إرسال الصورة');
     } finally {
       setBusy(false);
     }
@@ -173,7 +193,8 @@ export default function SupportPage() {
                   </div>
                 ) : (
                   <div key={m.id} className={`max-w-[85%] rounded-xl p-3 text-sm ${m.isStaff ? 'ml-auto bg-gold-500/15' : 'bg-ink-700'}`}>
-                    <p className="whitespace-pre-wrap">{m.body}</p>
+                    <ChatMedia url={m.mediaUrl} type="image" />
+                    {m.mediaUrl && m.body === '📷 صورة' ? null : <p className="whitespace-pre-wrap">{m.body}</p>}
                     <p className="muted mt-1 flex items-center gap-1 text-[10px]">{m.isStaff ? `${m.authorName ?? 'فريق الدعم'} · فريق الدعم` : 'أنت'} · {ago(m.createdAt)} {!m.isStaff && <ChatTicks status={m.status} />}</p>
                   </div>
                 ))}
@@ -194,6 +215,12 @@ export default function SupportPage() {
               ) : (
                 <form onSubmit={sendReply} className="flex gap-2 border-t border-[color:var(--line)] pt-3">
                   <input className="input flex-1" placeholder="اكتب ردّك..." value={reply} onChange={(e) => { setReply(e.target.value); live.notifyTyping(); }} maxLength={2000} />
+                  {active.imageAllowed ? (
+                    <label className={`btn btn-ghost cursor-pointer ${busy ? 'opacity-50' : ''}`} title="إرسال صورة">
+                      📷
+                      <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" disabled={busy} onChange={(e) => { void sendImage(e.target.files?.[0]); e.target.value = ''; }} />
+                    </label>
+                  ) : null}
                   <button className="btn btn-gold" disabled={busy || !reply.trim()}>إرسال</button>
                 </form>
               )}

@@ -873,6 +873,8 @@ model SupportTicket {
   ratedAt    DateTime?
   /// Department currently responsible (set by a transfer). Null = general support.
   department String?
+  /// Staff granted the customer permission to attach images in this ticket.
+  imageAllowed Boolean     @default(false)
   createdAt  DateTime     @default(now())
   updatedAt  DateTime     @updatedAt
 
@@ -946,6 +948,8 @@ model TicketMessage {
   isStaff     Boolean   @default(false)
   /// "text" = normal message, "system" = auto line (e.g. staff joined). Rendered centered.
   kind        String    @default("text")
+  /// Customer image (Cloudinary https URL); only allowed while the ticket's imageAllowed is true.
+  mediaUrl    String?
   createdAt   DateTime  @default(now())
   deliveredAt DateTime?
   readAt      DateTime?
@@ -1502,6 +1506,9 @@ model DirectMessage {
   senderId    String
   recipientId String
   body        String    @db.Text
+  /// Attached media (Cloudinary https URL) and its kind: image | audio | video.
+  mediaUrl    String?
+  mediaType   String?
   createdAt   DateTime  @default(now())
   // Delivered = the recipient's app fetched it. Read = they opened the thread.
   deliveredAt DateTime?
