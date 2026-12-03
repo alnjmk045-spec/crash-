@@ -1,6 +1,8 @@
 'use client';
 
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { ChatMedia } from '@/components/ChatMedia';
+import { uploadChatMedia } from '@/lib/client-upload';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api, ago, ApiClientError } from '@/lib/client';
@@ -9,7 +11,7 @@ import { ChatTicks, TypingDots } from '@/components/ChatTicks';
 import { sfx, soundEnabled, setSoundEnabled } from '@/lib/sfx';
 
 type Conv = { username: string; displayName: string; avatarUrl: string | null; lastBody: string; lastAt: string; lastMine: boolean; unread: number; blocked: boolean };
-type Msg = { id: string; mine: boolean; body: string; createdAt: string; status?: 'sent' | 'delivered' | 'read' };
+type Msg = { id: string; mine: boolean; body: string; createdAt: string; status?: 'sent' | 'delivered' | 'read'; mediaUrl?: string | null; mediaType?: string | null };
 type Thread = {
   peer: { username: string; displayName: string; avatarUrl: string | null };
   messages: Msg[];
@@ -91,6 +93,60 @@ function Inner() {
       /* old webview */
     }
   }, [thread?.messages.length, thread?.peerTyping]);
+
+  const [recording, setRecording] = useState(false);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const recRef = useRef<{ rec: MediaRecorder; chunks: Blob[]; stream: MediaStream } | null>(null);
+
+  async function sendMedia(blob: Blob, kind: 'image' | 'audio' | 'video') {
+    if (!active) return;
+    setUploadingMedia(true);
+    setError('');
+    try {
+      const url = await uploadChatMedia(blob, kind);
+      await api(`/api/messages/${encodeURIComponent(active)}`, { method: 'POST', json: { body: '', mediaUrl: url, mediaType: kind } });
+      await loadThread();
+      void loadList();
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : err instanceof Error ? err.message : 'تعذّر الإرسال');
+    } finally {
+      setUploadingMedia(false);
+    }
+  }
+
+  function pickFile(f: File | undefined) {
+    if (!f) return;
+    if (/^image\/(jpeg|png|webp)$/.test(f.type)) void sendMedia(f, 'image');
+    else if (/^video\/(mp4|webm|quicktime)$/.test(f.type)) void sendMedia(f, 'video');
+    else setError('نوع الملف غير مدعوم (صور JPG/PNG/WebP أو فيديو MP4/WebM/MOV)');
+  }
+
+  async function toggleRecord() {
+    if (recording && recRef.current) {
+      recRef.current.rec.stop();
+      return;
+    }
+    try {
+      if (typeof MediaRecorder === 'undefined') throw new Error('nosupport');
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = new MediaRecorder(stream);
+      const chunks: Blob[] = [];
+      rec.ondataavailable = (ev) => ev.data.size && chunks.push(ev.data);
+      rec.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        recRef.current = null;
+        setRecording(false);
+        const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+        if (blob.size > 0) void sendMedia(blob, 'audio');
+      };
+      recRef.current = { rec, chunks, stream };
+      rec.start();
+      setRecording(true);
+      window.setTimeout(() => recRef.current?.rec.state === 'recording' && recRef.current.rec.stop(), 120_000);
+    } catch {
+      setError('تعذّر تشغيل المايك. اسمح بالوصول للمايك أو جرّب متصفح تاني.');
+    }
+  }
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
@@ -211,7 +267,8 @@ function Inner() {
                 {thread.messages.map((m) => (
                   <div key={m.id} className={`flex ${m.mine ? 'justify-start' : 'justify-end'}`}>
                     <div className={`max-w-[82%] rounded-2xl px-3 py-2 text-sm ${m.mine ? 'bg-gold-500/20' : 'bg-ink-700'}`}>
-                      <p className="whitespace-pre-wrap break-words">{m.body}</p>
+                      <ChatMedia url={m.mediaUrl} type={m.mediaType} />
+                      {m.body ? <p className="whitespace-pre-wrap break-words">{m.body}</p> : null}
                       <p className="mt-1 flex items-center justify-end gap-1 text-[10px] text-white/40">
                         {ago(m.createdAt)}
                         {m.mine && <ChatTicks status={m.status} />}
@@ -228,10 +285,20 @@ function Inner() {
               </div>
               {error && <p className="text-xs text-red-300">{error}</p>}
               {thread.canSend ? (
+                <>
                 <form onSubmit={send} className="flex gap-2 border-t border-white/10 pt-3">
                   <input className="input flex-1" value={text} onChange={(e) => onType(e.target.value)} placeholder="اكتب رسالة..." maxLength={MAX} />
-                  <button className="btn btn-gold" disabled={!text.trim()}>إرسال</button>
+                  <label className={`btn btn-ghost cursor-pointer ${uploadingMedia ? 'opacity-50' : ''}`} title="صورة أو فيديو">
+                    📎
+                    <input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" className="hidden" disabled={uploadingMedia || recording} onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ''; }} />
+                  </label>
+                  <button type="button" className={`btn ${recording ? 'btn-gold' : 'btn-ghost'}`} disabled={uploadingMedia} onClick={() => void toggleRecord()} title={recording ? 'إيقاف وإرسال' : 'تسجيل صوتي'}>
+                    {recording ? '⏹' : '🎤'}
+                  </button>
+                  <button className="btn btn-gold" disabled={!text.trim() || recording}>إرسال</button>
                 </form>
+                {recording ? <p className="mt-1 text-xs text-red-300">جاري التسجيل... اضغط ⏹ للإرسال</p> : uploadingMedia ? <p className="mt-1 text-xs text-gold-300">جاري رفع الملف...</p> : null}
+                </>
               ) : (
                 <p className="muted border-t border-white/10 pt-3 text-sm">لا يمكن إرسال رسائل في هذه المحادثة.</p>
               )}

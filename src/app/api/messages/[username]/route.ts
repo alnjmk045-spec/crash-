@@ -6,6 +6,7 @@ import { assertCanMessage, findPeer, isBlockedEitherWay, isTyping, typingScope, 
 import { notify } from '@/lib/notify';
 import { pushToUser } from '@/lib/push';
 import { z } from 'zod';
+import { isChatMediaUrl, mediaPreviewText } from '@/lib/chat-media';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -45,6 +46,8 @@ export async function GET(_req: Request, { params }: Params) {
         id: m.id,
         mine: m.senderId === me.id,
         body: m.body,
+        mediaUrl: m.mediaUrl,
+        mediaType: m.mediaType,
         createdAt: m.createdAt,
         status: m.senderId === me.id ? tick(m) : undefined
       }));
@@ -60,7 +63,14 @@ export async function GET(_req: Request, { params }: Params) {
   }
 }
 
-const sendSchema = z.object({ body: z.string().trim().min(1).max(DM_MAX_LEN) });
+const sendSchema = z
+  .object({
+    body: z.string().trim().max(DM_MAX_LEN).default(''),
+    mediaUrl: z.string().max(600).optional(),
+    mediaType: z.enum(['image', 'audio', 'video']).optional()
+  })
+  .refine((v) => v.body.length > 0 || (v.mediaUrl && v.mediaType), 'اكتب رسالة أو أرفق ملف')
+  .refine((v) => !!v.mediaUrl === !!v.mediaType, 'بيانات الملف ناقصة');
 
 export async function POST(req: Request, { params }: Params) {
   try {
@@ -68,7 +78,11 @@ export async function POST(req: Request, { params }: Params) {
     // 20 messages a minute and 300 an hour per sender.
     await checkRateLimit(`dm-send-min:${me.id}`, 20, 60);
     await checkRateLimit(`dm-send-hour:${me.id}`, 300, 3600);
-    const { body } = sendSchema.parse(await readJson(req));
+    const { body, mediaUrl, mediaType } = sendSchema.parse(await readJson(req));
+    if (mediaUrl && mediaType && !isChatMediaUrl(mediaUrl, mediaType, me.id)) {
+      throw new ApiError(422, 'ملف غير صالح', 'BAD_MEDIA');
+    }
+    const preview = body || mediaPreviewText(mediaType);
     const peer = await findPeer(params.username);
     await assertCanMessage(me, peer);
     // Brand-new conversations are limited so nobody can mass-DM strangers.
@@ -77,19 +91,19 @@ export async function POST(req: Request, { params }: Params) {
     });
     if (existing === 0) await checkRateLimit(`dm-new:${me.id}`, 15, 3600);
 
-    const message = await prisma.directMessage.create({ data: { senderId: me.id, recipientId: peer.id, body } });
+    const message = await prisma.directMessage.create({ data: { senderId: me.id, recipientId: peer.id, body, mediaUrl: mediaUrl ?? null, mediaType: mediaType ?? null } });
     await prisma.chatTyping.deleteMany({ where: { scope: typingScope(me.id, peer.id), userId: me.id } });
     const link = `/messages?u=${me.username}`;
     const title = `رسالة جديدة من @${me.username}`;
     const unreadNotif = await prisma.notification.findFirst({ where: { userId: peer.id, link, read: false }, select: { id: true } }).catch(() => null);
     if (unreadNotif) {
       // Keep one bell entry per conversation, but still ping the device.
-      await prisma.notification.update({ where: { id: unreadNotif.id }, data: { body: body.slice(0, 80), createdAt: new Date() } }).catch(() => null);
-      await pushToUser(peer.id, { title, body: body.slice(0, 80), url: link, tag: `dm:${me.username}` }).catch(() => null);
+      await prisma.notification.update({ where: { id: unreadNotif.id }, data: { body: preview.slice(0, 80), createdAt: new Date() } }).catch(() => null);
+      await pushToUser(peer.id, { title, body: preview.slice(0, 80), url: link, tag: `dm:${me.username}` }).catch(() => null);
     } else {
-      await notify({ userId: peer.id, type: 'SYSTEM', title, body: body.slice(0, 80), link }).catch(() => null);
+      await notify({ userId: peer.id, type: 'SYSTEM', title, body: preview.slice(0, 80), link }).catch(() => null);
     }
-    return ok({ message: { id: message.id, mine: true, body: message.body, createdAt: message.createdAt, status: 'sent' } }, { status: 201 });
+    return ok({ message: { id: message.id, mine: true, body: message.body, mediaUrl: message.mediaUrl, mediaType: message.mediaType, createdAt: message.createdAt, status: 'sent' } }, { status: 201 });
   } catch (e) {
     return handleError(e);
   }

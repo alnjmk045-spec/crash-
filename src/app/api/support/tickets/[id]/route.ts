@@ -3,6 +3,7 @@ import { requireUser } from '@/lib/auth';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { ok, handleError, readJson, ApiError } from '@/lib/http';
 import { z } from 'zod';
+import { isChatMediaUrl } from '@/lib/chat-media';
 import { DEPARTMENTS, isTransferDepartment } from '@/lib/rbac';
 import { ticketAccess } from '@/lib/ticket-access';
 import { audit } from '@/lib/audit';
@@ -88,6 +89,7 @@ const patchSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('status'), status: z.enum(['OPEN', 'PENDING_USER', 'RESOLVED', 'CLOSED']) }),
   z.object({ action: z.literal('priority'), priority: z.enum(['low', 'normal', 'high', 'urgent']) }),
   z.object({ action: z.literal('transfer'), department: z.string().min(2).max(40), note: z.string().trim().min(3).max(300) }),
+  z.object({ action: z.literal('allow_images'), allow: z.boolean() }),
   z.object({ action: z.literal('close') })
 ]);
 
@@ -108,6 +110,19 @@ export async function PATCH(req: Request, { params }: Params) {
       await prisma.supportTicket.update({ where: { id: ticket.id }, data: { rating: b.rating, ratingNote: note, ratedAt: new Date() } });
       const staff = await creditRating(ticket.id, user.id, b.rating, note);
       return ok({ rated: true, staffCredited: staff.length });
+    }
+    if (b.action === 'allow_images') {
+      if (!isStaff || ticket.userId === user.id) throw new ApiError(403, 'غير مصرح', 'FORBIDDEN');
+      if (ticket.status === 'CLOSED') throw new ApiError(409, 'التذكرة مغلقة', 'TICKET_CLOSED');
+      if (ticket.imageAllowed === b.allow) return ok({ imageAllowed: b.allow, already: true });
+      await prisma.supportTicket.update({ where: { id: ticket.id }, data: { imageAllowed: b.allow } });
+      await prisma.ticketMessage.create({
+        data: { ticketId: ticket.id, userId: user.id, body: b.allow ? 'سمح فريق الدعم بإرسال صورة. اضغط على زر الصورة لإضافتها.' : 'أوقف فريق الدعم إرسال الصور', isStaff: true, kind: 'system' }
+      });
+      if (b.allow) {
+        await notify({ userId: ticket.userId, type: 'SUPPORT', title: 'تقدر تبعت صورة دلوقتي', body: ticket.subject.slice(0, 120), link: `/support/${ticket.id}` }).catch(() => null);
+      }
+      return ok({ imageAllowed: b.allow });
     }
     if (b.action === 'close') {
       const isOwner = ticket.userId === user.id;
@@ -175,7 +190,9 @@ export async function PATCH(req: Request, { params }: Params) {
   }
 }
 
-const messageSchema = z.object({ body: z.string().min(1).max(2000) });
+const messageSchema = z
+  .object({ body: z.string().max(2000).default(''), mediaUrl: z.string().max(600).optional() })
+  .refine((v) => v.body.trim().length > 0 || !!v.mediaUrl, 'اكتب رسالة أو أرفق صورة');
 
 export async function POST(req: Request, { params }: Params) {
   try {
@@ -187,11 +204,18 @@ export async function POST(req: Request, { params }: Params) {
     if (ticket.userId !== user.id && !isStaff) throw new ApiError(403, 'غير مصرح', 'FORBIDDEN');
     if (ticket.status === 'CLOSED') throw new ApiError(409, 'التذكرة مغلقة', 'TICKET_CLOSED');
 
-    const { body } = messageSchema.parse(await readJson(req));
+    const { body: rawBody, mediaUrl } = messageSchema.parse(await readJson(req));
+    if (mediaUrl) {
+      // Customers may attach an image only while staff has allowed it; staff attachments are not part of this flow.
+      if (ticket.userId !== user.id) throw new ApiError(403, 'الصور من العميل فقط', 'FORBIDDEN');
+      if (!ticket.imageAllowed) throw new ApiError(403, 'لازم موظف الدعم يسمح بإرسال صورة الأول', 'IMAGE_NOT_ALLOWED');
+      if (!isChatMediaUrl(mediaUrl, 'image', user.id)) throw new ApiError(422, 'ملف غير صالح', 'BAD_MEDIA');
+    }
+    const body = rawBody.trim() || '📷 صورة';
     await checkRateLimit(`ticket-msg:${user.id}`, 20, 60);
     if (isStaff) await ensureStaffJoinLine(ticket.id, user);
     const message = await prisma.ticketMessage.create({
-      data: { ticketId: ticket.id, userId: user.id, body, isStaff }
+      data: { ticketId: ticket.id, userId: user.id, body, isStaff, mediaUrl: mediaUrl ?? null }
     });
     await prisma.chatTyping.deleteMany({ where: { scope: `ticket:${ticket.id}`, userId: user.id } });
     await prisma.supportTicket.update({
