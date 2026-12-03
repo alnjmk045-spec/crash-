@@ -29,6 +29,7 @@ type NavItem = { href: string; key: keyof typeof labels.ar; icon: string };
 /** Primary navigation — the spine of the product (spec §1). */
 const NAV: NavItem[] = [
   { href: '/', key: 'home', icon: 'M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9Z' },
+  { href: '/offers', key: 'offers', icon: 'M20.59 13.41 12 22 2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82ZM7 7h.01' },
   // Sports is disabled per the owner's decision (see lib/feature-flags).
   ...(SPORTS_ENABLED
     ? ([{ href: '/sports', key: 'sports', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0 0v-4m0-4a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm-8-3h4m8 0h4M4 17h4m8 0h4' }] as NavItem[])
@@ -58,6 +59,7 @@ const QUICK: NavItem[] = [
 /** Mobile bottom bar — exactly the six destinations from the spec. */
 const MOBILE: NavItem[] = [
   { href: '/', key: 'home', icon: 'M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9Z' },
+  { href: '/offers', key: 'offers', icon: 'M20.59 13.41 12 22 2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82ZM7 7h.01' },
   ...(SPORTS_ENABLED
     ? ([{ href: '/sports', key: 'sports', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0 0v-4m0-4a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm-8-3h4m8 0h4M4 17h4m8 0h4' }] as NavItem[])
     : []),
@@ -544,6 +546,7 @@ const LEGAL_LINKS = [
 
 const FOOTER_LINKS = [
   { href: '/shorts', ar: 'شورتس', en: 'Shorts' },
+  { href: '/offers', ar: 'العروض', en: 'Offers' },
   ...(SPORTS_ENABLED ? [{ href: '/sports', ar: 'الرياضة', en: 'Sports' }] : []),
   { href: '/casino', ar: 'الكازينو', en: 'Casino' },
   { href: '/games', ar: 'الألعاب', en: 'Games' },
@@ -652,6 +655,7 @@ const labels = {
     casino: 'الكازينو',
     wallet: 'المحفظة',
     rewards: 'المكافآت',
+    offers: 'العروض',
     account: 'حسابي',
     chat: 'الرسائل',
     vip: 'مستويات VIP',
@@ -693,6 +697,7 @@ const labels = {
     casino: 'Casino',
     wallet: 'Wallet',
     rewards: 'Rewards',
+    offers: 'Offers',
     account: 'Account',
     chat: 'Chat',
     vip: 'VIP',

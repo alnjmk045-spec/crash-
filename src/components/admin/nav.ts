@@ -73,6 +73,7 @@ export const NAV_GROUPS: NavGroup[] = [
       ...(SPORTS_ENABLED
         ? [{ href: '/admin/sports', label: 'الرياضة', perm: 'games.read', icon: ICON.flag }]
         : []),
+      { href: '/admin/offers', label: 'العروض', perm: 'games.read', icon: ICON.flag },
       { href: '/admin/vip', label: 'عضوية VIP', perm: 'users.read', icon: ICON.badge }
     ]
   },

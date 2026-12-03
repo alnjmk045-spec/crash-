@@ -18,6 +18,8 @@ type WalletPayload = {
 type PointsPayload = {
   balance: number;
   achievements: { id: string; unlockedAt: string; achievement: { titleAr: string; description: string; points: number } }[];
+  equippedFrame: string | null;
+  frames: { code: string; nameAr: string; ring: string; unlockHintAr: string; unlocked: boolean }[];
 };
 
 type ReferralPayload = {
@@ -55,6 +57,12 @@ const TXT = {
     cap: 'الحد الأقصى للرصيد التجريبي',
     achievements: 'مكافآت الإنجازات',
     achievementsSub: 'إنجازات مفتوحة تلقائيًا حسب نشاطك.',
+    frames: 'إطارات الصورة',
+    framesSub: 'إطارات تفتحها بإنجازاتك ومستواك، وتظهر حول صورتك في كل مكان.',
+    equip: 'تجهيز',
+    equipped: 'مجهز',
+    locked: 'مقفل',
+    unequip: 'إزالة',
     noAch: 'لم تفتح أي إنجاز بعد — ابدأ اللعب أو النشر لتفتح أول إنجاز.',
     vip: 'مكافآت VIP',
     vipSub: 'كل مستوى يرفع مضاعف النقاط ويفتح مزايا إضافية.',
@@ -107,6 +115,12 @@ const TXT = {
     cap: 'Demo balance cap',
     achievements: 'Achievement rewards',
     achievementsSub: 'Achievements unlock automatically from your activity.',
+    frames: 'Avatar frames',
+    framesSub: 'Frames unlocked by your achievements and level, shown around your avatar everywhere.',
+    equip: 'Equip',
+    equipped: 'Equipped',
+    locked: 'Locked',
+    unequip: 'Remove',
     noAch: 'No achievements yet — play or publish to unlock your first one.',
     vip: 'VIP bonuses',
     vipSub: 'Each level raises your points multiplier and unlocks extra benefits.',
@@ -151,6 +165,19 @@ export default function RewardsPage() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [copied, setCopied] = useState(false);
+  const [frameBusy, setFrameBusy] = useState(false);
+
+  async function equipFrame(frame: string | null) {
+    setFrameBusy(true);
+    try {
+      await api('/api/profile/frame', { method: 'POST', body: JSON.stringify({ frame }) });
+      setPoints((p) => (p ? { ...p, equippedFrame: frame } : p));
+    } catch {
+      /* locked frame or network error: leave state unchanged */
+    } finally {
+      setFrameBusy(false);
+    }
+  }
 
   useEffect(() => {
     setLang(document.documentElement.lang === 'en' ? 'en' : 'ar');
@@ -355,6 +382,35 @@ export default function RewardsPage() {
           ) : (
             <p className="mt-4 text-sm text-white/40">{t.noAch}</p>
           )}
+        </section>
+
+        <section className="rounded-2xl border border-white/10 bg-panel p-5">
+          <h2 className="text-lg font-semibold text-white">{t.frames}</h2>
+          <p className="mt-1 text-sm text-muted">{t.framesSub}</p>
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {(points?.frames ?? []).map((f) => (
+              <button
+                key={f.code}
+                disabled={!f.unlocked || frameBusy}
+                onClick={() => equipFrame(points?.equippedFrame === f.code ? null : f.code)}
+                className={`flex flex-col items-center gap-2 rounded-xl border px-3 py-3 text-center transition ${
+                  points?.equippedFrame === f.code
+                    ? 'border-gold-500/60 bg-gold-500/10'
+                    : f.unlocked
+                      ? 'border-white/10 bg-black/30 hover:border-gold-500/30'
+                      : 'border-white/5 bg-black/20 opacity-50'
+                }`}
+              >
+                <span className={`inline-flex h-10 w-10 rounded-full bg-gradient-to-br p-[3px] ${f.ring}`}>
+                  <span className="h-full w-full rounded-full bg-ink-800" />
+                </span>
+                <span className="text-xs font-semibold text-white">{f.nameAr}</span>
+                <span className="text-[10px] text-white/40">
+                  {points?.equippedFrame === f.code ? t.equipped : f.unlocked ? t.equip : `${t.locked} · ${f.unlockHintAr}`}
+                </span>
+              </button>
+            ))}
+          </div>
         </section>
 
         <section className="rounded-2xl border border-white/10 bg-panel p-5">

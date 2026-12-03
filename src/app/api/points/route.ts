@@ -2,6 +2,8 @@ import { prisma } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
 import { ok, handleError } from '@/lib/http';
 import { pointsToNextLevel, pointsToEgp, POINTS_PER_EGP, MIN_REDEEM_POINTS } from '@/lib/points';
+import { FRAMES, unlockedFrameCodes } from '@/lib/frames';
+import { ensureAchievementDefs, syncMilestoneAchievements } from '@/lib/achievements';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -9,6 +11,8 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   try {
     const user = await requireUser();
+    await ensureAchievementDefs().catch(() => {});
+    await syncMilestoneAchievements(user.id).catch(() => {});
     const [ledger, achievements] = await Promise.all([
       prisma.pointsLedger.findMany({ where: { userId: user.id }, orderBy: { createdAt: 'desc' }, take: 50 }),
       prisma.userAchievement.findMany({
@@ -17,8 +21,21 @@ export async function GET() {
         orderBy: { unlockedAt: 'desc' }
       })
     ]);
+    const unlockedSet = new Set(achievements.map((a) => a.achievement.code));
+    const unlockedFrames = unlockedFrameCodes(
+      { pointsBalance: user.pointsBalance, role: user.role, isRoot: user.isRoot },
+      unlockedSet
+    );
     return ok({
       balance: user.pointsBalance,
+      equippedFrame: user.equippedFrame,
+      frames: FRAMES.map((f) => ({
+        code: f.code,
+        nameAr: f.nameAr,
+        ring: f.ring,
+        unlockHintAr: f.unlockHintAr,
+        unlocked: unlockedFrames.includes(f.code)
+      })),
       level: pointsToNextLevel(user.pointsBalance),
       ledger,
       achievements,

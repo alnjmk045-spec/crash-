@@ -1,16 +1,33 @@
 import { cn } from '@/lib/utils';
+import { frameByCode } from '@/lib/frames';
 
 export function Avatar({
   src,
   name,
   size = 40,
-  className
+  className,
+  frame
 }: {
   src?: string | null;
   name: string;
   size?: number;
   className?: string;
+  /** Equipped avatar-frame code (see lib/frames.ts). */
+  frame?: string | null;
 }) {
+  const frameDef = frameByCode(frame);
+  if (frameDef) {
+    const ring = Math.max(2, Math.round(size * 0.06));
+    return (
+      <span
+        className={cn('inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br', frameDef.ring)}
+        style={{ width: size + ring * 2, height: size + ring * 2, padding: ring }}
+        title={frameDef.nameAr}
+      >
+        <Avatar src={src} name={name} size={size} className={className} />
+      </span>
+    );
+  }
   const initials = name
     .trim()
     .split(/\s+/)

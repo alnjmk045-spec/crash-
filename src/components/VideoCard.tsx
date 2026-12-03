@@ -29,6 +29,7 @@ export type FeedVideo = {
     displayName: string;
     avatarUrl: string | null;
     isCreator: boolean;
+    equippedFrame?: string | null;
   };
 };
 
@@ -118,7 +119,7 @@ export function VideoCard({ video, lang }: { video: FeedVideo; lang: Lang }) {
 
       <div className="flex items-center gap-2 p-3">
         <Link href={`/u/${video.author.username}`} className="flex min-w-0 flex-1 items-center gap-2">
-          <Avatar src={video.author.avatarUrl} name={video.author.displayName} size={30} />
+          <Avatar src={video.author.avatarUrl} name={video.author.displayName} size={30} frame={video.author.equippedFrame} />
           <span className="min-w-0">
             <span className="block truncate text-xs font-semibold text-white">
               {video.author.displayName}

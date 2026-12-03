@@ -1,0 +1,109 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { api } from '@/lib/client';
+
+type Offer = {
+  id: string;
+  titleAr: string;
+  titleEn: string | null;
+  description: string;
+  perkAr: string;
+  startsAt: string;
+  endsAt: string;
+};
+
+function pad(n: number) {
+  return n.toString().padStart(2, '0');
+}
+
+function Countdown({ endsAt }: { endsAt: string }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+  const left = Math.max(0, new Date(endsAt).getTime() - now);
+  const days = Math.floor(left / 86_400_000);
+  const h = Math.floor((left % 86_400_000) / 3_600_000);
+  const m = Math.floor((left % 3_600_000) / 60_000);
+  const s = Math.floor((left % 60_000) / 1000);
+  if (left <= 0) return <span className="text-red-400">انتهى</span>;
+  return (
+    <span dir="ltr" className="font-mono tabular-nums text-gold-300">
+      {days > 0 ? `${days}d ` : ''}
+      {pad(h)}:{pad(m)}:{pad(s)}
+    </span>
+  );
+}
+
+function OfferCard({ offer, mode }: { offer: Offer; mode: 'live' | 'upcoming' }) {
+  return (
+    <div className="rounded-2xl border border-gold-500/20 bg-panel p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="font-bold text-gold-100">{offer.titleAr}</h2>
+          {offer.perkAr ? <span className="mt-1 inline-block rounded-full border border-gold-500/30 bg-gold-500/10 px-2 py-0.5 text-[11px] text-gold-300">{offer.perkAr}</span> : null}
+        </div>
+        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] ${mode === 'live' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-white/10 text-white/50'}`}>
+          {mode === 'live' ? 'شغال الآن' : 'قادم'}
+        </span>
+      </div>
+      {offer.description ? <p className="muted mt-2 text-sm leading-6">{offer.description}</p> : null}
+      <div className="mt-3 flex items-center justify-between border-t border-white/5 pt-2 text-xs">
+        {mode === 'live' ? (
+          <>
+            <span className="text-white/40">ينتهي خلال</span>
+            <Countdown endsAt={offer.endsAt} />
+          </>
+        ) : (
+          <>
+            <span className="text-white/40">يبدأ</span>
+            <span className="text-white/70">{new Date(offer.startsAt).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' })}</span>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function OffersClient() {
+  const [live, setLive] = useState<Offer[]>([]);
+  const [upcoming, setUpcoming] = useState<Offer[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let on = true;
+    api<{ live: Offer[]; upcoming: Offer[] }>('/api/offers')
+      .then((d) => {
+        if (!on) return;
+        setLive(d.live);
+        setUpcoming(d.upcoming);
+      })
+      .catch(() => {})
+      .finally(() => on && setLoading(false));
+    return () => {
+      on = false;
+    };
+  }, []);
+
+  const empty = useMemo(() => !loading && live.length === 0 && upcoming.length === 0, [loading, live, upcoming]);
+
+  return (
+    <section className="mt-6 space-y-3">
+      {loading ? <div className="skeleton h-28 w-full" /> : null}
+      {empty ? (
+        <div className="rounded-2xl border border-white/10 bg-panel p-8 text-center">
+          <p className="text-lg">🎁</p>
+          <p className="muted mt-2 text-sm">مفيش عروض شغالة دلوقتي. راجع الصفحة قريب.</p>
+        </div>
+      ) : null}
+      {live.map((o) => (
+        <OfferCard key={o.id} offer={o} mode="live" />
+      ))}
+      {upcoming.map((o) => (
+        <OfferCard key={o.id} offer={o} mode="upcoming" />
+      ))}
+    </section>
+  );
+}
