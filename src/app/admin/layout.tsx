@@ -29,28 +29,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [alertCount, setAlertCount] = useState(0);
   const [drawer, setDrawer] = useState(false);
   const [showShift, setShowShift] = useState(false);
-  const [tgLinked, setTgLinked] = useState<boolean | null>(null);
-  const [tgBusy, setTgBusy] = useState(false);
-
-  // Staff who have not linked Telegram get a one-tap banner: it opens the bot with a fresh link code.
-  useEffect(() => {
-    if (!me || me.role !== 'STAFF') return;
-    api<{ linked: boolean }>('/api/telegram/link')
-      .then((r) => setTgLinked(r.linked))
-      .catch(() => null);
-  }, [me]);
-
-  async function linkTelegram() {
-    setTgBusy(true);
-    try {
-      const r = await api<{ deepLink: string }>('/api/telegram/link', { method: 'POST' });
-      window.open(r.deepLink, '_blank', 'noopener');
-    } catch {
-      /* ignore: the settings page has the manual flow */
-    } finally {
-      setTgBusy(false);
-    }
-  }
 
   // Owner decision, 2026-12-03: the first thing a staff member sees when they
   // open the panel is their shift window ("this is your time"). Shown once
@@ -224,13 +202,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <p className="muted mt-2 text-sm">دي مواعيد شغلك بتوقيت القاهرة. لوحة الإدارة والإشعارات شغالة في الفترة دي بس.</p>
             <button type="button" className="btn btn-gold mt-5 w-full" onClick={() => setShowShift(false)}>تمام، يلا نشتغل</button>
           </div>
-        </div>
-      )}
-
-      {tgLinked === false && (
-        <div className="panel mb-4 flex flex-wrap items-center justify-between gap-3 border-sky-400/30 p-3">
-          <p className="text-sm text-sky-200">اربط تيليجرام عشان تستلم تنبيهات بداية ونهاية الشفت على البوت كمان.</p>
-          <button type="button" className="btn btn-gold" disabled={tgBusy} onClick={linkTelegram}>{tgBusy ? '...' : 'اربط تيليجرام'}</button>
         </div>
       )}
 

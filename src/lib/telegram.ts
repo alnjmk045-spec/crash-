@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { prisma } from './db';
 
 import { SITE_URL } from './site';
@@ -37,6 +38,21 @@ export async function getTelegramConfig(): Promise<TelegramConfig> {
   const value = { token, ownerId, botUsername };
   cache = { value, at: Date.now() };
   return value;
+}
+
+/**
+ * Secret Telegram sends back in X-Telegram-Bot-Api-Secret-Token. Taken from env when set, otherwise
+ * derived from the bot token, so the webhook can reject forged updates without extra configuration.
+ */
+export function webhookSecretFor(token: string): string {
+  return process.env.TELEGRAM_WEBHOOK_SECRET || createHmac('sha256', token).update('fortress-telegram-webhook').digest('hex');
+}
+
+export function webhookSecretMatches(token: string, header: string | null): boolean {
+  if (!header) return false;
+  const a = Buffer.from(webhookSecretFor(token));
+  const b = Buffer.from(header);
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 export function clearTelegramCache() {

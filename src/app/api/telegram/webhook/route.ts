@@ -13,6 +13,7 @@ import {
   esc,
   findUserByHandle,
   getTelegramConfig,
+  webhookSecretMatches,
   appUrl,
   menuFor,
   userMenu,
@@ -650,6 +651,11 @@ async function handleCallback(cq: NonNullable<TgUpdate['callback_query']>) {
 /* ------------------------------------------------------------------ */
 
 export async function POST(req: Request) {
+  // Reject forged updates: Telegram echoes the secret we registered with setWebhook.
+  const { token } = await getTelegramConfig();
+  if (!token || !webhookSecretMatches(token, req.headers.get('x-telegram-bot-api-secret-token'))) {
+    return new Response('forbidden', { status: 403 });
+  }
   let update: TgUpdate;
   try {
     update = (await req.json()) as TgUpdate;
@@ -963,7 +969,6 @@ export async function POST(req: Request) {
   return Response.json({ ok: true });
 }
 
-/** Validates a one-time code and attaches the Telegram id to the account. */
 /** Extra lines for staff accounts: shift summary and a note that shift alerts arrive here. Empty for players. */
 async function staffNote(userId: string): Promise<string> {
   const staff = await prisma.staffMember.findUnique({ where: { userId }, select: { active: true, user: { select: { shift: true } } } });
@@ -973,6 +978,7 @@ async function staffNote(userId: string): Promise<string> {
   return `\n\n🛡️ حسابك موظف. تنبيهات بداية ونهاية الشفت هتوصلك هنا.\n🕒 ${esc(shiftSummaryAr(shift))}`;
 }
 
+/** Validates a one-time code and attaches the Telegram id to the account. */
 async function linkByCode(code: string, telegramId: number) {
   const normalized = code.trim().toUpperCase();
   const user = await prisma.user.findFirst({
