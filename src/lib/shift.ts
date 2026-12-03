@@ -81,3 +81,53 @@ export function shiftSummaryAr(shift: ShiftLike): string {
   const days = shift.days.length === 7 ? 'كل الأيام' : shift.days.slice().sort((a, b) => a - b).map((d) => DAY_LABELS_AR[d]).join('، ');
   return `${days} · ${fmt(shift.startMin)} - ${fmt(shift.endMin)}`;
 }
+
+/* ------------------------- shift start/end alerts ------------------------- */
+
+export type ShiftBoundary = 'start' | 'end';
+
+/**
+ * Which boundary (if any) occurred within the last `windowMin` minutes, in
+ * Cairo wall-clock terms. Overnight shifts: the early-morning end belongs to
+ * a shift that started on the previous weekday.
+ */
+export function boundaryDue(
+  shift: { days: number[]; startMin: number; endMin: number },
+  day: number,
+  minutes: number,
+  windowMin = 60
+): ShiftBoundary | null {
+  const inWindow = (b: number) => {
+    const diff = (minutes - b + 1440) % 1440;
+    return diff >= 0 && diff <= windowMin;
+  };
+  const yesterday = (day + 6) % 7;
+  if (shift.startMin > shift.endMin) {
+    if (shift.days.includes(yesterday) && inWindow(shift.endMin)) return 'end';
+    if (shift.days.includes(day) && inWindow(shift.startMin)) return 'start';
+    return null;
+  }
+  if (!shift.days.includes(day)) return null;
+  if (inWindow(shift.endMin)) return 'end';
+  if (inWindow(shift.startMin)) return 'start';
+  return null;
+}
+
+/** The UTC instant of the most recent Cairo midnight (DST-safe). */
+export function cairoMidnightUtc(now: Date = new Date()): Date {
+  const dayFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' });
+  const [y, m, d] = dayFmt.format(now).split('-').map(Number);
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Africa/Cairo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23'
+  }).formatToParts(now);
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
+  const cairoAsUtc = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'));
+  const offsetMs = cairoAsUtc - Math.floor(now.getTime() / 60000) * 60000;
+  return new Date(Date.UTC(y, m - 1, d) - offsetMs);
+}

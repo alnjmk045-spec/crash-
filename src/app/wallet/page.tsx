@@ -264,7 +264,7 @@ export default function WalletPage() {
                 ].map(([label, cents]) => (
                   <div key={label as string} className="stat">
                     <p className="text-[10px] text-white/40">{label}</p>
-                    <p className="mt-1 text-lg font-bold text-gold-300">{money(cents as number, 'EGP')}</p>
+                    <p className="mt-1 text-lg font-bold text-gold-300">{money(cents as number, 'EGP', 'ar-EG')}</p>
                   </div>
                 ))}
               </section>
@@ -275,7 +275,7 @@ export default function WalletPage() {
                   اكتب المبلغ واختار طريقة الاستلام، وفريق الدفع يحوّلك خلال ٢٤–٤٨ ساعة.
                 </p>
                 <p className="mt-2 text-xs text-white/60">
-                  المتاح للسحب الآن: <span className="font-bold text-gold-300">{money(earnings.availableCents, 'EGP')}</span>
+                  المتاح للسحب الآن: <span className="font-bold text-gold-300">{money(earnings.availableCents, 'EGP', 'ar-EG')}</span>
                 </p>
                 <form onSubmit={requestPayout} className="mt-3 space-y-2">
                   <select value={method} onChange={(e) => setMethod(e.target.value as typeof method)} className="input">
@@ -306,7 +306,7 @@ export default function WalletPage() {
                       value={amount}
                       onChange={(e) => setAmount(e.target.value)}
                       className="input"
-                      placeholder={`الحد الأدنى ${money(earnings.minPayoutCents, 'EGP')}`}
+                      placeholder={`الحد الأدنى ${money(earnings.minPayoutCents, 'EGP', 'ar-EG')}`}
                     />
                     <button
                       disabled={busy || !amount || reference.trim().length < 3 || earnings.availableCents < earnings.minPayoutCents}
@@ -319,7 +319,7 @@ export default function WalletPage() {
                 </form>
                 {earnings.availableCents < earnings.minPayoutCents && (
                   <p className="mt-2 text-[11px] text-white/40">
-                    تحتاج {money(earnings.minPayoutCents - earnings.availableCents, 'EGP')} إضافية للوصول للحد الأدنى.
+                    تحتاج {money(earnings.minPayoutCents - earnings.availableCents, 'EGP', 'ar-EG')} إضافية للوصول للحد الأدنى.
                   </p>
                 )}
                 {error && <p className="mt-2 text-xs text-red-300">{error}</p>}
@@ -346,7 +346,7 @@ export default function WalletPage() {
                         <p className="text-[10px] text-white/35">{ago(l.createdAt)}</p>
                       </div>
                       <div className="text-end">
-                        <p className="text-sm font-bold text-gold-300">{money(l.amountCents, 'EGP')}</p>
+                        <p className="text-sm font-bold text-gold-300">{money(l.amountCents, 'EGP', 'ar-EG')}</p>
                         <span className="chip text-[9px]">{l.status}</span>
                       </div>
                     </div>
@@ -361,7 +361,7 @@ export default function WalletPage() {
                     {earnings.payouts.map((p) => (
                       <div key={p.id} className="flex items-center justify-between px-4 py-3">
                         <div>
-                          <p className="text-sm text-white/85">{money(p.amountCents, 'EGP')}</p>
+                          <p className="text-sm text-white/85">{money(p.amountCents, 'EGP', 'ar-EG')}</p>
                           <p className="text-[10px] text-white/35">{ago(p.requestedAt)}</p>
                         </div>
                         <span className="chip text-[9px]">{p.status}</span>

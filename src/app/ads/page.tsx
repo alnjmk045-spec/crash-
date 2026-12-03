@@ -219,15 +219,15 @@ export default function AdsPage() {
               <div className="mt-3 grid grid-cols-3 gap-2 text-center">
                 <div className="rounded-lg bg-ink-900/60 px-2 py-1.5">
                   <p className="text-[10px] text-white/35">الميزانية</p>
-                  <p className="text-xs font-bold text-white">{money(c.budgetCents)}</p>
+                  <p className="text-xs font-bold text-white">{money(c.budgetCents, 'EGP', 'ar-EG')}</p>
                 </div>
                 <div className="rounded-lg bg-ink-900/60 px-2 py-1.5">
                   <p className="text-[10px] text-white/35">المنصرف</p>
-                  <p className="text-xs font-bold text-gold-300">{money(c.spentCents)}</p>
+                  <p className="text-xs font-bold text-gold-300">{money(c.spentCents, 'EGP', 'ar-EG')}</p>
                 </div>
                 <div className="rounded-lg bg-ink-900/60 px-2 py-1.5">
                   <p className="text-[10px] text-white/35">CPM / CPC</p>
-                  <p className="text-xs font-bold text-white">{money(c.cpmCents)} / {money(c.cpcCents)}</p>
+                  <p className="text-xs font-bold text-white">{money(c.cpmCents, 'EGP', 'ar-EG')} / {money(c.cpcCents, 'EGP', 'ar-EG')}</p>
                 </div>
               </div>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">

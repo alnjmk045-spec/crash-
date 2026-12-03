@@ -89,7 +89,7 @@ export default function StudioPage() {
           ['إعجابات', fmt(data.totals.likes)],
           ['تعليقات', fmt(data.totals.comments)],
           ['متابعون', fmt(data.totals.followers)],
-          ['أرباح قابلة للصرف', money(data.earnings.payableCents)]
+          ['أرباح قابلة للصرف', money(data.earnings.payableCents, 'EGP', 'ar-EG')]
         ].map(([label, value]) => (
           <div key={label} className="stat">
             <p className="text-[10px] text-white/40">{label}</p>
@@ -152,7 +152,7 @@ export default function StudioPage() {
             {data.ledger.map((l) => (
               <div key={l.id} className="flex items-center justify-between px-4 py-2.5">
                 <span className="text-[11px] text-white/40">{ago(l.createdAt)}</span>
-                <span className="text-sm font-semibold text-gold-300">{money(l.amountCents)}</span>
+                <span className="text-sm font-semibold text-gold-300">{money(l.amountCents, 'EGP', 'ar-EG')}</span>
                 <span className="chip text-[9px]">{l.status}</span>
               </div>
             ))}

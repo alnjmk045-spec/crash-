@@ -34,6 +34,11 @@ const T = {
     revokeAllOk: 'تم إبطال كل الجلسات الأخرى.',
     revokeOk: 'تم إبطال الجلسة.',
     empty: 'لا توجد جلسات مسجّلة.',
+    loginAttempts: 'محاولات الدخول الأخيرة',
+    loginOk: 'ناجحة',
+    loginFailed: 'فاشلة',
+    noEvents: 'لا توجد محاولات مسجّلة بعد.',
+    tapAgain: 'اضغط مرة أخرى للتأكيد',
     password: 'كلمة المرور',
     passwordNote: 'غيّر كلمة المرور دوريًا، ولا تشاركها مع أي شخص.',
     twofa: 'التحقق بخطوتين (2FA)',
@@ -61,6 +66,11 @@ const T = {
     revokeAllOk: 'All other sessions were revoked.',
     revokeOk: 'Session revoked.',
     empty: 'No sessions recorded yet.',
+    loginAttempts: 'Recent sign-in attempts',
+    loginOk: 'Success',
+    loginFailed: 'Failed',
+    noEvents: 'No attempts recorded yet.',
+    tapAgain: 'Tap again to confirm',
     password: 'Password',
     passwordNote: 'Rotate your password regularly and never share it.',
     twofa: 'Two-factor authentication',
@@ -115,9 +125,20 @@ function deviceLabel(ua: string | null, fallback: string) {
   return os ? `${browser} · ${os}` : browser;
 }
 
+type LoginEventItem = {
+  id: string;
+  ok: boolean;
+  userAgent: string | null;
+  ipMasked: string | null;
+  country: string | null;
+  createdAt: string;
+};
+
 export default function SecurityPage() {
   const [lang, setLang] = useState<'ar' | 'en'>('ar');
   const [sessions, setSessions] = useState<Session[]>([]);
+  const [events, setEvents] = useState<LoginEventItem[]>([]);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
@@ -136,6 +157,9 @@ export default function SecurityPage() {
     try {
       const r = await api<{ sessions: Session[] }>('/api/account/sessions');
       setSessions(r.sessions ?? []);
+      api<{ events: LoginEventItem[] }>('/api/account/login-history')
+        .then((h) => setEvents(h.events ?? []))
+        .catch(() => setEvents([]));
     } catch (e) {
       setErr(e instanceof ApiClientError ? e.message : T[lang].error);
     } finally {
@@ -148,7 +172,12 @@ export default function SecurityPage() {
   }, [load]);
 
   async function revoke(id: string) {
-    if (!window.confirm(t.confirm)) return;
+    // Inline two-tap confirm: window.confirm is blocked inside the APK WebView.
+    if (confirmId !== id) {
+      setConfirmId(id);
+      return;
+    }
+    setConfirmId(null);
     setBusy(id);
     setErr('');
     setMsg('');
@@ -254,7 +283,7 @@ export default function SecurityPage() {
                     disabled={busy !== null}
                     className="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-medium text-white/80 transition hover:border-red-500/50 hover:text-red-300 disabled:opacity-40"
                   >
-                    {busy === s.id ? t.loading : t.revoke}
+                    {busy === s.id ? t.loading : confirmId === s.id ? t.tapAgain : t.revoke}
                   </button>
                 )}
               </li>
@@ -286,6 +315,31 @@ export default function SecurityPage() {
           </Link>
         </section>
       </div>
+
+      <section className="mt-6 rounded-2xl border border-white/10 bg-panel p-5 sm:p-6">
+        <h2 className="mb-3 text-lg font-semibold text-white">{t.loginAttempts}</h2>
+        {events.length === 0 ? (
+          <p className="py-4 text-center text-sm text-muted">{t.noEvents}</p>
+        ) : (
+          <ul className="divide-y divide-white/5">
+            {events.map((e) => (
+              <li key={e.id} className="flex items-center justify-between gap-3 py-2 text-xs">
+                <span className="min-w-0 truncate text-white/70">
+                  {deviceLabel(e.userAgent, t.unknown)}
+                  {e.country ? ` · ${flagOf(e.country)}` : ''}
+                  {e.ipMasked ? <span className="font-mono" dir="ltr"> · {e.ipMasked}</span> : null}
+                </span>
+                <span className="flex shrink-0 items-center gap-2">
+                  <span className="text-white/40">{fmt(e.createdAt, lang)}</span>
+                  <span className={`rounded-full border px-2 py-0.5 text-[10px] ${e.ok ? 'border-emerald-500/40 text-emerald-300' : 'border-red-500/40 text-red-300'}`}>
+                    {e.ok ? t.loginOk : t.loginFailed}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       {revoked.length > 0 ? (
         <section className="mt-6 rounded-2xl border border-white/10 bg-panel p-5 sm:p-6">
