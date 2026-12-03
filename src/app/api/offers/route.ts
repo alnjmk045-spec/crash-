@@ -10,6 +10,10 @@ const select = {
   titleEn: true,
   description: true,
   perkAr: true,
+  imageUrl: true,
+  linkUrl: true,
+  linkLabelAr: true,
+  linkLabelEn: true,
   startsAt: true,
   endsAt: true
 } as const;
