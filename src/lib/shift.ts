@@ -54,25 +54,6 @@ export function isOnlineAt(lastActiveAt: Date | null | undefined, now: Date = ne
 }
 
 /**
- * Of the given staff user ids, who can receive support notifications right
- * now: online recently AND within their scheduled hours (when a shift is set).
- */
-export async function reachableStaffIds(userIds: string[], now: Date = new Date()): Promise<Set<string>> {
-  if (userIds.length === 0) return new Set();
-  const users = await prisma.user.findMany({
-    where: { id: { in: userIds } },
-    select: { id: true, lastActiveAt: true, shift: true }
-  });
-  const out = new Set<string>();
-  for (const u of users) {
-    if (!isOnlineAt(u.lastActiveAt, now)) continue;
-    if (!isInShift(u.shift, now)) continue;
-    out.add(u.id);
-  }
-  return out;
-}
-
-/**
  * Of the given staff user ids, who is inside their scheduled hours right now
  * (presence not required). No shift row means unrestricted.
  */
