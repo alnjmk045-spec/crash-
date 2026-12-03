@@ -9,6 +9,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { getSettings } from '@/lib/settings';
 import { Avatar } from '@/components/Avatar';
 import { fmt } from '@/lib/utils';
+import { LEADERBOARD_ENABLED } from '@/lib/feature-flags';
 import { pointsToEgp } from '@/lib/points';
 import type { Lang } from '@/lib/i18n';
 
@@ -163,6 +164,8 @@ export default async function GamesPage() {
       </section>
 
       <section className="grid gap-4 lg:grid-cols-2">
+        {/* Leaderboards are disabled per the owner's decision (see lib/feature-flags). */}
+        {LEADERBOARD_ENABLED && (
         <div className="panel p-5">
           <h2 className="font-display text-lg font-bold text-white">
             {lang === 'ar' ? 'لوحة المتصدرين الأسبوعية' : 'Weekly leaderboard'}
@@ -188,6 +191,7 @@ export default async function GamesPage() {
             })}
           </div>
         </div>
+        )}
 
         <div className="panel p-5">
           <h2 className="font-display text-lg font-bold text-white">{lang === 'ar' ? 'قواعد النقاط' : 'Points rules'}</h2>

@@ -1,7 +1,8 @@
 import { prisma } from '@/lib/db';
-import { ok, handleError } from '@/lib/http';
+import { ok, fail, handleError } from '@/lib/http';
 import { getCurrentUser } from '@/lib/auth';
 import { withRanks } from '@/lib/leaderboard';
+import { LEADERBOARD_ENABLED } from '@/lib/feature-flags';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -51,6 +52,8 @@ async function loadUsers(ids: string[]): Promise<Map<string, UserLite>> {
  * When signed in, also returns the caller's own rank on each board.
  */
 export async function GET() {
+  // Leaderboards are disabled per the owner's decision (see lib/feature-flags).
+  if (!LEADERBOARD_ENABLED) return fail(404, 'Not found', 'NOT_FOUND');
   try {
     const me = await getCurrentUser().catch(() => null);
 

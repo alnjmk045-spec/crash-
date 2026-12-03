@@ -74,7 +74,7 @@ export default function AboutPage() {
               light entertainment games played with points, and a community of creators and
               viewers. We built a single fast, mobile-first interface instead of asking users to
               juggle several apps. The platform offers a video feed with search, likes, comments,
-              saves and follows; a profile with stats; four server-validated games; leaderboards;
+              saves and follows; a profile with stats; four server-validated games;
               a transparent points and rewards system; creator analytics; an advertising space;
               and a ticketing support system. We value transparency, security, respect, and
               simplicity, and we build with modern web technology on reliable cloud

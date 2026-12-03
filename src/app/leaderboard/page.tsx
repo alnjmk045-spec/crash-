@@ -3,6 +3,8 @@ import { PageHero } from '@/components/PageHero';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { LEADERBOARD_ENABLED } from '@/lib/feature-flags';
 import { api } from '@/lib/client';
 import { cn } from '@/lib/utils';
 import { flagOf, getCountry } from '@/lib/countries';
@@ -129,6 +131,8 @@ function Row({
 }
 
 export default function LeaderboardPage() {
+  // Leaderboards are disabled per the owner's decision (see lib/feature-flags).
+  if (!LEADERBOARD_ENABLED) notFound();
   const [lang, setLang] = useState<'ar' | 'en'>('ar');
   const [tab, setTab] = useState<'points' | 'refs' | 'weekly'>('points');
   const [board, setBoard] = useState<BoardPayload | null>(null);
