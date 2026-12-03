@@ -28,6 +28,21 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [error, setError] = useState<string | null>(null);
   const [alertCount, setAlertCount] = useState(0);
   const [drawer, setDrawer] = useState(false);
+  const [showShift, setShowShift] = useState(false);
+
+  // Owner decision, 2026-12-03: the first thing a staff member sees when they
+  // open the panel is their shift window ("this is your time"). Shown once
+  // per browser session so it doesn't nag on every navigation.
+  useEffect(() => {
+    if (!me?.staff?.shift?.active) return;
+    try {
+      if (sessionStorage.getItem('shiftWelcomed')) return;
+      sessionStorage.setItem('shiftWelcomed', '1');
+    } catch {
+      /* storage blocked: show anyway */
+    }
+    setShowShift(true);
+  }, [me]);
 
   useEffect(() => {
     api<Me>('/api/auth/me')
@@ -171,6 +186,21 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <button type="button" className="btn btn-ghost h-8 w-8 !p-0" onClick={() => setDrawer(false)} aria-label="إغلاق">✕</button>
             </div>
             {sidebar}
+          </div>
+        </div>
+      )}
+
+      {showShift && me.staff?.shift?.active && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="مواعيد عملك">
+          <button type="button" className="absolute inset-0 bg-black/80" aria-label="إغلاق" onClick={() => setShowShift(false)} />
+          <div className="panel relative w-full max-w-sm border-gold-500/30 p-6 text-center shadow-2xl">
+            <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-gold-300/70">FORTRESS</p>
+            <h2 className="heading mt-2 text-xl">مواعيد عملك</h2>
+            <p className="mt-3 text-2xl font-bold text-gold-300" dir="ltr">
+              {`${String(Math.floor(me.staff.shift.startMin / 60)).padStart(2, '0')}:${String(me.staff.shift.startMin % 60).padStart(2, '0')} - ${String(Math.floor(me.staff.shift.endMin / 60)).padStart(2, '0')}:${String(me.staff.shift.endMin % 60).padStart(2, '0')}`}
+            </p>
+            <p className="muted mt-2 text-sm">دي مواعيد شغلك بتوقيت القاهرة. لوحة الإدارة والإشعارات شغالة في الفترة دي بس.</p>
+            <button type="button" className="btn btn-gold mt-5 w-full" onClick={() => setShowShift(false)}>تمام، يلا نشتغل</button>
           </div>
         </div>
       )}

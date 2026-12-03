@@ -2,7 +2,7 @@ import type { NotificationType } from '@prisma/client';
 import { prisma } from './db';
 import { notify, telegramAdminAlert } from './notify';
 import { SITE_URL } from './site';
-import { reachableStaffIds } from './shift';
+import { inShiftStaffIds, reachableStaffIds } from './shift';
 import type { Permission } from './rbac';
 
 /**
@@ -115,13 +115,20 @@ export async function alertAdmins(input: AlertInput): Promise<number> {
   try {
     const { rootIds, staffIds } = await adminRecipientIds(permission);
     let staff = staffIds;
+    // Owner decision, 2026-12-03: outside their scheduled hours a staff
+    // account receives NO staff-side notifications at all, for any event
+    // kind. The root owner always receives, so nothing can vanish.
+    try {
+      const inShift = await inShiftStaffIds(staffIds);
+      staff = staffIds.filter((id) => inShift.has(id));
+    } catch {
+      /* shift check failed: keep the staff list as-is */
+    }
     if (SUPPORT_KINDS.includes(input.kind)) {
-      // Support notifications go only to staff who are online right now and
-      // inside their scheduled hours. The owner always receives, so a ticket
-      // can never vanish when the whole desk is offline.
+      // Support additionally requires being online right now.
       try {
-        const reachable = await reachableStaffIds(staffIds);
-        staff = staffIds.filter((id) => reachable.has(id));
+        const reachable = await reachableStaffIds(staff);
+        staff = staff.filter((id) => reachable.has(id));
       } catch {
         /* availability check failed: keep the staff list as-is */
       }
