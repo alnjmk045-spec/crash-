@@ -2,6 +2,7 @@
 
 import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { AdsterraNativeBanner } from '@/components/Adsterra';
 import Link from 'next/link';
 import { api, fmt } from '@/lib/client';
 import { Avatar } from '@/components/Avatar';
@@ -81,6 +82,7 @@ function SearchInner() {
           </section>
         </>
       )}
+      <AdsterraNativeBanner className="mt-4" />
     </main>
   );
 }

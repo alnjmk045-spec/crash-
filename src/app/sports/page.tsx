@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { cookies } from 'next/headers';
+import { AdsterraNativeBanner } from '@/components/Adsterra';
 import { getCurrentUser } from '@/lib/auth';
 import { SportsClient } from '@/components/sports/SportsClient';
 import type { Lang } from '@/lib/i18n';
@@ -32,5 +33,12 @@ export default async function SportsPage() {
     );
   }
 
-  return <SportsClient lang={lang} />;
+  return (
+    <>
+      <SportsClient lang={lang} />
+      <div className="container-fx pb-8">
+        <AdsterraNativeBanner />
+      </div>
+    </>
+  );
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { AdsterraNativeBanner } from '@/components/Adsterra';
 import { api, ago, ApiClientError } from '@/lib/client';
 
 type Notification = {
@@ -96,6 +97,7 @@ export default function NotificationsPage() {
           );
         })}
       </ul>
+      <AdsterraNativeBanner className="mt-4" />
     </main>
   );
 }
