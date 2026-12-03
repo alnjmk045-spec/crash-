@@ -146,9 +146,9 @@ export default function AdminStaff() {
       <State loading={loading} error={error} empty={!data?.items.length} />
       {data && data.items.length > 0 && (
         <Panel className="overflow-x-auto">
-          <table className="w-full min-w-[760px]">
+          <table className="w-full min-w-[640px]">
             <thead><tr className="border-b border-[color:var(--line)]">
-              <Th>الموظف</Th><Th>نشط الآن</Th><Th>القسم</Th><Th>المسمّى</Th><Th>مواعيد العمل</Th><Th>الحالة</Th><Th>إجراء</Th>
+              <Th>الموظف</Th><Th>نشط الآن</Th><Th>القسم</Th><Th>المسمّى</Th><Th>الحالة</Th><Th>إجراء</Th>
             </tr></thead>
             <tbody>
               {data.items.map((s) => (
@@ -157,6 +157,12 @@ export default function AdminStaff() {
                     <Td>
                       <div className="font-medium">{s.user.profile?.displayName || s.user.username}</div>
                       <div className="muted text-xs">@{s.user.username} · {s.user.email}</div>
+                      <div className="muted mt-1 text-[11px]">{shiftSummary(s.user.shift)}</div>
+                      {s.user.id !== data.actorId && !s.user.isRoot && s.user.role !== 'ROOT_ADMIN' && (
+                        <button onClick={() => startEdit(s)} className="btn btn-gold mt-1.5 h-7 px-3 text-[11px]">
+                          مواعيد العمل
+                        </button>
+                      )}
                     </Td>
                     <Td>
                       <span className="inline-flex items-center gap-1.5 text-xs">
@@ -166,14 +172,6 @@ export default function AdminStaff() {
                     </Td>
                     <Td className="text-xs">{data.departments[s.department]?.labelAr || s.department}</Td>
                     <Td className="text-xs">{s.title}</Td>
-                    <Td className="text-xs">
-                      <div className="muted max-w-[180px]">{shiftSummary(s.user.shift)}</div>
-                      {s.user.id !== data.actorId && !s.user.isRoot && s.user.role !== 'ROOT_ADMIN' && (
-                        <button onClick={() => startEdit(s)} className="btn btn-ghost mt-1 h-6 px-2 text-[11px]">
-                          {s.user.shift ? 'تعديل المواعيد' : 'تحديد مواعيد'}
-                        </button>
-                      )}
-                    </Td>
                     <Td><Badge tone={s.active ? 'green' : 'red'}>{s.active ? 'نشط' : 'موقوف'}</Badge></Td>
                     <Td>
                       {data.canManage && (
@@ -185,7 +183,7 @@ export default function AdminStaff() {
                   </tr>
                   {editing === s.user.id && (
                     <tr className="border-b border-[color:var(--line)]/50 bg-white/[0.02]">
-                      <td colSpan={7} className="px-3 py-3">
+                      <td colSpan={6} className="px-3 py-3">
                         <div className="flex flex-wrap items-center gap-2 text-xs">
                           <span className="muted">أيام العمل:</span>
                           {DAY_SHORT.map((label, d) => (

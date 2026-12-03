@@ -285,7 +285,7 @@ export async function GET(req: Request, { params }: Ctx) {
         return ok({ items: rows });
       }
       case 'balance': {
-        await requirePermission(actor, 'users.read');
+        await requirePermission(actor, 'users.write');
         const [recentPoints, recentCash] = await Promise.all([
           prisma.pointsLedger.findMany({
             where: { reason: 'ADMIN_ADJUSTMENT' },
