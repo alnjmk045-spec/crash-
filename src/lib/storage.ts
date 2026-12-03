@@ -91,7 +91,7 @@ export function cloudinaryMediaSignature(purpose: MediaPurpose, userId: string):
   const timestamp = Math.floor(Date.now() / 1000);
   const allowed = cfg.formats.join(',');
   // Signed params must be alphabetically sorted.
-  const toSign = `allowed_formats=${allowed}&folder=${folder}&max_file_size=${cfg.maxBytes}&timestamp=${timestamp}${apiSecret}`;
+  const toSign = `allowed_formats=${allowed}&folder=${folder}&timestamp=${timestamp}${apiSecret}`;
   const signature = createHash('sha1').update(toSign).digest('hex');
 
   return {

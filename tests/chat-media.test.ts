@@ -17,3 +17,18 @@ describe('chat media url validation', () => {
     expect(isChatMediaUrl('https://res.cloudinary.com/c/image/upload/fortress/chat/images/u1/a.svg', 'image', 'u1', B)).toBe(false);
   });
 });
+
+import { createHash } from 'crypto';
+import { cloudinaryMediaSignature } from '../src/lib/storage';
+describe('media signature', () => {
+  it('signs only params the client sends (allowed_formats, folder, timestamp)', () => {
+    process.env.CLOUDINARY_CLOUD_NAME = 'c';
+    process.env.CLOUDINARY_API_KEY = 'k';
+    process.env.CLOUDINARY_API_SECRET = 'sec';
+    const s = cloudinaryMediaSignature('chat-image', 'u1')!;
+    const expect1 = createHash('sha1')
+      .update(`allowed_formats=${s.allowedFormats.join(',')}&folder=${s.folder}&timestamp=${s.timestamp}sec`)
+      .digest('hex');
+    expect(s.signature).toBe(expect1);
+  });
+});
