@@ -10,6 +10,7 @@ import { clientIp } from '@/lib/http';
 import { alertAdmins } from '@/lib/admin-alerts';
 import { notify } from '@/lib/notify';
 import { creditRating } from '@/lib/staff-ratings';
+import { reachableStaffIds } from '@/lib/shift';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -142,11 +143,20 @@ export async function PATCH(req: Request, { params }: Params) {
       await audit({ actorId: user.id, action: 'TICKET_TRANSFER', targetType: 'ticket', targetId: ticket.id, metadata: { from: ticket.department, to: b.department, note: b.note }, ip: clientIp(req) });
       const label = DEPARTMENTS[b.department]?.labelAr ?? b.department;
       const members = await prisma.staffMember.findMany({ where: { department: b.department, active: true, userId: { not: user.id } }, select: { userId: true }, take: 100 });
+      // Support notifications respect presence + shifts (owner decision,
+      // 2026-12-03): only online, in-shift staff hear about the transfer.
+      let targets = members;
+      try {
+        const reachable = await reachableStaffIds(members.map((m) => m.userId));
+        targets = members.filter((m) => reachable.has(m.userId));
+      } catch {
+        /* availability check failed: keep the member list as-is */
+      }
       await Promise.all(
-        members.map((m) => notify({ userId: m.userId, type: 'SUPPORT', title: `تذكرة محوّلة لقسمك: ${ticket.subject}`, body: `${user.username}: ${b.note}`.slice(0, 200), link: '/admin/tickets' }).catch(() => null))
+        targets.map((m) => notify({ userId: m.userId, type: 'SUPPORT', title: `تذكرة محوّلة لقسمك: ${ticket.subject}`, body: `${user.username}: ${b.note}`.slice(0, 200), link: '/admin/tickets' }).catch(() => null))
       );
       await notify({ userId: ticket.userId, type: 'SUPPORT', title: `تم تحويل تذكرتك للقسم المختص (${label})`, body: ticket.subject.slice(0, 120), link: `/support/${ticket.id}` }).catch(() => null);
-      return ok({ transferred: true, department: b.department, notified: members.length });
+      return ok({ transferred: true, department: b.department, notified: targets.length });
     }
     if (b.action === 'assign') {
       await prisma.supportTicket.update({ where: { id: ticket.id }, data: { assigneeId: b.to === 'me' ? user.id : null } });

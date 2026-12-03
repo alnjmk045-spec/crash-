@@ -14,6 +14,10 @@ type Me = {
     isRoot?: boolean;
     totpEnabled?: boolean;
     permissions?: string[];
+    staff?: {
+      shift: { days: number[]; startMin: number; endMin: number; active: boolean } | null;
+      withinShift: boolean;
+    } | null;
   } | null;
 };
 
@@ -82,6 +86,22 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <h1 className="heading text-2xl">المصادقة الثنائية مطلوبة</h1>
         <p className="muted mt-2 text-sm">حسابات الإدارة لازم تفعّل المصادقة الثنائية (2FA) قبل دخول لوحة الإدارة.</p>
         <Link href="/account/security" className="btn btn-gold mt-6">تفعيل 2FA الآن</Link>
+      </main>
+    );
+  }
+
+  // Working hours: a staff account with an active shift can only use the
+  // panel inside its scheduled window. Root and unscheduled staff pass.
+  if (me.staff?.shift?.active && !me.staff.withinShift) {
+    const fmt = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    const sh = me.staff.shift;
+    return (
+      <main className="container-fx py-16 text-center">
+        <h1 className="heading text-2xl">خارج مواعيد العمل</h1>
+        <p className="muted mt-2 text-sm">
+          حسابك مجدول للعمل من {fmt(sh.startMin)} إلى {fmt(sh.endMin)} (بتوقيت القاهرة). لوحة الإدارة والإشعارات متاحة خلال مواعيدك فقط.
+        </p>
+        <Link href="/" className="btn btn-ghost mt-6">العودة للرئيسية</Link>
       </main>
     );
   }

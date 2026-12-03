@@ -2,6 +2,7 @@ import type { NotificationType } from '@prisma/client';
 import { prisma } from './db';
 import { notify, telegramAdminAlert } from './notify';
 import { SITE_URL } from './site';
+import { reachableStaffIds } from './shift';
 import type { Permission } from './rbac';
 
 /**
@@ -60,27 +61,29 @@ const KIND_META: Record<AlertKind, KindMeta> = {
   SYSTEM: { type: 'SYSTEM', icon: '🔔', label: 'تنبيه إداري', link: '/admin' }
 };
 
+/** Support-desk events respect presence + shifts (owner decision, 2026-12-03). */
+const SUPPORT_KINDS: AlertKind[] = ['TICKET', 'TICKET_REPLY'];
+
 /**
  * Everyone who should hear about an event: the root owner(s) plus any active
  * staff member holding the matching permission.
  */
-async function adminRecipientIds(permission?: Permission): Promise<string[]> {
+async function adminRecipientIds(permission?: Permission): Promise<{ rootIds: string[]; staffIds: string[] }> {
   const roots = await prisma.user.findMany({
     where: { status: 'ACTIVE', OR: [{ isRoot: true }, { role: 'ROOT_ADMIN' }] },
     select: { id: true }
   });
 
-  const ids = new Set(roots.map((r) => r.id));
-
+  const staffIds: string[] = [];
   if (permission) {
     const staff = await prisma.staffMember.findMany({
       where: { active: true, permissions: { has: permission } },
       select: { userId: true }
     });
-    for (const s of staff) ids.add(s.userId);
+    for (const s of staff) staffIds.push(s.userId);
   }
 
-  return Array.from(ids);
+  return { rootIds: roots.map((r) => r.id), staffIds };
 }
 
 export type AlertInput = {
@@ -110,7 +113,20 @@ export async function alertAdmins(input: AlertInput): Promise<number> {
 
   let recipients: string[] = [];
   try {
-    recipients = await adminRecipientIds(permission);
+    const { rootIds, staffIds } = await adminRecipientIds(permission);
+    let staff = staffIds;
+    if (SUPPORT_KINDS.includes(input.kind)) {
+      // Support notifications go only to staff who are online right now and
+      // inside their scheduled hours. The owner always receives, so a ticket
+      // can never vanish when the whole desk is offline.
+      try {
+        const reachable = await reachableStaffIds(staffIds);
+        staff = staffIds.filter((id) => reachable.has(id));
+      } catch {
+        /* availability check failed: keep the staff list as-is */
+      }
+    }
+    recipients = Array.from(new Set([...rootIds, ...staff]));
   } catch {
     return 0;
   }
