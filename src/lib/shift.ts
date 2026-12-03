@@ -72,6 +72,23 @@ export async function reachableStaffIds(userIds: string[], now: Date = new Date(
   return out;
 }
 
+/**
+ * Of the given staff user ids, who is inside their scheduled hours right now
+ * (presence not required). No shift row means unrestricted.
+ */
+export async function inShiftStaffIds(userIds: string[], now: Date = new Date()): Promise<Set<string>> {
+  if (userIds.length === 0) return new Set();
+  const users = await prisma.user.findMany({
+    where: { id: { in: userIds } },
+    select: { id: true, shift: true }
+  });
+  const out = new Set<string>();
+  for (const u of users) {
+    if (isInShift(u.shift, now)) out.add(u.id);
+  }
+  return out;
+}
+
 const DAY_LABELS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
 export function shiftSummaryAr(shift: ShiftLike): string {
