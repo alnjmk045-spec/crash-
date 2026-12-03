@@ -5,7 +5,7 @@ import { prisma } from './db';
 import { ApiError } from './http';
 import type { Role, User } from '@prisma/client';
 import { isSessionRevoked } from './sessions';
-import { isInShift } from './shift';
+import { shiftGate, staffRequireShift } from './shift';
 
 export const SESSION_COOKIE = 'fortress_session';
 const SESSION_TTL = Number(process.env.SESSION_TTL || 60 * 60 * 24 * 7);
@@ -128,8 +128,12 @@ export async function requireStaff(): Promise<User> {
   // (Africa/Cairo). Root is exempt; accounts without a shift are unrestricted.
   if (user.role === 'STAFF' && !user.isRoot) {
     const shift = await prisma.staffShift.findUnique({ where: { userId: user.id } });
-    if (!isInShift(shift)) {
+    const gate = shiftGate(shift, staffRequireShift());
+    if (gate === 'outside') {
       throw new ApiError(403, 'خارج مواعيد العمل المجدولة لحسابك / Outside your scheduled working hours', 'OUTSIDE_SHIFT');
+    }
+    if (gate === 'no_shift') {
+      throw new ApiError(403, 'لا توجد مواعيد عمل مسجلة لحسابك، تواصل مع المشرف / No working hours are set for your account', 'NO_SHIFT');
     }
   }
   return user;
