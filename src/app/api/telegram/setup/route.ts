@@ -1,7 +1,7 @@
 import { requireUser } from '@/lib/auth';
 import { ok, handleError, ApiError } from '@/lib/http';
 import { requirePermission } from '@/lib/rbac';
-import { getTelegramConfig, tgCall, clearTelegramCache, appUrl } from '@/lib/telegram';
+import { getTelegramConfig, tgCall, clearTelegramCache, appUrl, webhookSecretFor } from '@/lib/telegram';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -23,7 +23,7 @@ export async function POST() {
     if (!token) throw new ApiError(422, 'لم يتم ضبط توكن البوت (TELEGRAM_BOT_TOKEN)', 'NO_TOKEN');
 
     const url = appUrl('/api/telegram/webhook');
-    const secret = process.env.TELEGRAM_WEBHOOK_SECRET || undefined;
+    const secret = webhookSecretFor(token);
 
     const set = await tgCall<boolean>('setWebhook', {
       url,
