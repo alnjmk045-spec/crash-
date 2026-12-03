@@ -8,12 +8,12 @@ export const dynamic = 'force-dynamic';
 
 /**
  * Presence heartbeat. The app calls this periodically while open; the write
- * is throttled to one update per minute per user so it stays cheap.
+ * is throttled to one update per 30 seconds per user so it stays cheap.
  */
 export async function POST() {
   try {
     const user = await requireUser();
-    const cutoff = new Date(Date.now() - 60_000);
+    const cutoff = new Date(Date.now() - 30_000);
     if (!user.lastActiveAt || user.lastActiveAt < cutoff) {
       await prisma.user.update({ where: { id: user.id }, data: { lastActiveAt: new Date() } }).catch(() => null);
     }
