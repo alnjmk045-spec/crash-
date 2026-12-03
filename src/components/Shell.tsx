@@ -10,6 +10,7 @@ import { Avatar } from './Avatar';
 import { api, fmt } from '@/lib/client';
 import { cn } from '@/lib/utils';
 import type { Lang } from '@/lib/i18n';
+import { LEADERBOARD_ENABLED } from '@/lib/feature-flags';
 
 type Me = {
   user: {
@@ -42,7 +43,10 @@ const QUICK: NavItem[] = [
   { href: '/rewards', key: 'rewards', icon: 'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6' },
   { href: '/vip', key: 'vip', icon: 'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9L12 3Z' },
   { href: '/invite', key: 'invite', icon: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm13 14v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8' },
-  { href: '/leaderboard', key: 'leaderboard', icon: 'M8 21h8m-4-4v4M6 3h12v5a6 6 0 0 1-12 0V3Zm12 2h3a3 3 0 0 1-3 3M6 5H3a3 3 0 0 0 3 3' },
+  // Leaderboards are disabled per the owner's decision (see lib/feature-flags).
+  ...(LEADERBOARD_ENABLED
+    ? ([{ href: '/leaderboard', key: 'leaderboard', icon: 'M8 21h8m-4-4v4M6 3h12v5a6 6 0 0 1-12 0V3Zm12 2h3a3 3 0 0 1-3 3M6 5H3a3 3 0 0 0 3 3' }] as NavItem[])
+    : []),
   { href: '/studio', key: 'studio', icon: 'M4 6h16v12H4V6Zm0 4h16M9 14h6' },
   { href: '/support', key: 'support', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-4h.01M9.5 9a2.5 2.5 0 1 1 4 2c-.9.7-1.5 1.2-1.5 2.5' },
   { href: '/settings', key: 'settings', icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7.5 7.5 0 0 0-2-1.2L14.6 3h-4l-.4 2.4a7.5 7.5 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5a7.4 7.4 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-1a7.5 7.5 0 0 0 2 1.2l.4 2.4h4l.4-2.4a7.5 7.5 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2Z' }

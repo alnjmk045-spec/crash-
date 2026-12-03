@@ -1,11 +1,14 @@
 import { prisma } from '@/lib/db';
-import { ok, handleError } from '@/lib/http';
+import { ok, fail, handleError } from '@/lib/http';
+import { LEADERBOARD_ENABLED } from '@/lib/feature-flags';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** Weekly leaderboard built from submitted sessions in the last 7 days. */
 export async function GET(req: Request) {
+  // Leaderboards are disabled per the owner's decision (see lib/feature-flags).
+  if (!LEADERBOARD_ENABLED) return fail(404, 'Not found', 'NOT_FOUND');
   try {
     const slug = new URL(req.url).searchParams.get('game');
     const since = new Date(Date.now() - 7 * 24 * 3600 * 1000);

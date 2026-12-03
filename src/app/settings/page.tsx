@@ -10,6 +10,7 @@ import { TwoFactorCard } from '@/components/TwoFactorCard';
 import { VerificationCard } from '@/components/VerificationCard';
 import { CountrySelect } from '@/components/CountrySelect';
 import { flagOf, getCountry } from '@/lib/countries';
+import { LEADERBOARD_ENABLED } from '@/lib/feature-flags';
 
 type Me = {
   user: {
@@ -195,6 +196,8 @@ export default function SettingsPage() {
                 />
               </button>
             </div>
+            {/* Leaderboards are disabled per the owner's decision (see lib/feature-flags). */}
+            {LEADERBOARD_ENABLED && (
             <div className="mt-3 flex items-center justify-between gap-3 border-t border-white/[0.07] pt-3">
               <div>
                 <p className="text-sm font-semibold text-white">الظهور في لوحات المتصدرين</p>
@@ -220,6 +223,7 @@ export default function SettingsPage() {
                 />
               </button>
             </div>
+            )}
           </div>
           <button className="btn btn-gold" disabled={saving}>{saving ? 'جارٍ الحفظ...' : 'حفظ التغييرات'}</button>
         </form>

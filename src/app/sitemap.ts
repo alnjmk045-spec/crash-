@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { prisma } from '@/lib/db';
 import { SITE_URL } from '@/lib/site';
+import { LEADERBOARD_ENABLED } from '@/lib/feature-flags';
 
 export const revalidate = 3600;
 
@@ -11,7 +12,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/`, lastModified: now, changeFrequency: 'daily', priority: 1 },
     { url: `${SITE_URL}/shorts`, lastModified: now, changeFrequency: 'hourly', priority: 0.9 },
     { url: `${SITE_URL}/games`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 },
-    { url: `${SITE_URL}/leaderboard`, lastModified: now, changeFrequency: 'hourly', priority: 0.7 },
+    // Leaderboards are disabled per the owner's decision (see lib/feature-flags).
+    ...(LEADERBOARD_ENABLED
+      ? [{ url: `${SITE_URL}/leaderboard`, lastModified: now, changeFrequency: 'hourly' as const, priority: 0.7 }]
+      : []),
     { url: `${SITE_URL}/premium`, lastModified: now, changeFrequency: 'weekly', priority: 0.7 },
     { url: `${SITE_URL}/about`, lastModified: now, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${SITE_URL}/contact`, lastModified: now, changeFrequency: 'monthly', priority: 0.5 },

@@ -6,6 +6,8 @@ export const metadata: Metadata = {
     'سياسة الخصوصية في FORTRESS: البيانات التي نجمعها، ملفات تعريف الارتباط، إعلانات Google AdSense، وحقوقك في الوصول إلى بياناتك وحذفها.'
 };
 
+import { LEADERBOARD_ENABLED } from '@/lib/feature-flags';
+
 const updated = '2026-01-01';
 
 export default function PrivacyPage() {
@@ -46,12 +48,15 @@ export default function PrivacyPage() {
               النقاط والمكافآت، والفيديوهات التي شاهدتها أو أعجبت بها، وسجل الجلسات الترفيهية،
               وذلك لتشغيل الميزات ومنع إساءة الاستخدام.
             </p>
-            <p>
-              <strong className="text-white/90">لوحات المتصدرين العامة:</strong> تُعرض لوحات
-              المتصدرين (النقاط والدعوات وأبطال الأسبوع) باسم المستخدم فقط، دون الاسم المعروض
-              أو الصورة أو الدولة. يمكنك إخفاء نفسك تمامًا من كل لوحات المتصدرين من
-              «الإعدادات ← الظهور في لوحات المتصدرين».
-            </p>
+            {/* Leaderboards are disabled per the owner's decision (see lib/feature-flags). */}
+            {LEADERBOARD_ENABLED && (
+              <p>
+                <strong className="text-white/90">لوحات المتصدرين العامة:</strong> تُعرض لوحات
+                المتصدرين (النقاط والدعوات وأبطال الأسبوع) باسم المستخدم فقط، دون الاسم المعروض
+                أو الصورة أو الدولة. يمكنك إخفاء نفسك تمامًا من كل لوحات المتصدرين من
+                «الإعدادات ← الظهور في لوحات المتصدرين».
+              </p>
+            )}
           </section>
 
           <section>
