@@ -59,3 +59,38 @@ describe('isOnlineAt', () => {
     expect(isOnlineAt(new Date(edge.getTime() - 1), now)).toBe(false);
   });
 });
+
+import { boundaryDue, cairoMidnightUtc } from '../src/lib/shift';
+
+describe('boundaryDue', () => {
+  const allWeek = [0, 1, 2, 3, 4, 5, 6];
+
+  it('fires start and end within the window, once each', () => {
+    const shift = { days: allWeek, startMin: 9 * 60, endMin: 17 * 60 };
+    expect(boundaryDue(shift, 4, 9 * 60 + 10)).toBe('start');
+    expect(boundaryDue(shift, 4, 17 * 60 + 59)).toBe('end');
+    expect(boundaryDue(shift, 4, 12 * 60)).toBeNull();
+    expect(boundaryDue(shift, 4, 18 * 60 + 30)).toBeNull(); // past the window
+  });
+
+  it('respects working days', () => {
+    const sunToThu = { days: [0, 1, 2, 3, 4], startMin: 9 * 60, endMin: 17 * 60 };
+    expect(boundaryDue(sunToThu, 5, 9 * 60 + 5)).toBeNull(); // Friday: no shift
+  });
+
+  it('handles overnight shifts: the morning end belongs to yesterday', () => {
+    const night = { days: [1], startMin: 22 * 60, endMin: 6 * 60 }; // Monday 22:00 -> 06:00
+    expect(boundaryDue(night, 1, 22 * 60 + 15)).toBe('start'); // Monday 22:15
+    expect(boundaryDue(night, 2, 6 * 60 + 10)).toBe('end'); // Tuesday 06:10
+    expect(boundaryDue(night, 1, 6 * 60 + 10)).toBeNull(); // Monday 06:10: not this shift's end
+  });
+});
+
+describe('cairoMidnightUtc', () => {
+  it('maps a Cairo afternoon to 22:00 UTC the previous day in winter (UTC+2)', () => {
+    expect(cairoMidnightUtc(at('2026-12-03T14:00:00Z')).toISOString()).toBe('2026-12-02T22:00:00.000Z');
+  });
+  it('respects Egypt DST in summer (UTC+3)', () => {
+    expect(cairoMidnightUtc(at('2026-07-15T12:00:00Z')).toISOString()).toBe('2026-07-14T21:00:00.000Z');
+  });
+});

@@ -1,5 +1,6 @@
 import { ok, fail, handleError } from '@/lib/http';
 import { runDueRules } from '@/lib/autopilot';
+import { runShiftBoundarySweep } from '@/lib/shift-sweep';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -27,7 +28,8 @@ export async function GET(req: Request) {
       return fail(401, 'غير مصرّح', 'UNAUTHORIZED');
     }
     const results = await runDueRules(10);
-    return ok({ ran: results.length, results, at: new Date().toISOString() });
+    const shifts = await runShiftBoundarySweep().catch(() => ({ sent: 0 }));
+    return ok({ ran: results.length, results, shiftAlerts: shifts.sent, at: new Date().toISOString() });
   } catch (e) {
     return handleError(e);
   }

@@ -89,10 +89,10 @@ export default function CampaignReportPage() {
         <Stat label="مشاهدات مؤهّلة" value={fmt(report.qualifiedViews)} />
         <Stat label="النقرات" value={fmt(report.clicks)} />
         <Stat label="نسبة النقر (CTR)" value={`${report.ctr}%`} />
-        <Stat label="الميزانية" value={money(campaign.budgetCents)} />
-        <Stat label="المصروف" value={money(campaign.spentCents)} />
-        <Stat label="المُفوتر" value={money(report.billedCents)} />
-        <Stat label="المتبقي" value={money(report.remainingCents)} />
+        <Stat label="الميزانية" value={money(campaign.budgetCents, 'EGP', 'ar-EG')} />
+        <Stat label="المصروف" value={money(campaign.spentCents, 'EGP', 'ar-EG')} />
+        <Stat label="المُفوتر" value={money(report.billedCents, 'EGP', 'ar-EG')} />
+        <Stat label="المتبقي" value={money(report.remainingCents, 'EGP', 'ar-EG')} />
       </section>
 
       <section className="panel mt-6 p-5">
@@ -104,8 +104,8 @@ export default function CampaignReportPage() {
           <div className="h-full bg-gold-sheen" style={{ width: `${spendPct}%` }} />
         </div>
         <div className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-          <div><span className="muted">CPM</span><div className="font-semibold">{money(campaign.cpmCents)}</div></div>
-          <div><span className="muted">CPC</span><div className="font-semibold">{money(campaign.cpcCents)}</div></div>
+          <div><span className="muted">CPM</span><div className="font-semibold">{money(campaign.cpmCents, 'EGP', 'ar-EG')}</div></div>
+          <div><span className="muted">CPC</span><div className="font-semibold">{money(campaign.cpcCents, 'EGP', 'ar-EG')}</div></div>
           <div><span className="muted">الموضع</span><div className="font-semibold">{campaign.placement}</div></div>
           <div><span className="muted">أُنشئت</span><div className="font-semibold">{ago(campaign.createdAt)}</div></div>
         </div>

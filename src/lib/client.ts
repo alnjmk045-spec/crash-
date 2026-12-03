@@ -87,8 +87,8 @@ export function fmt(n: number): string {
   return String(n);
 }
 
-export function money(cents: number, currency = 'USD'): string {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(cents / 100);
+export function money(cents: number, currency = 'USD', locale = 'en-US'): string {
+  return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(cents / 100);
 }
 
 export function ago(input: string | Date, lang: 'ar' | 'en' = 'ar'): string {

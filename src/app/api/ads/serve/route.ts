@@ -1,12 +1,19 @@
 import { prisma } from '@/lib/db';
-import { ok, handleError } from '@/lib/http';
+import { ok, handleError, clientIp } from '@/lib/http';
 import { getSettings } from '@/lib/settings';
+import { getCurrentUser } from '@/lib/auth';
+import { viewerKey } from '@/lib/antifraud';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const PLACEMENTS = ['FEED', 'SHORTS', 'BANNER', 'GAME', 'CREATOR'] as const;
 type Placement = (typeof PLACEMENTS)[number];
+
+/** One viewer sees the same creative at most this many times per rolling 24h. */
+const MAX_DAILY_IMPRESSIONS_PER_CREATIVE = 3;
+/** How many top-CPM campaigns compete for a slot before the slot stays empty. */
+const CAMPAIGN_CANDIDATES = 3;
 
 /** Accepts any casing (feed / Feed) and rejects unknown values instead of
  *  letting Prisma throw on an invalid enum member. */
@@ -26,7 +33,7 @@ export async function GET(req: Request) {
     if (!placement) return ok({ ad: null, reason: 'INVALID_PLACEMENT' });
     const now = new Date();
 
-    const campaign = await prisma.campaign.findFirst({
+    const campaigns = await prisma.campaign.findMany({
       where: {
         status: 'ACTIVE',
         placements: { has: placement },
@@ -35,14 +42,39 @@ export async function GET(req: Request) {
         advertiser: { verified: true }
       },
       orderBy: { cpmCents: 'desc' },
+      take: CAMPAIGN_CANDIDATES,
       include: { creatives: { where: { active: true } }, advertiser: { select: { companyName: true } } }
     });
 
-    // Rotate between the campaign's creatives so one ad is not shown forever.
-    const pool = campaign?.creatives ?? [];
-    const creative = pool.length > 0 ? pool[Math.floor(Math.random() * pool.length)] : undefined;
-    if (!campaign || !creative || campaign.spentCents >= campaign.budgetCents) {
-      return ok({ ad: null, reason: 'NO_ELIGIBLE_CAMPAIGN' });
+    // Frequency cap: one viewer sees the same creative at most
+    // MAX_DAILY_IMPRESSIONS_PER_CREATIVE times per rolling 24h. Capped
+    // creatives fall through to the next campaign; if everything is capped
+    // the slot stays empty instead of spamming the viewer.
+    const viewer = await getCurrentUser().catch(() => null);
+    const vk = viewerKey(viewer?.id, clientIp(req), req.headers.get('user-agent') || '');
+    const creativeIds = campaigns.flatMap((c) => c.creatives.map((x) => x.id));
+    const counts = creativeIds.length
+      ? await prisma.adEvent.groupBy({
+          by: ['creativeId'],
+          where: { creativeId: { in: creativeIds }, type: 'IMPRESSION', viewerKey: vk, createdAt: { gte: new Date(Date.now() - 24 * 3600 * 1000) } },
+          _count: { _all: true }
+        })
+      : [];
+    const seenCount = new Map(counts.map((c) => [c.creativeId, c._count._all]));
+
+    let campaign: (typeof campaigns)[number] | undefined;
+    let creative: (typeof campaigns)[number]['creatives'][number] | undefined;
+    for (const c of campaigns) {
+      if (c.spentCents >= c.budgetCents) continue;
+      const fresh = c.creatives.filter((cr) => (seenCount.get(cr.id) ?? 0) < MAX_DAILY_IMPRESSIONS_PER_CREATIVE);
+      if (fresh.length === 0) continue;
+      campaign = c;
+      creative = fresh[Math.floor(Math.random() * fresh.length)];
+      break;
+    }
+
+    if (!campaign || !creative) {
+      return ok({ ad: null, reason: campaigns.length > 0 ? 'FREQUENCY_CAPPED' : 'NO_ELIGIBLE_CAMPAIGN' });
     }
 
     return ok({

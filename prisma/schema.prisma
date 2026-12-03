@@ -323,6 +323,7 @@ model User {
   advertiser           Advertiser?
   views                ViewEvent[]
   adEvents             AdEvent[]
+  loginEvents          LoginEvent[]
   pushSubs             PushSubscription[]
   fcmTokens            FcmToken[]
   subscriptions        Subscription[]
@@ -1320,6 +1321,21 @@ model WalletEntry {
 }
 
 /// Login history + device management. Only a hash of the session token is kept.
+model LoginEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  ok        Boolean
+  userAgent String?
+  // Host-masked address only (same privacy pattern as LoginSession).
+  ipMasked  String?
+  country   String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
 model LoginSession {
   id         String    @id @default(cuid())
   userId     String

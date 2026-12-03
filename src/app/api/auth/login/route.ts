@@ -7,7 +7,7 @@ import { awardPoints, POINTS_RULES } from '@/lib/points';
 import { audit } from '@/lib/audit';
 import { verifySecondFactor } from '@/lib/twofactor';
 import { recordLoginSession } from '@/lib/sessions';
-import { detectCountry } from '@/lib/geo';
+import { detectCountry, maskIp } from '@/lib/geo';
 
 export const runtime = 'nodejs';
 
@@ -19,8 +19,20 @@ export async function POST(req: Request) {
     await checkRateLimit(`login:${ip}:${email}`, 10, 900);
 
     const user = await prisma.user.findUnique({ where: { email } });
+    const ua = req.headers.get('user-agent');
+    // Records the attempt and applies the per-account failed-login lockout:
+    // 5 failures inside 15 minutes lock the account out of password tries.
+    const recordFailure = async () => {
+      if (!user) return;
+      await prisma.loginEvent
+        .create({ data: { userId: user.id, ok: false, userAgent: ua, ipMasked: maskIp(ip), country: detectCountry(req) } })
+        .catch(() => null);
+      await checkRateLimit(`login-fail:${user.id}`, 5, 900);
+    };
+
     // Never reveal whether the email exists.
     if (!user || !(await verifyPassword(body.password, user.passwordHash))) {
+      await recordFailure();
       throw new ApiError(401, 'بيانات الدخول غير صحيحة / Invalid credentials', 'INVALID_CREDENTIALS');
     }
     if (user.status !== 'ACTIVE') {
@@ -32,9 +44,16 @@ export async function POST(req: Request) {
         throw new ApiError(401, 'أدخل كود التحقق بخطوتين / Two-factor code required', 'TOTP_REQUIRED');
       }
       if (!(await verifySecondFactor(user, body.code))) {
+        await recordFailure();
         throw new ApiError(401, 'كود التحقق غير صحيح / Invalid two-factor code', 'INVALID_TOTP');
       }
     }
+
+    // Successful sign-in: record it and reset the failed-attempt counter.
+    await prisma.loginEvent
+      .create({ data: { userId: user.id, ok: true, userAgent: ua, ipMasked: maskIp(ip), country: detectCountry(req) } })
+      .catch(() => null);
+    await prisma.rateLimit.delete({ where: { key: `login-fail:${user.id}` } }).catch(() => null);
 
     await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
 
