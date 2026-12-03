@@ -9,6 +9,10 @@ type Offer = {
   titleEn: string | null;
   description: string;
   perkAr: string;
+  imageUrl: string | null;
+  linkUrl: string | null;
+  linkLabelAr: string | null;
+  linkLabelEn: string | null;
   startsAt: string;
   endsAt: string;
 };
@@ -39,7 +43,12 @@ function Countdown({ endsAt }: { endsAt: string }) {
 
 function OfferCard({ offer, mode }: { offer: Offer; mode: 'live' | 'upcoming' }) {
   return (
-    <div className="rounded-2xl border border-gold-500/20 bg-panel p-4">
+    <div className="overflow-hidden rounded-2xl border border-gold-500/20 bg-panel">
+      {offer.imageUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={offer.imageUrl} alt={offer.titleAr} className="h-40 w-full object-cover" loading="lazy" />
+      ) : null}
+      <div className="p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="font-bold text-gold-100">{offer.titleAr}</h2>
@@ -62,6 +71,17 @@ function OfferCard({ offer, mode }: { offer: Offer; mode: 'live' | 'upcoming' })
             <span className="text-white/70">{new Date(offer.startsAt).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' })}</span>
           </>
         )}
+      </div>
+      {offer.linkUrl ? (
+        <a
+          href={offer.linkUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn-luxe mt-3 flex h-10 items-center justify-center text-sm"
+        >
+          {offer.linkLabelAr || 'فتح العرض'}
+        </a>
+      ) : null}
       </div>
     </div>
   );

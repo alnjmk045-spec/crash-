@@ -60,3 +60,49 @@ export function isSafeMediaUrl(url: string): boolean {
     return false;
   }
 }
+
+export type MediaPurpose = 'offer-image' | 'chat-image' | 'chat-audio' | 'chat-video';
+
+const PURPOSES: Record<MediaPurpose, { folder: string; resource: 'image' | 'video'; formats: string[]; maxBytes: number }> = {
+  'offer-image': { folder: 'offers', resource: 'image', formats: ['jpg', 'jpeg', 'png', 'webp'], maxBytes: 5 * 1024 * 1024 },
+  'chat-image': { folder: 'chat/images', resource: 'image', formats: ['jpg', 'jpeg', 'png', 'webp'], maxBytes: 10 * 1024 * 1024 },
+  'chat-audio': { folder: 'chat/audio', resource: 'video', formats: ['webm', 'mp3', 'm4a', 'ogg', 'aac'], maxBytes: 10 * 1024 * 1024 },
+  'chat-video': { folder: 'chat/videos', resource: 'video', formats: ['mp4', 'webm', 'mov'], maxBytes: 50 * 1024 * 1024 }
+};
+
+export function mediaPurposeConfig(purpose: MediaPurpose) {
+  return PURPOSES[purpose];
+}
+
+/**
+ * Signed Cloudinary upload for a specific media purpose (offer images, chat
+ * media). Enforces folder, format list and max size inside the signed params,
+ * so Cloudinary itself rejects anything outside them.
+ */
+export function cloudinaryMediaSignature(purpose: MediaPurpose, userId: string): UploadSignature | null {
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+  const apiKey = process.env.CLOUDINARY_API_KEY;
+  const apiSecret = process.env.CLOUDINARY_API_SECRET;
+  if (!cloudName || !apiKey || !apiSecret) return null;
+
+  const cfg = PURPOSES[purpose];
+  const base = process.env.CLOUDINARY_UPLOAD_FOLDER || 'fortress';
+  const folder = `${base}/${cfg.folder}/${userId}`;
+  const timestamp = Math.floor(Date.now() / 1000);
+  const allowed = cfg.formats.join(',');
+  // Signed params must be alphabetically sorted.
+  const toSign = `allowed_formats=${allowed}&folder=${folder}&max_file_size=${cfg.maxBytes}&timestamp=${timestamp}${apiSecret}`;
+  const signature = createHash('sha1').update(toSign).digest('hex');
+
+  return {
+    provider: 'cloudinary',
+    cloudName,
+    apiKey,
+    timestamp,
+    folder,
+    signature,
+    uploadUrl: `https://api.cloudinary.com/v1_1/${cloudName}/${cfg.resource}/upload`,
+    maxBytes: cfg.maxBytes,
+    allowedFormats: cfg.formats
+  };
+}

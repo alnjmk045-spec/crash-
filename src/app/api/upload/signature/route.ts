@@ -1,8 +1,9 @@
 import { requireUser } from '@/lib/auth';
-import { ok, handleError, ApiError } from '@/lib/http';
+import { requirePermission } from '@/lib/rbac';
+import { ok, handleError, ApiError, readJson } from '@/lib/http';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { getSettings } from '@/lib/settings';
-import { cloudinarySignature } from '@/lib/storage';
+import { cloudinaryMediaSignature, cloudinarySignature, type MediaPurpose } from '@/lib/storage';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -11,9 +12,34 @@ export const dynamic = 'force-dynamic';
  * Issues a short-lived signed Cloudinary upload payload.
  * The API secret never leaves the server; only the signature is returned.
  */
-export async function POST() {
+const MEDIA_PURPOSES: MediaPurpose[] = ['offer-image', 'chat-image', 'chat-audio', 'chat-video'];
+
+export async function POST(req: Request) {
   try {
     const user = await requireUser();
+
+    let purpose = 'video';
+    try {
+      const b = (await readJson(req)) as { purpose?: unknown } | null;
+      if (b && typeof b.purpose === 'string') purpose = b.purpose;
+    } catch {
+      /* empty body = legacy video upload */
+    }
+
+    // Media purposes other than video have their own permission rules.
+    if (MEDIA_PURPOSES.includes(purpose as MediaPurpose)) {
+      const p = purpose as MediaPurpose;
+      if (p === 'offer-image') {
+        await requirePermission(user, 'games.manage');
+      }
+      await checkRateLimit(`signature:${p}:${user.id}`, 30, 3600);
+      const sig = cloudinaryMediaSignature(p, user.id);
+      if (!sig) {
+        throw new ApiError(503, 'الرفع المباشر غير متاح حاليًا', 'STORAGE_NOT_CONFIGURED');
+      }
+      return ok({ upload: sig });
+    }
+
     await checkRateLimit(`signature:${user.id}`, 20, 3600);
 
     const settings = await getSettings();

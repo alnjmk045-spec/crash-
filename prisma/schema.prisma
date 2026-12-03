@@ -1589,6 +1589,12 @@ model Offer {
   titleEn     String?
   description String   @default("")
   perkAr      String   @default("")
+  /// Card image (Cloudinary https URL), optional.
+  imageUrl    String?
+  /// Optional call-to-action link; http(s) only, validated server-side.
+  linkUrl     String?
+  linkLabelAr String?
+  linkLabelEn String?
   startsAt    DateTime
   endsAt      DateTime
   active      Boolean  @default(true)
