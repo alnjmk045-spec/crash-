@@ -48,6 +48,23 @@ export function isInShift(shift: ShiftLike, at: Date = new Date()): boolean {
   return shift.days.includes(day) && minutes >= shift.startMin && minutes <= shift.endMin;
 }
 
+export type ShiftGate = 'ok' | 'outside' | 'no_shift';
+
+/**
+ * Decides whether a non-root staff account may work right now.
+ * - active shift: allowed only inside the window ('outside' otherwise)
+ * - no active shift: allowed, unless requireShift is on, then 'no_shift'
+ */
+export function shiftGate(shift: ShiftLike, requireShift: boolean, at: Date = new Date()): ShiftGate {
+  if (!shift || !shift.active) return requireShift ? 'no_shift' : 'ok';
+  return isInShift(shift, at) ? 'ok' : 'outside';
+}
+
+/** Owner switch (STAFF_REQUIRE_SHIFT=1): staff without a schedule get no access until one is set. Off by default. */
+export function staffRequireShift(): boolean {
+  return process.env.STAFF_REQUIRE_SHIFT === '1';
+}
+
 export function isOnlineAt(lastActiveAt: Date | null | undefined, now: Date = new Date()): boolean {
   if (!lastActiveAt) return false;
   return now.getTime() - lastActiveAt.getTime() <= ONLINE_WINDOW_MIN * 60_000;
