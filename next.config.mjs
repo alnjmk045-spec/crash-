@@ -18,6 +18,10 @@ const nextConfig = {
       { protocol: 'https', hostname: '**.cloudfront.net' }
     ]
   },
+  async rewrites() {
+    // The installed Android app polls /downloads/version.json; serve it from the admin-set setting.
+    return { beforeFiles: [{ source: '/downloads/version.json', destination: '/api/app/version' }] };
+  },
   async headers() {
     return [
       {
@@ -26,7 +30,7 @@ const nextConfig = {
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' }
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=()' }
         ]
       }
     ];
