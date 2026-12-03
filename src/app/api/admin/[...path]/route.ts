@@ -129,9 +129,16 @@ export async function GET(req: Request, { params }: Ctx) {
       case 'staff': {
         await requirePermission(actor, 'staff.manage');
         const items = await prisma.staffMember.findMany({
-          include: { user: { select: { id: true, username: true, email: true, status: true, profile: true } } }
+          include: { user: { select: { id: true, username: true, email: true, status: true, lastActiveAt: true, profile: true, shift: true } } }
         });
-        return ok({ items, departments: DEPARTMENTS, permissions: PERMISSIONS });
+        return ok({ items, departments: DEPARTMENTS, permissions: PERMISSIONS, serverNow: new Date() });
+      }
+      case 'shifts': {
+        await requirePermission(actor, 'staff.manage');
+        const items = await prisma.staffShift.findMany({
+          include: { user: { select: { id: true, username: true, profile: { select: { displayName: true } } } } }
+        });
+        return ok({ items });
       }
       case 'audit': {
         await requirePermission(actor, 'audit.read');
@@ -487,6 +494,29 @@ export async function POST(req: Request, { params }: Ctx) {
         }
         await audit({ actorId: actor.id, action: 'PAYOUT_REVIEW', targetType: 'payout', targetId: id, metadata: { status }, ip });
         return ok({ updated: true });
+      }
+      case 'shifts': {
+        // Per-account working hours (Africa/Cairo). An active shift limits
+        // that account's panel access and support notifications to the window.
+        await requirePermission(actor, 'staff.manage');
+        const input = z
+          .object({
+            userId: z.string().min(1),
+            days: z.array(z.number().int().min(0).max(6)).min(1).max(7),
+            startMin: z.number().int().min(0).max(1439),
+            endMin: z.number().int().min(0).max(1439),
+            active: z.boolean().default(true)
+          })
+          .parse(body);
+        const staff = await prisma.staffMember.findUnique({ where: { userId: input.userId } });
+        if (!staff) throw new ApiError(404, 'الحساب ليس حساب موظف', 'NOT_STAFF');
+        const shift = await prisma.staffShift.upsert({
+          where: { userId: input.userId },
+          create: { userId: input.userId, days: input.days, startMin: input.startMin, endMin: input.endMin, active: input.active },
+          update: { days: input.days, startMin: input.startMin, endMin: input.endMin, active: input.active }
+        });
+        await audit({ actorId: actor.id, action: 'STAFF_UPDATE', targetType: 'staff_shift', targetId: shift.id, metadata: { userId: input.userId, days: input.days, startMin: input.startMin, endMin: input.endMin, active: input.active }, ip });
+        return ok({ shift });
       }
       case 'staff': {
         await requirePermission(actor, 'staff.manage');

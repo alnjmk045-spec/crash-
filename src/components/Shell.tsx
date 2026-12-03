@@ -111,6 +111,25 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
 
   const [unread, setUnread] = useState({ notifs: 0, chat: 0 });
   const signedIn = Boolean(me);
+
+  // Presence heartbeat: keeps the account's live "online now" status fresh
+  // (used for support-desk notifications and the staff roster).
+  useEffect(() => {
+    if (!signedIn) return;
+    const beat = () => {
+      api('/api/presence', { method: 'POST' }).catch(() => null);
+    };
+    beat();
+    const timer = setInterval(beat, 120_000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') beat();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [signedIn]);
   useEffect(() => {
     if (!signedIn) {
       setUnread({ notifs: 0, chat: 0 });

@@ -1,0 +1,83 @@
+import { prisma } from './db';
+
+/**
+ * Staff working hours + real-time presence.
+ *
+ * - Presence: the app heartbeats to /api/presence; a user counts as online
+ *   when their lastActiveAt is inside ONLINE_WINDOW_MIN.
+ * - Shifts: a StaffShift row limits panel access and support notifications to
+ *   the scheduled window (Africa/Cairo). No row (or active=false) means the
+ *   account is unrestricted, so existing staff are unaffected until the owner
+ *   sets a schedule.
+ */
+
+export const ONLINE_WINDOW_MIN = 5;
+
+export type ShiftLike = {
+  days: number[];
+  startMin: number;
+  endMin: number;
+  active: boolean;
+} | null;
+
+/** Current weekday (0 = Sunday) and minutes since midnight in Africa/Cairo. */
+export function cairoClock(at: Date = new Date()): { day: number; minutes: number } {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Africa/Cairo',
+    weekday: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23'
+  }).formatToParts(at);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
+  const DAYS: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+  return { day: DAYS[get('weekday')] ?? 0, minutes: Number(get('hour')) * 60 + Number(get('minute')) };
+}
+
+/** True when `at` falls inside the shift. Null/inactive shift = always allowed. */
+export function isInShift(shift: ShiftLike, at: Date = new Date()): boolean {
+  if (!shift || !shift.active) return true;
+  const { day, minutes } = cairoClock(at);
+  if (shift.startMin > shift.endMin) {
+    // Overnight window, e.g. 22:00 -> 06:00. The early-morning tail belongs to
+    // a shift that started on the previous weekday.
+    const yesterday = (day + 6) % 7;
+    if (minutes <= shift.endMin) return shift.days.includes(day) || shift.days.includes(yesterday);
+    return shift.days.includes(day) && minutes >= shift.startMin;
+  }
+  return shift.days.includes(day) && minutes >= shift.startMin && minutes <= shift.endMin;
+}
+
+export function isOnlineAt(lastActiveAt: Date | null | undefined, now: Date = new Date()): boolean {
+  if (!lastActiveAt) return false;
+  return now.getTime() - lastActiveAt.getTime() <= ONLINE_WINDOW_MIN * 60_000;
+}
+
+/**
+ * Of the given staff user ids, who can receive support notifications right
+ * now: online recently AND within their scheduled hours (when a shift is set).
+ */
+export async function reachableStaffIds(userIds: string[], now: Date = new Date()): Promise<Set<string>> {
+  if (userIds.length === 0) return new Set();
+  const users = await prisma.user.findMany({
+    where: { id: { in: userIds } },
+    select: { id: true, lastActiveAt: true, shift: true }
+  });
+  const out = new Set<string>();
+  for (const u of users) {
+    if (!isOnlineAt(u.lastActiveAt, now)) continue;
+    if (!isInShift(u.shift, now)) continue;
+    out.add(u.id);
+  }
+  return out;
+}
+
+const DAY_LABELS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+export function shiftSummaryAr(shift: ShiftLike): string {
+  if (!shift) return 'بدون مواعيد محددة';
+  if (!shift.active) return 'المواعيد موقوفة مؤقتًا';
+  const fmt = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  const days = shift.days.length === 7 ? 'كل الأيام' : shift.days.slice().sort((a, b) => a - b).map((d) => DAY_LABELS_AR[d]).join('، ');
+  return `${days} · ${fmt(shift.startMin)} - ${fmt(shift.endMin)}`;
+}

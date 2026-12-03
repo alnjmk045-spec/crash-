@@ -5,6 +5,7 @@ import { prisma } from './db';
 import { ApiError } from './http';
 import type { Role, User } from '@prisma/client';
 import { isSessionRevoked } from './sessions';
+import { isInShift } from './shift';
 
 export const SESSION_COOKIE = 'fortress_session';
 const SESSION_TTL = Number(process.env.SESSION_TTL || 60 * 60 * 24 * 7);
@@ -121,6 +122,15 @@ export async function requireStaff(): Promise<User> {
       'يجب تفعيل المصادقة الثنائية لحساب الإدارة أولاً من صفحة الأمان / Admin accounts must enable 2FA first',
       'ADMIN_2FA_REQUIRED'
     );
+  }
+  // Working-hours enforcement (owner decision, 2026-12-03): a staff account
+  // with an active shift can only use the panel inside its scheduled window
+  // (Africa/Cairo). Root is exempt; accounts without a shift are unrestricted.
+  if (user.role === 'STAFF' && !user.isRoot) {
+    const shift = await prisma.staffShift.findUnique({ where: { userId: user.id } });
+    if (!isInShift(shift)) {
+      throw new ApiError(403, 'خارج مواعيد العمل المجدولة لحسابك / Outside your scheduled working hours', 'OUTSIDE_SHIFT');
+    }
   }
   return user;
 }

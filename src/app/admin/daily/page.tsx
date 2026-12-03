@@ -43,6 +43,7 @@ export default function AdminDaily() {
   const [busy, setBusy] = useState(false);
   const [allReports, setAllReports] = useState<ReportItem[] | null>(null);
   const [roster, setRoster] = useState<RosterItem[] | null>(null);
+  const [schedule, setSchedule] = useState<{ shift: { days: number[]; startMin: number; endMin: number; active: boolean } | null; withinShift: boolean; online: boolean; summary: string } | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -53,6 +54,9 @@ export default function AdminDaily() {
       ]);
       setMine(r);
       setAtt(a);
+      api<{ shift: { days: number[]; startMin: number; endMin: number; active: boolean } | null; withinShift: boolean; online: boolean; summary: string }>('/api/staff/schedule')
+        .then(setSchedule)
+        .catch(() => setSchedule(null));
       const todayReport = r.items.find((x) => x.dateKey === r.today);
       if (todayReport) {
         setSummary(todayReport.summary);
@@ -111,6 +115,22 @@ export default function AdminDaily() {
 
       {mine && att && (
         <div className="grid gap-4 lg:grid-cols-2">
+          {schedule?.shift && (
+            <Panel className="lg:col-span-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-bold text-gold-300">مواعيد عملي</h2>
+                  <p className="muted mt-1 text-xs">{schedule.summary} (بتوقيت القاهرة)</p>
+                </div>
+                <Badge tone={schedule.withinShift ? 'green' : 'amber'}>
+                  {schedule.withinShift ? 'أنت الآن داخل مواعيد عملك' : 'أنت الآن خارج مواعيد عملك'}
+                </Badge>
+              </div>
+              {!schedule.withinShift && (
+                <p className="muted mt-2 text-xs">خارج المواعيد لا تصلك إشعارات الدعم ولا يمكنك استخدام لوحة الإدارة.</p>
+              )}
+            </Panel>
+          )}
           <Panel>
             <h2 className="mb-3 text-base font-bold text-gold-300">حضوري</h2>
             <div className="mb-3 flex items-center gap-3">
