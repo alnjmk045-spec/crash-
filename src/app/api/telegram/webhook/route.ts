@@ -65,8 +65,16 @@ const HELP_OWNER = [
   '📊 /stats — إحصائيات المنصة'
 ].join('\n');
 
-function helpFor(owner: boolean) {
-  return owner ? HELP_OWNER : HELP_USER;
+const HELP_STAFF = ['', '<b>🛡️ أوامر الموظفين</b>', '🕒 /shift — مواعيد شغلك وتنبيهات الشفت'].join('\n');
+
+function helpFor(owner: boolean, staff = false) {
+  const base = owner ? HELP_OWNER : HELP_USER;
+  return staff ? `${base}\n${HELP_STAFF}` : base;
+}
+
+async function isStaffTelegram(telegramId: number): Promise<boolean> {
+  const u = await prisma.user.findUnique({ where: { telegramId: String(telegramId) }, select: { staff: { select: { active: true } } } });
+  return Boolean(u?.staff?.active);
 }
 
 function fmt(n: number) {
@@ -610,7 +618,7 @@ async function handleCallback(cq: NonNullable<TgUpdate['callback_query']>) {
     const u = await linkedUser(cq.from.id);
     screen = walletScreen(u ? u.pointsBalance : null);
   } else if (data === 'menu:help') {
-    screen = { text: helpFor(owner), keyboard: menuFor(owner) };
+    screen = { text: helpFor(owner, await isStaffTelegram(cq.from.id)), keyboard: menuFor(owner) };
   } else if (data === 'owner:stats' && owner) {
     screen = await ownerStats();
   } else if (data === 'owner:reports' && owner) {
@@ -696,7 +704,7 @@ export async function POST(req: Request) {
       }
 
       case '/help': {
-        await sendTelegramMessage(chatId, helpFor(owner), { markdown: true, keyboard: menuFor(owner) });
+        await sendTelegramMessage(chatId, helpFor(owner, await isStaffTelegram(fromId)), { markdown: true, keyboard: menuFor(owner) });
         break;
       }
 
