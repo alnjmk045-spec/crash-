@@ -9,6 +9,8 @@ export async function notify(args: {
   title: string;
   body?: string;
   link?: string;
+  /** Wait (up to 6s) for the Telegram mirror before returning. Use in serverless jobs that must not be frozen mid-send. */
+  awaitTelegram?: boolean;
 }) {
   const notification = await prisma.notification.create({
     data: {
@@ -22,7 +24,8 @@ export async function notify(args: {
 
   // Mirror to Telegram when the user has linked their account. Fire-and-forget
   // so a Telegram hiccup never blocks the in-app notification.
-  void mirrorToTelegram(args).catch(() => null);
+  const mirror = mirrorToTelegram(args).catch(() => null);
+  if (!args.awaitTelegram) void mirror;
 
   // Real device push (web push / installed app). Never blocks or breaks the caller.
   await pushToUser(args.userId, {
@@ -31,6 +34,8 @@ export async function notify(args: {
     url: args.link || '/notifications',
     tag: `${args.type}:${args.link || notification.id}`
   }).catch(() => null);
+
+  if (args.awaitTelegram) await Promise.race([mirror, new Promise((r) => setTimeout(r, 6000))]);
 
   return notification;
 }

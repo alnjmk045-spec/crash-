@@ -49,7 +49,8 @@ export async function runShiftBoundarySweep(now: Date = new Date()): Promise<{ s
         boundary === 'start'
           ? `ميعاد شغلك ${fmtT(shift.startMin)} - ${fmtT(shift.endMin)} بتوقيت القاهرة. اللوحة متاحة وإشعارات الدعم شغالة دلوقتي.`
           : 'خلصت مواعيد النهارده. متنساش تسجل انصرافك من صفحة التقارير اليومية.',
-      link: '/admin/daily'
+      link: '/admin/daily',
+      awaitTelegram: true
     }).catch(() => null);
     if (delivered) sent += 1;
   }
