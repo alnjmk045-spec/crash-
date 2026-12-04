@@ -94,6 +94,8 @@ export default function AutoPilotPage() {
   const [postCaption, setPostCaption] = useState('');
   const [postMedia, setPostMedia] = useState('');
   const [postDraft, setPostDraft] = useState('');
+  const [postCtaLabel, setPostCtaLabel] = useState('');
+  const [postCtaHref, setPostCtaHref] = useState('');
 
   const [channelId, setChannelId] = useState('');
   const [channelBusy, setChannelBusy] = useState(false);
@@ -146,7 +148,9 @@ export default function AutoPilotPage() {
           json: {
             draftId: postDraft || undefined,
             mediaUrl: postDraft ? undefined : postMedia.trim(),
-            caption: postCaption.trim() || undefined
+            caption: postCaption.trim() || undefined,
+            ctaLabel: postCtaLabel.trim() || undefined,
+            ctaHref: postCtaHref.trim() || undefined
           }
         }),
       'تم نشر الصورة في الفيد ✅'
@@ -154,6 +158,8 @@ export default function AutoPilotPage() {
     setPostCaption('');
     setPostMedia('');
     setPostDraft('');
+    setPostCtaLabel('');
+    setPostCtaHref('');
   }
 
   async function toggle(rule: Rule) {
@@ -375,6 +381,31 @@ export default function AutoPilotPage() {
             </select>
           </label>
         </div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <label className="block">
+            <span className="label">زر — النص (اختياري)</span>
+            <input
+              className="input"
+              maxLength={30}
+              placeholder="حمّل التطبيق"
+              value={postCtaLabel}
+              onChange={(e) => setPostCtaLabel(e.target.value)}
+            />
+          </label>
+          <label className="block">
+            <span className="label">زر — المسار الداخلي</span>
+            <input
+              className="input"
+              dir="ltr"
+              placeholder="/download"
+              value={postCtaHref}
+              onChange={(e) => setPostCtaHref(e.target.value)}
+            />
+          </label>
+        </div>
+        <p className="muted mt-1 text-xs">
+          المسار لازم يبدأ بـ / ويكون جوه المنصة (مثال: /earn، /games، /download). مفيش لينكات خارجية.
+        </p>
         {(postMedia || postDraft) && (
           // eslint-disable-next-line @next/next/no-img-element
           <img

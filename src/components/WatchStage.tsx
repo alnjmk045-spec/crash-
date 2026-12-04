@@ -16,6 +16,9 @@ export type WatchVideo = {
   thumbnailUrl: string | null;
   /** Image posts carry the picture in playbackUrl and render without a player. */
   mediaKind?: 'VIDEO' | 'IMAGE';
+  /** Optional internal button under an image post. */
+  ctaLabel?: string | null;
+  ctaHref?: string | null;
   durationSec: number;
   viewCount: number;
   likeCount: number;
@@ -202,6 +205,15 @@ export function WatchStage({ video }: { video: WatchVideo }) {
         <h1 className="text-lg font-semibold leading-relaxed text-white sm:text-xl">
           {video.caption || 'فيديو على FORTRESS'}
         </h1>
+
+        {video.mediaKind === 'IMAGE' && video.ctaLabel && video.ctaHref && (
+          <Link
+            href={video.ctaHref}
+            className="mt-3 inline-flex rounded-xl bg-gold-sheen px-4 py-2.5 text-sm font-bold text-ink-950 shadow-gold transition hover:brightness-110"
+          >
+            {video.ctaLabel}
+          </Link>
+        )}
 
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-white/45">
           <span>{fmt(views)} مشاهدة</span>

@@ -3,6 +3,7 @@ import { ok, fail, handleError, readJson, ApiError } from '@/lib/http';
 import { requireUser } from '@/lib/auth';
 import { requirePermission } from '@/lib/rbac';
 import { isSafeMediaUrl } from '@/lib/storage';
+import { isInternalRoute, isSafeCtaLabel } from '@/lib/cta';
 import { z } from 'zod';
 
 export const runtime = 'nodejs';
@@ -11,7 +12,9 @@ export const dynamic = 'force-dynamic';
 const schema = z.object({
   draftId: z.string().min(1).optional(),
   mediaUrl: z.string().min(1).optional(),
-  caption: z.string().trim().max(600).optional()
+  caption: z.string().trim().max(600).optional(),
+  ctaLabel: z.string().trim().max(30).optional(),
+  ctaHref: z.string().trim().max(200).optional()
 });
 
 /**
@@ -42,11 +45,20 @@ export async function POST(req: Request) {
     if (!isSafeMediaUrl(mediaUrl)) return fail(422, 'رابط الصورة غير مسموح', 'UNSAFE_MEDIA');
     if (!caption.trim()) return fail(422, 'محتاج كابشن للمنشور', 'CAPTION_REQUIRED');
 
+    // The button is optional, but never half of one, and never a way out of the app.
+    const ctaLabel = (body.ctaLabel ?? '').trim();
+    const ctaHref = (body.ctaHref ?? '').trim();
+    if (Boolean(ctaLabel) !== Boolean(ctaHref)) return fail(422, 'الزر محتاج نص ومسار مع بعض', 'CTA_INCOMPLETE');
+    if (ctaLabel && !isSafeCtaLabel(ctaLabel)) return fail(422, 'نص الزر غير مناسب', 'CTA_LABEL_INVALID');
+    if (ctaHref && !isInternalRoute(ctaHref)) return fail(422, 'مسار الزر لازم يكون جوه المنصة', 'CTA_NOT_INTERNAL');
+
     const video = await prisma.video.create({
       data: {
         authorId: user.id,
         caption: caption.trim(),
         mediaKind: 'IMAGE',
+        ctaLabel: ctaLabel || null,
+        ctaHref: ctaHref || null,
         status: 'PUBLISHED',
         visibility: 'PUBLIC',
         provider: 'CLOUDINARY',

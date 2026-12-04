@@ -440,6 +440,10 @@ model Video {
   /// A post is either a video or a still image. Image posts carry the picture in
   /// playbackUrl and thumbnailUrl, and the feed renders them as images.
   mediaKind       MediaKind     @default(VIDEO)
+  /// Optional button under an image post: its label and an internal app route.
+  /// Never an external URL — see isInternalRoute in src/lib/cta.ts.
+  ctaLabel        String?
+  ctaHref         String?
   status          VideoStatus   @default(PROCESSING)
   visibility      Visibility    @default(PUBLIC)
   provider        MediaProvider @default(CLOUDINARY)
