@@ -4,6 +4,7 @@ import { awardPoints, pointsToEgp, MIN_REDEEM_POINTS, levelForPoints } from '@/l
 import { notify } from '@/lib/notify';
 import { audit } from '@/lib/audit';
 import { shiftSummaryAr } from '@/lib/shift';
+import { handleHiringText, handleHiringCallback } from '@/lib/hiring-bot';
 import { claimDailyBonus, CASINO_GAMES } from '@/lib/casino';
 import {
   sendTelegramMessage,
@@ -580,6 +581,11 @@ async function handleCallback(cq: NonNullable<TgUpdate['callback_query']>) {
   const chatId = cq.message?.chat.id;
   const messageId = cq.message?.message_id;
   const data = cq.data || '';
+  // Hiring flow (/jobs) is separate from the player menus.
+  if (data.startsWith('job:')) {
+    await handleHiringCallback(cq);
+    return;
+  }
   const owner = await isTelegramOwner(cq.from.id);
 
   let screen: { text: string; keyboard: ReturnType<typeof userMenu> } | null = null;
@@ -676,6 +682,9 @@ export async function POST(req: Request) {
     const fromId = msg.from.id;
     const text = msg.text.trim();
     const owner = await isTelegramOwner(fromId);
+
+    // /jobs and the guided application answers; any other command falls through unchanged.
+    if (await handleHiringText(chatId, msg.from, text)) return Response.json({ ok: true });
 
     const [rawCmd, ...args] = text.split(/\s+/);
     const cmd = rawCmd.toLowerCase().split('@')[0];

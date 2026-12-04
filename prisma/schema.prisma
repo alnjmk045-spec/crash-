@@ -1635,3 +1635,51 @@ model TelegramSendLog {
   @@index([createdAt])
   @@index([userId, createdAt])
 }
+
+/// A public job opening offered in the Telegram bot. Closed (active = false) openings are not shown.
+model JobOpening {
+  id           String   @id @default(cuid())
+  slug         String   @unique
+  title        String
+  department   String
+  description  String
+  requirements String
+  active       Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([active, sortOrder])
+}
+
+/// A job application. Visible to HR and root only. status: NEW | REVIEWING | SHORTLISTED | REJECTED | HIRED.
+model HiringApplication {
+  id               String   @id @default(cuid())
+  jobId            String?
+  jobTitle         String
+  name             String
+  age              Int
+  phone            String
+  experience       String
+  cvUrl            String?
+  userId           String?
+  telegramId       String?
+  telegramUsername String?
+  status           String   @default("NEW")
+  hrNote           String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([jobId])
+  @@index([telegramId, createdAt])
+}
+
+/// Guided apply flow state in the bot. One row per Telegram user; deleted on submit or cancel.
+model HiringSession {
+  telegramId String   @id
+  step       String
+  jobId      String?
+  data       Json     @default("{}")
+  updatedAt  DateTime @updatedAt
+}

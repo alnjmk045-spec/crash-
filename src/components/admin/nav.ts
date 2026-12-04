@@ -80,6 +80,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: 'النظام',
     items: [
+      { href: '/admin/jobs', label: 'التوظيف', perm: 'hiring.manage', icon: ICON.users },
       { href: '/admin/staff', label: 'الموظفون', perm: 'staff.shifts', icon: ICON.shield },
       { href: '/admin/ai', label: 'Fortress AI', perm: 'settings.read', icon: ICON.robot },
       { href: '/admin/autopilot', label: 'الطيار الآلي', perm: 'users.read', icon: ICON.robot },

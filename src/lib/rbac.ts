@@ -36,7 +36,8 @@ export const PERMISSIONS = {
   'supervisor.read': 'لوحة مشرف الإدارة (عرض فقط)',
   'balance.request': 'طلب إضافة رصيد (يحتاج موافقة الإدارة العليا)',
   'staff.daily': 'تقديم التقرير اليومي وتسجيل الحضور',
-  'staff.daily.read': 'عرض تقارير وحضور كل الموظفين'
+  'staff.daily.read': 'عرض تقارير وحضور كل الموظفين',
+  'hiring.manage': 'إدارة الوظائف وطلبات التوظيف'
 } as const;
 
 export type Permission = keyof typeof PERMISSIONS;
@@ -94,7 +95,7 @@ export const DEPARTMENTS: Record<string, { labelAr: string; permissions: Permiss
   management_supervisor: {
     labelAr: 'مشرف الإدارة',
     // Read-only oversight. No users.write: balance changes go through approval requests.
-    permissions: ['staff.daily', 'staff.daily.read', 'supervisor.read', 'balance.request', 'support.read', 'users.read', 'reports.read', 'audit.read', 'staff.shifts']
+    permissions: ['staff.daily', 'staff.daily.read', 'supervisor.read', 'balance.request', 'support.read', 'users.read', 'reports.read', 'audit.read', 'staff.shifts', 'hiring.manage']
   },
   operations: {
     labelAr: 'المهام والتشغيل',

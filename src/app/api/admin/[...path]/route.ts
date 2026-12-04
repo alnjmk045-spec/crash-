@@ -533,7 +533,14 @@ export async function POST(req: Request, { params }: Ctx) {
         if (id) {
           const active = z.boolean().parse(body.active);
           const permissions = z.array(z.string()).optional().parse(body.permissions);
-          await prisma.staffMember.update({ where: { id }, data: { active, ...(permissions ? { permissions } : {}) } });
+          let nextPermissions = permissions;
+          if (nextPermissions && !isRootActor(actor)) {
+            // Hiring access is granted by root only: other staff managers can neither add nor remove it.
+            const current = await prisma.staffMember.findUnique({ where: { id }, select: { permissions: true } });
+            nextPermissions = nextPermissions.filter((p) => p !== 'hiring.manage');
+            if (current?.permissions.includes('hiring.manage')) nextPermissions.push('hiring.manage');
+          }
+          await prisma.staffMember.update({ where: { id }, data: { active, ...(nextPermissions ? { permissions: nextPermissions } : {}) } });
           await audit({ actorId: actor.id, action: 'STAFF_UPDATE', targetType: 'staff', targetId: id, metadata: { active }, ip });
           return ok({ updated: true });
         }
