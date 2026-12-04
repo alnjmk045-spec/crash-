@@ -2,7 +2,7 @@ import { createHash, createHmac } from 'crypto';
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { describe, expect, it } from 'vitest';
-import { canonicalQuery, creditsFor, isReversal, verifyPostback } from '../src/lib/offerwall';
+import { canonicalQuery, creditsFor, DEFAULT_VIP_MONTH_CREDITS, isReversal, verifyPostback } from '../src/lib/offerwall';
 
 const src = (p: string) => readFileSync(join(__dirname, '..', 'src', p), 'utf8');
 const repo = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8');
@@ -83,6 +83,44 @@ describe('offerwall money boundaries', () => {
     expect(existsSync(join(__dirname, '..', table))).toBe(true);
     expect(repo(kind)).toContain("ADD VALUE IF NOT EXISTS 'OFFER'");
     expect(repo(table)).toContain('CREATE TABLE IF NOT EXISTS "OfferwallConversion"');
+  });
+});
+
+describe('spending offer credits', () => {
+  it('prices a VIP month at 5000 credits from a setting', () => {
+    expect(DEFAULT_VIP_MONTH_CREDITS).toBe(5000);
+    expect(src('lib/offerwall.ts')).toContain("'offerwall.vipMonthCredits'");
+  });
+
+  it('debits only the OFFER wallet and refuses to overdraw', () => {
+    const lib = src('lib/offerwall.ts');
+    expect(lib).toContain('export async function debitOfferCreditsTx');
+    expect(lib).toContain("INSUFFICIENT_OFFER_CREDITS");
+    expect(lib).toContain("kind: 'OFFER'");
+    expect(lib).not.toContain("kind: 'PLAY'");
+  });
+
+  it('holds a VIP redemption until staff grant it, and refunds a cancel', () => {
+    const lib = src('lib/offerwall.ts');
+    expect(lib).toContain('VIP_REDEMPTION_PENDING');
+    expect(lib).toContain('export async function settleRedemption');
+    expect(lib).toContain("reason: 'OFFERWALL_REFUND'");
+    expect(src('app/api/admin/offerwall/redemptions/route.ts')).toContain("requirePermission(user, 'settings.write')");
+  });
+
+  it('applies store credits inside the order transaction', () => {
+    const store = src('lib/store.ts');
+    expect(store).toContain('debitOfferCreditsTx');
+    expect(store).toContain('discountCents');
+    expect(store.indexOf('storeOrder.create')).toBeLessThan(store.indexOf('debitOfferCreditsTx(tx'));
+    expect(store).toContain('commissionFor(chargedCents');
+  });
+
+  it('ships the redemption table and the store discount columns', () => {
+    const migration = 'prisma/migrations/20261238000000_offerwall_redemptions/migration.sql';
+    expect(existsSync(join(__dirname, '..', migration))).toBe(true);
+    expect(repo(migration)).toContain('CREATE TABLE IF NOT EXISTS "OfferwallRedemption"');
+    expect(repo(migration)).toContain('ADD COLUMN IF NOT EXISTS "discountCents"');
   });
 });
 

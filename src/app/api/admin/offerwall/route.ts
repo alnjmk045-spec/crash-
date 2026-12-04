@@ -53,6 +53,21 @@ export async function GET() {
       })
     ]);
 
+    const redemptions = await prisma.offerwallRedemption.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+      select: {
+        id: true,
+        kind: true,
+        credits: true,
+        status: true,
+        orderId: true,
+        createdAt: true,
+        appliedAt: true,
+        user: { select: { username: true } }
+      }
+    });
+
     const reversed = await prisma.offerwallConversion.aggregate({
       where: { status: 'REVERSED' },
       _count: { id: true },
@@ -76,6 +91,16 @@ export async function GET() {
         reversedCount: reversed._count.id,
         reversedCredits: reversed._sum.credits ?? 0
       },
+      redemptions: redemptions.map((r) => ({
+        id: r.id,
+        kind: r.kind,
+        credits: r.credits,
+        status: r.status,
+        orderId: r.orderId,
+        username: r.user.username,
+        createdAt: r.createdAt,
+        appliedAt: r.appliedAt
+      })),
       conversions: conversions.map((c) => ({
         id: c.id,
         network: c.network,

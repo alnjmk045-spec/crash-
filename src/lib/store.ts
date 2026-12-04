@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { prisma } from './db';
 import { ApiError } from './http';
+import { debitOfferCreditsTx, getOfferSpendSettings } from './offerwall';
 
 /**
  * Internal digital-services store.
@@ -23,7 +24,9 @@ export const productSchema = z.object({
 
 export const orderSchema = z.object({
   productId: z.string().trim().min(1),
-  note: z.string().trim().max(300).optional().or(z.literal(''))
+  note: z.string().trim().max(300).optional().or(z.literal('')),
+  /** Offerwall credits the member wants to spend on this order. */
+  useCredits: z.coerce.number().int().min(0).max(1_000_000).optional()
 });
 
 export const ORDER_STATUSES = ['REQUESTED', 'PAID', 'DELIVERED', 'CANCELED'] as const;
@@ -74,6 +77,8 @@ export async function myOrders(userId: string) {
     id: o.id,
     product: o.product.name,
     priceCents: o.priceCents,
+    discountCents: o.discountCents,
+    creditsUsed: o.creditsUsed,
     currency: o.currency,
     status: o.status as OrderStatus,
     statusLabel: statusLabel(o.status as OrderStatus),
@@ -91,15 +96,36 @@ export async function requestOrder(userId: string, input: z.infer<typeof orderSc
     where: { userId, productId: product.id, status: { in: ['REQUESTED', 'PAID'] } }
   });
   if (open) throw new ApiError(409, 'عندك طلب مفتوح للمنتج ده بالفعل.', 'ORDER_EXISTS');
-  return prisma.storeOrder.create({
-    data: {
-      productId: product.id,
-      userId,
-      priceCents: product.priceCents,
-      commissionCents: commissionFor(product.priceCents, product.commissionPercent),
-      currency: product.currency,
-      note: body.note ? body.note : null
+  const spend = await getOfferSpendSettings();
+  const requested = Math.max(0, Math.floor(body.useCredits ?? 0));
+  const maxDiscountCents = Math.floor((product.priceCents * spend.storeDiscountMaxPercent) / 100);
+  const credits = Math.min(requested, Math.floor((maxDiscountCents / 100) * spend.creditsPerEgp));
+  const discountCents = Math.min(maxDiscountCents, Math.floor((credits / spend.creditsPerEgp) * 100));
+  const chargedCents = Math.max(0, product.priceCents - discountCents);
+
+  return prisma.$transaction(async (tx) => {
+    const order = await tx.storeOrder.create({
+      data: {
+        productId: product.id,
+        userId,
+        priceCents: product.priceCents,
+        discountCents,
+        creditsUsed: credits,
+        commissionCents: commissionFor(chargedCents, product.commissionPercent),
+        currency: product.currency,
+        note: body.note ? body.note : null
+      }
+    });
+    if (credits > 0) {
+      await debitOfferCreditsTx(tx, {
+        userId,
+        credits,
+        kind: 'STORE_DISCOUNT',
+        orderId: order.id,
+        note: 'store order discount'
+      });
     }
+    return order;
   });
 }
 
