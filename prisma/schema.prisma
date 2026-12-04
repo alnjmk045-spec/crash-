@@ -1780,3 +1780,31 @@ model CouponClaim {
   @@unique([couponId, userId])
   @@index([userId])
 }
+
+/// A poll / survey question with 2-6 options.
+model Poll {
+  id        String     @id @default(cuid())
+  question  String
+  options   Json
+  active    Boolean    @default(true)
+  endsAt    DateTime?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  votes PollVote[]
+
+  @@index([active, createdAt])
+}
+
+model PollVote {
+  id        String   @id @default(cuid())
+  pollId    String
+  userId    String
+  choice    Int
+  createdAt DateTime @default(now())
+
+  poll Poll @relation(fields: [pollId], references: [id], onDelete: Cascade)
+
+  @@unique([pollId, userId])
+  @@index([pollId])
+}
