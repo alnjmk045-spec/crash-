@@ -18,6 +18,7 @@ type Short = {
   hashtags: string[];
   playbackUrl: string;
   thumbnailUrl: string | null;
+  mediaKind?: 'VIDEO' | 'IMAGE';
   viewCount: number;
   likeCount: number;
   commentCount: number;
@@ -264,24 +265,36 @@ export default function ShortsPage() {
               data-index={i}
               className="relative flex h-full snap-start items-center justify-center overflow-hidden bg-ink-950"
             >
-              <video
-                ref={(el) => {
-                  videoRefs.current[i] = el;
-                }}
-                src={s.playbackUrl}
-                poster={s.thumbnailUrl || undefined}
-                className="h-full w-full object-contain"
-                loop
-                playsInline
-                muted={muted}
-                preload={Math.abs(i - active) <= 1 ? 'auto' : 'none'}
-                onClick={() => setMuted((m) => !m)}
-                onTimeUpdate={(e) => {
-                  if (i !== active) return;
-                  const el = e.currentTarget;
-                  if (el.duration > 0) setProgress((el.currentTime / el.duration) * 100);
-                }}
-              />
+              {s.mediaKind === 'IMAGE' ? (
+                // An image post: no player, just the picture, so a still promo
+                // can sit in the same feed as the videos.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={s.playbackUrl}
+                  alt={s.caption}
+                  className="h-full w-full object-contain"
+                  loading={Math.abs(i - active) <= 1 ? 'eager' : 'lazy'}
+                />
+              ) : (
+                <video
+                  ref={(el) => {
+                    videoRefs.current[i] = el;
+                  }}
+                  src={s.playbackUrl}
+                  poster={s.thumbnailUrl || undefined}
+                  className="h-full w-full object-contain"
+                  loop
+                  playsInline
+                  muted={muted}
+                  preload={Math.abs(i - active) <= 1 ? 'auto' : 'none'}
+                  onClick={() => setMuted((m) => !m)}
+                  onTimeUpdate={(e) => {
+                    if (i !== active) return;
+                    const el = e.currentTarget;
+                    if (el.duration > 0) setProgress((el.currentTime / el.duration) * 100);
+                  }}
+                />
+              )}
 
               {i === active && (
                 <div className="absolute inset-x-0 top-0 h-0.5 bg-white/10">

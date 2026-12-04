@@ -14,6 +14,8 @@ export type FeedVideo = {
   hashtags: string[];
   playbackUrl: string;
   thumbnailUrl: string | null;
+  /** Image posts show the picture instead of a player and carry no duration. */
+  mediaKind?: 'VIDEO' | 'IMAGE';
   durationSec: number;
   viewCount: number;
   likeCount: number;
@@ -97,9 +99,11 @@ export function VideoCard({ video, lang }: { video: FeedVideo; lang: Lang }) {
           />
         )}
         <span className="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/10 to-transparent" />
-        <span className="absolute end-2 top-2 rounded-md bg-ink-950/70 px-1.5 py-0.5 text-[10px] font-semibold text-white/80">
-          {Math.floor(video.durationSec / 60)}:{String(video.durationSec % 60).padStart(2, '0')}
-        </span>
+        {video.mediaKind !== 'IMAGE' && (
+          <span className="absolute end-2 top-2 rounded-md bg-ink-950/70 px-1.5 py-0.5 text-[10px] font-semibold text-white/80">
+            {Math.floor(video.durationSec / 60)}:{String(video.durationSec % 60).padStart(2, '0')}
+          </span>
+        )}
         <span className="absolute inset-0 grid place-items-center opacity-0 transition group-hover:opacity-100">
           <span className="grid h-12 w-12 place-items-center rounded-full bg-gold-sheen text-ink-950 shadow-gold">
             <svg viewBox="0 0 24 24" className="ms-0.5 h-5 w-5" fill="currentColor">

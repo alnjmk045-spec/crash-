@@ -1,0 +1,7 @@
+DO $$
+BEGIN
+  CREATE TYPE "MediaKind" AS ENUM ('VIDEO', 'IMAGE');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
+ALTER TABLE "Video" ADD COLUMN IF NOT EXISTS "mediaKind" "MediaKind" NOT NULL DEFAULT 'VIDEO';

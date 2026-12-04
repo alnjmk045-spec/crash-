@@ -14,6 +14,7 @@ export function serializeVideo(v: VideoWithAuthor, extra?: Record<string, unknow
     hashtags: v.hashtags,
     status: v.status,
     visibility: v.visibility,
+    mediaKind: v.mediaKind,
     playbackUrl: v.playbackUrl,
     thumbnailUrl: v.thumbnailUrl,
     durationSec: v.durationSec,

@@ -12,7 +12,7 @@ export const maxDuration = 60;
 
 const ruleSchema = z.object({
   name: z.string().min(2).max(80),
-  kind: z.enum(['VIDEO', 'OFFER', 'TIP', 'MILESTONE']).default('VIDEO'),
+  kind: z.enum(['VIDEO', 'OFFER', 'TIP', 'MILESTONE', 'ANNOUNCE']).default('VIDEO'),
   status: z.enum(['ACTIVE', 'PAUSED']).default('ACTIVE'),
   minFollowers: z.number().int().min(0).max(10_000_000).default(1000),
   includeAdmins: z.boolean().default(true),
@@ -25,6 +25,8 @@ const ruleSchema = z.object({
   maxPerDay: z.number().int().min(1).max(48).default(6),
   quietStart: z.number().int().min(0).max(23).default(23),
   quietEnd: z.number().int().min(0).max(23).default(8),
+  headline: z.string().max(120).nullish(),
+  message: z.string().max(2000).nullish(),
   tone: z.string().max(40).default('energetic'),
   ctaText: z.string().max(60).default('افتح المنصة الآن'),
   ctaLink: z.string().max(300).default('/')

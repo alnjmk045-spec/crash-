@@ -14,6 +14,8 @@ export type WatchVideo = {
   hashtags: string[];
   playbackUrl: string;
   thumbnailUrl: string | null;
+  /** Image posts carry the picture in playbackUrl and render without a player. */
+  mediaKind?: 'VIDEO' | 'IMAGE';
   durationSec: number;
   viewCount: number;
   likeCount: number;
@@ -174,15 +176,24 @@ export function WatchStage({ video }: { video: WatchVideo }) {
       {/* Player ------------------------------------------------------------ */}
       <div className="relative overflow-hidden rounded-2xl border border-white/[0.07] bg-ink-950 shadow-card">
         <div className="relative mx-auto aspect-[9/16] max-h-[78vh] w-full sm:aspect-video">
-          <video
-            ref={videoRef}
-            src={video.playbackUrl}
-            poster={video.thumbnailUrl || undefined}
-            className="h-full w-full bg-ink-950 object-contain"
-            controls
-            playsInline
-            preload="metadata"
-          />
+          {video.mediaKind === 'IMAGE' ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={video.playbackUrl}
+              alt={video.caption || 'صورة على FORTRESS'}
+              className="h-full w-full bg-ink-950 object-contain"
+            />
+          ) : (
+            <video
+              ref={videoRef}
+              src={video.playbackUrl}
+              poster={video.thumbnailUrl || undefined}
+              className="h-full w-full bg-ink-950 object-contain"
+              controls
+              playsInline
+              preload="metadata"
+            />
+          )}
         </div>
       </div>
 

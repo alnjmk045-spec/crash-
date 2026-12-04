@@ -442,6 +442,36 @@ export function composeCopy(
   };
 }
 
+export type AnnouncementRule = {
+  headline: string | null;
+  message: string | null;
+  ctaLink: string;
+};
+
+/**
+ * Copy for an ANNOUNCE rule.
+ *
+ * A platform notice is written by a person, so nothing here is generated from
+ * platform numbers: the headline and the message come straight from the rule.
+ * `message` may hold several variants separated by a line containing only
+ * `---`, which lets one rule speak differently on each send.
+ */
+export function composeAnnouncement(rule: AnnouncementRule, variant: number): Copy {
+  const title = (rule.headline ?? '').trim() || 'إعلان من منصة FORTRESS';
+  const variants = (rule.message ?? '')
+    .split(/\n\s*---\s*\n/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const body = variants.length > 0 ? variants[Math.abs(variant) % variants.length] : 'افتح المنصة وشوف اللي نزل جديد.';
+
+  return {
+    title,
+    body,
+    link: rule.ctaLink || '/',
+    image: cardUrl({ title, kind: 'announce' })
+  };
+}
+
 /**
  * AI editor pass.
  *
@@ -719,7 +749,10 @@ export async function runRule(ruleId: string, trigger: 'cron' | 'manual' | 'vide
 
   const [ctx, audience] = await Promise.all([loadContext(), resolveAudience(rule)]);
   const variant = rule.variant + 1;
-  const draft = composeCopy(rule.kind, ctx, variant, rule.ctaText, rule.ctaLink);
+  const draft =
+    rule.kind === 'ANNOUNCE'
+      ? composeAnnouncement(rule, variant)
+      : composeCopy(rule.kind, ctx, variant, rule.ctaText, rule.ctaLink);
   const copy = await enhanceCopy(draft, rule.tone);
 
   const delivered = await deliver({
