@@ -254,6 +254,7 @@ enum AuditAction {
 model User {
   id                  String          @id @default(cuid())
   dmSent              DirectMessage[] @relation("dmSent")
+  storeOrders         StoreOrder[]
   dmReceived          DirectMessage[] @relation("dmReceived")
   blocksMade          UserBlock[]     @relation("blocker")
   blocksReceived      UserBlock[]     @relation("blocked")
@@ -1824,4 +1825,55 @@ model Contest {
   updatedAt   DateTime @updatedAt
 
   @@index([endsAt])
+}
+
+/// A digital service the platform offers in the internal store. Money is
+/// collected manually outside the platform; nothing here charges anyone.
+model StoreProduct {
+  id                String       @id @default(cuid())
+  name              String
+  description       String?
+  priceCents        Int
+  currency          String       @default("EGP")
+  /// Platform commission kept from the price, in percent, recorded per order.
+  commissionPercent Int          @default(20)
+  active            Boolean      @default(true)
+  sortOrder         Int          @default(0)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  orders StoreOrder[]
+
+  @@index([active, sortOrder])
+}
+
+enum StoreOrderStatus {
+  REQUESTED
+  PAID
+  DELIVERED
+  CANCELED
+}
+
+/// One member request for a store product. Root marks it paid after the member
+/// pays directly; commissionCents is what the platform keeps for its books.
+model StoreOrder {
+  id              String           @id @default(cuid())
+  productId       String
+  userId          String
+  priceCents      Int
+  commissionCents Int
+  currency        String           @default("EGP")
+  status          StoreOrderStatus @default(REQUESTED)
+  note            String?
+  reference       String?
+  reviewedBy      String?
+  reviewedAt      DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  product StoreProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([userId])
 }
