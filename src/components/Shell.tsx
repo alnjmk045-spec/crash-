@@ -51,6 +51,7 @@ const QUICK: NavItem[] = [
   ...(LEADERBOARD_ENABLED
     ? ([{ href: '/leaderboard', key: 'leaderboard', icon: 'M8 21h8m-4-4v4M6 3h12v5a6 6 0 0 1-12 0V3Zm12 2h3a3 3 0 0 1-3 3M6 5H3a3 3 0 0 0 3 3' }] as NavItem[])
     : []),
+  { href: '/contest', key: 'contest', icon: 'M8 21h8m-4-4v4M6 3h12v5a6 6 0 0 1-12 0V3Zm12 2h3a3 3 0 0 1-3 3M6 5H3a3 3 0 0 0 3 3' },
   { href: '/studio', key: 'studio', icon: 'M4 6h16v12H4V6Zm0 4h16M9 14h6' },
   { href: '/support', key: 'support', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-4h.01M9.5 9a2.5 2.5 0 1 1 4 2c-.9.7-1.5 1.2-1.5 2.5' },
   { href: '/settings', key: 'settings', icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7.5 7.5 0 0 0-2-1.2L14.6 3h-4l-.4 2.4a7.5 7.5 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5a7.4 7.4 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-1a7.5 7.5 0 0 0 2 1.2l.4 2.4h4l.4-2.4a7.5 7.5 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2Z' }
@@ -660,6 +661,7 @@ const labels = {
     chat: 'الرسائل',
     vip: 'مستويات VIP',
     leaderboard: 'المتصدرون',
+    contest: 'المسابقات',
     premium: 'الباقات',
     invite: 'ادعُ أصدقاءك',
     ads: 'الإعلانات',
@@ -702,6 +704,7 @@ const labels = {
     chat: 'Chat',
     vip: 'VIP',
     leaderboard: 'Leaderboard',
+    contest: 'Contests',
     premium: 'Plans',
     invite: 'Invite',
     ads: 'Ads',

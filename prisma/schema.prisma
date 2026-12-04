@@ -1808,3 +1808,20 @@ model PollVote {
   @@unique([pollId, userId])
   @@index([pollId])
 }
+
+/// Time-boxed contest: a prize for the top N members by points earned inside
+/// the window. The board is computed from PointsLedger; no points are emitted.
+model Contest {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  prize       String
+  topN        Int      @default(3)
+  startsAt    DateTime
+  endsAt      DateTime
+  createdBy   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([endsAt])
+}
