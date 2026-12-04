@@ -9,6 +9,7 @@ import type { Prisma } from '@prisma/client';
  *   DEMO   -> WalletAccount(kind=DEMO)            (free practice credits)
  *   REWARD -> WalletAccount(kind=REWARD)          (earned reward points)
  *   CASH   -> WalletAccount(kind=CASH)            (real money, disabled pre-license)
+ *   OFFER  -> WalletAccount(kind=OFFER)           (offerwall credits: spend only)
  *
  * Rules that must never be broken:
  *   1. Ledgers are separate. A balance is only ever read from its own ledger.
@@ -19,9 +20,9 @@ import type { Prisma } from '@prisma/client';
  *   4. Nothing here is reachable from the client without a server session.
  */
 
-export type LedgerKind = 'PLAY' | 'DEMO' | 'REWARD' | 'CASH';
-export const LEDGER_KINDS: LedgerKind[] = ['PLAY', 'DEMO', 'REWARD', 'CASH'];
-export const ACCOUNT_KINDS = ['DEMO', 'REWARD', 'CASH'] as const;
+export type LedgerKind = 'PLAY' | 'DEMO' | 'REWARD' | 'CASH' | 'OFFER';
+export const LEDGER_KINDS: LedgerKind[] = ['PLAY', 'DEMO', 'REWARD', 'CASH', 'OFFER'];
+export const ACCOUNT_KINDS = ['DEMO', 'REWARD', 'CASH', 'OFFER'] as const;
 
 export type WalletBalances = Record<LedgerKind, number>;
 
@@ -47,7 +48,7 @@ export async function getBalances(userId: string): Promise<WalletBalances> {
     prisma.walletAccount.findMany({ where: { userId }, select: { kind: true, balance: true } })
   ]);
   if (!user) throw new ApiError(404, 'المستخدم غير موجود', 'USER_NOT_FOUND');
-  const map: WalletBalances = { PLAY: user.pointsBalance, DEMO: 0, REWARD: 0, CASH: 0 };
+  const map: WalletBalances = { PLAY: user.pointsBalance, DEMO: 0, REWARD: 0, CASH: 0, OFFER: 0 };
   for (const a of accounts) map[a.kind] = a.balance;
   return map;
 }
@@ -173,6 +174,11 @@ export async function transfer(input: TransferInput) {
   if (from === to) throw new ApiError(422, 'لا يمكن التحويل لنفس المحفظة', 'SAME_WALLET');
   if (from === 'CASH' || to === 'CASH') {
     throw new ApiError(403, 'التحويل من/إلى المحفظة النقدية معطّل', 'CASH_LOCKED');
+  }
+  // Offerwall credits are spendable inside the platform and nothing else: they
+  // never move into the points balance or any other ledger.
+  if (from === 'OFFER' || to === 'OFFER') {
+    throw new ApiError(403, 'رصيد العروض لا يُحوَّل ولا يُسحب', 'OFFER_LOCKED');
   }
   if (!Number.isInteger(amount) || amount <= 0) {
     throw new ApiError(422, 'المبلغ غير صالح', 'BAD_AMOUNT');

@@ -292,12 +292,14 @@ describe('game registry', () => {
 });
 
 describe('wallet invariants', () => {
-  it('exposes exactly four independent ledgers', () => {
-    expect(LEDGER_KINDS).toEqual(['PLAY', 'DEMO', 'REWARD', 'CASH']);
+  it('exposes four independent ledgers plus the offerwall credits', () => {
+    // OFFER was added for partner offerwalls: spend-only inside the platform,
+    // never withdrawable, never transferable and never converted to points.
+    expect(LEDGER_KINDS).toEqual(['PLAY', 'DEMO', 'REWARD', 'CASH', 'OFFER']);
   });
 
-  it('only three ledgers are backed by wallet accounts', () => {
-    expect([...ACCOUNT_KINDS]).toEqual(['DEMO', 'REWARD', 'CASH']);
+  it('backs four ledgers with wallet accounts', () => {
+    expect([...ACCOUNT_KINDS]).toEqual(['DEMO', 'REWARD', 'CASH', 'OFFER']);
   });
 
   it('daily grant cannot exceed the demo cap', () => {
