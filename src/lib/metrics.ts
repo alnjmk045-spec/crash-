@@ -1,0 +1,54 @@
+import { prisma } from './db';
+
+/**
+ * Funnel counters. Deliberately anonymous: one row per day per event name and
+ * nothing else — no user id, no IP, no user agent, no session. Enough to see
+ * where first-time visitors drop off without keeping a record of anyone.
+ */
+export const METRICS = ['landing_view', 'signup_start', 'signup_done', 'daily_claim', 'daily_return'] as const;
+export type MetricName = (typeof METRICS)[number];
+
+const dayFmt = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Africa/Cairo',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit'
+});
+
+/** YYYY-MM-DD in Africa/Cairo — the platform's own day. */
+export function cairoDayKey(at: Date = new Date()): string {
+  return dayFmt.format(at);
+}
+
+/** Best-effort: a counter never breaks the page or the request it rides on. */
+export async function bump(name: MetricName, n = 1): Promise<void> {
+  try {
+    const day = cairoDayKey();
+    await prisma.dailyMetric.upsert({
+      where: { day_name: { day, name } },
+      create: { day, name, count: n },
+      update: { count: { increment: n } }
+    });
+  } catch {
+    /* counters are diagnostics, never load-bearing */
+  }
+}
+
+export type FunnelDay = { day: string; counts: Record<string, number> };
+
+/** Last `days` days of counters, newest first. Days with no traffic still appear. */
+export async function funnel(days = 14): Promise<FunnelDay[]> {
+  const out: FunnelDay[] = [];
+  const now = new Date();
+  const keys: string[] = [];
+  for (let i = 0; i < days; i += 1) keys.push(cairoDayKey(new Date(now.getTime() - i * 86400000)));
+  const rows = await prisma.dailyMetric.findMany({ where: { day: { in: keys } } });
+  const byDay = new Map<string, Record<string, number>>();
+  for (const r of rows) {
+    const rec = byDay.get(r.day) ?? {};
+    rec[r.name] = r.count;
+    byDay.set(r.day, rec);
+  }
+  for (const key of keys) out.push({ day: key, counts: byDay.get(key) ?? {} });
+  return out;
+}

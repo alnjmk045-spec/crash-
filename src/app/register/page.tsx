@@ -23,6 +23,11 @@ export default function RegisterPage() {
   // rather than useSearchParams so this page stays statically renderable.
   const [ref, setRef] = useState('');
 
+  // Anonymous counter: someone opened the signup form. Nothing about them is stored.
+  useEffect(() => {
+    api('/api/metrics', { method: 'POST', json: { name: 'signup_start' } }).catch(() => null);
+  }, []);
+
   useEffect(() => {
     const code = new URLSearchParams(window.location.search).get('ref');
     if (code) setRef(code.trim().slice(0, 40));

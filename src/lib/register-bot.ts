@@ -11,6 +11,7 @@ import { sendVerificationEmail } from './email-verify';
 import { appUrl, deleteTelegramMessage, esc, sendTelegramMessage, type InlineKeyboard } from './telegram';
 import { normalizeDigits } from './jobs';
 import { awardPoints, POINTS_RULES } from './points';
+import { bump } from './metrics';
 
 /**
  * Account registration inside the bot (/register). Same field rules as web signup (registerSchema)
@@ -229,6 +230,7 @@ async function finish(from: RegFrom, data: Data): Promise<Screen> {
     reason: 'SIGNUP_BONUS',
     idempotencyKey: `signup:${user.id}`
   });
+  await bump('signup_done');
   await followPlatformOwner(user.id).catch(() => null);
   await sendVerificationEmail(user.id).catch(() => null);
   await audit({ actorId: user.id, action: 'REGISTER', targetType: 'user', targetId: user.id, metadata: { via: 'telegram' } });

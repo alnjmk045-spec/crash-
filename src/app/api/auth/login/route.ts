@@ -4,6 +4,7 @@ import { ok, handleError, readJson, clientIp, ApiError } from '@/lib/http';
 import { loginSchema } from '@/lib/validation';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { awardPoints, POINTS_RULES } from '@/lib/points';
+import { bump, cairoDayKey } from '@/lib/metrics';
 import { audit } from '@/lib/audit';
 import { verifySecondFactor } from '@/lib/twofactor';
 import { recordLoginSession } from '@/lib/sessions';
@@ -59,12 +60,15 @@ export async function POST(req: Request) {
 
     // Daily login reward, idempotent per UTC day.
     const day = new Date().toISOString().slice(0, 10);
-    await awardPoints({
+    const awarded = await awardPoints({
       userId: user.id,
       amount: POINTS_RULES.DAILY_LOGIN,
       reason: 'DAILY_LOGIN',
       idempotencyKey: `daily-login:${user.id}:${day}`
     }).catch(() => null);
+    // Funnel counters only: a first visit of the day, and a return on a later day.
+    if (awarded && !awarded.duplicate) await bump('daily_claim');
+    if (user.lastLoginAt && cairoDayKey(user.lastLoginAt) !== cairoDayKey()) await bump('daily_return');
 
     const token = await createSessionToken({
       sub: user.id,
