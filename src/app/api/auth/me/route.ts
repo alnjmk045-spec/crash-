@@ -5,6 +5,7 @@ import { normalizeCountry } from '@/lib/countries';
 import { permissionsFor } from '@/lib/rbac';
 import { isInShift } from '@/lib/shift';
 import { pointsToNextLevel } from '@/lib/points';
+import { bumpMemberDay } from '@/lib/metrics';
 import { isAllowedImageValue, MAX_INLINE_IMAGE_CHARS } from '@/lib/media';
 import { z } from 'zod';
 
@@ -43,6 +44,11 @@ export async function GET() {
     if (!user) return ok({ user: null });
     const profile = await prisma.profile.findUnique({ where: { userId: user.id } });
     const permissions = await permissionsFor(user);
+    // Which reminder channels this member actually has, so the app can ask for
+    // one instead of letting the evening nudge find nobody to talk to.
+    const pushSubs = await prisma.pushSubscription.count({ where: { userId: user.id } });
+    // Funnel counter: an active member-day, counted once per member per day.
+    await bumpMemberDay(user.id);
     const staff = user.role === 'STAFF' ? await prisma.staffMember.findUnique({ where: { userId: user.id } }) : null;
     // Working-hours state for staff accounts so the panel can explain an
     // out-of-shift block instead of failing silently. Root never carries one.
@@ -53,7 +59,14 @@ export async function GET() {
       withinShift = isInShift(shift);
     }
     return ok({
-      user: { ...toSafeUser(user), profile, permissions, staff: staff ? { ...staff, shift, withinShift } : null, level: pointsToNextLevel(user.pointsBalance) }
+      user: {
+        ...toSafeUser(user),
+        profile,
+        permissions,
+        staff: staff ? { ...staff, shift, withinShift } : null,
+        level: pointsToNextLevel(user.pointsBalance),
+        channels: { telegram: Boolean(user.telegramId), push: pushSubs > 0 }
+      }
     });
   } catch (e) {
     return handleError(e);

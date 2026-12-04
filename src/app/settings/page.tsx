@@ -248,8 +248,12 @@ export default function SettingsPage() {
 
           <VerificationCard />
 
-          <TelegramLinkCard />
-        <DailyReminderCard />
+          <div id="telegram">
+            <TelegramLinkCard />
+          </div>
+          <div id="reminder">
+            <DailyReminderCard />
+          </div>
 
           <ChangePasswordCard />
           <TwoFactorCard />

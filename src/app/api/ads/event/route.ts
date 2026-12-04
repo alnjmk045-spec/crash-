@@ -4,7 +4,6 @@ import { checkRateLimit } from '@/lib/rate-limit';
 import { ok, handleError, readJson, clientIp, ApiError } from '@/lib/http';
 import { z } from 'zod';
 import { bucketFor, hashIp, viewerKey } from '@/lib/antifraud';
-import { isPrismaUniqueError } from '@/lib/points';
 import { addEarning } from '@/lib/earnings';
 import { getSettings } from '@/lib/settings';
 
@@ -41,9 +40,12 @@ export async function POST(req: Request) {
     const campaign = creative.campaign;
     if (campaign.status !== 'ACTIVE') throw new ApiError(409, 'الحملة غير نشطة', 'CAMPAIGN_INACTIVE');
 
-    try {
-      await prisma.adEvent.create({
-        data: {
+    // skipDuplicates keeps the (creative, viewer, type, bucket) dedupe in the
+    // database without asking Prisma to throw — a duplicate view is normal
+    // traffic, not an error worth a log line.
+    const inserted = await prisma.adEvent.createMany({
+      data: [
+        {
           campaignId: campaign.id,
           creativeId: creative.id,
           type: body.type,
@@ -53,11 +55,10 @@ export async function POST(req: Request) {
           ipHash: hashIp(ip),
           bucket: bucketFor(new Date())
         }
-      });
-    } catch (e) {
-      if (isPrismaUniqueError(e)) return ok({ recorded: false, duplicate: true });
-      throw e;
-    }
+      ],
+      skipDuplicates: true
+    });
+    if (inserted.count === 0) return ok({ recorded: false, duplicate: true });
 
     // Recompute spend: CPM per 1000 impressions + CPC per click.
     const [impressions, clicks] = await Promise.all([

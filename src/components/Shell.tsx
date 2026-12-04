@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Logo } from './Logo';
 import { Assistant } from '@/components/Assistant';
 import { PushSetup } from './PushSetup';
+import { ChannelPrompt } from './ChannelPrompt';
 import { Avatar } from './Avatar';
 import { api, fmt } from '@/lib/client';
 import { cn } from '@/lib/utils';
@@ -21,6 +22,7 @@ type Me = {
     pointsBalance: number;
     profile: { displayName: string; avatarUrl: string | null; isCreator: boolean } | null;
     permissions: string[];
+    channels?: { telegram: boolean; push: boolean } | null;
   } | null;
 };
 
@@ -472,7 +474,16 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
           </div>
         </header>
 
-        <main className="container-fx py-6 pb-28 lg:pb-12">{children}</main>
+        <main className="container-fx py-6 pb-28 lg:pb-12">
+          {me && (
+            <ChannelPrompt
+              lang={lang}
+              telegram={Boolean(me.channels?.telegram)}
+              push={Boolean(me.channels?.push)}
+            />
+          )}
+          {children}
+        </main>
 
         <Footer lang={lang} />
       </div>
