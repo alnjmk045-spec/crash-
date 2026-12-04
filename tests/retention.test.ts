@@ -50,7 +50,17 @@ describe('funnel counters are anonymous', () => {
   });
 
   it('counts the funnel steps that matter', () => {
-    expect([...METRICS]).toEqual(['landing_view', 'signup_start', 'signup_done', 'daily_claim', 'daily_return']);
+    // The five funnel steps first, then the scheduled-run markers that prove a
+    // job actually fired on a day when it had nothing to send.
+    expect([...METRICS]).toEqual([
+      'landing_view',
+      'signup_start',
+      'signup_done',
+      'daily_claim',
+      'daily_return',
+      'nudge_run',
+      'shift_sweep_run'
+    ]);
     expect(src('app/page.tsx')).toContain("bump('landing_view')");
     expect(src('app/api/auth/register/route.ts')).toContain("bump('signup_done')");
     expect(src('app/api/auth/login/route.ts')).toContain("bump('daily_claim')");

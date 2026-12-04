@@ -1,6 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { ok, fail, handleError } from '@/lib/http';
 import { runDailyNudge } from '@/lib/daily-nudge';
+import { bump } from '@/lib/metrics';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -24,6 +25,9 @@ export async function GET(req: Request) {
   try {
     if (!authorized(req)) return fail(401, 'غير مصرّح', 'UNAUTHORIZED');
     const r = await runDailyNudge();
+    // Run marker: a day with no nudge_run row means the scheduler never called
+    // this route, which is a different problem from "everyone was already nudged".
+    await bump('nudge_run');
     return ok({ ranAt: new Date().toISOString(), ...r });
   } catch (e) {
     return handleError(e);

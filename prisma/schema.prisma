@@ -341,6 +341,7 @@ model User {
   loginSessions        LoginSession[]
   sportsPredictions    SportsPrediction[]
   skillRuns            SkillRun[]
+  memberDays           MemberDay[]
 
   @@index([role, status])
   @@index([createdAt])
@@ -1877,4 +1878,18 @@ model StoreOrder {
 
   @@index([status, createdAt])
   @@index([userId])
+}
+
+/// One row per member per Cairo day. This is the claim behind the daily-return
+/// funnel counter: a member counts once a day, however many pages they open.
+model MemberDay {
+  id        String   @id @default(cuid())
+  userId    String
+  day       String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, day])
+  @@index([day])
 }

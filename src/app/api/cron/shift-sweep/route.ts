@@ -1,6 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { ok, fail, handleError } from '@/lib/http';
 import { runShiftBoundarySweep } from '@/lib/shift-sweep';
+import { bump } from '@/lib/metrics';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -24,6 +25,8 @@ export async function GET(req: Request) {
   try {
     if (!authorized(req)) return fail(401, 'غير مصرّح', 'UNAUTHORIZED');
     const r = await runShiftBoundarySweep();
+    // Run marker: shows the sweep fired today even when it had nothing to send.
+    await bump('shift_sweep_run');
     return ok({ ranAt: new Date().toISOString(), sent: r.sent });
   } catch (e) {
     return handleError(e);

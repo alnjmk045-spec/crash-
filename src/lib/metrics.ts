@@ -5,7 +5,17 @@ import { prisma } from './db';
  * nothing else — no user id, no IP, no user agent, no session. Enough to see
  * where first-time visitors drop off without keeping a record of anyone.
  */
-export const METRICS = ['landing_view', 'signup_start', 'signup_done', 'daily_claim', 'daily_return'] as const;
+export const METRICS = [
+  'landing_view',
+  'signup_start',
+  'signup_done',
+  'daily_claim',
+  'daily_return',
+  // Run markers: proves a scheduled job actually fired on a given day, even
+  // when it found nothing to send.
+  'nudge_run',
+  'shift_sweep_run'
+] as const;
 export type MetricName = (typeof METRICS)[number];
 
 const dayFmt = new Intl.DateTimeFormat('en-CA', {
@@ -29,6 +39,28 @@ export async function bump(name: MetricName, n = 1): Promise<void> {
       create: { day, name, count: n },
       update: { count: { increment: n } }
     });
+  } catch {
+    /* counters are diagnostics, never load-bearing */
+  }
+}
+
+/** Members already counted today by this server instance: saves a round-trip per page view. */
+const countedToday = new Set<string>();
+
+/**
+ * Records that a member was active today — once per member per Cairo day — and
+ * bumps the daily-return counter for it. The unique (userId, day) row is the
+ * real guarantee; the in-memory set only avoids a database call on every page.
+ */
+export async function bumpMemberDay(userId: string): Promise<void> {
+  const day = cairoDayKey();
+  const key = `${userId}:${day}`;
+  if (countedToday.has(key)) return;
+  try {
+    const r = await prisma.memberDay.createMany({ data: [{ userId, day }], skipDuplicates: true });
+    if (countedToday.size > 5000) countedToday.clear();
+    countedToday.add(key);
+    if (r.count > 0) await bump('daily_return');
   } catch {
     /* counters are diagnostics, never load-bearing */
   }
