@@ -54,7 +54,7 @@ export async function debitChips(
     where: { id: userId, casinoBalance: { gte: amount } },
     data: { casinoBalance: { decrement: amount } }
   });
-  if (res.count !== 1) throw new ApiError(422, 'رصيد الرقائق غير كافٍ', 'INSUFFICIENT_CHIPS');
+  if (res.count !== 1) throw new ApiError(422, 'رصيد النقاط الترفيهية غير كافٍ', 'INSUFFICIENT_CHIPS');
   const u = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { casinoBalance: true } });
   await tx.casinoLedger.create({
     data: { userId, amount: -amount, reason, balanceAfter: u.casinoBalance, refId: opts.refId, note: opts.note }
@@ -79,7 +79,7 @@ export async function ensureChipWallet(userId: string, minBet = 10): Promise<num
   if (!granted) try {
     await prisma.$transaction((tx) =>
       creditChips(tx, userId, CHIPS.START_GRANT, 'START_GRANT', {
-        note: 'رقائق البداية',
+        note: 'نقاط ترفيهية بداية',
         idempotencyKey: `chips-start:${userId}`
       })
     );

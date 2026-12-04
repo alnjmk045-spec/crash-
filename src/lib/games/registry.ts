@@ -244,14 +244,14 @@ const RULES = {
       'كلما زاد عدد الرموز المتطابقة زادت الجائزة (٨ و١٠ و١٢ فأكثر).',
       '٤ صواعق أو أكثر تطلق لفات مجانية (١٠ لفات، و٥ إضافية لكل صاعقة زائدة) والمضاعفات تتراكم طوال اللفات.',
       'في الجولة الرابحة قد تضرب صواعق زيوس وتضاعف الفوز حتى ١٠٠×.',
-      'فيشات لعب فقط، والنتيجة تُحسب على الخادم من بذرة موثقة.'
+      'نقاط ترفيهية للعب فقط، والنتيجة تُحسب على الخادم من بذرة موثقة.'
     ],
     en: [
       '6x5 grid: 8 or more matching symbols anywhere pay.',
       'More matches pay more (8, 10 and 12+ tiers).',
       '4 or more lightning bolts start free spins (10, plus 5 per extra bolt). Orbs stack into a running multiplier for the whole bonus.',
       'On a winning spin, Zeus lightning orbs can multiply the win up to 100x.',
-      'Play chips only; the result is computed server-side from a committed seed.'
+      'Entertainment points only; the result is computed server-side from a committed seed.'
     ]
   },
   crystal: {
@@ -260,14 +260,14 @@ const RULES = {
       'الجواهر الفايزة تختفي وتنزل جواهر جديدة حتى لا يبقى تجمع رابح.',
       'العملة الذهبية رمز بديل يكمّل أي لون في التجمع.',
       'كلما كبر التجمع (٥، ٦، ٧، ٨، ٩+) زاد الدفع.',
-      'فيشات لعب فقط، والنتيجة تُحسب على الخادم من بذرة موثقة.'
+      'نقاط ترفيهية للعب فقط، والنتيجة تُحسب على الخادم من بذرة موثقة.'
     ],
     en: [
       '7x7 grid: match 5 or more same-colour gems touching horizontally or vertically.',
       'Winning gems vanish and new gems drop in until no winning cluster is left.',
       'The gold coin is a wild that completes any colour in a cluster.',
       'Bigger clusters (5, 6, 7, 8, 9+) pay more.',
-      'Play chips only; the result is computed server-side from a committed seed.'
+      'Entertainment points only; the result is computed server-side from a committed seed.'
     ]
   },
   texasHoldem: {

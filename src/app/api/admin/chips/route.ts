@@ -51,12 +51,12 @@ export async function POST(req: Request) {
       if (!(actor.isRoot || actor.role === 'ROOT_ADMIN')) throw new ApiError(403, 'منح الجميع للأدمن فقط', 'FORBIDDEN');
       if (b.mode !== 'ADD') throw new ApiError(422, 'للجميع: إضافة فقط', 'ALL_ADD_ONLY');
       if (b.amount < 1 || b.amount > ADMIN_CHIP_CAPS.ALL_USERS_ADD) {
-        throw new ApiError(422, `الحد الأقصى للجميع ${ADMIN_CHIP_CAPS.ALL_USERS_ADD} رقاقة للمستخدم`, 'OVER_CAP');
+        throw new ApiError(422, `الحد الأقصى للجميع ${ADMIN_CHIP_CAPS.ALL_USERS_ADD} نقطة ترفيهية للمستخدم`, 'OVER_CAP');
       }
     } else {
       if (!b.user) throw new ApiError(422, 'اكتب اسم المستخدم', 'USER_REQUIRED');
       if (b.mode === 'ADD' && (b.amount < 1 || b.amount > ADMIN_CHIP_CAPS.PER_USER_ADD)) {
-        throw new ApiError(422, `الحد الأقصى للمنحة ${ADMIN_CHIP_CAPS.PER_USER_ADD} رقاقة`, 'OVER_CAP');
+        throw new ApiError(422, `الحد الأقصى للمنحة ${ADMIN_CHIP_CAPS.PER_USER_ADD} نقطة ترفيهية`, 'OVER_CAP');
       }
     }
 

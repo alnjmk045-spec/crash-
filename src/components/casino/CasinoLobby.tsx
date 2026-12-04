@@ -90,7 +90,7 @@ export default function CasinoLobby({
     <div className="casino-shell space-y-8">
       {/* ── HERO ─────────────────────────────────────────────── */}
       <PageHero
-        kicker={ar ? 'كازينو الفيشات — لعب فقط، بلا فلوس حقيقية' : 'Chips Casino — play only, no real money'}
+        kicker={ar ? 'كازينو النقاط الترفيهية — لعب فقط، بلا فلوس حقيقية' : 'Entertainment Points Casino — play only, no real money'}
         icon="♛"
         title={ar ? 'قاعة الألعاب الملكية' : 'The Royal Game Floor'}
         sub={

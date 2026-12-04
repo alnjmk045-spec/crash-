@@ -588,10 +588,10 @@ async function dailyLoss(userId: string): Promise<number> {
 
 export function validateBet(bet: number) {
   if (!Number.isInteger(bet) || bet < CASINO_LIMITS.minBet) {
-    throw new ApiError(422, `الحد الأدنى للرهان ${CASINO_LIMITS.minBet} رقاقة`, 'BET_TOO_LOW');
+    throw new ApiError(422, `الحد الأدنى للرهان ${CASINO_LIMITS.minBet} نقطة ترفيهية`, 'BET_TOO_LOW');
   }
   if (bet > CASINO_LIMITS.maxBet) {
-    throw new ApiError(422, `الحد الأقصى للرهان ${CASINO_LIMITS.maxBet} رقاقة`, 'BET_TOO_HIGH');
+    throw new ApiError(422, `الحد الأقصى للرهان ${CASINO_LIMITS.maxBet} نقطة ترفيهية`, 'BET_TOO_HIGH');
   }
 }
 
@@ -605,7 +605,7 @@ export async function playInstant(input: PlayInput): Promise<PlayOutput> {
   if (lost + bet > CASINO_LIMITS.maxDailyLoss) {
     throw new ApiError(
       429,
-      `وصلت للحد اليومي المسموح للخسارة (${CASINO_LIMITS.maxDailyLoss} رقاقة). جرّب غدًا.`,
+      `وصلت للحد اليومي المسموح للخسارة (${CASINO_LIMITS.maxDailyLoss} نقطة ترفيهية). جرّب غدًا.`,
       'DAILY_LOSS_CAP'
     );
   }
@@ -822,7 +822,7 @@ export async function blackjackTurn(userId: string, betId: string, action: 'hit'
     if (state.player.length !== 2) throw new ApiError(422, 'المضاعفة متاحة في أول دورين فقط', 'DOUBLE_NOT_ALLOWED');
     extraStake = state.bet;
     const user = await prisma.user.findUnique({ where: { id: userId }, select: { casinoBalance: true } });
-    if (!user || user.casinoBalance < extraStake) throw new ApiError(422, 'رصيد الرقائق غير كافٍ للمضاعفة', 'INSUFFICIENT_CHIPS');
+    if (!user || user.casinoBalance < extraStake) throw new ApiError(422, 'رصيد النقاط الترفيهية غير كافٍ للمضاعفة', 'INSUFFICIENT_CHIPS');
   }
 
   const { state: next, result } = blackjackAction(state, action);

@@ -81,7 +81,7 @@ export default async function CasinoGamePage({ params }: { params: { slug: strin
         />
       )}
       <p className="text-center text-[11px] text-white/35">
-        {lang === 'ar' ? 'فيشات لعب فقط · لا قيمة نقدية · +18' : 'Play chips only · no cash value · 18+'}
+        {lang === 'ar' ? 'نقاط ترفيهية للعب فقط · لا قيمة نقدية · +18' : 'Entertainment points only · no cash value · 18+'}
       </p>
      </div>
     </div>
