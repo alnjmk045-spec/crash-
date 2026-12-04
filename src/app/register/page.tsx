@@ -7,6 +7,7 @@ import { api, ApiClientError } from '@/lib/client';
 import { Logo } from '@/components/Logo';
 import { CountrySelect } from '@/components/CountrySelect';
 import { flagOf, getCountry } from '@/lib/countries';
+import { POINTS_RULES } from '@/lib/points-rules';
 
 type Geo = { detected: string | null; ip: string | null };
 
@@ -84,6 +85,10 @@ export default function RegisterPage() {
         <h1 className="heading text-center">إنشاء حساب</h1>
         <p className="muted mt-1 text-center">Create your FORTRESS account</p>
 
+        <p className="mt-3 rounded-xl border border-gold-500/30 bg-gold-500/10 px-4 py-3 text-center text-xs leading-relaxed text-gold-200">
+          🎁 <span className="font-bold">{POINTS_RULES.SIGNUP_BONUS} نقطة ترحيبية</span> بتتضاف لرصيدك بمجرد إنشاء الحساب
+        </p>
+
         {ref ? (
           <div className="mt-4 rounded-xl border border-gold-500/30 bg-gold-500/10 px-4 py-3 text-center text-xs text-gold-200">
             🎁 أنت مسجّل عبر رابط دعوة <span className="font-bold" dir="ltr">{ref}</span> — ستحصل على
@@ -149,25 +154,13 @@ export default function RegisterPage() {
             </p>
           </div>
 
-          {(geo.detected || geo.ip) && (
-            <div className="flex items-start gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[11px] leading-relaxed text-white/50">
-              <span className="text-base leading-none">{geo.detected ? flagOf(geo.detected) : '🌐'}</span>
+          {geo.detected && (
+            <p className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] leading-relaxed text-white/45">
+              <span className="text-base leading-none">{flagOf(geo.detected)}</span>
               <span>
-                اتصالك يبدو من{' '}
-                <span className="font-semibold text-gold-300">
-                  {geo.detected ? getCountry(geo.detected)?.nameAr ?? geo.detected : 'دولة غير معروفة'}
-                </span>
-                {geo.ip ? (
-                  <>
-                    {' '}· عنوان IP: <span className="font-mono text-white/60" dir="ltr">{geo.ip}</span>
-                  </>
-                ) : null}
-                <br />
-                <span className="text-white/30">
-                  نُسجّل الدولة الفعلية لكل جلسة لأغراض الأمان ومكافحة الاحتيال.
-                </span>
+                اتصالك يبدو من <span className="font-semibold text-gold-300">{getCountry(geo.detected)?.nameAr ?? geo.detected}</span> — تقدر تغيّرها.
               </span>
-            </div>
+            </p>
           )}
 
           <label className="flex items-start gap-2 text-[11px] leading-relaxed text-white/55">

@@ -117,18 +117,7 @@ export async function awardPoints(input: AwardInput) {
   });
 }
 
-export const POINTS_RULES = {
-  VIDEO_WATCHED: 2,
-  SIGNUP_BONUS: 50,
-  DAILY_LOGIN: 5,
-  VIDEO_PUBLISHED: 20,
-  VIDEO_LIKE_RECEIVED: 1,
-  COMMENT_RECEIVED: 1,
-  GAME_COMPLETED: 10,
-  DAILY_CHALLENGE: 25,
-  MAX_DAILY_GAME_POINTS: 150,
-  MAX_DAILY_WATCH_POINTS: 400
-} as const;
+export { POINTS_RULES } from './points-rules';
 
 /** 1 point = 0.01 EGP. 1,000 points = 10 EGP. */
 export const POINTS_PER_EGP = 100;
