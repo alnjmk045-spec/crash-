@@ -52,8 +52,11 @@ describe('bot registration safety', () => {
     expect(bot).toContain("from './auth'");
   });
 
-  it('awards no points and touches no wallet or casino code', () => {
-    expect(bot).not.toContain('awardPoints');
+  it('uses the same signup bonus award path as web signup, and nothing else', () => {
+    expect(bot).toContain('POINTS_RULES.SIGNUP_BONUS');
+    expect(bot).toContain("reason: 'SIGNUP_BONUS'");
+    expect(bot).toContain('idempotencyKey: `signup:${user.id}`');
+    expect(bot).not.toContain('withdraw');
     expect(bot).not.toContain('casino');
     expect(bot).not.toContain('/api/points/redeem');
   });
@@ -73,6 +76,11 @@ describe('webhook wiring', () => {
     expect(hook).toContain("data.startsWith('reg:')");
     expect(hook).toContain('handleRegisterCallback');
     expect(hook).toContain('handleRegisterText');
+  });
+
+  it('shows an unlinked visitor only the buttons that work without an account', () => {
+    expect(hook).toContain('guestHomeScreen');
+    expect(hook.match(/guestHomeScreen\(/g)?.length ?? 0).toBeGreaterThanOrEqual(3);
   });
 
   it('gates player commands and buttons for unlinked users, owner bypassed', () => {

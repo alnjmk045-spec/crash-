@@ -5,7 +5,7 @@ import { notify } from '@/lib/notify';
 import { audit } from '@/lib/audit';
 import { shiftSummaryAr } from '@/lib/shift';
 import { handleHiringText, handleHiringCallback } from '@/lib/hiring-bot';
-import { handleRegisterText, handleRegisterCallback, registerPromptScreen } from '@/lib/register-bot';
+import { handleRegisterText, handleRegisterCallback, registerPromptScreen, guestHomeScreen } from '@/lib/register-bot';
 import { commandNeedsAccount, callbackNeedsAccount } from '@/lib/bot-gate';
 import { claimDailyBonus, CASINO_GAMES } from '@/lib/casino';
 import {
@@ -621,10 +621,13 @@ async function handleCallback(cq: NonNullable<TgUpdate['callback_query']>) {
   let screen: { text: string; keyboard: ReturnType<typeof userMenu> } | null = null;
 
   if (data === 'menu:home') {
-    screen = {
-      text: welcomeText(cq.from.first_name || 'صديقي', cq.from.id, owner),
-      keyboard: menuFor(owner)
-    };
+    const guest = !owner && !(await linkedUser(cq.from.id));
+    screen = guest
+      ? guestHomeScreen(cq.from.first_name || 'صديقي', cq.from.id)
+      : {
+          text: welcomeText(cq.from.first_name || 'صديقي', cq.from.id, owner),
+          keyboard: menuFor(owner)
+        };
   } else if (data === 'menu:balance') {
     screen = await balanceScreen(cq.from.id, owner);
   } else if (data === 'menu:daily') {
@@ -743,6 +746,12 @@ export async function POST(req: Request) {
             break;
           }
         }
+        const guest = !owner && !(await linkedUser(fromId));
+        if (guest) {
+          const screen = guestHomeScreen(msg.from.first_name || 'صديقي', fromId);
+          await sendTelegramMessage(chatId, screen.text, { markdown: true, keyboard: screen.keyboard });
+          break;
+        }
         await sendTelegramMessage(chatId, welcomeText(msg.from.first_name || 'صديقي', fromId, owner), {
           markdown: true,
           keyboard: menuFor(owner)
@@ -751,6 +760,12 @@ export async function POST(req: Request) {
       }
 
       case '/menu': {
+        const guest = !owner && !(await linkedUser(fromId));
+        if (guest) {
+          const screen = guestHomeScreen(msg.from.first_name || 'صديقي', fromId);
+          await sendTelegramMessage(chatId, screen.text, { markdown: true, keyboard: screen.keyboard });
+          break;
+        }
         await sendTelegramMessage(chatId, welcomeText(msg.from.first_name || 'صديقي', fromId, owner), {
           markdown: true,
           keyboard: menuFor(owner)
