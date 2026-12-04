@@ -6,6 +6,7 @@ import { decorateForViewer, videoInclude, visibilityWhere } from '@/lib/videos';
 import { getSettings } from '@/lib/settings';
 import { VideoCard, type FeedVideo } from '@/components/VideoCard';
 import { HomeSearch } from '@/components/HomeSearch';
+import StartHere from '@/components/StartHere';
 import { AdSlot } from '@/components/AdSlot';
 import { AdSenseUnit } from '@/components/AdSense';
 import { AdsterraNativeBanner } from '@/components/Adsterra';
@@ -50,6 +51,8 @@ export default async function HomePage() {
   const chips = me && settings?.casinoEnabled ? await getChipBalance(me.id).catch(() => 0) : 0;
   const c = copy[lang];
   const casinoOn = Boolean(settings?.casinoEnabled);
+  // Brand-new members get the "start here" card for their first week.
+  const isNew = Boolean(me && Date.now() - new Date(me.createdAt).getTime() < 7 * 24 * 3600 * 1000);
 
   const actions = [
     { href: '/shorts', label: c.aShorts, icon: ICON.shorts, hot: true },
@@ -143,6 +146,40 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* ── First visit: what happens in the first five minutes ────────── */}
+      {!me && (
+        <section className="luxe-flat p-6 sm:p-8">
+          <p className="eyebrow">{c.stepsEyebrow}</p>
+          <h2 className="display-lg mt-3 !text-2xl">{c.stepsTitle}</h2>
+          <p className="lede mt-2 max-w-2xl">{c.stepsSub}</p>
+          <div className="mt-6 grid gap-3 sm:grid-cols-3">
+            {[
+              { n: lang === 'ar' ? '١' : '1', t: c.step1T, b: c.step1B },
+              { n: lang === 'ar' ? '٢' : '2', t: c.step2T, b: c.step2B },
+              { n: lang === 'ar' ? '٣' : '3', t: c.step3T, b: c.step3B }
+            ].map((st) => (
+              <div key={st.t} className="rounded-xl border border-white/[0.07] bg-ink-900/60 p-4">
+                <span className="grid h-8 w-8 place-items-center rounded-full border border-gold-500/30 bg-gold-500/10 font-display text-sm font-bold text-gold-300">
+                  {st.n}
+                </span>
+                <p className="mt-3 text-sm font-bold text-white">{st.t}</p>
+                <p className="mt-1 text-[11.5px] leading-relaxed text-white/50">{st.b}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link href="/register" className="btn-luxe">
+              {c.ctaJoin}
+            </Link>
+            <Link href="/login" className="btn-outline">
+              {c.stepsLogin}
+            </Link>
+          </div>
+        </section>
+      )}
+
+      {isNew && <StartHere />}
 
       {/* ── Quick actions ─────────────────────────────────────────────── */}
       <section>
@@ -383,6 +420,16 @@ const copy = {
     sub: 'فيديو، ألعاب، نقاط، ومحفظة بأربعة أرصدة منفصلة — كل ذلك في منصة واحدة سريعة وآمنة بتصميم أسود وذهبي فخم.',
     ctaPrimary: 'ابدأ الآن',
     ctaJoin: 'إنشاء حساب مجاني',
+    stepsEyebrow: 'أول ٥ دقائق',
+    stepsTitle: 'تبدأ إزاي في فورتريس؟',
+    stepsSub: 'إنشاء الحساب مجاني وبيديك ٥٠ نقطة ترحيبية على طول. وبعد كده كل يوم بيجيبلك نقاط من غير ما تدفع حاجة.',
+    step1T: 'سجّل مجانًا',
+    step1B: 'بريد وكلمة سر بس، و٥٠ نقطة ترحيبية بتتضاف لرصيدك فورًا.',
+    step2T: 'اكسب كل يوم',
+    step2B: 'مكافأة يومية وألعاب وفيديوهات، كلها نقاط بتتجمع في محفظتك.',
+    step3T: 'خد التطبيق',
+    step3B: 'نسخة الأندرويد أسرع من المتصفح وبتوصلك إشعارات المكافآت.',
+    stepsLogin: 'عندي حساب — دخول',
     ctaGames: 'استكشف الألعاب',
     ctaApp: 'حمّل التطبيق',
     ctaUpload: 'ارفع فيديو',
@@ -449,6 +496,16 @@ const copy = {
     sub: 'Video, games, points, and a wallet with four separate balances — all in one fast, secure platform with a black-and-gold luxe design.',
     ctaPrimary: 'Start now',
     ctaJoin: 'Create free account',
+    stepsEyebrow: 'YOUR FIRST 5 MINUTES',
+    stepsTitle: 'How FORTRESS works',
+    stepsSub: 'Signing up is free and pays 50 welcome points immediately. After that you earn points every day without spending anything.',
+    step1T: 'Sign up free',
+    step1B: 'Email and password only. 50 welcome points land in your balance right away.',
+    step2T: 'Earn every day',
+    step2B: 'Daily bonus, games and videos, all collected as points in your wallet.',
+    step3T: 'Get the app',
+    step3B: 'The Android app is faster than the browser and notifies you about rewards.',
+    stepsLogin: 'I have an account',
     ctaGames: 'Explore games',
     ctaApp: 'Get the app',
     ctaUpload: 'Upload video',

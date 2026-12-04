@@ -33,8 +33,9 @@ export default function Splash() {
     const type = conn?.effectiveType || '4g';
     const downlink = conn?.downlink ?? 10;
     // Estimated milliseconds for the "connection" phase.
-    const budget =
-      type === 'slow-2g' || type === '2g' ? 4200 : type === '3g' ? 2800 : downlink < 3 ? 2200 : 1300;
+    // Short on purpose: a first visit should reach the page in well under a second
+    // of brand animation. Slow links still get a shorter beat, never a long wait.
+    const budget = type === 'slow-2g' || type === '2g' ? 900 : type === '3g' ? 650 : downlink < 3 ? 550 : 400;
 
     const start = performance.now();
     let assetsDone = false;
@@ -68,7 +69,7 @@ export default function Splash() {
         finish();
         return;
       }
-      if (!assetsDone && elapsed > budget + 6000) {
+      if (!assetsDone && elapsed > budget + 2500) {
         // Never trap the user behind a stalled asset.
         finish();
         return;
@@ -87,7 +88,7 @@ export default function Splash() {
     }
 
     // Hard ceiling — the splash can never outstay its welcome.
-    const ceiling = window.setTimeout(finish, budget + 7000);
+    const ceiling = window.setTimeout(finish, budget + 3000);
 
     return () => {
       cancelAnimationFrame(raf.current);
