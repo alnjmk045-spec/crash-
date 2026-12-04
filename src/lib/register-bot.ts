@@ -10,17 +10,20 @@ import { alertAdmins } from './admin-alerts';
 import { sendVerificationEmail } from './email-verify';
 import { appUrl, deleteTelegramMessage, esc, sendTelegramMessage, type InlineKeyboard } from './telegram';
 import { normalizeDigits } from './jobs';
+import { awardPoints, POINTS_RULES } from './points';
 
 /**
  * Account registration inside the bot (/register). Same field rules as web signup (registerSchema)
  * and the same bcrypt hashing. Passwords typed in chat are deleted right after they are read, only a
  * bcrypt hash of the first entry is kept in the session, and nothing here is ever logged.
- * No signup points are awarded from the bot: that stays a decision for the owner.
+ * The signup bonus uses the same award call and idempotency key as web signup, so one account can
+ * only ever receive it once, whichever way it was created.
  */
 
 type Step = 'email' | 'username' | 'password' | 'password2';
 type Data = { email?: string; username?: string; pwHash?: string };
 type Screen = { text: string; keyboard?: InlineKeyboard };
+type ScreenWithKeys = { text: string; keyboard: InlineKeyboard };
 export type RegFrom = { id: number; first_name?: string; username?: string };
 
 const SESSION_TTL_MS = 30 * 60 * 1000;
@@ -54,8 +57,25 @@ export async function cancelRegSession(telegramId: number): Promise<boolean> {
   return r.count > 0;
 }
 
+/** The home screen for someone who has no account yet: only the buttons that work without one. */
+export function guestHomeScreen(firstName: string, telegramId: number): ScreenWithKeys {
+  return {
+    text: [
+      `👋 أهلاً <b>${esc(firstName)}</b> في <b>فورتريــس</b> 🛡️`,
+      '',
+      'اللوحة كلها (النقاط، المكافأة اليومية، المحفظة، الكازينو) بتشتغل بعد ما يكون عندك حساب على المنصة.',
+      'اعمل حساب جديد في دقيقة من هنا، أو اربط حسابك لو عندك واحد 👇',
+      '',
+      '💼 قسم التوظيف متاح للجميع من غير حساب: /jobs',
+      '',
+      `🆔 آيدي تليجرام: <code>${telegramId}</code>`
+    ].join('\n'),
+    keyboard: registerPromptScreen().keyboard
+  };
+}
+
 /** Shown to anyone without a platform account who asks for a player feature. */
-export function registerPromptScreen(): Screen {
+export function registerPromptScreen(): ScreenWithKeys {
   return {
     text: [
       '🔒 <b>الميزة دي للأعضاء بس</b>',
@@ -202,6 +222,13 @@ async function finish(from: RegFrom, data: Data): Promise<Screen> {
     },
     select: { id: true, username: true }
   });
+  // Same award path as web signup: one SIGNUP_BONUS per account, keyed by the user id.
+  await awardPoints({
+    userId: user.id,
+    amount: POINTS_RULES.SIGNUP_BONUS,
+    reason: 'SIGNUP_BONUS',
+    idempotencyKey: `signup:${user.id}`
+  });
   await followPlatformOwner(user.id).catch(() => null);
   await sendVerificationEmail(user.id).catch(() => null);
   await audit({ actorId: user.id, action: 'REGISTER', targetType: 'user', targetId: user.id, metadata: { via: 'telegram' } });
@@ -211,6 +238,7 @@ async function finish(from: RegFrom, data: Data): Promise<Screen> {
       `✅ <b>تم إنشاء حسابك</b>`,
       '',
       `اسم المستخدم: <b>@${esc(user.username)}</b>`,
+      `🎁 حصلت على ${POINTS_RULES.SIGNUP_BONUS} نقطة ترحيبية في رصيدك.`,
       'دخّل على المنصة بالبريد وكلمة السر اللي اخترتها. وحسابك مربوط بالبوت دلوقتي.',
       'اكتب /menu للقائمة.'
     ].join('\n')
