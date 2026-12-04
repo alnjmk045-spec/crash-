@@ -4,6 +4,7 @@ import { ok, handleError, readJson, clientIp, ApiError } from '@/lib/http';
 import { registerSchema } from '@/lib/validation';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { awardPoints, POINTS_RULES } from '@/lib/points';
+import { bump } from '@/lib/metrics';
 import { getSettings } from '@/lib/settings';
 import { audit } from '@/lib/audit';
 import { attachReferral } from '@/lib/referral';
@@ -77,6 +78,8 @@ export async function POST(req: Request) {
       reason: 'SIGNUP_BONUS',
       idempotencyKey: `signup:${user.id}`
     });
+
+    await bump('signup_done');
 
     // Every new member follows the platform owner on day one, so the owner's
     // follower count grows by itself with each signup. Best-effort only.

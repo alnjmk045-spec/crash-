@@ -7,6 +7,7 @@ import { getSettings } from '@/lib/settings';
 import { VideoCard, type FeedVideo } from '@/components/VideoCard';
 import { HomeSearch } from '@/components/HomeSearch';
 import StartHere from '@/components/StartHere';
+import { bump } from '@/lib/metrics';
 import { AdSlot } from '@/components/AdSlot';
 import { AdSenseUnit } from '@/components/AdSense';
 import { AdsterraNativeBanner } from '@/components/Adsterra';
@@ -51,6 +52,7 @@ export default async function HomePage() {
   const chips = me && settings?.casinoEnabled ? await getChipBalance(me.id).catch(() => 0) : 0;
   const c = copy[lang];
   const casinoOn = Boolean(settings?.casinoEnabled);
+  if (!me) await bump('landing_view');
   // Brand-new members get the "start here" card for their first week.
   const isNew = Boolean(me && Date.now() - new Date(me.createdAt).getTime() < 7 * 24 * 3600 * 1000);
 

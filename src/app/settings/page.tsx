@@ -5,6 +5,7 @@ import { api, ApiClientError } from '@/lib/client';
 import { Avatar } from '@/components/Avatar';
 import { ImageUploader } from '@/components/ImageUploader';
 import { TelegramLinkCard } from '@/components/TelegramLinkCard';
+import DailyReminderCard from '@/components/DailyReminderCard';
 import { ChangePasswordCard } from '@/components/ChangePasswordCard';
 import { TwoFactorCard } from '@/components/TwoFactorCard';
 import { VerificationCard } from '@/components/VerificationCard';
@@ -248,6 +249,7 @@ export default function SettingsPage() {
           <VerificationCard />
 
           <TelegramLinkCard />
+        <DailyReminderCard />
 
           <ChangePasswordCard />
           <TwoFactorCard />
