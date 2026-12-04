@@ -53,7 +53,7 @@ export default async function CasinoLobby() {
   return (
     <div className="casino-shell space-y-10">
       <PageHero
-        kicker={lang === 'ar' ? 'كازينو الرقائق — لعب فقط، بلا فلوس' : 'Chips Casino — play money only'}
+        kicker={lang === 'ar' ? 'كازينو النقاط الترفيهية — لعب فقط، بلا فلوس' : 'Entertainment Points Casino — play money only'}
         icon="♛"
         title={lang === 'ar' ? 'قاعة الألعاب' : 'The Game Floor'}
         sub={
@@ -66,7 +66,7 @@ export default async function CasinoLobby() {
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <div className="casino-stat">
                 <span className="text-[11px] uppercase tracking-widest text-white/45">
-                  {lang === 'ar' ? 'رقائق اللعب (بلا قيمة نقدية)' : 'Play chips (no cash value)'}
+                  {lang === 'ar' ? 'النقاط الترفيهية (بلا قيمة نقدية)' : 'Entertainment points (no cash value)'}
                 </span>
                 <span className="text-2xl font-black text-gold-300">{fmt(chips)} 🪙</span>
               </div>

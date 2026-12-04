@@ -49,7 +49,7 @@ function ChipGrants() {
         json: { target, user: target === 'USER' ? user.trim() : undefined, mode: target === 'ALL' ? 'ADD' : mode, amount: n, reason: reason.trim(), requestId: newId() }
       });
       setOk(true);
-      setMsg(r.granted === 0 ? 'ما اتغيرش حاجة (الرصيد نفسه)' : `تم ✓ ${r.granted} مستخدم، إجمالي ${fmt(r.totalDelta)} رقاقة`);
+      setMsg(r.granted === 0 ? 'ما اتغيرش حاجة (الرصيد نفسه)' : `تم ✓ ${r.granted} مستخدم، إجمالي ${fmt(r.totalDelta)} نقطة ترفيهية`);
       setAmount('');
       reload();
     } catch (e) {
@@ -74,8 +74,8 @@ function ChipGrants() {
   return (
     <Panel className="space-y-3">
       <div>
-        <h3 className="font-display text-base font-black gold-text">رقائق تجريبية للكازينو</h3>
-        <p className="text-[11px] text-white/50">رقائق لعب فقط. لا تتحول لنقاط أو أرباح ولا تمس المحفظة الحقيقية. كل منحة تُسجَّل في سجل التدقيق.</p>
+        <h3 className="font-display text-base font-black gold-text">نقاط ترفيهية للكازينو</h3>
+        <p className="text-[11px] text-white/50">نقاط ترفيهية للعب فقط. لا تتحول إلى نقاط المحفظة ولا إلى أرباح، ولا تمس المحفظة الحقيقية. كل منحة تُسجَّل في سجل التدقيق.</p>
       </div>
       <div className="flex gap-2 text-xs">
         {(['USER', 'ALL'] as const).map((t) => (
@@ -90,7 +90,7 @@ function ChipGrants() {
       <input className={inp} placeholder="السبب (مطلوب)" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} />
       {ask ? (
         <div className="space-y-2 rounded-xl border border-gold-400/50 bg-black/40 p-3 text-sm text-white">
-          <p>{mode === 'SET' && target === 'USER' ? 'ضبط الرصيد على' : 'إضافة'} <b className="text-gold-200">{fmt(n)}</b> رقاقة لـ <b className="text-gold-200">{who}</b>؟ (رقائق لعب فقط)</p>
+          <p>{mode === 'SET' && target === 'USER' ? 'ضبط الرصيد على' : 'إضافة'} <b className="text-gold-200">{fmt(n)}</b> نقطة ترفيهية لـ <b className="text-gold-200">{who}</b>؟ (نقاط ترفيهية لعب فقط)</p>
           <div className="flex gap-2">
             <button type="button" onClick={() => setAsk(false)} className="flex-1 rounded-full border border-white/25 py-2 text-xs font-bold text-white/80">إلغاء</button>
             <button type="button" onClick={() => void run()} className="flex-1 rounded-full py-2 text-xs font-black text-black" style={{ background: 'linear-gradient(180deg,#fff1b0,#e0a93a)' }}>تأكيد</button>

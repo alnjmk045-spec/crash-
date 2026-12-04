@@ -48,7 +48,7 @@ export default function DesignPage() {
       <section className="space-y-4">
         <h2 className="fx-section">أرقام وبطاقات</h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[['12,750', 'رصيد الفيشات'], ['48', 'مستوى اللاعب'], ['1.2M', 'مشاهدات'], ['9', 'مهام اليوم']].map(([a, b], i) => (
+          {[['12,750', 'رصيد النقاط الترفيهية'], ['48', 'مستوى اللاعب'], ['1.2M', 'مشاهدات'], ['9', 'مهام اليوم']].map(([a, b], i) => (
             <div key={b} className="fx-stat fx-rise" style={{ '--i': i } as React.CSSProperties}>
               <b>{a}</b>
               <span>{b}</span>
