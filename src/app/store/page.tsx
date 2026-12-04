@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { api, ApiClientError } from '@/lib/client';
 
 type Product = { id: string; name: string; description: string | null; priceCents: number; currency: string };
-type Order = { id: string; product: string; priceCents: number; currency: string; status: string; statusLabel: string; note: string | null; createdAt: string };
+type Order = { id: string; product: string; priceCents: number; discountCents: number; creditsUsed: number; currency: string; status: string; statusLabel: string; note: string | null; createdAt: string };
 
 const egp = (cents: number, currency: string) =>
   `${(cents / 100).toLocaleString('ar-EG', { maximumFractionDigits: 2 })} ${currency === 'EGP' ? 'جنيه' : currency}`;
@@ -15,6 +15,8 @@ export default function StorePage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
+  // Offerwall credits the member wants to put toward the next order.
+  const [credits, setCredits] = useState('0');
   const [err, setErr] = useState('');
 
   function load() {
@@ -32,7 +34,10 @@ export default function StorePage() {
     setErr('');
     setMsg('');
     try {
-      await api('/api/store/orders', { method: 'POST', json: { productId: p.id } });
+      await api('/api/store/orders', {
+        method: 'POST',
+        json: { productId: p.id, useCredits: Math.max(0, Number(credits) || 0) }
+      });
       setMsg(`تم إرسال طلب "${p.name}". الإدارة هتتواصل معاك لتأكيد الدفع.`);
       load();
     } catch (e) {
@@ -49,6 +54,21 @@ export default function StorePage() {
         <h1 className="display-lg mt-2 !text-2xl">خدمات المنصة</h1>
         <p className="lede mt-2">خدمات رقمية من فورتريس. تبعت طلب، والدفع بيتم مع الإدارة مباشرة — مش من داخل التطبيق.</p>
       </header>
+
+      <div className="panel flex flex-wrap items-center gap-3 p-4">
+        <label className="text-xs">
+          <span className="muted">رصيد العروض المستخدم في الطلب (اختياري)</span>
+          <input
+            className="input mt-1 h-9 w-32"
+            inputMode="numeric"
+            value={credits}
+            onChange={(e) => setCredits(e.target.value.replace(/[^0-9]/g, ''))}
+          />
+        </label>
+        <p className="muted max-w-[46%] text-[11px] leading-relaxed">
+          رصيد العروض بيخصم من سعر الخدمة، وباقي المبلغ بيتدفع للإدارة. لو الرصيد أكبر من الحد المسموح، بنستخدم المسموح بس.
+        </p>
+      </div>
 
       {msg && <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">{msg}</p>}
       {err && <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">{err}</p>}

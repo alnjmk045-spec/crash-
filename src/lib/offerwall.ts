@@ -2,6 +2,7 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { prisma } from './db';
 import { ApiError } from './http';
 import { applyEntry } from './wallet';
+import type { Prisma } from '@prisma/client';
 
 /**
  * OFFERWALL — partner walls (Wannads, AdGate) that pay the platform when a
@@ -262,4 +263,145 @@ export async function reverseConversion(
   });
 
   return { status: 'reversed', credits: row.credits, balance: balance - take };
+}
+
+/* ------------------------------------------------------------------ *
+ * Spending offer credits
+ * ------------------------------------------------------------------ */
+
+export const DEFAULT_VIP_MONTH_CREDITS = 5000;
+export const DEFAULT_CREDITS_PER_EGP = 100;
+export const DEFAULT_STORE_DISCOUNT_MAX_PERCENT = 50;
+
+export type OfferSpendSettings = {
+  vipMonthCredits: number;
+  creditsPerEgp: number;
+  storeDiscountMaxPercent: number;
+};
+
+export async function getOfferSpendSettings(): Promise<OfferSpendSettings> {
+  const rows = await prisma.setting.findMany({
+    where: { key: { in: ['offerwall.vipMonthCredits', 'offerwall.creditsPerEgp', 'offerwall.storeDiscountMaxPercent'] } }
+  });
+  const map = new Map<string, unknown>(rows.map((r) => [r.key, r.value]));
+  return {
+    vipMonthCredits: Math.round(asPositiveNumber(map.get('offerwall.vipMonthCredits'), DEFAULT_VIP_MONTH_CREDITS)),
+    creditsPerEgp: asPositiveNumber(map.get('offerwall.creditsPerEgp'), DEFAULT_CREDITS_PER_EGP),
+    storeDiscountMaxPercent: Math.min(
+      100,
+      asPositiveNumber(map.get('offerwall.storeDiscountMaxPercent'), DEFAULT_STORE_DISCOUNT_MAX_PERCENT)
+    )
+  };
+}
+
+export type DebitInput = {
+  userId: string;
+  credits: number;
+  kind: 'VIP_MONTH' | 'STORE_DISCOUNT';
+  orderId?: string;
+  note?: string;
+};
+
+export async function debitOfferCreditsTx(tx: Prisma.TransactionClient, input: DebitInput) {
+  const { userId, credits, kind, orderId, note } = input;
+  if (!Number.isInteger(credits) || credits <= 0) {
+    throw new ApiError(422, 'عدد النقاط غير صالح', 'BAD_CREDITS');
+  }
+
+  const account = await tx.walletAccount.upsert({
+    where: { userId_kind: { userId, kind: 'OFFER' } },
+    create: { userId, kind: 'OFFER', balance: 0 },
+    update: {}
+  });
+  if (account.balance < credits) {
+    throw new ApiError(422, 'رصيد العروض مش كافي', 'INSUFFICIENT_OFFER_CREDITS');
+  }
+
+  const updated = await tx.walletAccount.update({
+    where: { id: account.id },
+    data: { balance: { decrement: credits } },
+    select: { balance: true }
+  });
+
+  const applied = kind === 'STORE_DISCOUNT';
+  const redemption = await tx.offerwallRedemption.create({
+    data: {
+      userId,
+      kind,
+      credits,
+      orderId: orderId ?? null,
+      note: note ?? null,
+      status: applied ? 'APPLIED' : 'PENDING',
+      appliedAt: applied ? new Date() : null
+    }
+  });
+
+  await tx.walletEntry.create({
+    data: {
+      accountId: account.id,
+      kind: 'OFFER',
+      delta: -credits,
+      balanceAfter: updated.balance,
+      reason: applied ? 'OFFERWALL_STORE_DISCOUNT' : 'OFFERWALL_VIP',
+      refType: 'offerwall-redemption',
+      refId: redemption.id
+    }
+  });
+
+  return { redemption, balance: updated.balance };
+}
+
+export async function redeemVipMonth(userId: string) {
+  const settings = await getOfferSpendSettings();
+  const pending = await prisma.offerwallRedemption.findFirst({
+    where: { userId, kind: 'VIP_MONTH', status: 'PENDING' },
+    select: { id: true }
+  });
+  if (pending) throw new ApiError(409, 'عندك طلب شهر VIP مستني الموافقة', 'VIP_REDEMPTION_PENDING');
+
+  const result = await prisma.$transaction((tx) =>
+    debitOfferCreditsTx(tx, { userId, credits: settings.vipMonthCredits, kind: 'VIP_MONTH' })
+  );
+  return { credits: settings.vipMonthCredits, ...result };
+}
+
+export async function settleRedemption(id: string, action: 'APPLIED' | 'CANCELED', actorId: string) {
+  const row = await prisma.offerwallRedemption.findUnique({ where: { id } });
+  if (!row) throw new ApiError(404, 'الطلب مش موجود', 'REDEMPTION_NOT_FOUND');
+  if (row.status !== 'PENDING') throw new ApiError(409, 'الطلب اتحسم بالفعل', 'REDEMPTION_SETTLED');
+
+  if (action === 'APPLIED') {
+    return prisma.offerwallRedemption.update({
+      where: { id },
+      data: { status: 'APPLIED', appliedAt: new Date(), appliedBy: actorId }
+    });
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const account = await tx.walletAccount.upsert({
+      where: { userId_kind: { userId: row.userId, kind: 'OFFER' } },
+      create: { userId: row.userId, kind: 'OFFER', balance: 0 },
+      update: {}
+    });
+    const updated = await tx.walletAccount.update({
+      where: { id: account.id },
+      data: { balance: { increment: row.credits } },
+      select: { balance: true }
+    });
+    await tx.walletEntry.create({
+      data: {
+        accountId: account.id,
+        kind: 'OFFER',
+        delta: row.credits,
+        balanceAfter: updated.balance,
+        reason: 'OFFERWALL_REFUND',
+        refType: 'offerwall-redemption',
+        refId: row.id
+      }
+    });
+    return tx.offerwallRedemption.update({
+      where: { id },
+      data: { status: 'CANCELED', appliedAt: new Date(), appliedBy: actorId }
+    });
+  });
 }

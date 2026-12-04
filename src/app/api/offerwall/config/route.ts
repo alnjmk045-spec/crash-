@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/db';
 import { ok, handleError, ApiError } from '@/lib/http';
 import { requireUser } from '@/lib/auth';
-import { activeWall, getOfferwallConfig, wallUrlFor } from '@/lib/offerwall';
+import { activeWall, getOfferSpendSettings, getOfferwallConfig, wallUrlFor } from '@/lib/offerwall';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -17,8 +17,20 @@ export async function GET() {
       where: { userId_kind: { userId: user.id, kind: 'OFFER' } },
       select: { balance: true }
     });
+    const spend = await getOfferSpendSettings();
+    const pendingVip = await prisma.offerwallRedemption.findFirst({
+      where: { userId: user.id, kind: 'VIP_MONTH', status: 'PENDING' },
+      select: { id: true }
+    });
+    const common = {
+      balance: account?.balance ?? 0,
+      vipMonthCredits: spend.vipMonthCredits,
+      creditsPerEgp: spend.creditsPerEgp,
+      storeDiscountMaxPercent: spend.storeDiscountMaxPercent,
+      vipPending: Boolean(pendingVip)
+    };
 
-    if (!wall) return ok({ enabled: false, wall: null, balance: account?.balance ?? 0 });
+    if (!wall) return ok({ enabled: false, wall: null, ...common });
 
     const settings = config.networks[wall.network];
     return ok({
@@ -26,7 +38,7 @@ export async function GET() {
       network: wall.network,
       url: wallUrlFor(wall.url, user.id, settings.appId),
       creditsPerUnit: settings.creditsPerUnit,
-      balance: account?.balance ?? 0
+      ...common
     });
   } catch (e) {
     if (e instanceof ApiError) return handleError(e);

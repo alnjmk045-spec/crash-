@@ -343,6 +343,7 @@ model User {
   skillRuns            SkillRun[]
   memberDays           MemberDay[]
   offerwallConversions OfferwallConversion[]
+  offerwallRedemptions OfferwallRedemption[]
 
   @@index([role, status])
   @@index([createdAt])
@@ -1309,6 +1310,17 @@ enum OfferwallStatus {
   REVERSED
 }
 
+enum OfferwallRedemptionKind {
+  VIP_MONTH
+  STORE_DISCOUNT
+}
+
+enum OfferwallRedemptionStatus {
+  PENDING
+  APPLIED
+  CANCELED
+}
+
 model WalletAccount {
   id        String     @id @default(cuid())
   userId    String
@@ -1872,6 +1884,9 @@ model StoreOrder {
   productId       String
   userId          String
   priceCents      Int
+  /// Offerwall credits spent on this order, and the discount they bought.
+  discountCents   Int              @default(0)
+  creditsUsed     Int              @default(0)
   commissionCents Int
   currency        String           @default("EGP")
   status          StoreOrderStatus @default(REQUESTED)
@@ -1928,4 +1943,26 @@ model OfferwallConversion {
   @@unique([network, transactionId])
   @@index([userId, createdAt])
   @@index([status, createdAt])
+}
+
+/// Credits a member spent: on a VIP month (granted by staff through the normal
+/// membership flow) or as a discount on a store order. Credits leave the OFFER
+/// wallet here and nowhere else.
+model OfferwallRedemption {
+  id        String                    @id @default(cuid())
+  userId    String
+  kind      OfferwallRedemptionKind
+  credits   Int
+  status    OfferwallRedemptionStatus @default(PENDING)
+  orderId   String?
+  note      String?
+  meta      Json?
+  createdAt DateTime                  @default(now())
+  appliedAt DateTime?
+  appliedBy String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
 }

@@ -23,11 +23,25 @@ type Conversion = {
   reversedAt: string | null;
 };
 
+type Redemption = {
+  id: string;
+  kind: 'VIP_MONTH' | 'STORE_DISCOUNT';
+  credits: number;
+  status: 'PENDING' | 'APPLIED' | 'CANCELED';
+  orderId: string | null;
+  username: string;
+  createdAt: string;
+  appliedAt: string | null;
+};
+
 type Payload = {
   config: { enabled: boolean; networks: NetworkRow[] };
   totals: { count: number; credits: number; reversedCount: number; reversedCredits: number };
   conversions: Conversion[];
+  redemptions: Redemption[];
 };
+
+const KIND_LABEL: Record<string, string> = { VIP_MONTH: 'شهر VIP', STORE_DISCOUNT: 'خصم متجر' };
 
 const NETWORK_LABEL: Record<string, string> = { wannads: 'Wannads', adgate: 'AdGate' };
 
@@ -67,6 +81,18 @@ export default function AdminOfferwallPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  async function settle(id: string, action: 'APPLIED' | 'CANCELED') {
+    setMsg(null);
+    setError(null);
+    try {
+      await api('/api/admin/offerwall/redemptions', { method: 'POST', json: { id, action } });
+      setMsg(action === 'APPLIED' ? 'اتسجل إن VIP اتفعّل' : 'اتلغى ورجع الرصيد للعضو');
+      await load();
+    } catch {
+      setError('مش قادر أعدّل الطلب — راجع الصلاحيات.');
+    }
+  }
 
   async function save() {
     setSaving(true);
@@ -180,6 +206,47 @@ export default function AdminOfferwallPage() {
           </div>
         </div>
       )}
+
+      <div className="panel overflow-x-auto p-0">
+        <table className="w-full text-xs">
+          <thead className="bg-white/[0.03] text-white/50">
+            <tr>
+              <th className="p-2 text-start">الوقت</th>
+              <th className="p-2 text-start">النوع</th>
+              <th className="p-2 text-start">العضو</th>
+              <th className="p-2 text-start">الرصيد</th>
+              <th className="p-2 text-start">الحالة</th>
+              <th className="p-2 text-start">إجراء</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(data?.redemptions ?? []).map((r) => (
+              <tr key={r.id} className="border-t border-white/[0.06]">
+                <td className="p-2 whitespace-nowrap">{new Date(r.createdAt).toLocaleString('en-GB')}</td>
+                <td className="p-2">{KIND_LABEL[r.kind] ?? r.kind}</td>
+                <td className="p-2">@{r.username}</td>
+                <td className="p-2 font-semibold">{r.credits.toLocaleString('en-US')}</td>
+                <td className={`p-2 ${r.status === 'CANCELED' ? 'text-red-300' : r.status === 'PENDING' ? 'text-gold-300' : 'text-jade-300'}`}>
+                  {r.status}
+                </td>
+                <td className="p-2">
+                  {r.status === 'PENDING' ? (
+                    <span className="flex gap-2">
+                      <button onClick={() => settle(r.id, 'APPLIED')} className="btn-gold h-7 px-2 text-[10px]">اتفعّل</button>
+                      <button onClick={() => settle(r.id, 'CANCELED')} className="btn-ghost h-7 px-2 text-[10px]">إلغاء</button>
+                    </span>
+                  ) : (
+                    <span className="text-white/30">—</span>
+                  )}
+                </td>
+              </tr>
+            ))}
+            {data && data.redemptions.length === 0 && (
+              <tr><td colSpan={6} className="p-4 text-center text-white/40">مفيش استبدالات لسه</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
 
       <div className="panel overflow-x-auto p-0">
         <table className="w-full text-xs">
