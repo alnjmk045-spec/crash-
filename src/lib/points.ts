@@ -27,6 +27,34 @@ export function pointsToNextLevel(points: number): VipProgress {
   return vipProgress(points);
 }
 
+/** Default ceiling for the combined earn multiplier on redeemable points. */
+export const DEFAULT_EARN_MULTIPLIER_CAP = 2;
+
+/**
+ * The multiplier actually applied to an earning: paid membership × VIP ladder,
+ * capped. A paid membership can never push redeemable points past the cap, so
+ * paying for a tier cannot buy an unbounded EGP withdrawal rate.
+ */
+export function combinedEarnMultiplier(membershipMultiplier: number, vipMultiplier: number, cap: number): number {
+  const combined = Math.max(1, membershipMultiplier) * Math.max(1, vipMultiplier);
+  const limit = Number.isFinite(cap) && cap >= 1 ? cap : DEFAULT_EARN_MULTIPLIER_CAP;
+  return Math.min(combined, limit);
+}
+
+/** The points actually credited for a base reward, after the capped multiplier. */
+export function boostedPoints(base: number, membershipMultiplier: number, vipMultiplier: number, cap: number): number {
+  if (base <= 0) return base;
+  return Math.round(base * combinedEarnMultiplier(membershipMultiplier, vipMultiplier, cap));
+}
+
+/** Cap from the `points.multiplierCap` setting; ×2 unless root sets something else. */
+export async function earnMultiplierCap(): Promise<number> {
+  const row = await prisma.setting.findUnique({ where: { key: 'points.multiplierCap' } }).catch(() => null);
+  const n = Number(row?.value);
+  if (!Number.isFinite(n) || n < 1) return DEFAULT_EARN_MULTIPLIER_CAP;
+  return Math.min(Math.round(n), 10);
+}
+
 export type AwardInput = {
   userId: string;
   amount: number;
@@ -36,9 +64,10 @@ export type AwardInput = {
   note?: string;
   idempotencyKey?: string;
   /**
-   * Apply the user's paid-membership multiplier (PRO x2 / ELITE x3).
-   * Only earnings should set this — refunds, admin adjustments and referral
-   * bonuses are paid at face value so the multiplier can never be farmed.
+   * Apply the earn multiplier (paid membership × VIP ladder), capped by the
+   * `points.multiplierCap` setting (default ×2). Only earnings should set this
+   * — refunds, admin adjustments and referral bonuses are paid at face value so
+   * the multiplier can never be farmed.
    */
   boost?: boolean;
 };
@@ -58,34 +87,39 @@ export async function awardPoints(input: AwardInput) {
 
   // Resolve the multiplier before opening the transaction so the ledger row and
   // the cached balance always agree on the exact amount awarded.
+  //
+  // Both boosts (paid membership and the VIP ladder) apply to earnings that are
+  // redeemable for EGP, so the combined multiplier is capped. Kareem's decision
+  // (2026-12-04): a cap, configurable through the `points.multiplierCap`
+  // setting, default ×2. Existing balances are untouched: the cap only applies
+  // to earnings awarded from here on.
   let amount = input.amount;
   let multiplier = 1;
+  let membershipMultiplier = 1;
+  let vipMultiplier = 1;
+  let cap = DEFAULT_EARN_MULTIPLIER_CAP;
   if (input.boost && input.amount > 0) {
     const { getMembership } = await import('./membership');
     const membership = await getMembership(input.userId);
-    multiplier = membership.multiplier;
-    if (multiplier > 1) amount = Math.round(input.amount * multiplier);
-  }
-
-  // VIP ladder bonus: every VIP level raises the earn rate (×1.1 → ×2).
-  // Applied on top of any paid-membership multiplier, and only to positive
-  // earnings so refunds and admin adjustments always stay at face value.
-  let vipMultiplier = 1;
-  if (input.boost && input.amount > 0) {
     const current = await prisma.user.findUnique({
       where: { id: input.userId },
       select: { pointsBalance: true }
     });
+    membershipMultiplier = membership.multiplier;
     vipMultiplier = multiplierForPoints(current?.pointsBalance ?? 0);
-    if (vipMultiplier > 1) amount = Math.round(amount * vipMultiplier);
+    cap = await earnMultiplierCap();
+    multiplier = combinedEarnMultiplier(membershipMultiplier, vipMultiplier, cap);
+    amount = boostedPoints(input.amount, membershipMultiplier, vipMultiplier, cap);
   }
 
+  const rawCombined = Math.max(1, membershipMultiplier) * Math.max(1, vipMultiplier);
   const note =
-    multiplier > 1 || vipMultiplier > 1
+    rawCombined > 1
       ? [
           input.note,
-          multiplier > 1 ? `membership x${multiplier}` : null,
-          vipMultiplier > 1 ? `vip x${vipMultiplier}` : null
+          membershipMultiplier > 1 ? `membership x${membershipMultiplier}` : null,
+          vipMultiplier > 1 ? `vip x${vipMultiplier}` : null,
+          rawCombined > multiplier ? `cap x${cap}` : null
         ]
           .filter(Boolean)
           .join(' · ')
