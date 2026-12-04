@@ -1609,3 +1609,29 @@ model Offer {
 
   @@index([active, endsAt])
 }
+
+/// One row per (staff, boundary, Cairo day): inserting it is the atomic claim that stops duplicate shift alerts.
+model ShiftAlertClaim {
+  id        String   @id @default(cuid())
+  userId    String
+  boundary  String
+  day       String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, boundary, day])
+}
+
+/// Every Telegram send attempt made for a notification, with the Telegram result.
+model TelegramSendLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  chatId    String
+  title     String?
+  ok        Boolean
+  error     String?
+  messageId String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+}
