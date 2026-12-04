@@ -1,16 +1,32 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { describe, expect, it } from 'vitest';
-import { CTA_LABEL_MAX, isInternalRoute, isSafeCtaLabel } from '../src/lib/cta';
+import { existsSync } from 'fs';
+import { ALLOWED_CTA_ROUTES, CTA_LABEL_MAX, isInternalRoute, isSafeCtaLabel } from '../src/lib/cta';
 
 const src = (p: string) => readFileSync(join(__dirname, '..', 'src', p), 'utf8');
 const repo = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8');
 
 describe('post button destination', () => {
-  it('accepts internal app routes', () => {
-    for (const href of ['/earn', '/download', '/games', '/casino', '/v/abc123', '/downloads/fortress-v3.apk', '/polls?tab=open']) {
+  it('accepts the internal sections we ship', () => {
+    for (const href of ['/earn', '/download', '/games', '/casino', '/downloads/fortress-v3.apk', '/polls?tab=open']) {
       expect(isInternalRoute(href), href).toBe(true);
     }
+  });
+
+  it('only lists routes that really exist', () => {
+    for (const route of ALLOWED_CTA_ROUTES) {
+      const target = route.startsWith('/downloads/')
+        ? join(__dirname, '..', 'public', route)
+        : join(__dirname, '..', 'src', 'app', route, 'page.tsx');
+      expect(existsSync(target), route).toBe(true);
+    }
+  });
+
+  it('refuses an internal path that is not a shipped section', () => {
+    expect(isInternalRoute('/v/abc123')).toBe(false);
+    expect(isInternalRoute('/admin')).toBe(false);
+    expect(isInternalRoute('/nope')).toBe(false);
   });
 
   it('refuses anything that leaves the app', () => {
