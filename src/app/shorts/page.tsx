@@ -19,6 +19,8 @@ type Short = {
   playbackUrl: string;
   thumbnailUrl: string | null;
   mediaKind?: 'VIDEO' | 'IMAGE';
+  ctaLabel?: string | null;
+  ctaHref?: string | null;
   viewCount: number;
   likeCount: number;
   commentCount: number;
@@ -312,6 +314,15 @@ export default function ShortsPage() {
               >
                 {muted ? '🔇' : '🔊'}
               </button>
+
+              {s.mediaKind === 'IMAGE' && s.ctaLabel && s.ctaHref && (
+                <Link
+                  href={s.ctaHref}
+                  className="absolute inset-x-4 bottom-32 z-10 rounded-xl bg-gold-sheen px-4 py-3 text-center text-sm font-bold text-ink-950 shadow-gold"
+                >
+                  {s.ctaLabel}
+                </Link>
+              )}
 
               <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink-950 via-ink-950/40 to-transparent p-4 pb-6">
                 <div className="pointer-events-auto flex items-end gap-3">

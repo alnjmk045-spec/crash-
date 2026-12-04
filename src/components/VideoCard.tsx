@@ -16,6 +16,9 @@ export type FeedVideo = {
   thumbnailUrl: string | null;
   /** Image posts show the picture instead of a player and carry no duration. */
   mediaKind?: 'VIDEO' | 'IMAGE';
+  /** Optional internal button under an image post. */
+  ctaLabel?: string | null;
+  ctaHref?: string | null;
   durationSec: number;
   viewCount: number;
   likeCount: number;
@@ -120,6 +123,17 @@ export function VideoCard({ video, lang }: { video: FeedVideo; lang: Lang }) {
           </div>
         </div>
       </Link>
+
+      {video.mediaKind === 'IMAGE' && video.ctaLabel && video.ctaHref && (
+        <div className="px-3 pt-3">
+          <Link
+            href={video.ctaHref}
+            className="block rounded-xl bg-gold-sheen px-3 py-2 text-center text-xs font-bold text-ink-950 shadow-gold transition hover:brightness-110"
+          >
+            {video.ctaLabel}
+          </Link>
+        </div>
+      )}
 
       <div className="flex items-center gap-2 p-3">
         <Link href={`/u/${video.author.username}`} className="flex min-w-0 flex-1 items-center gap-2">
