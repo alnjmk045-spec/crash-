@@ -1,0 +1,8 @@
+# The deploy upload only needs what the web build reads. The Android project
+# (69 MB, including its build outputs and the release APK) is not part of the
+# Next.js build, so keep it out of every upload.
+mobile/
+
+# Design sources and internal docs are not served by the app.
+design/
+docs/
