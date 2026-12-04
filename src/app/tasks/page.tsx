@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { api, ApiClientError } from '@/lib/client';
 import { cn } from '@/lib/utils';
+import DailyChallengeCard from '@/components/DailyChallengeCard';
 
 type TaskView = {
   id: string;
@@ -53,6 +54,8 @@ export default function TasksPage() {
     }
   }
 
+  const card = <DailyChallengeCard />;
+
   if (error && !tasks) {
     return (
       <div className="panel mx-auto max-w-md p-6 text-center">
@@ -71,6 +74,8 @@ export default function TasksPage() {
       </div>
       {msg && <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">{msg}</p>}
       {error && <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">{error}</p>}
+
+      {card}
 
       {SECTIONS.map((s) => {
         const list = tasks.filter((t) => t.kind === s.kind);
