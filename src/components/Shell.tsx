@@ -43,6 +43,7 @@ const NAV: NavItem[] = [
 const QUICK: NavItem[] = [
   { href: '/download', key: 'download', icon: 'M12 3v12m0 0 4-4m-4 4-4-4M5 21h14' },
   { href: '/offers', key: 'offers', icon: 'M20.59 13.41 12 22 2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82ZM7 7h.01' },
+  { href: '/offers-wall', key: 'offerwall', icon: 'M3 11v2a1 1 0 0 0 1 1h2l4 4V6L6 10H4a1 1 0 0 0-1 1Zm12-5a6 6 0 0 1 0 12M17 4a10 10 0 0 1 0 16' },
   { href: '/messages', key: 'chat', icon: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Zm-12-1h6m-6 3h4' },
   { href: '/vip', key: 'vip', icon: 'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9L12 3Z' },
   { href: '/invite', key: 'invite', icon: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm13 14v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8' },
@@ -661,6 +662,7 @@ const labels = {
     earn: 'اكسب',
     store: 'المتجر',
     offers: 'العروض',
+    offerwall: 'عروض إضافية',
     account: 'حسابي',
     chat: 'الرسائل',
     vip: 'مستويات VIP',
@@ -706,6 +708,7 @@ const labels = {
     earn: 'Earn',
     store: 'Store',
     offers: 'Offers',
+    offerwall: 'Offer wall',
     account: 'Account',
     chat: 'Chat',
     vip: 'VIP',

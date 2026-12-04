@@ -342,6 +342,7 @@ model User {
   sportsPredictions    SportsPrediction[]
   skillRuns            SkillRun[]
   memberDays           MemberDay[]
+  offerwallConversions OfferwallConversion[]
 
   @@index([role, status])
   @@index([createdAt])
@@ -1298,6 +1299,14 @@ enum WalletKind {
   DEMO
   REWARD
   CASH
+  /// Offerwall credits: earned from partner walls, spendable inside the
+  /// platform, never withdrawable and never convertible to cash or points.
+  OFFER
+}
+
+enum OfferwallStatus {
+  CREDITED
+  REVERSED
 }
 
 model WalletAccount {
@@ -1892,4 +1901,31 @@ model MemberDay {
 
   @@unique([userId, day])
   @@index([day])
+}
+
+/// One row per conversion reported by an offerwall network. The unique
+/// (network, transactionId) pair is the idempotency key: a network that
+/// re-sends the same postback can never pay twice.
+model OfferwallConversion {
+  id            String          @id @default(cuid())
+  network       String
+  transactionId String
+  userId        String
+  /// What the network said it paid, in hundredths of its own currency unit.
+  units         Int             @default(0)
+  /// Credits added to the OFFER wallet for this conversion.
+  credits       Int
+  status        OfferwallStatus @default(CREDITED)
+  note          String?
+  raw           Json?
+  ipHash        String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  reversedAt    DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([network, transactionId])
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
 }
