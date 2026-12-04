@@ -1310,6 +1310,13 @@ enum OfferwallStatus {
   REVERSED
 }
 
+enum AutopilotDraftStatus {
+  NEEDS_MEDIA
+  READY
+  PUBLISHED
+  FAILED
+}
+
 enum OfferwallRedemptionKind {
   VIP_MONTH
   STORE_DISCOUNT
@@ -1965,4 +1972,25 @@ model OfferwallRedemption {
 
   @@index([status, createdAt])
   @@index([userId, createdAt])
+}
+
+/// One piece of content the autopilot prepared on its own: a caption the text
+/// model wrote, the image prompt behind it, and the generated asset once a
+/// provider with quota returns one. Nothing here is visible to members until it
+/// is published deliberately.
+model AutopilotDraft {
+  id         String               @id @default(cuid())
+  caption    String               @db.Text
+  prompt     String               @db.Text
+  status     AutopilotDraftStatus @default(NEEDS_MEDIA)
+  provider   String?
+  mediaUrl   String?
+  mimeType   String?
+  error      String?
+  videoId    String?
+  createdAt  DateTime             @default(now())
+  updatedAt  DateTime             @updatedAt
+  publishedAt DateTime?
+
+  @@index([status, createdAt])
 }
