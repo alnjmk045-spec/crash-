@@ -1746,3 +1746,37 @@ model AdRequest {
 
   @@index([status, createdAt])
 }
+
+/// A partner coupon. The platform shows the code; the business honours the discount.
+model Coupon {
+  id           String        @id @default(cuid())
+  business     String
+  title        String
+  description  String?
+  code         String
+  discountText String
+  url          String?
+  active       Boolean       @default(true)
+  startsAt     DateTime?
+  endsAt       DateTime?
+  maxClaims    Int?
+  claims       Int           @default(0)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  claimsRows CouponClaim[]
+
+  @@index([active, createdAt])
+}
+
+model CouponClaim {
+  id        String   @id @default(cuid())
+  couponId  String
+  userId    String
+  createdAt DateTime @default(now())
+
+  coupon Coupon @relation(fields: [couponId], references: [id], onDelete: Cascade)
+
+  @@unique([couponId, userId])
+  @@index([userId])
+}
