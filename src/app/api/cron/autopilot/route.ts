@@ -1,6 +1,7 @@
 import { ok, fail, handleError } from '@/lib/http';
 import { runDueRules } from '@/lib/autopilot';
 import { runShiftBoundarySweep } from '@/lib/shift-sweep';
+import { contentAutopilotEnabled, runContentAutopilot } from '@/lib/autopilot-content';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -29,7 +30,17 @@ export async function GET(req: Request) {
     }
     const results = await runDueRules(10);
     const shifts = await runShiftBoundarySweep().catch(() => ({ sent: 0 }));
-    return ok({ ran: results.length, results, shiftAlerts: shifts.sent, at: new Date().toISOString() });
+    // Content drafts ride on the same wake-up, but only when they were switched on.
+    const content = (await contentAutopilotEnabled())
+      ? await runContentAutopilot().catch(() => [])
+      : [];
+    return ok({
+      ran: results.length,
+      results,
+      shiftAlerts: shifts.sent,
+      contentDrafts: content,
+      at: new Date().toISOString()
+    });
   } catch (e) {
     return handleError(e);
   }
