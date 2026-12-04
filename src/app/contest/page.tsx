@@ -64,7 +64,7 @@ export default function ContestPage() {
             {contest.description && <p className="mt-2 text-sm text-white/70">{contest.description}</p>}
             <div className="mt-4 rounded-xl border border-gold-500/25 bg-gold-500/10 px-4 py-3">
               <p className="text-[11px] font-semibold text-gold-300">الجايزة</p>
-              <p className="mt-1 text-sm font-bold text-white">{contest.prize}</p>
+              <p className="mt-1 whitespace-pre-line text-sm font-bold leading-relaxed text-white">{contest.prize}</p>
             </div>
             <p className="mt-3 text-xs text-white/50">
               من {fmt(contest.startsAt)} إلى {fmt(contest.endsAt)}
