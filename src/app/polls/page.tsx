@@ -8,12 +8,17 @@ type Poll = { id: string; question: string; options: string[]; counts: number[];
 
 export default function PollsPage() {
   const [polls, setPolls] = useState<Poll[] | null>(null);
+  const [reward, setReward] = useState(0);
+  const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState('');
 
   function load() {
-    api<{ polls: Poll[] }>('/api/polls')
-      .then((r) => setPolls(r.polls))
+    api<{ polls: Poll[]; reward: number }>('/api/polls')
+      .then((r) => {
+        setPolls(r.polls);
+        setReward(r.reward);
+      })
       .catch(() => setPolls([]));
   }
   useEffect(load, []);
@@ -22,7 +27,8 @@ export default function PollsPage() {
     setBusy(id);
     setErr('');
     try {
-      await api(`/api/polls/${id}/vote`, { method: 'POST', json: { choice } });
+      const r = await api<{ awarded?: number }>(`/api/polls/${id}/vote`, { method: 'POST', json: { choice } });
+      setMsg(r?.awarded ? `تم التصويت ✅ +${r.awarded.toLocaleString('ar-EG')} نقطة` : 'تم التصويت ✅');
       load();
     } catch (e) {
       setErr(e instanceof ApiClientError ? e.message : 'تعذّر التصويت');
@@ -37,8 +43,14 @@ export default function PollsPage() {
         <p className="eyebrow">استطلاعات</p>
         <h1 className="display-lg mt-2 !text-2xl">رأيك يهمنا</h1>
         <p className="lede mt-2">صوّت في استطلاعات المنصة — كل تصويت بيتحسب مرة واحدة.</p>
+        {reward > 0 && (
+          <p className="mt-2 text-xs text-gold-300">
+            كل تصويت بياخد {reward.toLocaleString('ar-EG')} نقطة ({(reward / 100).toLocaleString('ar-EG', { maximumFractionDigits: 2 })} جنيه) — مرة واحدة لكل استطلاع.
+          </p>
+        )}
       </header>
 
+      {msg && <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">{msg}</p>}
       {err && <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">{err}</p>}
       {polls === null && <div className="skeleton h-40" />}
       {polls?.length === 0 && (

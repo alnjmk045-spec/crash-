@@ -111,6 +111,7 @@ enum PointsReason {
   DAILY_BONUS
   PASSWORD_RESET
   AD_REWARDED
+  POLL_REWARD
 }
 
 enum EarningsReason {
