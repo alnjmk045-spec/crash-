@@ -56,7 +56,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/admin/orders', label: 'طلبات الاشتراك', perm: 'settings.read', icon: ICON.card },
       { href: '/admin/campaigns', label: 'الحملات', perm: 'ads.read', icon: ICON.megaphone },
       { href: '/admin/ad-requests', label: 'طلبات الإعلانات', perm: 'ads.read', icon: ICON.megaphone },
-      { href: '/admin/coupons', label: 'الكوبونات', perm: 'settings.read', icon: ICON.card }
+      { href: '/admin/coupons', label: 'الكوبونات', perm: 'settings.read', icon: ICON.card },
+      { href: '/admin/polls', label: 'الاستطلاعات', perm: 'settings.read', icon: ICON.chart }
     ]
   },
   {
