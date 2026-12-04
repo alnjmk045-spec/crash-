@@ -2,7 +2,26 @@ import { z } from 'zod';
 import { prisma } from './db';
 import { ApiError } from './http';
 
-/** Polls and surveys. One vote per member per poll; results are public. */
+/**
+ * Polls and surveys. One vote per member per poll; results are public.
+ *
+ * A vote pays a small points reward (Kareem's decision, 2026-12-04: 500 points
+ * = 5 EGP, changeable through the `poll.reward` setting). It is one grant per
+ * member per poll, made through the points ledger with an idempotency key, and
+ * paid at face value: the earn multiplier never applies, so a poll reward can
+ * never be multiplied by a paid membership.
+ */
+
+export const DEFAULT_POLL_REWARD = 500;
+
+/** Points paid for a vote, from the `poll.reward` setting (0 disables it). */
+export async function pollReward(): Promise<number> {
+  const row = await prisma.setting.findUnique({ where: { key: 'poll.reward' } }).catch(() => null);
+  if (!row) return DEFAULT_POLL_REWARD;
+  const n = Number(row.value);
+  if (!Number.isFinite(n) || n < 0) return DEFAULT_POLL_REWARD;
+  return Math.min(Math.round(n), 10000);
+}
 
 export const pollSchema = z.object({
   question: z.string().trim().min(5, 'السؤال قصير').max(160),
@@ -58,5 +77,23 @@ export async function votePoll(userId: string, pollId: string, choice: number) {
     if ((e as { code?: string }).code === 'P2002') throw new ApiError(409, 'صوّتت في الاستطلاع ده بالفعل.', 'ALREADY_VOTED');
     throw e;
   }
-  return { ok: true };
+
+  // One reward per member per poll. The idempotency key is the second guard:
+  // even if two requests race past the unique vote row, the ledger pays once.
+  const reward = await pollReward();
+  let awarded = 0;
+  if (reward > 0) {
+    const { awardPoints } = await import('./points');
+    const result = await awardPoints({
+      userId,
+      amount: reward,
+      reason: 'POLL_REWARD',
+      refType: 'poll',
+      refId: pollId,
+      note: 'مكافأة تصويت',
+      idempotencyKey: `poll:${pollId}:${userId}`
+    }).catch(() => null);
+    if (result && !result.duplicate) awarded = reward;
+  }
+  return { ok: true, awarded };
 }
