@@ -71,6 +71,14 @@ export default function SettingsPage() {
       .finally(() => setLoading(false));
   }, []);
 
+  // Deep links from the app (e.g. the reminder banner's /settings#telegram) have
+  // to scroll after the session loads, because this page renders its cards late.
+  useEffect(() => {
+    if (loading) return;
+    const id = window.location.hash.replace('#', '');
+    if (id) document.getElementById(id)?.scrollIntoView({ block: 'start' });
+  }, [loading]);
+
   // Country the connection actually comes from — shown next to the picker so a
   // member can see the difference between what they declared and reality.
   useEffect(() => {
