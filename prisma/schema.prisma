@@ -437,6 +437,9 @@ model Video {
   authorId        String
   caption         String        @db.Text
   hashtags        String[]      @default([])
+  /// A post is either a video or a still image. Image posts carry the picture in
+  /// playbackUrl and thumbnailUrl, and the feed renders them as images.
+  mediaKind       MediaKind     @default(VIDEO)
   status          VideoStatus   @default(PROCESSING)
   visibility      Visibility    @default(PUBLIC)
   provider        MediaProvider @default(CLOUDINARY)
@@ -1103,6 +1106,9 @@ enum AutoPilotKind {
   OFFER
   TIP
   MILESTONE
+  /// A written platform notice. Copy comes from the rule itself (`headline`
+  /// and `message`) instead of being generated from platform numbers.
+  ANNOUNCE
 }
 
 /// One automation rule. The engine picks the rules whose `nextRunAt` is due and
@@ -1139,6 +1145,11 @@ model AutoPilot {
   sentTodayDate String? // YYYY-MM-DD, resets the counter
 
   // ---- copy ---------------------------------------------------------------
+  /// Headline of an ANNOUNCE rule. Ignored by the generated kinds.
+  headline String?
+  /// Body of an ANNOUNCE rule. Several variants can be separated by a line
+  /// containing only `---`; the engine rotates them so no two sends repeat.
+  message String? @db.Text
   /// Optional seed phrases the generator mixes into the copy.
   tone    String @default("energetic")
   ctaText String @default("افتح المنصة الآن")
@@ -1308,6 +1319,11 @@ enum WalletKind {
 enum OfferwallStatus {
   CREDITED
   REVERSED
+}
+
+enum MediaKind {
+  VIDEO
+  IMAGE
 }
 
 enum AutopilotDraftStatus {

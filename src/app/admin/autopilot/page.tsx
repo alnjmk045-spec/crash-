@@ -7,7 +7,7 @@ import { api, ApiClientError } from '@/lib/client';
 type Rule = {
   id: string;
   name: string;
-  kind: 'VIDEO' | 'OFFER' | 'TIP' | 'MILESTONE';
+  kind: 'VIDEO' | 'OFFER' | 'TIP' | 'MILESTONE' | 'ANNOUNCE';
   status: 'ACTIVE' | 'PAUSED';
   minFollowers: number;
   includeAdmins: boolean;
@@ -21,6 +21,8 @@ type Rule = {
   quietStart: number;
   quietEnd: number;
   tone: string;
+  headline: string | null;
+  message: string | null;
   ctaText: string;
   ctaLink: string;
   lastRunAt: string | null;
@@ -50,7 +52,17 @@ const KIND_LABEL: Record<Rule['kind'], string> = {
   VIDEO: 'فيديوهات جديدة',
   OFFER: 'عروض',
   TIP: 'نصائح',
-  MILESTONE: 'إنجازات'
+  MILESTONE: 'إنجازات',
+  ANNOUNCE: 'إعلان مكتوب'
+};
+
+type Draft = {
+  id: string;
+  caption: string;
+  status: string;
+  mediaUrl: string | null;
+  error: string | null;
+  createdAt: string;
 };
 
 function fmt(dt: string | null) {
@@ -74,6 +86,14 @@ export default function AutoPilotPage() {
   const [toInApp, setToInApp] = useState(true);
   const [toPush, setToPush] = useState(false);
   const [toTelegramDm, setToTelegramDm] = useState(false);
+  const [headline, setHeadline] = useState('');
+  const [message, setMessage] = useState('');
+
+  // publish an image post to the feed
+  const drafts = useAdminData<{ drafts: Draft[] }>('/api/admin/autopilot/content');
+  const [postCaption, setPostCaption] = useState('');
+  const [postMedia, setPostMedia] = useState('');
+  const [postDraft, setPostDraft] = useState('');
 
   const [channelId, setChannelId] = useState('');
   const [channelBusy, setChannelBusy] = useState(false);
@@ -108,11 +128,32 @@ export default function AutoPilotPage() {
             toChannel,
             toInApp,
             toPush,
-            toTelegramDm
+            toTelegramDm,
+            headline: kind === 'ANNOUNCE' ? headline.trim() : undefined,
+            message: kind === 'ANNOUNCE' ? message.trim() : undefined
           }
         }),
       'تم إنشاء القاعدة وتفعيلها ✅'
     );
+  }
+
+  async function publishImage() {
+    await act(
+      'publish',
+      () =>
+        api('/api/admin/autopilot/publish', {
+          method: 'POST',
+          json: {
+            draftId: postDraft || undefined,
+            mediaUrl: postDraft ? undefined : postMedia.trim(),
+            caption: postCaption.trim() || undefined
+          }
+        }),
+      'تم نشر الصورة في الفيد ✅'
+    );
+    setPostCaption('');
+    setPostMedia('');
+    setPostDraft('');
   }
 
   async function toggle(rule: Rule) {
@@ -245,6 +286,30 @@ export default function AutoPilotPage() {
           </div>
         </div>
 
+        {kind === 'ANNOUNCE' && (
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <label className="block sm:col-span-2">
+              <span className="label">العنوان</span>
+              <input
+                className="input"
+                maxLength={120}
+                placeholder="🎁 مكافأتك اليومية مستنياك"
+                value={headline}
+                onChange={(e) => setHeadline(e.target.value)}
+              />
+            </label>
+            <label className="block sm:col-span-2">
+              <span className="label">النص (نسخة لكل إرسال مفصولة بسطر فيه ---)</span>
+              <textarea
+                className="input min-h-[96px]"
+                maxLength={2000}
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+              />
+            </label>
+          </div>
+        )}
+
         <div className="mt-3 flex flex-wrap gap-4 text-sm">
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={toChannel} onChange={(e) => setToChannel(e.target.checked)} />
@@ -267,6 +332,69 @@ export default function AutoPilotPage() {
         <button className="btn btn-gold mt-4" disabled={busy === 'create' || name.trim().length < 2} onClick={create}>
           {busy === 'create' ? 'جارٍ الإنشاء…' : 'إنشاء وتفعيل'}
         </button>
+      </Panel>
+
+      {/* Publish an image post */}
+      <Panel>
+        <h3 className="heading mb-2 text-sm">نشر صورة في الفيد</h3>
+        <p className="muted mb-3 text-xs">
+          الصورة بتظهر لكل أعضاء المنصة في صفحة الفيد. النشر يدوي دايمًا: الطيار الآلي بيكتب، وإنت اللي بتنشر.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block sm:col-span-2">
+            <span className="label">الكابشن</span>
+            <textarea
+              className="input min-h-[72px]"
+              maxLength={600}
+              value={postCaption}
+              onChange={(e) => setPostCaption(e.target.value)}
+            />
+          </label>
+          <label className="block">
+            <span className="label">رابط الصورة</span>
+            <input
+              className="input"
+              dir="ltr"
+              placeholder="https://res.cloudinary.com/..."
+              value={postMedia}
+              onChange={(e) => setPostMedia(e.target.value)}
+              disabled={!!postDraft}
+            />
+          </label>
+          <label className="block">
+            <span className="label">أو مسودة جاهزة</span>
+            <select className="input" value={postDraft} onChange={(e) => setPostDraft(e.target.value)}>
+              <option value="">— بدون —</option>
+              {(drafts.data?.drafts ?? [])
+                .filter((d) => d.status !== 'PUBLISHED' && d.mediaUrl)
+                .map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.caption.slice(0, 48)}
+                  </option>
+                ))}
+            </select>
+          </label>
+        </div>
+        {(postMedia || postDraft) && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={postDraft ? (drafts.data?.drafts.find((d) => d.id === postDraft)?.mediaUrl ?? '') : postMedia}
+            alt="معاينة الصورة"
+            className="mt-3 max-h-56 rounded-lg border border-white/10 object-contain"
+          />
+        )}
+        <button
+          className="btn btn-gold mt-4"
+          disabled={busy === 'publish' || (!postDraft && (!postMedia.trim() || !postCaption.trim()))}
+          onClick={publishImage}
+        >
+          {busy === 'publish' ? 'جارٍ النشر…' : 'انشر في الفيد'}
+        </button>
+        {(drafts.data?.drafts.length ?? 0) > 0 && (
+          <p className="muted mt-2 text-xs">
+            مسودات الطيار الآلي: {drafts.data?.drafts.length} — آخر حالة: {drafts.data?.drafts[0]?.status}
+          </p>
+        )}
       </Panel>
 
       {/* Rules */}

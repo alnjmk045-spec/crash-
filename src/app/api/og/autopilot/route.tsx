@@ -26,6 +26,7 @@ const KIND_META: Record<string, { tag: string; accent: string }> = {
   offer: { tag: 'عرض حصري', accent: '#ff5c8a' },
   milestone: { tag: 'أرقام المنصة', accent: '#7fd1e0' },
   tip: { tag: 'نصيحة احترافية', accent: '#a78bfa' },
+  announce: { tag: 'إعلان من المنصة', accent: '#d4af37' },
   vip: { tag: 'مستوى VIP', accent: '#ffb020' }
 };
 
