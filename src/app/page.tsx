@@ -9,6 +9,7 @@ import { HomeSearch } from '@/components/HomeSearch';
 import StartHere from '@/components/StartHere';
 import { bump } from '@/lib/metrics';
 import { AdSlot } from '@/components/AdSlot';
+import SponsoredAd from '@/components/SponsoredAd';
 import { AdSenseUnit } from '@/components/AdSense';
 import { AdsterraNativeBanner } from '@/components/Adsterra';
 import { getChipBalance } from '@/lib/chips';
@@ -266,6 +267,7 @@ export default async function HomePage() {
         </Section>
 
         <aside className="space-y-4">
+          <SponsoredAd />
           {settings?.adsEnabled && <AdSlot placement="BANNER" />}
           <AdSenseUnit format="rectangle" />
           <AdsterraNativeBanner className="mt-4" />
