@@ -43,12 +43,16 @@ export async function notify(args: {
 async function mirrorToTelegram(args: { userId: string; title: string; body?: string; link?: string }) {
   const user = await prisma.user.findUnique({ where: { id: args.userId }, select: { telegramId: true } });
   if (!user?.telegramId) return;
-  const { sendTelegramMessage, esc } = await import('./telegram');
+  const { sendTelegramMessageDetailed, esc } = await import('./telegram');
   const base = SITE_URL;
   const lines = [`<b>${esc(args.title)}</b>`];
   if (args.body) lines.push(esc(args.body));
   if (args.link) lines.push(`${base}${args.link.startsWith('/') ? '' : '/'}${args.link}`);
-  await sendTelegramMessage(user.telegramId, lines.join('\n'), { markdown: true });
+  const r = await sendTelegramMessageDetailed(user.telegramId, lines.join('\n'), { markdown: true });
+  // Delivery proof: every attempt and Telegram's answer is kept, so "did it reach Telegram" is a DB question.
+  await prisma.telegramSendLog
+    .create({ data: { userId: args.userId, chatId: user.telegramId, title: args.title.slice(0, 200), ok: r.ok, error: r.error, messageId: r.messageId } })
+    .catch(() => null);
 }
 
 /**

@@ -2,6 +2,8 @@ import { prisma } from './db';
 import { notify } from './notify';
 import { boundaryDue, cairoClock, cairoMidnightUtc } from './shift';
 
+const cairoDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' });
+
 /**
  * Shift start/end notifications (owner decision, 2026-12-03): staff get a
  * notification when their working hours start and when they end.
@@ -12,7 +14,9 @@ import { boundaryDue, cairoClock, cairoMidnightUtc } from './shift';
  * delays a notification instead of dropping it, and a same-day dedupe on the
  * title keeps it to exactly one send per boundary per day.
  */
-export const SWEEP_WINDOW_MIN = 60;
+export const SWEEP_WINDOW_MIN = 180;
+/** A boundary later than this is sent with a "late" line carrying the time it was due. */
+const LATE_NOTE_AFTER_MIN = 10;
 const THROTTLE_KEY = 'shiftSweep:lastRun';
 const THROTTLE_MS = 5 * 60_000;
 
@@ -36,11 +40,24 @@ export async function runShiftBoundarySweep(now: Date = new Date()): Promise<{ s
     const boundary = boundaryDue(shift, day, minutes, SWEEP_WINDOW_MIN);
     if (!boundary) continue;
     const title = boundary === 'start' ? '🟢 بدأ وقت العمل' : '🔔 انتهى وقت العمل';
+    // Atomic claim: one row per staff member, boundary and Cairo day. The unique key makes a second,
+    // concurrent sweep fail here instead of sending a duplicate.
+    const dueMin = boundary === 'start' ? shift.startMin : shift.endMin;
+    const lateMin = (minutes - dueMin + 1440) % 1440;
+    const dueAt = new Date(now.getTime() - lateMin * 60_000);
+    const claimDay = cairoDay.format(dueAt);
     const already = await prisma.notification.findFirst({
       where: { userId: shift.userId, title: { startsWith: title }, createdAt: { gte: midnight } },
       select: { id: true }
     });
     if (already) continue;
+    try {
+      await prisma.shiftAlertClaim.create({ data: { userId: shift.userId, boundary, day: claimDay } });
+    } catch {
+      continue; // another sweep already claimed this alert
+    }
+    const lateLine =
+      lateMin > LATE_NOTE_AFTER_MIN ? `\n\n⏱️ تنبيه متأخر: كان موعده الساعة ${fmtT(dueMin)} بتوقيت القاهرة.` : '';
     const delivered = await notify({
       userId: shift.userId,
       type: 'SYSTEM',
@@ -60,15 +77,19 @@ export async function runShiftBoundarySweep(now: Date = new Date()): Promise<{ s
               'نتمنى لك شفتًا موفقًا ومليئًا بالإنجازات. 💛',
               '',
               'ملاحظة: تختلف مواعيد بداية ونهاية الشفت حسب جدول العمل المحدد لكل موظف.'
-            ].join('\n')
+            ].join('\n') + lateLine
           : [
               'نشكرك على مجهودك والتزامك خلال شفت اليوم. انتهت ساعات عملك الرسمية، ونرجو منك تسجيل الانصراف من خلال صفحة التقارير اليومية لضمان توثيق ساعات عملك بشكل صحيح.',
               '',
               'نتمنى لك وقتًا سعيدًا وراحة مستحقة. 💛'
-            ].join('\n'),
+            ].join('\n') + lateLine,
       link: '/admin/daily',
       awaitTelegram: true
     }).catch(() => null);
+    if (!delivered) {
+      // Nothing was created: free the claim so the next sweep can retry inside the window.
+      await prisma.shiftAlertClaim.deleteMany({ where: { userId: shift.userId, boundary, day: claimDay } }).catch(() => null);
+    }
     if (delivered) sent += 1;
   }
   return { sent };

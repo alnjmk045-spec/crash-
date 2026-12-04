@@ -84,6 +84,33 @@ export async function tgCall<T = unknown>(method: string, payload?: Record<strin
   }
 }
 
+/** Like sendTelegramMessage but reports whether Telegram accepted it, and why not. */
+export async function sendTelegramMessageDetailed(
+  chatId: string | number,
+  text: string,
+  opts?: { markdown?: boolean; disablePreview?: boolean }
+): Promise<{ ok: boolean; error?: string; messageId?: string }> {
+  const { token } = await getTelegramConfig();
+  if (!token) return { ok: false, error: 'no bot token' };
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text,
+        parse_mode: opts?.markdown === false ? undefined : 'HTML',
+        disable_web_page_preview: opts?.disablePreview ?? true
+      })
+    });
+    const json = (await res.json()) as { ok: boolean; result?: { message_id?: number }; description?: string };
+    if (!json.ok) return { ok: false, error: (json.description || `http ${res.status}`).slice(0, 300) };
+    return { ok: true, messageId: json.result?.message_id != null ? String(json.result.message_id) : undefined };
+  } catch (e) {
+    return { ok: false, error: (e instanceof Error ? e.message : 'fetch failed').slice(0, 300) };
+  }
+}
+
 export type InlineButton = { text: string; callback_data?: string; url?: string };
 export type InlineKeyboard = InlineButton[][];
 
