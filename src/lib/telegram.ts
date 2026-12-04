@@ -153,6 +153,11 @@ export async function sendTelegramPhoto(
   return sendTelegramMessage(chatId, caption, opts);
 }
 
+/** Delete a message in a private chat (used to remove a typed password right after reading it). */
+export async function deleteTelegramMessage(chatId: string | number, messageId: number) {
+  return tgCall('deleteMessage', { chat_id: chatId, message_id: messageId });
+}
+
 /** Edit an existing bot message (used for menu navigation via callback buttons). */export async function editTelegramMessage(
   chatId: string | number,
   messageId: number,

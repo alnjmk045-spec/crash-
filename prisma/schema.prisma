@@ -1683,3 +1683,11 @@ model HiringSession {
   data       Json     @default("{}")
   updatedAt  DateTime @updatedAt
 }
+
+/// Registration flow state in the bot. data keeps a bcrypt hash of the first password entry, never the password.
+model RegSession {
+  telegramId String   @id
+  step       String
+  data       Json     @default("{}")
+  updatedAt  DateTime @updatedAt
+}

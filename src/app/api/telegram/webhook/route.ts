@@ -5,6 +5,8 @@ import { notify } from '@/lib/notify';
 import { audit } from '@/lib/audit';
 import { shiftSummaryAr } from '@/lib/shift';
 import { handleHiringText, handleHiringCallback } from '@/lib/hiring-bot';
+import { handleRegisterText, handleRegisterCallback, registerPromptScreen } from '@/lib/register-bot';
+import { commandNeedsAccount, callbackNeedsAccount } from '@/lib/bot-gate';
 import { claimDailyBonus, CASINO_GAMES } from '@/lib/casino';
 import {
   sendTelegramMessage,
@@ -586,7 +588,35 @@ async function handleCallback(cq: NonNullable<TgUpdate['callback_query']>) {
     await handleHiringCallback(cq);
     return;
   }
+  // Signup from the bot (/register) runs on its own session, before any player menu.
+  if (data.startsWith('reg:')) {
+    const reg = await handleRegisterCallback(cq.from, data.slice(4));
+    await answerCallback(cq.id, reg ? undefined : 'الإجراء ده مش متاح.');
+    if (reg && chatId) {
+      const edited = messageId
+        ? await editTelegramMessage(chatId, messageId, reg.text, { markdown: true, keyboard: reg.keyboard })
+        : false;
+      if (!edited) await sendTelegramMessage(chatId, reg.text, { markdown: true, keyboard: reg.keyboard });
+    }
+    return;
+  }
+
   const owner = await isTelegramOwner(cq.from.id);
+
+  // Player buttons need a platform account; signup, linking, hiring and help stay open.
+  if (!owner && callbackNeedsAccount(data)) {
+    const linked = await linkedUser(cq.from.id);
+    if (!linked) {
+      const gate = registerPromptScreen();
+      await answerCallback(cq.id, 'محتاج حساب الأول.');
+      if (chatId && messageId) {
+        const edited = await editTelegramMessage(chatId, messageId, gate.text, { markdown: true, keyboard: gate.keyboard });
+        if (edited) return;
+      }
+      if (chatId) await sendTelegramMessage(chatId, gate.text, { markdown: true, keyboard: gate.keyboard });
+      return;
+    }
+  }
 
   let screen: { text: string; keyboard: ReturnType<typeof userMenu> } | null = null;
 
@@ -686,8 +716,18 @@ export async function POST(req: Request) {
     // /jobs and the guided application answers; any other command falls through unchanged.
     if (await handleHiringText(chatId, msg.from, text)) return Response.json({ ok: true });
 
+    // /register and its guided answers (email, username, password). Separate from hiring.
+    if (await handleRegisterText(chatId, msg.from, text, msg.message_id)) return Response.json({ ok: true });
+
     const [rawCmd, ...args] = text.split(/\s+/);
     const cmd = rawCmd.toLowerCase().split('@')[0];
+
+    // Player features need a platform account. Hiring, linking and signup stay open to everyone.
+    if (!owner && commandNeedsAccount(cmd) && !(await linkedUser(fromId))) {
+      const gate = registerPromptScreen();
+      await sendTelegramMessage(chatId, gate.text, { markdown: true, keyboard: gate.keyboard });
+      return Response.json({ ok: true });
+    }
 
     switch (cmd) {
       case '/start': {
