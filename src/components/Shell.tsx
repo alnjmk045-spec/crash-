@@ -29,29 +29,21 @@ type NavItem = { href: string; key: keyof typeof labels.ar; icon: string };
 /** Primary navigation — the spine of the product (spec §1). */
 const NAV: NavItem[] = [
   { href: '/', key: 'home', icon: 'M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9Z' },
-  { href: '/offers', key: 'offers', icon: 'M20.59 13.41 12 22 2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82ZM7 7h.01' },
-  // Sports is disabled per the owner's decision (see lib/feature-flags).
-  ...(SPORTS_ENABLED
-    ? ([{ href: '/sports', key: 'sports', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0 0v-4m0-4a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm-8-3h4m8 0h4M4 17h4m8 0h4' }] as NavItem[])
-    : []),
+  { href: '/earn', key: 'earn', icon: 'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6' },
+  { href: '/rewards', key: 'rewards', icon: 'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9L12 3Z' },
+  { href: '/store', key: 'store', icon: 'M6 7h12l1 13H5L6 7Zm3 0a3 3 0 0 1 6 0' },
   { href: '/casino', key: 'casino', icon: 'M12 3 4 7v5c0 5 3.4 8.4 8 9 4.6-.6 8-4 8-9V7l-8-4Zm0 5.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7Z' },
   { href: '/shorts', key: 'videos', icon: 'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm4 4v8l6-4-6-4Z' },
-  { href: '/rewards', key: 'rewards', icon: 'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6' },
-  { href: '/messages', key: 'chat', icon: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Zm-12-1h6m-6 3h4' },
   { href: '/account', key: 'account', icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0' }
 ];
 
 /** Secondary quick-action rail — the "many buttons" layer under the header. */
 const QUICK: NavItem[] = [
   { href: '/download', key: 'download', icon: 'M12 3v12m0 0 4-4m-4 4-4-4M5 21h14' },
-  { href: '/rewards', key: 'rewards', icon: 'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6' },
+  { href: '/offers', key: 'offers', icon: 'M20.59 13.41 12 22 2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82ZM7 7h.01' },
+  { href: '/messages', key: 'chat', icon: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Zm-12-1h6m-6 3h4' },
   { href: '/vip', key: 'vip', icon: 'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9L12 3Z' },
   { href: '/invite', key: 'invite', icon: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm13 14v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8' },
-  // Leaderboards are disabled per the owner's decision (see lib/feature-flags).
-  ...(LEADERBOARD_ENABLED
-    ? ([{ href: '/leaderboard', key: 'leaderboard', icon: 'M8 21h8m-4-4v4M6 3h12v5a6 6 0 0 1-12 0V3Zm12 2h3a3 3 0 0 1-3 3M6 5H3a3 3 0 0 0 3 3' }] as NavItem[])
-    : []),
-  { href: '/contest', key: 'contest', icon: 'M8 21h8m-4-4v4M6 3h12v5a6 6 0 0 1-12 0V3Zm12 2h3a3 3 0 0 1-3 3M6 5H3a3 3 0 0 0 3 3' },
   { href: '/studio', key: 'studio', icon: 'M4 6h16v12H4V6Zm0 4h16M9 14h6' },
   { href: '/support', key: 'support', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-4h.01M9.5 9a2.5 2.5 0 1 1 4 2c-.9.7-1.5 1.2-1.5 2.5' },
   { href: '/settings', key: 'settings', icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7.5 7.5 0 0 0-2-1.2L14.6 3h-4l-.4 2.4a7.5 7.5 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5a7.4 7.4 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-1a7.5 7.5 0 0 0 2 1.2l.4 2.4h4l.4-2.4a7.5 7.5 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2Z' }
@@ -60,14 +52,9 @@ const QUICK: NavItem[] = [
 /** Mobile bottom bar — exactly the six destinations from the spec. */
 const MOBILE: NavItem[] = [
   { href: '/', key: 'home', icon: 'M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9Z' },
-  { href: '/offers', key: 'offers', icon: 'M20.59 13.41 12 22 2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82ZM7 7h.01' },
-  ...(SPORTS_ENABLED
-    ? ([{ href: '/sports', key: 'sports', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0 0v-4m0-4a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm-8-3h4m8 0h4M4 17h4m8 0h4' }] as NavItem[])
-    : []),
-  { href: '/casino', key: 'casino', icon: 'M12 3 4 7v5c0 5 3.4 8.4 8 9 4.6-.6 8-4 8-9V7l-8-4Zm0 5.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7Z' },
-  { href: '/shorts', key: 'videos', icon: 'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm4 4v8l6-4-6-4Z' },
-  { href: '/rewards', key: 'rewards', icon: 'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6' },
-  { href: '/messages', key: 'chat', icon: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Zm-12-1h6m-6 3h4' },
+  { href: '/earn', key: 'earn', icon: 'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6' },
+  { href: '/rewards', key: 'rewards', icon: 'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9L12 3Z' },
+  { href: '/store', key: 'store', icon: 'M6 7h12l1 13H5L6 7Zm3 0a3 3 0 0 1 6 0' },
   { href: '/account', key: 'account', icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0' }
 ];
 
@@ -546,20 +533,24 @@ const LEGAL_LINKS = [
 ] as const;
 
 const FOOTER_LINKS = [
-  { href: '/shorts', ar: 'شورتس', en: 'Shorts' },
-  { href: '/offers', ar: 'العروض', en: 'Offers' },
-  ...(SPORTS_ENABLED ? [{ href: '/sports', ar: 'الرياضة', en: 'Sports' }] : []),
-  { href: '/casino', ar: 'الكازينو', en: 'Casino' },
-  { href: '/games', ar: 'الألعاب', en: 'Games' },
+  { href: '/earn', ar: 'اكسب نقاط', en: 'Earn' },
+  { href: '/tasks', ar: 'المهام اليومية', en: 'Daily tasks' },
   { href: '/rewards', ar: 'المكافآت', en: 'Rewards' },
-  { href: '/tasks', ar: 'المهام', en: 'Tasks' },
+  { href: '/games', ar: 'الألعاب', en: 'Games' },
+  { href: '/shorts', ar: 'شورتس', en: 'Shorts' },
+  { href: '/casino', ar: 'الكازينو', en: 'Casino' },
+  ...(SPORTS_ENABLED ? [{ href: '/sports', ar: 'الرياضة', en: 'Sports' }] : []),
+  { href: '/offers', ar: 'العروض', en: 'Offers' },
+  { href: '/coupons', ar: 'الكوبونات', en: 'Coupons' },
+  { href: '/contest', ar: 'المسابقات', en: 'Contests' },
+  { href: '/polls', ar: 'الاستطلاعات', en: 'Polls' },
+  { href: '/store', ar: 'متجر الخدمات', en: 'Services store' },
   { href: '/wallet', ar: 'المحفظة', en: 'Wallet' },
   { href: '/vip', ar: 'VIP', en: 'VIP' },
   { href: '/premium', ar: 'الباقات', en: 'Plans' },
   { href: '/invite', ar: 'ادعُ أصدقاءك', en: 'Invite' },
-  { href: '/download', ar: 'تحميل التطبيق', en: 'Download app' },
   { href: '/support', ar: 'الدعم', en: 'Support' }
-]
+];
 
 function Footer({ lang }: { lang: Lang }) {
   const year = new Date().getFullYear();
@@ -656,6 +647,8 @@ const labels = {
     casino: 'الكازينو',
     wallet: 'المحفظة',
     rewards: 'المكافآت',
+    earn: 'اكسب',
+    store: 'المتجر',
     offers: 'العروض',
     account: 'حسابي',
     chat: 'الرسائل',
@@ -699,6 +692,8 @@ const labels = {
     casino: 'Casino',
     wallet: 'Wallet',
     rewards: 'Rewards',
+    earn: 'Earn',
+    store: 'Store',
     offers: 'Offers',
     account: 'Account',
     chat: 'Chat',

@@ -35,58 +35,63 @@ export const NAV_GROUPS: NavGroup[] = [
     ]
   },
   {
-    title: 'المستخدمون والمحتوى',
+    title: 'المستخدمون والدعم',
     items: [
       { href: '/admin/users', label: 'المستخدمون', perm: 'users.read', icon: ICON.users },
       { href: '/admin/verifications', label: 'توثيق الحسابات', perm: 'users.read', icon: ICON.badge },
-      { href: '/admin/videos', label: 'الفيديوهات', perm: 'videos.read', icon: ICON.video },
-      { href: '/admin/reports', label: 'البلاغات', perm: 'reports.read', icon: ICON.flag },
-      { href: '/admin/messages', label: 'بلاغات المحادثات', perm: 'reports.read', icon: ICON.flag },
-      { href: '/admin/broadcast', label: 'إشعارات جماعية', perm: 'users.read', icon: ICON.send }
-    ]
-  },
-  {
-    title: 'المال',
-    items: [
-      { href: '/admin/balance', label: 'إضافة رصيد', perm: 'users.write', icon: ICON.coins },
-      { href: '/admin/balance-requests', label: 'طلبات الرصيد', perm: 'balance.request', icon: ICON.coins },
-      { href: '/admin/earnings', label: 'الأرباح', perm: 'earnings.read', icon: ICON.wallet },
-      { href: '/admin/payouts', label: 'طلبات الصرف', perm: 'payouts.review', icon: ICON.bank },
-      { href: '/admin/revenue', label: 'الإيرادات', perm: 'settings.read', icon: ICON.chart },
-      { href: '/admin/orders', label: 'طلبات الاشتراك', perm: 'settings.read', icon: ICON.card },
-      { href: '/admin/campaigns', label: 'الحملات', perm: 'ads.read', icon: ICON.megaphone },
-      { href: '/admin/ad-requests', label: 'طلبات الإعلانات', perm: 'ads.read', icon: ICON.megaphone },
-      { href: '/admin/coupons', label: 'الكوبونات', perm: 'settings.read', icon: ICON.card },
-      { href: '/admin/polls', label: 'الاستطلاعات', perm: 'settings.read', icon: ICON.chart },
-      { href: '/admin/contest', label: 'المسابقات', perm: 'settings.read', icon: ICON.badge },
-      { href: '/admin/store', label: 'متجر الخدمات', perm: 'settings.read', icon: ICON.card }
-    ]
-  },
-  {
-    title: 'الدعم',
-    items: [
       { href: '/admin/tickets', label: 'تذاكر الدعم', perm: 'support.read', icon: ICON.ticket },
       { href: '/admin/tickets', label: 'التذاكر المحوّلة لقسمي', perm: 'dept', icon: ICON.ticket },
-      { href: '/admin/support-ratings', label: 'تقييمات الدعم', perm: 'support.read', icon: ICON.badge }
+      { href: '/admin/support-ratings', label: 'تقييمات الدعم', perm: 'support.read', icon: ICON.badge },
+      { href: '/admin/broadcast', label: 'إشعارات جماعية', perm: 'users.read', icon: ICON.send },
+      { href: '/admin/reports', label: 'البلاغات', perm: 'reports.read', icon: ICON.flag },
+      { href: '/admin/messages', label: 'بلاغات المحادثات', perm: 'reports.read', icon: ICON.flag }
     ]
   },
   {
-    title: 'الألعاب',
+    title: 'المحتوى',
+    items: [
+      { href: '/admin/videos', label: 'الفيديوهات', perm: 'videos.read', icon: ICON.video },
+      { href: '/admin/offers', label: 'العروض', perm: 'games.read', icon: ICON.flag },
+      { href: '/admin/polls', label: 'الاستطلاعات', perm: 'settings.read', icon: ICON.chart },
+      { href: '/admin/contest', label: 'المسابقات', perm: 'settings.read', icon: ICON.badge }
+    ]
+  },
+  {
+    title: 'الإعلانات والإيرادات',
+    items: [
+      { href: '/admin/campaigns', label: 'الحملات', perm: 'ads.read', icon: ICON.megaphone },
+      { href: '/admin/ad-requests', label: 'طلبات الإعلانات', perm: 'ads.read', icon: ICON.megaphone },
+      { href: '/admin/revenue', label: 'الإيرادات', perm: 'settings.read', icon: ICON.chart },
+      { href: '/admin/orders', label: 'طلبات الاشتراك', perm: 'settings.read', icon: ICON.card },
+      { href: '/admin/store', label: 'متجر الخدمات', perm: 'settings.read', icon: ICON.card },
+      { href: '/admin/coupons', label: 'الكوبونات', perm: 'settings.read', icon: ICON.card },
+      { href: '/admin/earnings', label: 'الأرباح', perm: 'earnings.read', icon: ICON.wallet },
+      { href: '/admin/payouts', label: 'طلبات الصرف', perm: 'payouts.review', icon: ICON.bank },
+      { href: '/admin/balance', label: 'إضافة رصيد', perm: 'users.write', icon: ICON.coins },
+      { href: '/admin/balance-requests', label: 'طلبات الرصيد', perm: 'balance.request', icon: ICON.coins }
+    ]
+  },
+  {
+    title: 'الألعاب والمهام',
     items: [
       { href: '/admin/tasks', label: 'المهام', perm: 'games.read', icon: ICON.list },
       { href: '/admin/games', label: 'الألعاب والجولات', perm: 'games.read', icon: ICON.video },
       ...(SPORTS_ENABLED
         ? [{ href: '/admin/sports', label: 'الرياضة', perm: 'games.read', icon: ICON.flag }]
         : []),
-      { href: '/admin/offers', label: 'العروض', perm: 'games.read', icon: ICON.flag },
       { href: '/admin/vip', label: 'عضوية VIP', perm: 'users.read', icon: ICON.badge }
+    ]
+  },
+  {
+    title: 'الموارد البشرية والتوظيف',
+    items: [
+      { href: '/admin/jobs', label: 'التوظيف', perm: 'hiring.manage', icon: ICON.users },
+      { href: '/admin/staff', label: 'الموظفون', perm: 'staff.shifts', icon: ICON.shield }
     ]
   },
   {
     title: 'النظام',
     items: [
-      { href: '/admin/jobs', label: 'التوظيف', perm: 'hiring.manage', icon: ICON.users },
-      { href: '/admin/staff', label: 'الموظفون', perm: 'staff.shifts', icon: ICON.shield },
       { href: '/admin/ai', label: 'Fortress AI', perm: 'settings.read', icon: ICON.robot },
       { href: '/admin/autopilot', label: 'الطيار الآلي', perm: 'users.read', icon: ICON.robot },
       { href: '/admin/security', label: 'الأمان', perm: 'audit.read', icon: ICON.shield },
