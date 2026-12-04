@@ -1713,3 +1713,36 @@ model DailyMetric {
 
   @@id([day, name])
 }
+
+enum AdRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  PAID
+  ENDED
+}
+
+/// A sponsored ad submitted by an outside business. The advertiser pays the
+/// owner directly; root marks it paid and only then does it go live.
+model AdRequest {
+  id           String           @id @default(cuid())
+  business     String
+  contactName  String
+  contactPhone String
+  contactEmail String?
+  title        String
+  body         String
+  imageUrl     String?
+  linkUrl      String
+  budgetEgp    Int
+  days         Int              @default(7)
+  status       AdRequestStatus  @default(PENDING)
+  reviewNote   String?
+  paidAt       DateTime?
+  views        Int              @default(0)
+  clicks       Int              @default(0)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  @@index([status, createdAt])
+}
