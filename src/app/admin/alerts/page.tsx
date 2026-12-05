@@ -15,7 +15,8 @@ type Alert = {
 };
 
 type Queues = {
-  payouts: number;
+  /** Absent for a staffer without payouts.review. */
+  payouts?: number;
   tickets: number;
   reports: number;
   verifications: number;
@@ -93,8 +94,8 @@ export default function AdminAlertsPage() {
 
       {queues && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {QUEUE_CARDS.map((card) => {
-            const value = queues[card.key];
+          {QUEUE_CARDS.filter((card) => typeof queues[card.key] === 'number').map((card) => {
+            const value = queues[card.key] as number;
             return (
               <Link
                 key={card.key}

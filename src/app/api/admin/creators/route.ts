@@ -20,7 +20,12 @@ export async function GET() {
     const actor = await requireStaff();
     await requirePermission(actor, 'creators.read');
 
-    const [videoAgg, flagged, earningsAgg] = await Promise.all([
+    // Creator earnings are money, and creators.read is not a financial
+    // permission. Without earnings.read the ledger is never queried and the
+    // money field is absent from each row rather than zero.
+    const canEarnings = hasPermission({ ...actor, permissions: await permissionsFor(actor) }, 'earnings.read');
+
+    const [videoAgg, flagged] = await Promise.all([
       prisma.video.groupBy({
         by: ['authorId'],
         where: { status: { not: 'DELETED' } },
@@ -28,9 +33,12 @@ export async function GET() {
         _sum: { viewCount: true, qualifiedViews: true, likeCount: true },
         _max: { createdAt: true }
       }),
-      prisma.profile.findMany({ where: { isCreator: true }, select: { userId: true } }),
-      prisma.earningsLedger.groupBy({ by: ['userId', 'status', 'currency'], _sum: { amountCents: true } })
+      prisma.profile.findMany({ where: { isCreator: true }, select: { userId: true } })
     ]);
+
+    const earningsAgg = canEarnings
+      ? await prisma.earningsLedger.groupBy({ by: ['userId', 'status', 'currency'], _sum: { amountCents: true } })
+      : [];
 
     const ids = [...new Set([...videoAgg.map((v) => v.authorId), ...flagged.map((f) => f.userId)])];
     if (ids.length === 0) {
@@ -79,7 +87,7 @@ export async function GET() {
           likes: v?._sum.likeCount ?? 0,
           followers: followers.get(u.id) ?? 0,
           lastUploadAt: v?._max.createdAt ? v._max.createdAt.toISOString() : null,
-          money: m
+          ...(canEarnings ? { money: m } : {})
         };
       })
       .sort((a, b) => b.views - a.views);
@@ -87,13 +95,14 @@ export async function GET() {
     const perms = await permissionsFor(actor);
     return ok({
       canManage: hasPermission({ ...actor, permissions: perms }, 'creators.manage'),
+      canSeeEarnings: canEarnings,
       creators,
       totals: {
         creators: creators.length,
         videos: creators.reduce((a, c) => a + c.videos, 0),
         views: creators.reduce((a, c) => a + c.views, 0),
         qualified: creators.reduce((a, c) => a + c.qualifiedViews, 0),
-        currencies: [...new Set(creators.flatMap((c) => Object.keys(c.money)))]
+        currencies: canEarnings ? [...new Set(creators.flatMap((c) => Object.keys(c.money ?? {})))] : []
       }
     });
   } catch (e) {

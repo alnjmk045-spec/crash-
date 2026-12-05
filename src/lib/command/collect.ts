@@ -21,7 +21,7 @@ import { emailConfigured } from '@/lib/email';
 import { deriveAlerts, alertCounts } from './alerts';
 import { bucketLabel, cairoDayStart, type Bucket, type Range } from './range';
 import { ago, blankPayload, cairoTime, money, n, pct, type Row, type ScreenPayload } from './types';
-import type { CommandScreenKey } from './screens';
+import { screenByKey, type CommandScreenKey } from './screens';
 
 export type CollectorContext = {
   range: Range;
@@ -152,18 +152,31 @@ async function overview(ctx: CollectorContext): Promise<ScreenPayload> {
   ]);
 
   const p = blankPayload('overview', range.key, now);
+  // Money tiles are omitted, not zeroed, for a staffer without the financial
+  // permission: a zero would read as "nothing pending", which is a different
+  // and wrong claim. Earnings and payouts each have their own owner.
+  const perms = new Set(ctx.permissions);
+  const canEarnings = ctx.isRoot || perms.has('earnings.read');
+  const canPayouts = ctx.isRoot || perms.has('payouts.review');
   p.kpis = [
     { label: 'متصل الآن', value: n(online), tone: 'jade', hint: 'آخر نشاط خلال دقيقتين' },
     { label: 'تسجيلات اليوم', value: n(signupsToday), hint: `من ${cairoTime(dayStart)}` },
     { label: 'إجمالي المستخدمين', value: n(totalUsers) },
     { label: 'نقاط صادرة اليوم', value: n(sum(pointsToday._sum.amount)), tone: 'gold' },
-    { label: 'أرباح معلّقة', value: money(sum(earningsPending._sum.amountCents)), tone: 'amber' },
-    { label: 'طلبات سحب تنتظر', value: n(payouts._count._all), tone: payouts._count._all > 0 ? 'ruby' : 'muted', hint: money(sum(payouts._sum.amountCents), 'EGP') },
+    ...(canEarnings ? [{ label: 'أرباح معلّقة', value: money(sum(earningsPending._sum.amountCents)), tone: 'amber' as const }] : []),
+    ...(canPayouts
+      ? [{
+          label: 'طلبات سحب تنتظر',
+          value: n(payouts._count._all),
+          tone: (payouts._count._all > 0 ? 'ruby' : 'muted') as 'ruby' | 'muted',
+          hint: money(sum(payouts._sum.amountCents), 'EGP')
+        }]
+      : []),
     { label: 'تذاكر مفتوحة', value: n(openTickets) },
     { label: 'بلاغات مفتوحة', value: n(openReports) },
     { label: 'فيديوهات للمراجعة', value: n(drafts) },
     { label: 'رهانات اليوم', value: n(betsToday._count._all), hint: `${n(sum(betsToday._sum.betPoints))} نقطة` },
-    { label: 'إيراد إعلانات اليوم', value: money(sum(adRevenue._sum.revenueCents)) },
+    ...(canEarnings ? [{ label: 'إيراد إعلانات اليوم', value: money(sum(adRevenue._sum.revenueCents)) }] : []),
     { label: 'نافذة القياس', value: range.label }
   ];
   p.series = [
@@ -1254,6 +1267,15 @@ export const COLLECTORS: Record<CommandScreenKey, Collector> = {
 export async function collectScreen(key: CommandScreenKey, ctx: CollectorContext): Promise<ScreenPayload> {
   const collector = COLLECTORS[key];
   if (!collector) throw new Error(`no collector for screen ${key}`);
+
+  // The permission a screen declares in SCREENS is enforced here, at the one
+  // place every caller goes through (stream, consoles API, export). Callers
+  // used to be trusted to check it, which meant a new caller could read a
+  // financial screen without anyone noticing.
+  const def = screenByKey(key);
+  if (def && !ctx.isRoot && !ctx.permissions.includes(def.permission)) {
+    throw new ApiError(403, `هذه الشاشة تحتاج صلاحية: ${def.permission}`, 'FORBIDDEN');
+  }
   const started = Date.now();
   const timeoutMs = ctx.timeoutMs ?? COLLECT_TIMEOUT_MS;
   let timer: ReturnType<typeof setTimeout> | undefined;
