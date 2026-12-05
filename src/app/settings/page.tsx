@@ -7,6 +7,7 @@ import { ImageUploader } from '@/components/ImageUploader';
 import { TelegramLinkCard } from '@/components/TelegramLinkCard';
 import DailyReminderCard from '@/components/DailyReminderCard';
 import { ChangePasswordCard } from '@/components/ChangePasswordCard';
+import { AccessibilityCard } from '@/components/AccessibilityCard';
 import { TwoFactorCard } from '@/components/TwoFactorCard';
 import { VerificationCard } from '@/components/VerificationCard';
 import { CountrySelect } from '@/components/CountrySelect';
@@ -265,6 +266,8 @@ export default function SettingsPage() {
 
           <ChangePasswordCard />
           <TwoFactorCard />
+
+          <AccessibilityCard />
 
           <div className="panel p-5">
             <h2 className="mb-3 font-semibold">اللغة</h2>

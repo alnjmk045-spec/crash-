@@ -8,6 +8,7 @@ import { WatchStage, type WatchVideo } from '@/components/WatchStage';
 import { VideoCard, type FeedVideo } from '@/components/VideoCard';
 import { AdSlot } from '@/components/AdSlot';
 import { AdsterraNativeBanner } from '@/components/Adsterra';
+import { TrackView } from '@/components/community/TrackView';
 
 export const dynamic = 'force-dynamic';
 
@@ -87,6 +88,12 @@ export default async function WatchPage({ params }: Params) {
 
   return (
     <div className="container-fx py-6">
+      <TrackView
+        kind="video"
+        targetId={video.id}
+        title={video.title || video.caption || `فيديو @${video.author.username}`}
+        href={`/v/${video.id}`}
+      />
       <nav className="mb-4 flex items-center gap-2 text-[11px] text-white/40">
         <Link href="/" className="hover:text-gold-300">الرئيسية</Link>
         <span>/</span>

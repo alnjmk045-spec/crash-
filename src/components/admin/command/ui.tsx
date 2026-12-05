@@ -1,0 +1,293 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { api, ApiClientError } from '@/lib/client';
+import type { ScreenPayload, Metric, TableBlock, SeriesBlock } from '@/lib/command/types';
+import { useCommand } from './context';
+
+/* ------------------------------------------------------------------- pieces */
+
+const TONE: Record<string, string> = {
+  gold: 'text-gold-300',
+  jade: 'text-emerald-300',
+  ruby: 'text-red-300',
+  amber: 'text-amber-300',
+  muted: 'text-white/70'
+};
+
+export function Kpi({ metric }: { metric: Metric }) {
+  return (
+    <div className="relative overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.03] p-3.5 text-start">
+      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold-400/50 to-transparent" />
+      <div className="text-[11px] leading-tight text-white/45">{metric.label}</div>
+      <div className={`mt-1 font-display text-lg font-black tabular-nums ${TONE[metric.tone ?? 'gold'] ?? TONE.gold}`} dir="ltr">
+        {metric.value}
+      </div>
+      {metric.hint && <div className="mt-0.5 text-[10px] text-white/35">{metric.hint}</div>}
+    </div>
+  );
+}
+
+export function KpiGrid({ metrics }: { metrics: Metric[] }) {
+  return (
+    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
+      {metrics.map((m) => (
+        <Kpi key={`${m.label}:${m.value}`} metric={m} />
+      ))}
+    </div>
+  );
+}
+
+/** Small bar chart over real counts. No smoothing, no invented points. */
+export function Bars({ series }: { series: SeriesBlock }) {
+  const max = Math.max(1, ...series.points.map((p) => p.y));
+  const total = series.points.reduce((a, p) => a + p.y, 0);
+  return (
+    <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-3.5">
+      <div className="mb-2 flex items-baseline justify-between gap-2">
+        <h4 className="text-xs font-semibold text-white/80">{series.title}</h4>
+        <span className="text-[10px] text-white/35" dir="ltr">
+          {total.toLocaleString('en-US')}
+        </span>
+      </div>
+      {series.points.length === 0 ? (
+        <p className="py-6 text-center text-[11px] text-white/35">مفيش بيانات في النافذة دي.</p>
+      ) : (
+        <>
+          <div className="flex h-24 items-end gap-[3px]" dir="ltr">
+            {series.points.map((p) => (
+              <div key={p.x} className="group relative flex h-full flex-1 items-end" title={`${p.x}: ${p.y}`}>
+                <div
+                  className="w-full rounded-t bg-gradient-to-t from-gold-600/70 to-gold-300 opacity-80 transition group-hover:opacity-100"
+                  style={{ height: `${Math.max(p.y ? 6 : 1.5, (p.y / max) * 100)}%` }}
+                />
+              </div>
+            ))}
+          </div>
+          <div className="mt-1 flex justify-between text-[9px] text-white/30" dir="ltr">
+            <span>{series.points[0]?.x.slice(5)}</span>
+            <span>{series.points[series.points.length - 1]?.x.slice(5)}</span>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+export function Table({ table }: { table: TableBlock }) {
+  const [q, setQ] = useState('');
+  const needle = q.trim().toLowerCase();
+  const rows = needle
+    ? table.rows.filter((r) => Object.values(r).some((v) => String(v ?? '').toLowerCase().includes(needle)))
+    : table.rows;
+
+  return (
+    <section className="overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.02]">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] px-3.5 py-2.5">
+        <h3 className="text-sm font-semibold text-white/90">{table.title}</h3>
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] text-white/35" dir="ltr">
+            {rows.length}/{table.rows.length}
+          </span>
+          {table.rows.length > 6 && (
+            <input
+              className="input h-8 w-36 text-[11px]"
+              type="search"
+              placeholder="بحث…"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              aria-label={`بحث في ${table.title}`}
+            />
+          )}
+        </div>
+      </header>
+      {table.rows.length === 0 ? (
+        <p className="px-3.5 py-8 text-center text-xs text-white/40">{table.empty ?? 'مفيش بيانات.'}</p>
+      ) : (
+        <div className="max-h-[420px] overflow-auto">
+          <table className="w-full min-w-[560px] border-collapse text-start">
+            <thead>
+              <tr>
+                {table.columns.map((c) => (
+                  <th
+                    key={c.key}
+                    className={`sticky top-0 z-10 whitespace-nowrap border-b border-white/[0.06] bg-ink-900/95 px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-gold-200/60 ${
+                      c.align === 'end' ? 'text-end' : 'text-start'
+                    }`}
+                  >
+                    {c.label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, i) => (
+                <tr key={i} className="border-b border-white/[0.03] last:border-0 hover:bg-white/[0.03]">
+                  {table.columns.map((c) => (
+                    <td
+                      key={c.key}
+                      className={`whitespace-nowrap px-3 py-2 text-[12px] text-white/80 ${c.align === 'end' ? 'text-end tabular-nums' : 'text-start'}`}
+                      dir={c.align === 'end' ? 'ltr' : undefined}
+                    >
+                      {row[c.key] === null || row[c.key] === undefined || row[c.key] === '' ? '—' : row[c.key]}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {table.note && <p className="border-t border-white/[0.05] px-3.5 py-2 text-[10px] text-white/35">{table.note}</p>}
+    </section>
+  );
+}
+
+export function Unavailable({ items }: { items: { what: string; why: string }[] }) {
+  if (items.length === 0) return null;
+  return (
+    <section className="rounded-2xl border border-amber-500/25 bg-amber-500/[0.06] p-3.5">
+      <h3 className="mb-1.5 text-xs font-bold text-amber-200">بيانات غير متاحة — وده السبب</h3>
+      <ul className="space-y-1.5">
+        {items.map((u) => (
+          <li key={u.what} className="text-[11px] leading-relaxed text-amber-100/80">
+            <span className="font-semibold text-amber-200">{u.what}:</span> {u.why}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/* -------------------------------------------------------------------- data */
+
+export function useScreenData(screenKey: string) {
+  const { range, tick } = useCommand();
+  const [data, setData] = useState<ScreenPayload | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    let alive = true;
+    api<ScreenPayload>(`/api/admin/command/${screenKey}?range=${range}`)
+      .then((r) => {
+        if (!alive) return;
+        setData(r);
+        setError(null);
+      })
+      .catch((e) => {
+        if (!alive) return;
+        setError(e instanceof ApiClientError ? e.message : 'تعذّر تحميل بيانات الشاشة');
+      })
+      .finally(() => alive && setLoading(false));
+    return () => {
+      alive = false;
+    };
+  }, [screenKey, range]);
+
+  useEffect(() => {
+    setLoading(true);
+    return load();
+  }, [load, tick]);
+
+  return { data, loading, error, reload: load };
+}
+
+export function ScreenBody({
+  data,
+  loading,
+  error,
+  onRetry,
+  compact = false
+}: {
+  data: ScreenPayload | null;
+  loading: boolean;
+  error: string | null;
+  onRetry: () => void;
+  compact?: boolean;
+}) {
+  if (loading && !data) {
+    return (
+      <div className="space-y-2.5" role="status" aria-label="جارٍ التحميل">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="skeleton h-20 w-full rounded-2xl" />
+          ))}
+        </div>
+        <div className="skeleton h-32 w-full rounded-2xl" />
+        <div className="skeleton h-48 w-full rounded-2xl" />
+      </div>
+    );
+  }
+  if (error && !data) {
+    return (
+      <div role="alert" className="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200">
+        <p>{error}</p>
+        <button type="button" className="btn btn-ghost mt-3 h-8 px-3 text-xs" onClick={onRetry}>
+          جرّب تاني
+        </button>
+      </div>
+    );
+  }
+  if (!data) return null;
+
+  return (
+    <div className="space-y-3">
+      {error && (
+        <p role="alert" className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
+          فشل التحديث الأخير: {error} — المعروض آخر بيانات نجحت.
+        </p>
+      )}
+      <KpiGrid metrics={data.kpis} />
+      {data.series.length > 0 && (
+        <div className={`grid gap-2.5 ${compact ? 'md:grid-cols-2' : 'md:grid-cols-2 xl:grid-cols-3'}`}>
+          {data.series.map((s) => (
+            <Bars key={s.title} series={s} />
+          ))}
+        </div>
+      )}
+      <Unavailable items={data.unavailable} />
+      {data.tables.map((t) => (
+        <Table key={t.title} table={t} />
+      ))}
+      {data.notes.length > 0 && (
+        <ul className="space-y-1 px-1">
+          {data.notes.map((note) => (
+            <li key={note} className="text-[10px] leading-relaxed text-white/30">
+              {note}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export function ScreenHeader({ title, blurb, screenKey }: { title: string; blurb: string; screenKey: string }) {
+  const { range } = useCommand();
+  return (
+    <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+      <div>
+        <h2 className="heading text-lg">{title}</h2>
+        <p className="muted mt-0.5 text-[11px]">{blurb}</p>
+      </div>
+      <div className="flex items-center gap-2">
+        <Link
+          className="btn btn-ghost h-8 px-2.5 text-[11px]"
+          href={`/api/admin/command/export?screen=${screenKey}&range=${range}`}
+          prefetch={false}
+        >
+          تصدير CSV
+        </Link>
+        <Link
+          className="btn btn-ghost h-8 px-2.5 text-[11px]"
+          href={`/admin/command/print?screen=${screenKey}&range=${range}`}
+          target="_blank"
+        >
+          طباعة / PDF
+        </Link>
+      </div>
+    </div>
+  );
+}
