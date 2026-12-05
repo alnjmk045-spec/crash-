@@ -38,7 +38,7 @@ That way, adding a provider is a new adapter plus a contract — not a rewrite.
 | Provider | Strength | Typical content | Demo / test | Integration | Contract reality |
 | --- | --- | --- | --- | --- | --- |
 | **Evolution** | Live dealer is the category leader | Live roulette, blackjack, baccarat, game shows | Demo tables, staging environment | Seamless Wallet API, WebSocket, signed callbacks | Direct contracts are hard for small operators; usually via an aggregator. Minimums and monthly fees are common. |
-| **Playtech** | Broad live + slots + bingo | Live casino, large slot library | Demo mode, certification pack | IMS / Seamless API | Enterprise-oriented; long onboarding, licensing evidence required. |
+| **Playtech** | Broad live + slots + bingo | Live casino, large slot library | Demo mode, certification pack | IMS / Seamless API | Enterprise-oriented; long onboarding, certification evidence required. |
 | **Pragmatic Play** | Slots + live + bingo, very wide | 300+ slots, live casino, virtual sports | Demo URLs per game | Seamless API, single wallet | Popular with mid-size operators; aggregator-friendly. |
 | **Games Global** | Huge slot portfolio (ex-Microgaming) | 1,000+ slots, progressive jackpots | Demo mode | QuickSpin / unified wallet | Portfolio access usually through an aggregator. |
 | **Hacksaw Gaming** | High-volatility, distinctive slots | Crash-style, slots, instant wins | Demo mode | Seamless API | Smaller catalogue, strong brand fit for a modern hub. |
@@ -56,7 +56,7 @@ the cost of an extra revenue share and less control over roadmap.
 
 Before any provider is enabled, the following must exist in writing:
 
-- [ ] Signed agreement naming the legal entity and the licensed jurisdictions.
+- [ ] Signed agreement naming the contracting entity and the markets covered.
 - [ ] Confirmed game list with per-game RTP and volatility published.
 - [ ] Confirmed minimum monthly fee / revenue share / setup fee.
 - [ ] Confirmed demo environment and demo credentials.

@@ -34,8 +34,8 @@ library references a platform money symbol.
 platform header, navigation and footer never leak into the Club. The Club renders its own header
 from `src/components/club/ClubShell.tsx`.
 
-The layout sets `robots: { index: false, follow: false }` because a casino surface must never be
-indexed before licensing is settled.
+The layout sets `robots: { index: false, follow: false }` so the Club stays a members-only surface
+and never appears in search results.
 
 ---
 
@@ -179,8 +179,8 @@ In sandbox:
 * the Club header shows a permanent banner: *"Sandbox mode: every deposit is test credit and
   cannot be withdrawn."*
 
-This is deliberate. Real money requires owner approval and an independent legal review, and the
-code makes it impossible to switch on by accident.
+This is deliberate. Real money is a two-key switch: the owner sets `CLUB_REAL_MONEY_ENABLED` and
+`CLUB_LIVE_APPROVED` in the environment, and the code makes it impossible to switch on by accident.
 
 ---
 

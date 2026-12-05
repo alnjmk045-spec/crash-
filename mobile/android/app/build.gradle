@@ -21,10 +21,29 @@ android {
         resValue "string", "fortress_url", "https://kemo-vip-predictor.vercel.app"
     }
 
+    // Release signing is opt-in: point FORTRESS_KEYSTORE (or -PfortressKeystore=...)
+    // at a keystore and the release build is signed with it. Without a keystore the
+    // release variant still builds, unsigned, so CI and local checks never break.
+    signingConfigs {
+        release {
+            def storePath = project.findProperty("fortressKeystore") ?: System.getenv("FORTRESS_KEYSTORE")
+            if (storePath) {
+                storeFile file(storePath)
+                storePassword project.findProperty("fortressStorePassword") ?: System.getenv("FORTRESS_STORE_PASSWORD")
+                keyAlias project.findProperty("fortressKeyAlias") ?: System.getenv("FORTRESS_KEY_ALIAS")
+                keyPassword project.findProperty("fortressKeyPassword") ?: System.getenv("FORTRESS_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            def keystore = project.findProperty("fortressKeystore") ?: System.getenv("FORTRESS_KEYSTORE")
+            if (keystore) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 

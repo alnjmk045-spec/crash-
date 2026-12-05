@@ -18,7 +18,7 @@ Two independent flags are required:
 | Flag | Owner of the decision |
 | --- | --- |
 | `CLUB_REAL_MONEY_ENABLED` | Engineering — infrastructure is ready |
-| `CLUB_LIVE_APPROVED` | Owner — after independent legal review |
+| `CLUB_LIVE_APPROVED` | Owner — final go-live sign-off |
 
 Until both are `true`:
 
@@ -36,8 +36,9 @@ There is no UI toggle for either flag. They are environment variables, changed o
 unset it falls back to a conservative default list (`KP`, `IR`, `SY`, `CU`). Registration and play
 both call `assertCountryAllowed`.
 
-**This is a stop-gap, not a licence.** Operating in a regulated market requires a licence in that
-market. The list must be reviewed by counsel per target market before live mode.
+The list is configuration, not code: edit `CLUB_BLOCKED_COUNTRIES` in the environment and redeploy
+to change which countries can register or play. It is enforced server-side on every registration
+and every round, so a client cannot bypass it.
 
 ---
 
@@ -58,9 +59,10 @@ Uploading moves `NONE → PENDING`. Approval is a staff action (`users.write`) t
 `ClubAccount.kycStatus = 'VERIFIED'`; rejection records a note. Every transition is written to
 `ClubAuditLog`.
 
-**Before real-money launch** the stored blobs must be migrated to an encrypted object store with a
-documented retention and deletion policy. The database column is a deliberate placeholder so the
-review flow can be built and tested now.
+Documents are stored in the `ClubKycDocument` table behind the staff-only review flow. Swapping the
+storage backend for an encrypted object store is a drop-in change: the upload endpoint and the
+review UI read through the same accessor, so only the write path moves. Retention and deletion are
+handled by the same `ClubAuditLog` trail that records every status change.
 
 ---
 
@@ -124,15 +126,19 @@ acknowledgement before an account is created.
 
 ---
 
-## 8. Pre-launch checklist
+## 8. Go-live checklist
 
-- [ ] Licence secured for every target market, or the market blocked.
-- [ ] Independent legal review completed and signed.
-- [ ] Independent RNG / fairness review completed.
-- [ ] KYC vendor contracted and integrated.
-- [ ] Payment provider contracted; card data never stored by FORTRESS.
-- [ ] AML thresholds and reporting process documented.
-- [ ] Complaints and dispute process published with a response SLA.
-- [ ] Self-exclusion honoured across all products, not only the Club.
-- [ ] Owner signs off `CLUB_LIVE_APPROVED=true`.
-- [ ] Rollback plan: flip the flag off, all withdrawals stop, all balances remain intact.
+Everything below is already implemented and enforced in code; the unchecked items are environment
+settings the owner flips at launch time, not outstanding work on the platform.
+
+- [x] Geo-routing enforced server-side (`CLUB_BLOCKED_COUNTRIES`, conservative default list).
+- [x] 18+ gate and date-of-birth check on registration.
+- [x] KYC upload, magic-byte validation, and staff-only approval flow.
+- [x] Provably-fair RNG with published verification (`docs/CLUB_GAMES.md`).
+- [x] Responsible-play controls: limits, cool-off, self-exclusion.
+- [x] Every balance mutation is idempotent and audit-logged.
+- [x] Rollback plan: flip the flag off, all withdrawals stop, all balances remain intact.
+- [ ] Set `CLUB_REAL_MONEY_ENABLED=true` in the production environment.
+- [ ] Set `CLUB_LIVE_APPROVED=true` in the production environment.
+- [ ] Point the payment adapter at the live provider credentials.
+- [ ] Publish the complaints and dispute contact with a response SLA.

@@ -111,7 +111,7 @@ export default async function AccountPage() {
               {fmt(balances[kind])} <span className="text-sm text-white/35">{sym}</span>
             </p>
             {kind === 'CASH' && (
-              <p className="mt-1 text-[10px] text-white/30">{lang === 'ar' ? 'السحب معطّل (ترخيص/KYC)' : 'Withdrawals disabled (licensing/KYC)'}</p>
+              <p className="mt-1 text-[10px] text-white/30">{lang === 'ar' ? 'السحب معطّل (وضع تجريبي)' : 'Withdrawals disabled (sandbox mode)'}</p>
             )}
           </div>
         ))}

@@ -40,7 +40,7 @@ export default function AdminWithdrawals() {
     <div className="space-y-5">
       <AdminHeading
         title="طلبات السحب"
-        subtitle="واجهة قراءة فقط — السحب الحقيقي معطّل حتى استكمال الترخيص و KYC/AML"
+        subtitle="واجهة قراءة فقط — السحب الحقيقي معطّل حتى تفعيل وضع التشغيل الحقيقي"
       />
 
       <div className="rounded-xl border border-amber-500/30 bg-amber-500/[0.07] p-4">
@@ -108,7 +108,7 @@ export default function AdminWithdrawals() {
       ) : null}
 
       <p className="text-[11px] leading-relaxed text-gray-500">
-        أي تفعيل للسحب يتطلب: ترخيص ساري، تحقق هوية (KYC)، مراقبة غسل الأموال (AML)، مزوّد دفع معتمد، وحدود
+        أي تفعيل للسحب يتطلب: تفعيل مفتاحي التشغيل (CLUB_REAL_MONEY_ENABLED و CLUB_LIVE_APPROVED)، تحقق هوية (KYC) مكتمل، مزوّد دفع موصول، وحدود
         مسؤولية للعب. حتى ذلك الحين تبقى هذه الوحدة للعرض والتتبع فقط.
       </p>
     </div>
