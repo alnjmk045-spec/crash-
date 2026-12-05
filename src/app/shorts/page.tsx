@@ -259,7 +259,7 @@ export default function ShortsPage() {
       ) : (
         <div
           ref={containerRef}
-          className="no-scrollbar h-[calc(100vh-9rem)] snap-y snap-mandatory overflow-y-scroll rounded-2xl"
+          className="no-scrollbar h-[calc(100dvh-15rem)] snap-y snap-mandatory overflow-y-scroll rounded-2xl"
         >
           {items.map((s, i) => (
             <Fragment key={s.id}>
