@@ -1,7 +1,15 @@
 import { z } from 'zod';
 import { ok, handleError, readJson, ApiError } from '@/lib/http';
 import { oracleActor, requireOracleStaff } from '@/lib/oracle/guard';
-import { createProposal, isProposalKind, listProposals, PROPOSAL_KINDS } from '@/lib/oracle/proposals';
+import {
+  createProposal,
+  executionPageFor,
+  isProposalKind,
+  KIND_LABEL,
+  listProposals,
+  PROPOSAL_KINDS,
+  STATUS_LABEL
+} from '@/lib/oracle/proposals';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -19,7 +27,15 @@ export async function GET(req: Request) {
     await requireOracleStaff(actor);
     const url = new URL(req.url);
     const status = url.searchParams.get('status') || undefined;
-    return ok({ proposals: await listProposals({ status }) });
+    const rows = await listProposals({ status });
+    return ok({
+      proposals: rows.map((p) => ({
+        ...p,
+        kindLabel: KIND_LABEL[p.kind as keyof typeof KIND_LABEL] ?? { ar: p.kind, en: p.kind },
+        statusLabel: STATUS_LABEL[p.status] ?? { ar: p.status, en: p.status },
+        execution: executionPageFor(p.kind)
+      }))
+    });
   } catch (e) {
     return handleError(e);
   }
