@@ -90,7 +90,12 @@ export function VideoCard({ video, lang }: { video: FeedVideo; lang: Lang }) {
             src={video.thumbnailUrl}
             alt={video.caption}
             loading="lazy"
-            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+            className={cn(
+              'h-full w-full transition duration-500',
+              // An image post is a poster: show all of it at any card width
+              // instead of cropping the sides. Videos keep the cover crop.
+              video.mediaKind === 'IMAGE' ? 'object-contain' : 'object-cover group-hover:scale-105'
+            )}
           />
         ) : (
           <video

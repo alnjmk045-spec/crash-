@@ -268,15 +268,18 @@ export default function ShortsPage() {
               className="relative flex h-full snap-start items-center justify-center overflow-hidden bg-ink-950"
             >
               {s.mediaKind === 'IMAGE' ? (
-                // An image post: no player, just the picture, so a still promo
-                // can sit in the same feed as the videos.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={s.playbackUrl}
-                  alt={s.caption}
-                  className="h-full w-full object-contain"
-                  loading={Math.abs(i - active) <= 1 ? 'eager' : 'lazy'}
-                />
+                // An image post: the picture is shown whole, never cropped, and
+                // the bottom of the card is left free for the caption and the
+                // post's own button, so nothing ever sits on the artwork.
+                <div className="flex h-full w-full items-center justify-center px-2 pb-56">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={s.playbackUrl}
+                    alt={s.caption}
+                    className="max-h-full max-w-full rounded-xl object-contain"
+                    loading={Math.abs(i - active) <= 1 ? 'eager' : 'lazy'}
+                  />
+                </div>
               ) : (
                 <video
                   ref={(el) => {
@@ -315,16 +318,15 @@ export default function ShortsPage() {
                 {muted ? '🔇' : '🔊'}
               </button>
 
-              {s.mediaKind === 'IMAGE' && s.ctaLabel && s.ctaHref && (
-                <Link
-                  href={s.ctaHref}
-                  className="absolute inset-x-4 bottom-32 z-10 rounded-xl bg-gold-sheen px-4 py-3 text-center text-sm font-bold text-ink-950 shadow-gold"
-                >
-                  {s.ctaLabel}
-                </Link>
-              )}
-
               <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink-950 via-ink-950/40 to-transparent p-4 pb-6">
+                {s.mediaKind === 'IMAGE' && s.ctaLabel && s.ctaHref && (
+                  <Link
+                    href={s.ctaHref}
+                    className="pointer-events-auto mb-3 block rounded-xl bg-gold-sheen px-4 py-3 text-center text-sm font-bold text-ink-950 shadow-gold transition hover:brightness-110"
+                  >
+                    {s.ctaLabel}
+                  </Link>
+                )}
                 <div className="pointer-events-auto flex items-end gap-3">
                   <div className="min-w-0 flex-1">
                     <Link href={`/u/${s.author.username}`} className="flex items-center gap-2">

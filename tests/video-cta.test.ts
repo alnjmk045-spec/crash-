@@ -77,6 +77,21 @@ describe('post button plumbing', () => {
     expect(src('components/WatchStage.tsx')).toContain('video.ctaHref');
   });
 
+  it('never lets the button sit on the artwork', () => {
+    const shorts = src('app/shorts/page.tsx');
+    // The picture is contained and leaves a band at the bottom of the card;
+    // the button lives in that band, inside the caption block.
+    expect(shorts).toContain('pb-56');
+    expect(shorts).toContain('max-h-full max-w-full rounded-xl object-contain');
+    expect(shorts).not.toContain('absolute inset-x-4 bottom-32');
+    // Feed cards show the whole poster instead of cropping it.
+    expect(src('components/VideoCard.tsx')).toContain("video.mediaKind === 'IMAGE' ? 'object-contain'");
+  });
+
+  it('gives the announcement rules an evening tick', () => {
+    expect(src('app/api/cron/daily-nudge/route.ts')).toContain('runDueRules(10)');
+  });
+
   it('exposes the button in the admin publish panel', () => {
     const page = src('app/admin/autopilot/page.tsx');
     expect(page).toContain('postCtaLabel');
