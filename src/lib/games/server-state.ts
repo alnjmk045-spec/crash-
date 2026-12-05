@@ -7,10 +7,11 @@
  * secret value is derived from HMAC(AUTH_SECRET, session token). The browser
  * cannot compute the deck or sign a reaction time.
  *
- *  - Memory: the server derives the deck. The browser asks for one card at a
- *    time and submits the order it flipped them. The server replays the flips
- *    against its own deck. A forged "I finished" fails because the log does
- *    not match the deck.
+ *  - Memory: the server derives the deck and sends it once at round start (so
+ *    flips are instant). The browser submits the order it flipped cards in and
+ *    the server replays the flips against its own deck. A forged "I finished"
+ *    fails because the log does not match the deck. A determined person can
+ *    read the deck from the response; that is the bot problem, not forgery.
  *  - Reaction: the server picks the delay and stamps the moment the colour
  *    turns gold. A press is timed by the server clock and returned with a
  *    signature. Submit carries those signed results, never a time the browser

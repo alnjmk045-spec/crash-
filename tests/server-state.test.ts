@@ -145,5 +145,6 @@ describe('quiz: no fallback to a browser score', () => {
     expect(c).toContain('submit({ reactions })');
     expect(c).not.toMatch(/json:\s*\{[^}]*\bscore\b/);
     expect(c).not.toContain('Math.random');
+    expect(c).toContain('/deck');
   });
 });

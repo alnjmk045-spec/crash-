@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, ApiClientError } from '@/lib/client';
 import { cn } from '@/lib/utils';
 
@@ -226,52 +226,50 @@ function MemoryGame({
 }) {
   const pairs = Math.min(8, Math.max(4, config.pairs || 6));
   const total = pairs * 2;
-  // The deck lives on the server. A card's symbol is only known once the server shows it.
-  const [seen, setSeen] = useState<Record<number, number>>({});
+  // The server derives the deck and sends it once. Flips are then instant here;
+  // the server replays the flip log against the same deck to score the round.
+  const [deck, setDeck] = useState<number[] | null>(null);
+  const [loadError, setLoadError] = useState('');
   const [flipped, setFlipped] = useState<number[]>([]);
   const [matched, setMatched] = useState<number[]>([]);
   const [moves, setMoves] = useState(0);
-  const [netError, setNetError] = useState('');
   const lock = useRef(false);
   const log = useRef<number[]>([]);
 
-  async function flip(i: number) {
-    if (lock.current || flipped.includes(i) || matched.includes(i)) return;
-    lock.current = true;
-    setNetError('');
-    try {
-      const r = await api<{ index: number; pair: number }>(`/api/games/${slug}/reveal`, {
-        method: 'POST',
-        json: { token, index: i }
-      });
-      const known = { ...seen, [i]: r.pair };
-      setSeen(known);
-      log.current.push(i);
-      const next = [...flipped, i];
-      setFlipped(next);
-      if (next.length < 2) {
-        lock.current = false;
-        return;
-      }
-      setMoves((m) => m + 1);
-      const [a, b] = next;
-      if (known[a] === known[b]) {
-        const m = [...matched, a, b];
-        setMatched(m);
+  useEffect(() => {
+    let live = true;
+    api<{ deck: number[] }>(`/api/games/${slug}/deck`, { method: 'POST', json: { token } })
+      .then((r) => live && setDeck(r.deck))
+      .catch((e) => live && setLoadError(e instanceof ApiClientError ? e.message : 'تعذّر تحضير اللعبة'));
+    return () => {
+      live = false;
+    };
+  }, [slug, token]);
+
+  function flip(i: number) {
+    if (!deck || lock.current || flipped.includes(i) || matched.includes(i)) return;
+    log.current.push(i);
+    const next = [...flipped, i];
+    setFlipped(next);
+    if (next.length < 2) return;
+    setMoves((m) => m + 1);
+    const [a, b] = next;
+    if (deck[a] === deck[b]) {
+      const m = [...matched, a, b];
+      setMatched(m);
+      setFlipped([]);
+      if (m.length === total) setTimeout(() => onDone(log.current), 500);
+    } else {
+      lock.current = true;
+      setTimeout(() => {
         setFlipped([]);
         lock.current = false;
-        if (m.length === total) setTimeout(() => onDone(log.current), 500);
-      } else {
-        setTimeout(() => {
-          setFlipped([]);
-          lock.current = false;
-        }, 750);
-      }
-    } catch (e) {
-      setNetError(e instanceof ApiClientError ? e.message : 'تعذّر كشف البطاقة');
-      lock.current = false;
+      }, 750);
     }
   }
+
+  if (loadError) return <div className="panel mx-auto max-w-xl p-5 text-xs text-red-300">{loadError}</div>;
+  if (!deck) return <div className="panel mx-auto max-w-xl p-5 text-center text-xs text-white/40">جارٍ تحضير البطاقات…</div>;
 
   return (
     <div className="panel mx-auto max-w-xl p-5">
@@ -280,12 +278,12 @@ function MemoryGame({
         <span>محاولات: {moves}</span>
       </div>
       <div className="grid grid-cols-4 gap-2">
-        {Array.from({ length: total }, (_, i) => {
+        {deck.map((pair, i) => {
           const open = flipped.includes(i) || matched.includes(i);
           return (
             <button
               key={i}
-              onClick={() => void flip(i)}
+              onClick={() => flip(i)}
               className={cn(
                 'grid aspect-square place-items-center rounded-xl border text-2xl transition',
                 open
@@ -293,12 +291,12 @@ function MemoryGame({
                   : 'border-white/10 bg-ink-900/70 hover:border-gold-500/30'
               )}
             >
-              {open ? SYMBOLS[seen[i]] : '❔'}
+              {open ? SYMBOLS[pair] : '❔'}
             </button>
           );
         })}
       </div>
-      {(error || netError) && <p className="mt-3 text-xs text-red-300">{error || netError}</p>}
+      {error && <p className="mt-3 text-xs text-red-300">{error}</p>}
       {busy && <p className="mt-3 text-center text-xs text-white/40">جارٍ التحقق…</p>}
     </div>
   );
