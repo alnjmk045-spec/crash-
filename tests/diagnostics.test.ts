@@ -20,7 +20,11 @@ describe('system diagnostics', () => {
   it('never echoes a secret, only whether it is set', () => {
     const block = api.slice(api.indexOf("case 'diagnostics'"), api.indexOf("case 'fraud'"));
     expect(block).toContain('cronSecret: Boolean(process.env.CRON_SECRET)');
-    expect(block).toContain('aiProvider: Boolean(');
+    // AI and push report through the same readers the features use, and both
+    // answer with a boolean: the AI source (database/env/none) and whether VAPID
+    // keys exist. Neither returns a key, a URL or a model.
+    expect(block).toContain("aiProvider: (await loadAiConfig()).source !== 'none'");
+    expect(block).toContain('push: await pushConfigured()');
     // Strip the Boolean() checks: after that, no secret name may survive, so a
     // secret can only ever leave this route as true/false.
     const stripped = block.replace(/Boolean\([^)]*\)/g, 'BOOL');
