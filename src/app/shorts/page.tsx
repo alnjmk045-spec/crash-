@@ -271,7 +271,10 @@ export default function ShortsPage() {
                 // An image post: the picture is shown whole, never cropped, and
                 // the bottom of the card is left free for the caption and the
                 // post's own button, so nothing ever sits on the artwork.
-                <div className="flex h-full w-full items-center justify-center px-2 pb-56">
+                // A fixed box (never a percentage height) so the picture is
+                // always constrained: it ends above the caption/button band and
+                // can not be drawn on, at any aspect ratio or screen size.
+                <div className="absolute inset-x-2 top-2 bottom-60 flex items-center justify-center">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={s.playbackUrl}
