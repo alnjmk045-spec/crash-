@@ -5,7 +5,6 @@ import { prisma } from '@/lib/db';
 import { PageHero } from '@/components/PageHero';
 import { Avatar } from '@/components/Avatar';
 import { Empty } from '@/components/community/Empty';
-import { NOT_SEED_ACCOUNT } from '@/lib/seed-accounts';
 import type { Lang } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
@@ -15,9 +14,7 @@ export default async function CreatorsPage() {
   const me = await getCurrentUser().catch(() => null);
 
   const profiles = await prisma.profile.findMany({
-    // Seeded demo accounts are fixtures, not people: they are never shown as
-    // real creator channels, and the empty state is the honest answer.
-    where: { isCreator: true, user: { ...NOT_SEED_ACCOUNT } },
+    where: { isCreator: true },
     take: 60,
     include: { user: { select: { id: true, username: true, verified: true, equippedFrame: true, _count: { select: { videos: true } } } } }
   });

@@ -169,8 +169,10 @@ describe('seed accounts are never shown as real people', () => {
     expect(NOT_SEED_ACCOUNT.email.not.endsWith).toBe('@fortress.local');
   });
 
-  it('keeps the helper available for any list that must exclude fixtures', () => {
-    expect(src('app/creators/page.tsx')).toContain('NOT_SEED_ACCOUNT');
+  it('is not applied to the creators directory: the owner wants demo creators visible', () => {
+    // Kareem's decision: the directory shows the seeded demo creators so the site
+    // looks alive. The helpers stay for anywhere else that must exclude fixtures.
+    expect(src('app/creators/page.tsx')).not.toContain('NOT_SEED_ACCOUNT');
   });
 });
 
