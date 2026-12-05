@@ -76,8 +76,20 @@ export async function resolveAudience(rule: {
   minFollowers: number;
   includeAdmins: boolean;
   activeWithinDays: number;
+  audience?: 'EVERYONE' | 'CREATORS' | 'STAFF';
 }): Promise<Audience> {
+  // A notice written for staff can only ever resolve to staff. Members are not
+  // in the set at all, so no targeting combination can leak it to them.
+  if (rule.audience === 'STAFF') {
+    const staff = await prisma.user.findMany({
+      where: { status: 'ACTIVE', OR: [{ isRoot: true }, { role: 'STAFF' }, { role: 'ROOT_ADMIN' }] },
+      select: { id: true }
+    });
+    return { ids: staff.map((s) => s.id), admins: staff.length, byFollowers: 0 };
+  }
+
   const base: Record<string, unknown> = { status: 'ACTIVE' };
+  if (rule.audience === 'CREATORS') base.profile = { isCreator: true };
   if (rule.activeWithinDays > 0) {
     base.lastLoginAt = { gte: new Date(Date.now() - rule.activeWithinDays * 86400_000) };
   }

@@ -18,7 +18,8 @@ describe('install prompt', () => {
   });
 
   it('does not compete with the download page instructions', () => {
-    expect(component).toContain("path === '/download'");
+    // The prompt is hidden on /download, which carries its own instructions.
+    expect(component).toContain("path !== '/download'");
   });
 
   it('is mounted once, in the app shell', () => {

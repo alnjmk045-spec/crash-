@@ -1134,6 +1134,13 @@ enum AutoPilotKind {
 
 /// One automation rule. The engine picks the rules whose `nextRunAt` is due and
 /// sends a freshly generated message to the targeted audience + the channel.
+/// Who an autopilot notice is for. STAFF can only ever resolve to staff accounts.
+enum AutoPilotAudience {
+  EVERYONE
+  CREATORS
+  STAFF
+}
+
 model AutoPilot {
   id     String          @id @default(cuid())
   name   String
@@ -1141,6 +1148,8 @@ model AutoPilot {
   status AutoPilotStatus @default(ACTIVE)
 
   // ---- audience targeting -------------------------------------------------
+  /// Who the notice is for. A STAFF notice never resolves to a member.
+  audience         AutoPilotAudience @default(EVERYONE)
   /// Minimum number of followers the account must have (0 = no requirement).
   minFollowers     Int     @default(1000)
   /// Always include staff / root admins regardless of follower count.

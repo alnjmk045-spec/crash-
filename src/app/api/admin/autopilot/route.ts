@@ -14,6 +14,7 @@ const ruleSchema = z.object({
   name: z.string().min(2).max(80),
   kind: z.enum(['VIDEO', 'OFFER', 'TIP', 'MILESTONE', 'ANNOUNCE']).default('VIDEO'),
   status: z.enum(['ACTIVE', 'PAUSED']).default('ACTIVE'),
+  audience: z.enum(['EVERYONE', 'CREATORS', 'STAFF']).default('EVERYONE'),
   minFollowers: z.number().int().min(0).max(10_000_000).default(1000),
   includeAdmins: z.boolean().default(true),
   activeWithinDays: z.number().int().min(0).max(365).default(0),
