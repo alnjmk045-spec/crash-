@@ -9,7 +9,10 @@ describe('admin demo chips', () => {
     expect(/pointsBalance|pointsLedger|earningsLedger|wallet|redeem|payout|lib\/points|lib\/earnings/i.test(route)).toBe(false);
   });
   it('is staff-gated, capped, idempotent and audited', () => {
-    expect(route).toMatch(/requirePermission\(actor, 'settings\.write'\)/);
+    // Chips are the casino currency: the people who run the games hold the gate,
+    // not every desk that can open settings.
+    expect(route).toMatch(/requirePermission\(actor, 'games\.manage'\)/);
+    expect(route).not.toMatch(/settings\.write/);
     expect(route).toMatch(/ALL_USERS_ADD/);
     expect(route).toMatch(/idempotencyKey/);
     expect(route).toMatch(/CHIPS_GRANT/);

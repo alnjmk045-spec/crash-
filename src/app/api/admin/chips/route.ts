@@ -28,7 +28,7 @@ const schema = z.object({
 export async function GET() {
   try {
     const actor = await requireStaff();
-    await requirePermission(actor, 'settings.write');
+    await requirePermission(actor, 'games.manage');
     const rows = await prisma.casinoLedger.findMany({
       where: { reason: 'ADMIN_GRANT' },
       orderBy: { createdAt: 'desc' },
@@ -44,7 +44,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const actor = await requireStaff();
-    await requirePermission(actor, 'settings.write');
+    await requirePermission(actor, 'games.manage');
     const b = schema.parse(await readJson(req));
 
     if (b.target === 'ALL') {
