@@ -93,7 +93,7 @@ export function CasinoCatalogClient({
     setBusy(true);
     setError('');
     try {
-      const r = await api<PlayRes>('/api/casino/bet', { method: 'POST', json: { game: engine, bet, params } });
+      const r = await api<PlayRes>('/api/casino/bet', { method: 'POST', json: { game: engine, bet, params, requestId: crypto.randomUUID() } });
       setBalance(r.balance);
       setLast(r);
       setHistory((h) =>

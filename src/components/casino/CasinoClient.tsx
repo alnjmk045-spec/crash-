@@ -109,7 +109,7 @@ export function CasinoClient({
     setError('');
     sfx.chip();
     try {
-      const r = await api<PlayRes>('/api/casino/bet', { method: 'POST', json: { game, bet, params } });
+      const r = await api<PlayRes>('/api/casino/bet', { method: 'POST', json: { game, bet, params, requestId: crypto.randomUUID() } });
       setBalance(r.balance);
       setLast(r);
       if (!silent) {

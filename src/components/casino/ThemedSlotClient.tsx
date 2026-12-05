@@ -214,7 +214,7 @@ export default function ThemedSlotClient({
     sfx.spin();
     const ticker = window.setInterval(() => setGrid((g) => g.map((col, c) => (c > stopped_ref.current ? randomGrid(kind)[0].slice(0, col.length) : col))), 90);
     try {
-      const r = await api<Res>('/api/casino/bet', { method: 'POST', json: { game: kind, bet, params: {} } });
+      const r = await api<Res>('/api/casino/bet', { method: 'POST', json: { game: kind, bet, params: {}, requestId: crypto.randomUUID() } });
       const final = r.outcome.grid as number[][];
       for (let c = 0; c < cols; c++) {
         timers.current.push(

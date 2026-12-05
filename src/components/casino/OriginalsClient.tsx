@@ -216,7 +216,7 @@ export function OriginalsClient({
       setBusy(true);
       setError('');
       try {
-        const r = await api<PlayRes>('/api/casino/bet', { method: 'POST', json: { game: kind, bet, params } });
+        const r = await api<PlayRes>('/api/casino/bet', { method: 'POST', json: { game: kind, bet, params, requestId: crypto.randomUUID() } });
         setBalance(r.balance);
         setLast(r);
         beep(sound, r.payout > r.bet ? 720 : 240, 120);

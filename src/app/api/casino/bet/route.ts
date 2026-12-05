@@ -28,7 +28,9 @@ const schema = z.object({
     'CRYSTAL'
   ]),
   bet: z.number().int(),
-  params: z.record(z.unknown()).optional()
+  params: z.record(z.unknown()).optional(),
+  /** One id per bet attempt; a retry reuses it so the stake cannot be taken twice. */
+  requestId: z.string().min(8).max(64).optional()
 });
 
 export async function POST(req: Request) {
@@ -43,7 +45,8 @@ export async function POST(req: Request) {
       userId: user.id,
       game: body.game as CasinoGameKind,
       bet: body.bet,
-      params: body.params ?? {}
+      params: body.params ?? {},
+      requestId: body.requestId ?? req.headers.get('idempotency-key') ?? undefined
     });
     return ok(result);
   } catch (e) {
