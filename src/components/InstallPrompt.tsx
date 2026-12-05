@@ -1,0 +1,83 @@
+'use client';
+
+import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
+
+const DISMISS_KEY = 'fortress_install_dismissed';
+
+type PromptEvent = Event & { prompt: () => Promise<void>; userChoice?: Promise<{ outcome: string }> };
+
+/**
+ * Install prompt for the web app.
+ *
+ * It only appears when the browser itself offers an install (the
+ * `beforeinstallprompt` event), so it is never a button that cannot work: if the
+ * browser will not install, the prompt never renders. Hidden when the app is
+ * already running standalone, when the visitor dismissed it, and on /download,
+ * which carries its own install instructions.
+ */
+export function InstallPrompt() {
+  const path = usePathname();
+  const [event, setEvent] = useState<PromptEvent | null>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const standalone =
+      window.matchMedia?.('(display-mode: standalone)').matches ||
+      (window.navigator as unknown as { standalone?: boolean }).standalone === true;
+    if (standalone) return;
+    if (localStorage.getItem(DISMISS_KEY) === '1') return;
+
+    function onPrompt(e: Event) {
+      e.preventDefault();
+      setEvent(e as PromptEvent);
+      setVisible(true);
+    }
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    return () => window.removeEventListener('beforeinstallprompt', onPrompt);
+  }, []);
+
+  if (!visible || !event || path === '/download') return null;
+
+  return (
+    <div className="fixed inset-x-3 bottom-20 z-40 mx-auto max-w-md rounded-2xl border border-gold-500/30 bg-ink-950/95 p-3 shadow-gold backdrop-blur sm:bottom-4">
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-white">ثبّت FORTRESS على جهازك</p>
+          <p className="mt-0.5 text-[11px] leading-relaxed text-white/50">
+            أيقونة على الشاشة، ويفتح أسرع من المتصفح.
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              localStorage.setItem(DISMISS_KEY, '1');
+              setVisible(false);
+            }}
+            className="btn btn-ghost h-8 px-2 text-[11px]"
+          >
+            بعدين
+          </button>
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                await event.prompt();
+                const choice = await event.userChoice;
+                if (choice?.outcome === 'accepted') localStorage.setItem(DISMISS_KEY, '1');
+              } catch {
+                /* the browser withdrew the prompt; nothing to do */
+              }
+              setVisible(false);
+            }}
+            className="btn btn-gold h-8 px-3 text-[11px]"
+          >
+            ثبّت
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
