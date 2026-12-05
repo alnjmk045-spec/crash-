@@ -10,6 +10,7 @@
  */
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
+import { ApiError } from '@/lib/http';
 import { ONLINE_WINDOW_MS } from '@/lib/presence';
 import { cairoClock, isInShift, isOnlineAt, shiftSummaryAr } from '@/lib/shift';
 import { loadAiConfig } from '@/lib/aiConfig';
@@ -27,7 +28,16 @@ export type CollectorContext = {
   now: Date;
   permissions: string[];
   isRoot: boolean;
+  /**
+   * Hard ceiling for one screen's aggregation. A query that stalls must surface
+   * as a clear timeout on the screen instead of hanging the request until the
+   * platform kills the function.
+   */
+  timeoutMs?: number;
 };
+
+/** Default ceiling: comfortably under a serverless function's budget. */
+export const COLLECT_TIMEOUT_MS = 12_000;
 
 export type Collector = (ctx: CollectorContext) => Promise<ScreenPayload>;
 
@@ -543,6 +553,8 @@ async function games(ctx: CollectorContext): Promise<ScreenPayload> {
         { key: 'rtp', label: 'نسبة الدفع', align: 'end' }
       ],
       rows: byGame
+        .slice()
+        .sort((a, b) => b._count._all - a._count._all)
         .map((g) => {
           const inPts = sum(g._sum.betPoints);
           const outPts = sum(g._sum.payoutPoints);
@@ -553,8 +565,7 @@ async function games(ctx: CollectorContext): Promise<ScreenPayload> {
             out: n(outPts),
             rtp: inPts ? pct(outPts / inPts) : '—'
           };
-        })
-        .sort((a, b) => Number(String(b.bets).replace(/,/g, '')) - Number(String(a.bets).replace(/,/g, ''))),
+        }),
       empty: 'مفيش رهانات في النافذة دي.'
     }
   ];
@@ -1244,9 +1255,20 @@ export async function collectScreen(key: CommandScreenKey, ctx: CollectorContext
   const collector = COLLECTORS[key];
   if (!collector) throw new Error(`no collector for screen ${key}`);
   const started = Date.now();
-  const payload = await collector(ctx);
-  payload.notes.push(`زمن تجميع البيانات: ${Date.now() - started}ms`);
-  return payload;
+  const timeoutMs = ctx.timeoutMs ?? COLLECT_TIMEOUT_MS;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new ApiError(504, 'الشاشة اتأخرت في تجميع البيانات — جرّب تاني أو ضيّق النافذة الزمنية', 'COLLECT_TIMEOUT')), timeoutMs);
+  });
+
+  try {
+    const payload = await Promise.race([collector(ctx), deadline]);
+    payload.notes.push(`زمن تجميع البيانات: ${Date.now() - started}ms`);
+    return payload;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 /** Export columns for a payload: every table is exportable as CSV. */

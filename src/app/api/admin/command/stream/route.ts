@@ -43,7 +43,6 @@ export async function GET(req: Request) {
         const close = () => {
           if (closed) return;
           closed = true;
-          clearInterval(timer);
           try {
             controller.close();
           } catch {
@@ -59,7 +58,9 @@ export async function GET(req: Request) {
           }
         };
 
-        const tick = async () => {
+        // Self-scheduling instead of setInterval: a slow aggregation must never
+        // stack a second tick on top of the first.
+        const loop = async () => {
           if (closed) return;
           if (Date.now() - startedAt > MAX_STREAM_MS) {
             send('bye', { reason: 'reconnect' });
@@ -67,16 +68,17 @@ export async function GET(req: Request) {
             return;
           }
           try {
-            const overview = await collectScreen('overview', { range, now: new Date(), permissions, isRoot });
+            const overview = await collectScreen('overview', { range, now: new Date(), permissions, isRoot, timeoutMs: TICK_MS * 2 });
             send('snapshot', { at: new Date().toISOString(), overview });
           } catch (e) {
             send('error', { message: e instanceof Error ? e.message : 'stream error' });
           }
+          if (closed) return;
+          setTimeout(loop, TICK_MS);
         };
 
-        const timer = setInterval(tick, TICK_MS);
         req.signal.addEventListener('abort', close);
-        await tick();
+        await loop();
       }
     });
 

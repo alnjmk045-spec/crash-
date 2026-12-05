@@ -10,6 +10,8 @@ import { PERMISSIONS } from '@/lib/rbac';
 import { CONSOLES, consoleByKey } from '@/lib/command/consoles';
 import { DATASETS, datasetByKey, dimensionLabel } from '@/lib/command/reports';
 import { FLAG_DEFS } from '@/lib/command/flags';
+import { n, money, pct, ago, cairoTime, blankPayload } from '@/lib/command/types';
+import { COLLECT_TIMEOUT_MS, collectScreen } from '@/lib/command/collect';
 
 const read = (rel: string) => readFileSync(join(__dirname, '..', rel), 'utf8');
 
@@ -261,3 +263,95 @@ describe('navigation', () => {
     expect(nav).toContain("href: '/admin/command/consoles/flags'");
   });
 });
+
+describe('hardening: empty, slow and forbidden', () => {
+  it('formats a missing number as a dash, never as NaN or a fake zero', () => {
+    expect(n(null)).toBe('—');
+    expect(n(undefined)).toBe('—');
+    expect(n(Number.NaN)).toBe('—');
+    expect(n(0)).toBe('0');
+    expect(money(null)).toBe('—');
+    expect(money(0)).toBe('0.00 USD');
+    expect(pct(null)).toBe('—');
+    expect(pct(0)).toBe('0.0%');
+    expect(ago(null)).toBe('—');
+    expect(cairoTime(null)).toBe('—');
+    expect(cairoTime('not-a-date')).toBe('—');
+  });
+
+  it('starts every screen from an empty payload with nothing invented', () => {
+    const blank = blankPayload('overview', '24h', new Date('2026-12-05T12:00:00Z'));
+    expect(blank.kpis).toEqual([]);
+    expect(blank.series).toEqual([]);
+    expect(blank.tables).toEqual([]);
+    expect(blank.unavailable).toEqual([]);
+    expect(blank.generatedAt).toBe('2026-12-05T12:00:00.000Z');
+  });
+
+  it('returns an empty-but-valid payload when the database has zero rows', async () => {
+    // A collector with no data still has to hand the UI a complete shape.
+    const { COLLECTORS } = await import('@/lib/command/collect');
+    const empty = async () => blankPayload('performance', '24h');
+    const original = COLLECTORS.performance;
+    (COLLECTORS as Record<string, unknown>).performance = empty;
+    try {
+      const payload = await collectScreen('performance', baseCtx());
+      expect(Array.isArray(payload.tables)).toBe(true);
+      expect(payload.tables.every((t) => Array.isArray(t.rows))).toBe(true);
+      expect(payload.series.every((s) => Array.isArray(s.points))).toBe(true);
+    } finally {
+      (COLLECTORS as Record<string, unknown>).performance = original;
+    }
+  });
+
+  it('fails a slow screen with a 504 the UI can explain', async () => {
+    const { COLLECTORS } = await import('@/lib/command/collect');
+    const slow = () => new Promise((resolve) => setTimeout(() => resolve(blankPayload('performance', '24h')), 500));
+    const original = COLLECTORS.performance;
+    (COLLECTORS as Record<string, unknown>).performance = slow;
+    try {
+      await expect(collectScreen('performance', { ...baseCtx(), timeoutMs: 10 })).rejects.toMatchObject({
+        status: 504,
+        code: 'COLLECT_TIMEOUT'
+      });
+    } finally {
+      (COLLECTORS as Record<string, unknown>).performance = original;
+    }
+  });
+
+  it('keeps the default deadline inside a serverless budget', () => {
+    expect(COLLECT_TIMEOUT_MS).toBeGreaterThan(3_000);
+    expect(COLLECT_TIMEOUT_MS).toBeLessThan(30_000);
+  });
+
+  it('answers a screen the viewer may not read with 403, not an empty payload', () => {
+    const route = read('src/app/api/admin/command/[screen]/route.ts');
+    expect(route).toContain('requirePermission(actor, def.permission)');
+    expect(route).toContain('handleError');
+    const ui = read('src/components/admin/command/ui.tsx');
+    expect(ui).toContain('status === 403');
+    expect(ui).toContain('status === 504');
+  });
+
+  it('shows every empty table an explanation instead of a blank box', () => {
+    const source = read('src/components/admin/command/ui.tsx');
+    expect(source).toContain('table.empty');
+    expect(source).toContain('مفيش بيانات');
+  });
+
+  it('closes the live stream when the tab is hidden and caps the function', () => {
+    const layout = read('src/app/admin/command/layout.tsx');
+    expect(layout).toContain('visibilitychange');
+    expect(layout).toContain('es.close()');
+    const stream = read('src/app/api/admin/command/stream/route.ts');
+    expect(stream).toContain('MAX_STREAM_MS');
+    expect(stream).toContain("req.signal.addEventListener('abort'");
+    // Ticks must not stack: no setInterval driver left in the stream.
+    expect(stream.includes('setInterval(')).toBe(false);
+    expect(stream).toContain('setTimeout(loop, TICK_MS)');
+  });
+});
+
+function baseCtx() {
+  return { range: parseRange('24h'), now: new Date('2026-12-05T12:00:00Z'), permissions: ['users.read'], isRoot: true };
+}

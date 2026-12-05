@@ -85,10 +85,20 @@ export default function CommandLayout({ children }: { children: React.ReactNode 
     return () => clearInterval(timer);
   }, []);
 
+  // The stream is closed while the tab is hidden: a background tab must not
+  // keep a serverless function alive every 45 seconds for nobody.
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    const onVisibility = () => setVisible(document.visibilityState === 'visible');
+    onVisibility();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+
   // Live channel: SSE, with the browser's own reconnect. A closed stream is
   // expected (the function caps at 45s) and EventSource retries on its own.
   useEffect(() => {
-    if (!live) {
+    if (!live || !visible) {
       setStream('polling');
       return;
     }
@@ -101,7 +111,7 @@ export default function CommandLayout({ children }: { children: React.ReactNode 
     es.addEventListener('error', () => setStream('offline'));
     es.addEventListener('bye', () => setStream('connecting'));
     return () => es.close();
-  }, [live, range]);
+  }, [live, range, visible]);
 
   const perms = me?.permissions ?? [];
   const isRoot = Boolean(me?.isRoot || me?.role === 'ROOT_ADMIN');
@@ -167,7 +177,7 @@ export default function CommandLayout({ children }: { children: React.ReactNode 
             </div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-black/30 px-2 py-1 text-[10px] text-white/60">
               <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${state.cls}`} />
-              {state.text}
+              {visible ? state.text : 'متوقف (تاب مخفي)'}
             </span>
             <span className="rounded-full border border-white/10 bg-black/30 px-2 py-1 font-mono text-[11px] tabular-nums text-gold-200" dir="ltr">
               {clock} <span className="text-[9px] text-white/35">CAI</span>

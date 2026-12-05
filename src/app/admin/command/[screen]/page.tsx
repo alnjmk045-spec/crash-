@@ -13,7 +13,7 @@ export default function CommandScreenPage() {
   const params = useParams<{ screen: string }>();
   const key = typeof params?.screen === 'string' ? params.screen : '';
   const def = screenByKey(key);
-  const { data, loading, error, reload } = useScreenData(key || 'overview');
+  const { data, loading, error, status, reload } = useScreenData(key || 'overview');
 
   if (!def) {
     return (
@@ -28,7 +28,7 @@ export default function CommandScreenPage() {
   return (
     <div>
       <ScreenHeader title={def.ar} blurb={def.blurb} screenKey={def.key} />
-      <ScreenBody data={data} loading={loading} error={error} onRetry={reload} />
+      <ScreenBody data={data} loading={loading} error={error} status={status} onRetry={reload} />
     </div>
   );
 }
