@@ -29,6 +29,20 @@ type Rule = {
   nextRunAt: string | null;
   sentToday: number;
   reach: number;
+  triggerEvent: string | null;
+  triggerThreshold: number;
+  triggerWindowHours: number;
+  triggerOnce: boolean;
+  triggerFiredAt: string | null;
+  triggerLastCount: number | null;
+  trigger: {
+    label: string;
+    count: number;
+    threshold: number;
+    windowHours: number;
+    eligible: boolean;
+    alreadyFired: boolean;
+  } | null;
 };
 
 type Log = {
@@ -54,6 +68,15 @@ const KIND_LABEL: Record<Rule['kind'], string> = {
   TIP: 'نصائح',
   MILESTONE: 'إنجازات',
   ANNOUNCE: 'إعلان مكتوب'
+};
+
+const EVENT_LABEL: Record<string, string> = {
+  USER_SIGNUP: 'عضو جديد يسجّل',
+  VIDEO_PUBLISHED: 'فيديو يُنشر',
+  PAYOUT_REQUESTED: 'طلب سحب أرباح',
+  TICKET_OPENED: 'تذكرة دعم تُفتح',
+  REPORT_FILED: 'بلاغ جديد',
+  EARNINGS_APPROVED: 'اعتماد أرباح'
 };
 
 type Draft = {
@@ -86,6 +109,10 @@ export default function AutoPilotPage() {
   const [toInApp, setToInApp] = useState(true);
   const [toPush, setToPush] = useState(false);
   const [toTelegramDm, setToTelegramDm] = useState(false);
+  const [triggerEvent, setTriggerEvent] = useState('');
+  const [triggerThreshold, setTriggerThreshold] = useState(1);
+  const [triggerWindowHours, setTriggerWindowHours] = useState(24);
+  const [triggerOnce, setTriggerOnce] = useState(true);
   const [headline, setHeadline] = useState('');
   const [message, setMessage] = useState('');
 
@@ -131,6 +158,10 @@ export default function AutoPilotPage() {
             toInApp,
             toPush,
             toTelegramDm,
+            triggerEvent: triggerEvent || null,
+            triggerThreshold,
+            triggerWindowHours,
+            triggerOnce,
             headline: kind === 'ANNOUNCE' ? headline.trim() : undefined,
             message: kind === 'ANNOUNCE' ? message.trim() : undefined
           }
@@ -290,6 +321,47 @@ export default function AutoPilotPage() {
               إشراك المسؤولين دائمًا
             </label>
           </div>
+
+          <p className="muted text-xs sm:col-span-2 lg:col-span-3">
+            مُشغّل الحدث يعني «هل حدث هذا خلال آخر ن ساعة، وقت التشغيل اليومي». التشغيل مرة واحدة يوميًا
+            عند 09:00 UTC وقد يتأخر داخل تلك الساعة، فلا تبنِ عليه شيئًا يحتاج دقة الدقيقة. النافذة الافتراضية
+            24 ساعة حتى لا يضيع حدث وقع بعد التشغيل السابق مباشرة. للتقييم الفوري استخدم «تشغيل».
+          </p>
+          <label className="block">
+            <span className="label">مُشغّل الحدث</span>
+            <select className="input" value={triggerEvent} onChange={(e) => setTriggerEvent(e.target.value)}>
+              <option value="">بدون — حسب الجدول فقط</option>
+              {Object.entries(EVENT_LABEL).map(([v, l]) => (
+                <option key={v} value={v}>{l}</option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="label">الحد الأدنى للأحداث</span>
+            <input
+              className="input"
+              type="number"
+              min={1}
+              value={triggerThreshold}
+              onChange={(e) => setTriggerThreshold(Number(e.target.value))}
+            />
+          </label>
+          <label className="block">
+            <span className="label">خلال كم ساعة</span>
+            <input
+              className="input"
+              type="number"
+              min={1}
+              value={triggerWindowHours}
+              onChange={(e) => setTriggerWindowHours(Number(e.target.value))}
+            />
+          </label>
+          <div className="flex flex-col justify-end gap-2 text-sm">
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={triggerOnce} onChange={(e) => setTriggerOnce(e.target.checked)} />
+              مرة واحدة ثم تتوقف
+            </label>
+          </div>
         </div>
 
         {kind === 'ANNOUNCE' && (
@@ -440,6 +512,7 @@ export default function AutoPilotPage() {
                 <Th>النوع</Th>
                 <Th>الحالة</Th>
                 <Th>الوصول</Th>
+                <Th>المُشغّل</Th>
                 <Th>كل</Th>
                 <Th>آخر إرسال</Th>
                 <Th>التالي</Th>
@@ -459,6 +532,20 @@ export default function AutoPilotPage() {
                   <Td>
                     {r.reach}
                     {r.includeAdmins && <span className="muted"> +مسؤولين</span>}
+                  </Td>
+                  <Td className="text-xs">
+                    {r.trigger ? (
+                      <span>
+                        {r.trigger.label}
+                        <span className="muted">
+                          {' '}
+                          ({r.trigger.count}/{r.trigger.threshold} خلال {r.trigger.windowHours}س)
+                        </span>
+                        {r.trigger.alreadyFired && <Badge tone="muted">أُطلقت</Badge>}
+                      </span>
+                    ) : (
+                      <span className="muted">الجدول</span>
+                    )}
                   </Td>
                   <Td>{r.everyHours}س</Td>
                   <Td className="text-xs">{fmt(r.lastRunAt)}</Td>

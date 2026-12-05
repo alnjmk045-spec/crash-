@@ -167,6 +167,7 @@ export function useScreenData(screenKey: string) {
   const [data, setData] = useState<ScreenPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<number | null>(null);
 
   const load = useCallback(() => {
     let alive = true;
@@ -179,6 +180,7 @@ export function useScreenData(screenKey: string) {
       .catch((e) => {
         if (!alive) return;
         setError(e instanceof ApiClientError ? e.message : 'تعذّر تحميل بيانات الشاشة');
+        setStatus(e instanceof ApiClientError ? e.status : null);
       })
       .finally(() => alive && setLoading(false));
     return () => {
@@ -191,7 +193,7 @@ export function useScreenData(screenKey: string) {
     return load();
   }, [load, tick]);
 
-  return { data, loading, error, reload: load };
+  return { data, loading, error, status, reload: load };
 }
 
 export function ScreenBody({
@@ -199,12 +201,15 @@ export function ScreenBody({
   loading,
   error,
   onRetry,
+  status = null,
   compact = false
 }: {
   data: ScreenPayload | null;
   loading: boolean;
   error: string | null;
   onRetry: () => void;
+  /** HTTP status of the failed request, so 403 reads as a permission answer. */
+  status?: number | null;
   compact?: boolean;
 }) {
   if (loading && !data) {
@@ -221,6 +226,26 @@ export function ScreenBody({
     );
   }
   if (error && !data) {
+    if (status === 403) {
+      return (
+        <div role="alert" className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.07] p-4 text-sm text-amber-100">
+          <p className="font-semibold">الشاشة دي مش من ضمن صلاحياتك</p>
+          <p className="mt-1 text-[11px] text-amber-100/70">{error}</p>
+          <p className="mt-1 text-[10px] text-amber-100/50">لو محتاجها، صلاحيات حسابك بتتعدّل من مركز الأدوار والصلاحيات.</p>
+        </div>
+      );
+    }
+    if (status === 504) {
+      return (
+        <div role="alert" className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.07] p-4 text-sm text-amber-100">
+          <p className="font-semibold">الشاشة اتأخرت في التجميع</p>
+          <p className="mt-1 text-[11px] text-amber-100/70">{error}</p>
+          <button type="button" className="btn btn-ghost mt-3 h-8 px-3 text-xs" onClick={onRetry}>
+            جرّب تاني
+          </button>
+        </div>
+      );
+    }
     return (
       <div role="alert" className="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200">
         <p>{error}</p>

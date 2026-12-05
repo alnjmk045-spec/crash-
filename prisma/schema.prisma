@@ -250,6 +250,12 @@ enum AuditAction {
   WALLET_ADJUST
   VIP_UPDATE
   CHIPS_GRANT
+  SCHEDULED_REPORT_CREATE
+  SCHEDULED_REPORT_UPDATE
+  SCHEDULED_REPORT_DELETE
+  SCHEDULED_REPORT_RUN
+  ADMIN_NOTE_CREATE
+  ADMIN_NOTE_DELETE
 }
 
 // ============================ USERS ============================
@@ -385,6 +391,8 @@ model User {
   @@index([role, status])
   @@index([createdAt])
   @@index([referredById])
+  savedFilters         SavedFilter[]
+  adminNotes           AdminNote[]
 }
 
 model Profile {
@@ -1190,6 +1198,15 @@ enum AutoPilotKind {
 /// One automation rule. The engine picks the rules whose `nextRunAt` is due and
 /// sends a freshly generated message to the targeted audience + the channel.
 /// Who an autopilot notice is for. STAFF can only ever resolve to staff accounts.
+enum AutoPilotEvent {
+  USER_SIGNUP
+  VIDEO_PUBLISHED
+  PAYOUT_REQUESTED
+  TICKET_OPENED
+  REPORT_FILED
+  EARNINGS_APPROVED
+}
+
 enum AutoPilotAudience {
   EVERYONE
   CREATORS
@@ -1217,6 +1234,21 @@ model AutoPilot {
   toInApp      Boolean @default(true)
   toPush       Boolean @default(false)
   toTelegramDm Boolean @default(false)
+
+  // ---- event trigger ------------------------------------------------------
+  /// When set, the rule only fires after this domain change actually happened.
+  /// NULL keeps the plain time-based cadence (`everyHours`).
+  triggerEvent       AutoPilotEvent?
+  /// How many matching events inside the window are needed to fire.
+  triggerThreshold   Int     @default(1)
+  /// Look-back window in hours.
+  triggerWindowHours Int     @default(24)
+  /// Fire once per burst and then stop, instead of on every window.
+  triggerOnce        Boolean @default(true)
+  /// Set when a once-only trigger fired; cleared when the trigger is re-armed.
+  triggerFiredAt     DateTime?
+  /// How many matching events the last evaluation saw.
+  triggerLastCount   Int?
 
   // ---- cadence ------------------------------------------------------------
   everyHours    Int       @default(6)
@@ -2619,4 +2651,132 @@ model StaffNotification {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, readAt, createdAt])
+}
+
+/// FORTRESS TRANSLATOR (directive section 9): runtime overrides for the
+/// compiled dictionary in src/lib/i18n.ts. Additive; nothing else references it.
+model Translation {
+  id        String   @id @default(cuid())
+  key       String
+  lang      String
+  value     String   @db.Text
+  updatedBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([key, lang])
+  @@index([lang])
+}
+
+/// FORTRESS EXPERIMENTS (directive section 9): A/B assignment and exposure.
+/// Additive models; nothing else references them.
+model Experiment {
+  id         String   @id @default(cuid())
+  key        String   @unique
+  name       String
+  hypothesis String   @db.Text
+  /// DRAFT | RUNNING | STOPPED
+  status     String   @default("DRAFT")
+  variants   String[] @default(["control", "treatment"])
+  /// Percent per variant, same length as variants, sums to 100.
+  split      Int[]    @default([50, 50])
+  /// Whitelisted metric key, see src/lib/experiments.ts
+  metric     String   @default("signups")
+  startsAt   DateTime?
+  endsAt     DateTime?
+  createdBy  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  exposures ExperimentExposure[]
+
+  @@index([status])
+}
+
+model ExperimentExposure {
+  id           String   @id @default(cuid())
+  experimentId String
+  userId       String
+  variant      String
+  createdAt    DateTime @default(now())
+
+  experiment Experiment @relation(fields: [experimentId], references: [id], onDelete: Cascade)
+
+  @@unique([experimentId, userId])
+  @@index([experimentId, variant])
+}
+
+/// A saved report-builder query that runs on a cadence and keeps its own
+/// history. `dataset` must exist in lib/command/reports DATASETS; the value is
+/// validated in code so no SQL identifier is ever read from this row.
+model ScheduledReport {
+  id         String   @id @default(cuid())
+  name       String
+  dataset    String
+  dimension  String   @default("day")
+  rangeKey   String   @default("24h")
+  /// DAILY | WEEKLY | MONTHLY
+  cadence    String   @default("DAILY")
+  /// Cairo-local hour the report should run at (0-23).
+  hourLocal  Int      @default(9)
+  enabled    Boolean  @default(true)
+  createdBy  String?
+  lastRunAt  DateTime?
+  nextRunAt  DateTime?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  runs ScheduledReportRun[]
+
+  @@index([enabled, nextRunAt])
+}
+
+model ScheduledReportRun {
+  id       String          @id @default(cuid())
+  reportId String
+  report   ScheduledReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  ranAt    DateTime        @default(now())
+  rowCount Int             @default(0)
+  total    Float           @default(0)
+  /// The rendered top rows, so an old run stays readable after the data moves.
+  summary  Json?
+  error    String?
+
+  @@index([reportId, ranAt])
+}
+
+/// A named list view an admin saved for themselves: the filter state a page
+/// already understands, stored as-is. Scoped per admin and per page, so two
+/// people can both have a view called "المعلّقون" without colliding.
+model SavedFilter {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Page key: users | tickets | audit | moderation | complaints
+  scope     String
+  name      String
+  params    Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, scope, name])
+  @@index([scope])
+}
+
+/// An internal note an admin leaves on another admin-visible object: a member,
+/// a payout, a ticket, a video, a report. Staff only — never shown to the member
+/// it is about, and never used by any automated decision.
+model AdminNote {
+  id         String   @id @default(cuid())
+  /// user | payout | ticket | video | report
+  targetType String
+  targetId   String
+  authorId   String
+  author     User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body       String   @db.Text
+  pinned     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([targetType, targetId, createdAt])
 }

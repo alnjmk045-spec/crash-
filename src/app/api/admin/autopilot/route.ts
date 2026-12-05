@@ -4,6 +4,7 @@ import { ok, handleError, readJson, ApiError, clientIp } from '@/lib/http';
 import { requirePermission } from '@/lib/rbac';
 import { audit } from '@/lib/audit';
 import { resolveAudience, getChannelId } from '@/lib/autopilot';
+import { EVENT_KINDS, evaluateTrigger } from '@/lib/autopilot-events';
 import { z } from 'zod';
 
 export const runtime = 'nodejs';
@@ -30,7 +31,12 @@ const ruleSchema = z.object({
   message: z.string().max(2000).nullish(),
   tone: z.string().max(40).default('energetic'),
   ctaText: z.string().max(60).default('افتح المنصة الآن'),
-  ctaLink: z.string().max(300).default('/')
+  ctaLink: z.string().max(300).default('/'),
+  // ---- event trigger: NULL means the rule runs on its time cadence only ----
+  triggerEvent: z.enum(EVENT_KINDS).nullish(),
+  triggerThreshold: z.number().int().min(1).max(1000).default(1),
+  triggerWindowHours: z.number().int().min(1).max(720).default(24),
+  triggerOnce: z.boolean().default(true)
 });
 
 const patchSchema = ruleSchema.partial().extend({
@@ -60,7 +66,8 @@ export async function GET() {
         reach = audience.ids.length;
         cache.set(key, reach);
       }
-      enriched.push({ ...rule, reach });
+      const trigger = rule.triggerEvent ? await evaluateTrigger(rule) : null;
+      enriched.push({ ...rule, reach, trigger });
     }
 
     return ok({ rules: enriched, logs, channelId });
@@ -84,7 +91,12 @@ export async function POST(req: Request) {
       action: 'AUTOPILOT_CREATE',
       targetType: 'AutoPilot',
       targetId: rule.id,
-      metadata: { name: rule.name, kind: rule.kind, minFollowers: rule.minFollowers },
+      metadata: {
+        name: rule.name,
+        kind: rule.kind,
+        minFollowers: rule.minFollowers,
+        triggerEvent: rule.triggerEvent
+      },
       ip: clientIp(req)
     });
 
@@ -103,11 +115,18 @@ export async function PATCH(req: Request) {
     const existing = await prisma.autoPilot.findUnique({ where: { id } });
     if (!existing) throw new ApiError(404, 'القاعدة غير موجودة', 'NOT_FOUND');
 
-    // Re-arm the schedule whenever a paused rule is switched back on.
+    // Re-arm the schedule whenever a paused rule is switched back on, and
+    // clear a spent once-only trigger whenever the trigger itself changes.
     const reArm = patch.status === 'ACTIVE' && existing.status !== 'ACTIVE';
+    const retrigger =
+      patch.triggerEvent !== undefined && patch.triggerEvent !== existing.triggerEvent;
     const rule = await prisma.autoPilot.update({
       where: { id },
-      data: { ...patch, ...(reArm ? { nextRunAt: new Date() } : {}) }
+      data: {
+        ...patch,
+        ...(reArm || retrigger ? { nextRunAt: new Date() } : {}),
+        ...(retrigger ? { triggerFiredAt: null, triggerLastCount: null } : {})
+      }
     });
 
     await audit({

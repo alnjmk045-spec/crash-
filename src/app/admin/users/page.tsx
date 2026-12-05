@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useAdminData, AdminHeading, Panel, State, Badge, Th, Td, usePaged, Pager } from '@/components/admin/AdminUI';
 import { api, ago, ApiClientError } from '@/lib/client';
+import { SavedViews } from '@/components/admin/SavedViews';
 import { UserBadges } from '@/components/UserBadges';
 import { flagOf, countryName, isCountryMismatch } from '@/lib/countries';
 
@@ -26,10 +27,15 @@ type Row = {
 export default function AdminUsers() {
   const [q, setQ] = useState('');
   const { data, loading, error, reload } = useAdminData<{ items: Row[] }>(`/api/admin/users?q=${encodeURIComponent(q)}`);
-  const pg = usePaged(data?.items, () => true, 20);
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'SUSPENDED' | 'BANNED'>('ALL');
+  const pg = usePaged(data?.items, (u) => statusFilter === 'ALL' || u.status === statusFilter, 20);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [resetLink, setResetLink] = useState<{ username: string; link: string; emailed: boolean } | null>(null);
+  // Bulk selection. Every bulk action runs the same operation per user and
+  // writes one audit row per user, so a batch of ten leaves ten rows.
+  const [selected, setSelected] = useState<string[]>([]);
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   async function makeResetLink(id: string, sendEmail: boolean) {
     setBusy(id);
@@ -44,6 +50,34 @@ export default function AdminUsers() {
       setMsg(e instanceof ApiClientError ? e.message : 'تعذّر إنشاء الرابط');
     } finally {
       setBusy(null);
+    }
+  }
+
+  function toggleSelected(id: string) {
+    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
+  async function runBulk(action: string, params: Record<string, unknown> = {}) {
+    if (selected.length === 0) return;
+    setBulkBusy(true);
+    setMsg(null);
+    try {
+      const r = await api<{ total: number; succeeded: number; failed: number; results: { id: string; ok: boolean; error?: string }[] }>(
+        '/api/admin/bulk',
+        { method: 'POST', json: { action, ids: selected, params } }
+      );
+      const failures = r.results.filter((x) => !x.ok);
+      setMsg(
+        r.failed === 0
+          ? `تم تنفيذ الإجراء على ${r.succeeded} حساب، ولكل حساب سطر في سجل العمليات.`
+          : `نجح ${r.succeeded} وفشل ${r.failed}: ${failures.slice(0, 3).map((f) => f.error).filter(Boolean).join(' / ')}`
+      );
+      setSelected([]);
+      reload();
+    } catch (e) {
+      setMsg(e instanceof ApiClientError ? e.message : 'فشل الإجراء الجماعي');
+    } finally {
+      setBulkBusy(false);
     }
   }
 
@@ -88,17 +122,78 @@ export default function AdminUsers() {
         }
       />
       {msg && <p className="mb-2 text-sm text-gold-300">{msg}</p>}
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <select
+          className="input h-8 w-auto text-xs"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
+          aria-label="تصفية بالحالة"
+        >
+          <option value="ALL">كل الحالات</option>
+          <option value="ACTIVE">نشط</option>
+          <option value="SUSPENDED">موقوف مؤقتًا</option>
+          <option value="BANNED">محظور</option>
+        </select>
+        <SavedViews
+          scope="users"
+          current={{ q, status: statusFilter }}
+          onApply={(params) => {
+            setQ(String(params.q ?? ''));
+            const st = String(params.status ?? 'ALL');
+            setStatusFilter((['ALL', 'ACTIVE', 'SUSPENDED', 'BANNED'].includes(st) ? st : 'ALL') as typeof statusFilter);
+          }}
+        />
+      </div>
       <State loading={loading} error={error} empty={!data?.items.length} />
       {data && data.items.length > 0 && (
         <>
         <Panel>
+          {selected.length > 0 && (
+            <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-[color:var(--line)] bg-white/5 p-2 text-xs">
+              <span className="font-bold">{selected.length} محدد</span>
+              <button className="btn btn-ghost h-8 text-xs" disabled={bulkBusy} onClick={() => runBulk('user.verify')}>
+                توثيق
+              </button>
+              <button className="btn btn-ghost h-8 text-xs" disabled={bulkBusy} onClick={() => runBulk('user.unverify')}>
+                إلغاء التوثيق
+              </button>
+              <button className="btn btn-ghost h-8 text-xs" disabled={bulkBusy} onClick={() => runBulk('user.status', { status: 'SUSPENDED' })}>
+                إيقاف مؤقت
+              </button>
+              <button className="btn btn-ghost h-8 text-xs" disabled={bulkBusy} onClick={() => runBulk('user.status', { status: 'ACTIVE' })}>
+                تنشيط
+              </button>
+              <button className="btn btn-ghost h-8 text-xs text-red-300" disabled={bulkBusy} onClick={() => runBulk('user.status', { status: 'BANNED' })}>
+                حظر
+              </button>
+              <button className="btn btn-ghost h-8 text-xs" disabled={bulkBusy} onClick={() => setSelected([])}>
+                إلغاء التحديد
+              </button>
+            </div>
+          )}
           <table className="w-full">
             <thead><tr className="border-b border-[color:var(--line)]">
+              <Th>
+                <input
+                  type="checkbox"
+                  aria-label="تحديد الكل في الصفحة"
+                  checked={pg.rows.length > 0 && pg.rows.every((r) => selected.includes(r.id))}
+                  onChange={(e) => setSelected(e.target.checked ? pg.rows.map((r) => r.id) : [])}
+                />
+              </Th>
               <Th>المستخدم</Th><Th>الدولة / الاتصال</Th><Th>الدور</Th><Th>الحالة</Th><Th>النقاط</Th><Th>فيديوهات</Th><Th>آخر دخول</Th><Th>إجراء</Th>
             </tr></thead>
             <tbody>
               {pg.rows.map((u) => (
                 <tr key={u.id} className="border-b border-[color:var(--line)]/50">
+                  <Td>
+                    <input
+                      type="checkbox"
+                      aria-label={`تحديد ${u.username}`}
+                      checked={selected.includes(u.id)}
+                      onChange={() => toggleSelected(u.id)}
+                    />
+                  </Td>
                   <Td>
                     <div className="flex items-center gap-1 font-medium">
                       {u.profile?.displayName || u.username}

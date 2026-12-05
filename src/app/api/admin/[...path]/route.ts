@@ -7,6 +7,7 @@ import { audit } from '@/lib/audit';
 import { notify } from '@/lib/notify';
 import { transitionEarning, canTransition, isPayoutsEnabled, consumePayable } from '@/lib/earnings';
 import { awardPoints, POINTS_RULES } from '@/lib/points';
+import { moderateVideo, resolveReport, setUserStatus, setUserVerified } from '@/lib/admin-ops';
 import { announceVideo } from '@/lib/autopilot';
 import { setSetting } from '@/lib/settings';
 import { hashPassword } from '@/lib/auth';
@@ -19,6 +20,8 @@ import { syncProvider, logProvider } from '@/lib/providers/adapter';
 import { VIP_TIERS } from '@/lib/levels';
 import { overallStatus, describeProviderErrors, maskKey } from '@/lib/health';
 import { lastAiError } from '@/lib/ai';
+import { storageConfigured } from '@/lib/storage';
+import { emailConfigured } from '@/lib/email';
 import {
   FRAUD_THRESHOLDS,
   rankSignals,
@@ -328,6 +331,23 @@ export async function GET(req: Request, { params }: Ctx) {
           prisma.fcmToken.count()
         ]);
 
+        // Live configuration probes: the page must not claim a service is fine
+        // because a log happens to be quiet.
+        let dbLatencyMs = 0;
+        let dbOk = true;
+        try {
+          const t0 = Date.now();
+          await prisma.$queryRaw`SELECT 1`;
+          dbLatencyMs = Date.now() - t0;
+        } catch {
+          dbOk = false;
+        }
+        const probes = {
+          database: { ok: dbOk, latencyMs: dbLatencyMs },
+          storage: { ok: storageConfigured() },
+          email: { ok: emailConfigured() }
+        };
+
         const aiError = lastAiError();
         const status = overallStatus({
           providerErrors,
@@ -353,7 +373,93 @@ export async function GET(req: Request, { params }: Ctx) {
           rateLimitRows: rateLimitRows.map((r) => ({ key: maskKey(r.key), count: r.count, expiresAt: r.expiresAt })),
           pushSubs,
           fcmTokens,
-          aiError
+          aiError,
+          probes
+        });
+      }
+      case 'diagnostics': {
+        await requirePermission(actor, 'settings.read');
+
+        // Everything here is read from the running process or from the
+        // database itself. Nothing is estimated and no secret is echoed: the
+        // configuration checks return booleans, never values.
+        const dbStart = Date.now();
+        let dbOk = true;
+        let dbError: string | null = null;
+        try {
+          await prisma.$queryRaw`SELECT 1`;
+        } catch (e) {
+          dbOk = false;
+          dbError = e instanceof Error ? e.message.slice(0, 200) : 'DB_UNREACHABLE';
+        }
+        const dbLatencyMs = Date.now() - dbStart;
+
+        // Every read below reports its own failure. A failed count must never
+        // arrive as 0: "we could not read it" and "it is zero" are different
+        // facts, and this page exists to be believed.
+        let migrations: { migration_name: string; finished_at: Date | null }[] = [];
+        let migrationsError: string | null = null;
+        try {
+          migrations = await prisma.$queryRaw<{ migration_name: string; finished_at: Date | null }[]>`
+            SELECT migration_name, finished_at
+            FROM "_prisma_migrations"
+            WHERE finished_at IS NOT NULL
+            ORDER BY finished_at DESC
+            LIMIT 5
+          `;
+        } catch (e) {
+          migrationsError = e instanceof Error ? e.message.slice(0, 200) : 'MIGRATIONS_UNREADABLE';
+        }
+
+        let counts: { users: number; videos: number; openTickets: number; pendingPayouts: number; openReports: number } | null = null;
+        let countsError: string | null = null;
+        try {
+          const [users, videos, openTickets, pendingPayouts, openReports] = await Promise.all([
+            prisma.user.count(),
+            prisma.video.count(),
+            prisma.supportTicket.count({ where: { status: 'OPEN' } }),
+            prisma.payout.count({ where: { status: 'REQUESTED' } }),
+            prisma.report.count({ where: { status: 'OPEN' } })
+          ]);
+          counts = { users, videos, openTickets, pendingPayouts, openReports };
+        } catch (e) {
+          countsError = e instanceof Error ? e.message.slice(0, 200) : 'COUNTS_UNREADABLE';
+        }
+
+        let lastAudit: { action: string; createdAt: Date; targetType: string | null }[] = [];
+        let lastAuditError: string | null = null;
+        try {
+          lastAudit = await prisma.auditLog.findMany({
+            orderBy: { createdAt: 'desc' },
+            take: 5,
+            select: { action: true, createdAt: true, targetType: true }
+          });
+        } catch (e) {
+          lastAuditError = e instanceof Error ? e.message.slice(0, 200) : 'AUDIT_UNREADABLE';
+        }
+
+        return ok({
+          runtime: {
+            node: process.version,
+            env: process.env.NODE_ENV ?? 'unknown',
+            region: process.env.VERCEL_REGION ?? null,
+            deployment: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? null,
+            branch: process.env.VERCEL_GIT_COMMIT_REF ?? null,
+            uptimeSeconds: Math.round(process.uptime())
+          },
+          database: { ok: dbOk, latencyMs: dbLatencyMs, error: dbError, migrations, migrationsError },
+          config: {
+            storage: storageConfigured(),
+            email: emailConfigured(),
+            cronSecret: Boolean(process.env.CRON_SECRET),
+            payoutsEnabled: await isPayoutsEnabled(),
+            aiProvider: Boolean(process.env.OPENAI_API_KEY || process.env.ANTHROPIC_API_KEY),
+            push: Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY)
+          },
+          counts,
+          countsError,
+          lastAudit,
+          lastAuditError
         });
       }
       case 'fraud': {
@@ -514,96 +620,36 @@ export async function POST(req: Request, { params }: Ctx) {
       case 'users': {
         await requirePermission(actor, 'users.write');
         if (!id) throw new ApiError(422, 'معرّف المستخدم مطلوب', 'MISSING_ID');
-        const target = await prisma.user.findUnique({ where: { id } });
-        if (!target) throw new ApiError(404, 'المستخدم غير موجود', 'NOT_FOUND');
 
         // Grant or revoke the blue check directly from the users table.
         if (typeof body.verified === 'boolean') {
-          const verified = body.verified;
-          await prisma.user.update({
-            where: { id },
-            data: {
-              verified,
-              verifiedAt: verified ? new Date() : null,
-              verificationNote: typeof body.note === 'string' ? body.note.slice(0, 300) : null
-            }
-          });
-          await notify({
-            userId: id,
-            type: 'SYSTEM',
-            title: verified ? 'تم توثيق حسابك ✅' : 'تم إلغاء توثيق حسابك',
-            body: verified ? 'الشارة الزرقاء ظاهرة الآن جنب اسمك.' : 'تم إزالة شارة التوثيق من حسابك.',
-            link: `/u/${target.username}`
-          });
-          await audit({
-            actorId: actor.id,
-            action: verified ? 'USER_VERIFY' : 'USER_UNVERIFY',
-            targetType: 'user',
-            targetId: id,
-            metadata: { verified },
-            ip
-          });
-          return ok({ updated: true, verified });
+          await setUserVerified(
+            { actorId: actor.id, ip },
+            id,
+            body.verified,
+            typeof body.note === 'string' ? body.note : null
+          );
+          return ok({ updated: true, verified: body.verified });
         }
 
         const status = z.enum(['ACTIVE', 'SUSPENDED', 'BANNED']).parse(body.status);
-        if (target.isRoot) throw new ApiError(403, 'لا يمكن تعديل حساب المالك', 'ROOT_PROTECTED');
-        await prisma.user.update({ where: { id }, data: { status } });
-        await audit({ actorId: actor.id, action: 'USER_SUSPEND', targetType: 'user', targetId: id, metadata: { status }, ip });
+        await setUserStatus({ actorId: actor.id, ip }, id, status);
         return ok({ updated: true });
       }
       case 'videos': {
         await requirePermission(actor, 'videos.moderate');
         if (!id) throw new ApiError(422, 'معرّف الفيديو مطلوب', 'MISSING_ID');
         const status = z.enum(['DRAFT', 'PUBLISHED', 'BLOCKED', 'REJECTED']).parse(body.status);
-        const note = typeof body.note === 'string' ? body.note.slice(0, 500) : undefined;
-        const before = await prisma.video.findUnique({ where: { id }, select: { status: true, publishedAt: true } });
-        if (!before) throw new ApiError(404, 'الفيديو غير موجود', 'NOT_FOUND');
-        const video = await prisma.video.update({
-          where: { id },
-          data: {
-            status,
-            moderationNote: note,
-            // Publishing a draft is what makes it live: it needs its date, and
-            // the author earns the publish reward exactly once, here.
-            publishedAt: status === 'PUBLISHED' ? before.publishedAt ?? new Date() : before.publishedAt
-          }
-        });
-
-        if (status === 'PUBLISHED' && before.status !== 'PUBLISHED') {
-          await awardPoints({
-            userId: video.authorId,
-            amount: POINTS_RULES.VIDEO_PUBLISHED,
-            reason: 'VIDEO_PUBLISHED',
-            refType: 'video',
-            refId: video.id,
-            idempotencyKey: `video-published:${video.id}`
-          }).catch(() => null);
-          await announceVideo(video.id).catch(() => null);
-        }
-
-        await notify({
-          userId: video.authorId,
-          type: 'VIDEO_STATUS',
-          title:
-            status === 'PUBLISHED'
-              ? 'تم نشر البوست بتاعك'
-              : status === 'DRAFT'
-                ? 'البوست رجع لقائمة المراجعة'
-                : 'تحديث حالة البوست',
-          body: note,
-          link: status === 'PUBLISHED' ? `/v/${video.id}` : '/studio'
-        });
-        await audit({ actorId: actor.id, action: 'VIDEO_MODERATE', targetType: 'video', targetId: id, metadata: { status, note }, ip });
+        const note = typeof body.note === 'string' ? body.note : null;
+        await moderateVideo({ actorId: actor.id, ip }, id, status, note);
         return ok({ updated: true });
       }
       case 'reports': {
         await requirePermission(actor, 'reports.resolve');
         if (!id) throw new ApiError(422, 'معرّف البلاغ مطلوب', 'MISSING_ID');
         const status = z.enum(['IN_REVIEW', 'RESOLVED', 'REJECTED']).parse(body.status);
-        const resolution = typeof body.resolution === 'string' ? body.resolution.slice(0, 500) : undefined;
-        await prisma.report.update({ where: { id }, data: { status, resolution, reviewedBy: actor.id } });
-        await audit({ actorId: actor.id, action: 'REPORT_RESOLVE', targetType: 'report', targetId: id, metadata: { status }, ip });
+        const resolution = typeof body.resolution === 'string' ? body.resolution : null;
+        await resolveReport({ actorId: actor.id, ip }, id, status, resolution);
         return ok({ updated: true });
       }
       case 'campaigns': {
