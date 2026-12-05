@@ -81,7 +81,12 @@ export default async function HrBoard() {
       })
       .catch(() => []),
     prisma.staffReview
-      .findMany({ where: { status: { in: ['draft', 'shared'] } }, orderBy: { createdAt: 'desc' }, take: 10 })
+      .findMany({
+        where: { status: { in: ['draft', 'shared'] } },
+        orderBy: { createdAt: 'desc' },
+        take: 10,
+        include: { user: { select: { username: true, profile: { select: { displayName: true } } } } }
+      })
       .catch(() => []),
     prisma.staffTask.count({ where: { status: { in: ['open', 'in_progress', 'blocked'] } } }).catch(() => 0)
   ]);
@@ -187,11 +192,37 @@ export default async function HrBoard() {
       </div>
 
       <section className="panel p-5">
-        <p className="v4-eyebrow">{ar ? 'مراجعات الأداء' : 'Performance reviews'}</p>
-        <p className="mt-1 text-[12.5px] text-white/55">
+        <div className="flex items-center justify-between gap-2">
+          <p className="v4-eyebrow">{ar ? 'مراجعات الأداء' : 'Performance reviews'}</p>
+          <span className="chip">
+            {drafts} {ar ? 'مسودة' : 'draft'}
+          </span>
+        </div>
+        {reviews.length === 0 ? (
+          <p className="mt-2 text-[13px] text-white/55">
+            {ar ? 'لا مراجعات مفتوحة. تُكتب من ملف الموظف.' : 'No open reviews. They are written from an employee profile.'}
+          </p>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {reviews.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2">
+                <Link href={`/staff/people/${r.userId}`} className="text-[12.5px] text-white/80 hover:text-gold-200">
+                  {r.user.profile?.displayName || r.user.username}
+                </Link>
+                <span className="flex items-center gap-2">
+                  <span className="v4-num text-[11px] text-white/50" dir="ltr">
+                    {r.periodStart} → {r.periodEnd}
+                  </span>
+                  <span className="chip">{r.status === 'draft' ? (ar ? 'مسودة' : 'draft') : ar ? 'مشتركة' : 'shared'}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-3 text-[10.5px] text-white/45">
           {ar
-            ? `${drafts} مسودة لم تُشارك بعد. المسودة تبقى للمراجع حتى يشاركها.`
-            : `${drafts} draft${drafts === 1 ? '' : 's'} not shared yet. A draft stays with its reviewer until shared.`}
+            ? 'المسودة تبقى للمراجع وحده حتى يشاركها من ملف الموظف؛ وقتها تظهر للموظف ويوصله تنبيه، والاطلاع من حقه وحده.'
+            : 'A draft stays with its reviewer until shared from the employee profile; then the person sees it, is notified, and acknowledges it themselves.'}
         </p>
       </section>
 

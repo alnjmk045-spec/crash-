@@ -3,8 +3,9 @@ import { cookies } from 'next/headers';
 import { prisma } from '@/lib/db';
 import { requireStaffContext } from '@/lib/staff/guard';
 import { canReviewPeople, departmentLabel } from '@/lib/staff/registry';
-import { SEVERITY_LABEL, LEAVE_KIND_LABEL, LEAVE_STATUS_LABEL, REVIEW_STATUS_LABEL } from '@/lib/staff/hr';
+import { SEVERITY_LABEL, LEAVE_KIND_LABEL, LEAVE_STATUS_LABEL } from '@/lib/staff/hr';
 import { EmptyState } from '@/components/v4/EmptyState';
+import { ReviewPanel } from '@/components/staff/ReviewPanel';
 import type { Lang } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
@@ -43,7 +44,7 @@ export default async function EmployeeProfile({ params }: { params: { userId: st
     );
   }
 
-  const [member, history, warnings, reviews, leave, tasks] = await Promise.all([
+  const [member, history, warnings, leave, tasks] = await Promise.all([
     prisma.staffMember.findUnique({
       where: { userId },
       select: {
@@ -56,12 +57,6 @@ export default async function EmployeeProfile({ params }: { params: { userId: st
     }),
     prisma.staffWorkHistory.findMany({ where: { userId }, orderBy: { startedOn: 'desc' }, take: 50 }),
     prisma.staffWarning.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take: 50, include: { issuedBy: { select: { username: true } } } }),
-    prisma.staffReview.findMany({
-      where: { userId, ...(isSelf ? { status: { in: ['shared', 'acknowledged'] } } : {}) },
-      orderBy: { periodStart: 'desc' },
-      take: 20,
-      include: { reviewer: { select: { username: true } } }
-    }),
     prisma.staffLeaveRequest.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take: 20 }),
     prisma.staffTask.findMany({ where: { assigneeId: userId, status: { in: ['open', 'in_progress', 'blocked'] } }, take: 20 })
   ]);
@@ -145,33 +140,9 @@ export default async function EmployeeProfile({ params }: { params: { userId: st
 
       <section className="panel p-5">
         <p className="v4-eyebrow">{ar ? 'مراجعات الأداء' : 'Performance reviews'}</p>
-        {reviews.length === 0 ? (
-          <EmptyState compact title={ar ? 'لا مراجعات مشتركة' : 'No reviews shared'} />
-        ) : (
-          <ul className="mt-3 space-y-2">
-            {reviews.map((r) => (
-              <li key={r.id} className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="v4-num text-[11.5px] text-white/50" dir="ltr">
-                    {r.periodStart} → {r.periodEnd}
-                  </span>
-                  <span className="chip">{REVIEW_STATUS_LABEL[r.status as keyof typeof REVIEW_STATUS_LABEL]?.[ar ? 'ar' : 'en'] ?? r.status}</span>
-                </div>
-                <p className="v4-num mt-1 text-[12.5px] text-gold-100">
-                  {ar ? 'التقييم العام: ' : 'Overall: '}
-                  {r.overall ?? '—'}
-                  /5
-                </p>
-                {r.strengths ? <p className="mt-1 text-[11.5px] text-white/55">{r.strengths}</p> : null}
-                {isSelf && r.status === 'shared' ? (
-                  <p className="mt-1 text-[10.5px] text-gold-200/70">
-                    {ar ? 'الاطلاع على المراجعة متاح من صفحة المراجعات.' : 'You can acknowledge this review from the reviews list.'}
-                  </p>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
+        <div className="mt-3">
+          <ReviewPanel userId={userId} isSelf={isSelf} canReview={reviewer} />
+        </div>
       </section>
 
       <section className="panel p-5">

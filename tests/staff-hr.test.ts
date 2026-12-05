@@ -225,3 +225,26 @@ describe('chat history when someone moves department', () => {
     expect(src).not.toContain('author: { department');
   });
 });
+
+describe('the review form stays behind the API', () => {
+  const panel = readFileSync(join(__dirname, '..', 'src', 'components', 'staff', 'ReviewPanel.tsx'), 'utf8');
+
+  it('is a client component that never touches the database', () => {
+    expect(panel).toMatch(/^'use client';/);
+    expect(panel).not.toContain("from '@/lib/db'");
+    expect(panel).toContain('/api/staff/reviews');
+  });
+
+  it('offers sharing only for a draft and acknowledgement only to the subject', () => {
+    expect(panel).toContain("r.status === 'draft'");
+    expect(panel).toContain("r.status === 'shared'");
+    expect(panel).toContain('isSelf &&');
+    expect(panel).toContain('canReview && !isSelf');
+  });
+
+  it('is the reviews surface on the employee profile', () => {
+    const profile = readFileSync(join(__dirname, '..', 'src', 'app', 'staff', 'people', '[userId]', 'page.tsx'), 'utf8');
+    expect(profile).toContain('ReviewPanel');
+    expect(profile).toContain('canReview={reviewer}');
+  });
+});
