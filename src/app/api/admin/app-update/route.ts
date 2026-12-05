@@ -21,7 +21,7 @@ export async function GET() {
 export async function PUT(req: Request) {
   try {
     const actor = await requireUser();
-    await requirePermission(actor, 'settings.write');
+    await requirePermission(actor, 'notifications.send');
     const value = appUpdateSchema.parse(await readJson(req));
     await prisma.setting.upsert({
       where: { key: APP_UPDATE_KEY },

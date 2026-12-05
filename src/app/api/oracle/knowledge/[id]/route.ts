@@ -21,8 +21,8 @@ async function assertWriter() {
   const actor = await oracleActor();
   await requireOracleStaff(actor);
   const principal = { ...actor.user, permissions: actor.permissions };
-  const allowed = hasPermission(principal, 'help.manage') || hasPermission(principal, 'settings.write');
-  if (!allowed) throw new ApiError(403, 'تعديل قاعدة المعرفة محتاج صلاحية help.manage أو settings.write', 'ORACLE_KB_FORBIDDEN');
+  const allowed = hasPermission(principal, 'help.manage');
+  if (!allowed) throw new ApiError(403, 'تعديل قاعدة المعرفة محتاج صلاحية help.manage', 'ORACLE_KB_FORBIDDEN');
   return actor;
 }
 

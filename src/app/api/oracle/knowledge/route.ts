@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
  * The knowledge base behind ORACLE.
  *
  * GET searches the platform's own entries plus what staff wrote. POST adds an
- * entry. Writing needs `help.manage` or `settings.write`; reading is open to
+ * entry. Writing needs `help.manage`; reading is open to
  * anyone who can use the assistant.
  */
 export async function GET(req: Request) {
@@ -26,7 +26,7 @@ export async function GET(req: Request) {
     const includeHidden =
       url.searchParams.get('includeArchived') === '1' &&
       (hasPermission({ ...actor.user, permissions: actor.permissions }, 'help.manage') ||
-        hasPermission({ ...actor.user, permissions: actor.permissions }, 'settings.write'));
+        false);
 
     const manual = await prisma.oracleKnowledgeEntry.findMany({
       where: includeHidden ? {} : { status: 'PUBLISHED' },
@@ -95,8 +95,8 @@ export async function POST(req: Request) {
     const actor = await oracleActor();
     await requireOracleStaff(actor);
     const principal = { ...actor.user, permissions: actor.permissions };
-    if (!hasPermission(principal, 'help.manage') && !hasPermission(principal, 'settings.write')) {
-      throw new ApiError(403, 'كتابة قاعدة المعرفة محتاجة صلاحية help.manage أو settings.write', 'ORACLE_KB_FORBIDDEN');
+    if (!hasPermission(principal, 'help.manage')) {
+      throw new ApiError(403, 'كتابة قاعدة المعرفة محتاجة صلاحية help.manage', 'ORACLE_KB_FORBIDDEN');
     }
 
     const body = createSchema.parse(await readJson(req));

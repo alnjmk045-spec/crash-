@@ -35,7 +35,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const actor = await requireUser();
-    await requirePermission(actor, 'settings.write');
+    await requirePermission(actor, 'support.reply');
     const { to } = schema.parse(await readJson(req));
 
     if (!emailConfigured()) {
