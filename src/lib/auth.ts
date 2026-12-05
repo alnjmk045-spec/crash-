@@ -115,6 +115,17 @@ export async function requireStaff(): Promise<User> {
   if (user.role !== 'STAFF' && user.role !== 'ROOT_ADMIN' && !user.isRoot) {
     throw new ApiError(403, 'صلاحيات غير كافية / Forbidden', 'FORBIDDEN');
   }
+  // An inactive staff row means the account is off the team. This is checked
+  // here, at the single gate every admin request passes through, so the
+  // endpoints whose only guard is requireStaff() refuse it too - and it comes
+  // before the 2FA and shift checks so an off-boarded account gets the true
+  // reason instead of a misleading one about its authenticator.
+  if (user.role === 'STAFF' && !user.isRoot) {
+    const staff = await prisma.staffMember.findUnique({ where: { userId: user.id }, select: { active: true } });
+    if (staff && !staff.active) {
+      throw new ApiError(403, 'حسابك الإداري موقوف / Your staff account is inactive', 'STAFF_INACTIVE');
+    }
+  }
   // Mandatory 2FA for every admin/staff account. Set ADMIN_2FA_REQUIRED=false to switch off in an emergency.
   if (process.env.ADMIN_2FA_REQUIRED !== 'false' && !user.totpEnabled) {
     throw new ApiError(
