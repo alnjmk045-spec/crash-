@@ -125,6 +125,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/admin/design', label: 'هوية المنصة', perm: 'settings.read', icon: ICON.cog },
       { href: '/admin/translations', label: 'الترجمة', perm: 'settings.read', icon: ICON.list },
       { href: '/admin/experiments', label: 'التجارب', perm: 'settings.read', icon: ICON.chart },
+      { href: '/admin/scheduled-reports', label: 'تقارير مجدولة', perm: 'audit.read', icon: ICON.chart },
       { href: '/admin/intelligence', label: 'التوصيات', perm: 'settings.read', icon: ICON.pulse },
       { href: '/admin/config', label: 'الإعدادات العامة', perm: 'settings.read', icon: ICON.cog },
       { href: '/admin/settings', label: 'إعدادات المنصة', perm: 'settings.read', icon: ICON.cog }

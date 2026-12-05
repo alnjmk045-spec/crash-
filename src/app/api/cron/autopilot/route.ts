@@ -2,6 +2,7 @@ import { ok, fail, handleError } from '@/lib/http';
 import { runDueRules } from '@/lib/autopilot';
 import { runShiftBoundarySweep } from '@/lib/shift-sweep';
 import { contentAutopilotEnabled, runContentAutopilot } from '@/lib/autopilot-content';
+import { runDueScheduledReports } from '@/lib/scheduled-reports';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -34,9 +35,12 @@ export async function GET(req: Request) {
     const content = (await contentAutopilotEnabled())
       ? await runContentAutopilot().catch(() => [])
       : [];
+    // Scheduled reports ride this same wake-up, so they need no cron entry.
+    const reports = await runDueScheduledReports(10).catch(() => []);
     return ok({
       ran: results.length,
       results,
+      scheduledReports: reports,
       shiftAlerts: shifts.sent,
       contentDrafts: content,
       at: new Date().toISOString()

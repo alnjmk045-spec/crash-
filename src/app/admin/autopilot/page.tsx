@@ -322,6 +322,11 @@ export default function AutoPilotPage() {
             </label>
           </div>
 
+          <p className="muted text-xs sm:col-span-2 lg:col-span-3">
+            مُشغّل الحدث يعني «هل حدث هذا خلال آخر ن ساعة، وقت التشغيل اليومي». التشغيل مرة واحدة يوميًا
+            عند 09:00 UTC وقد يتأخر داخل تلك الساعة، فلا تبنِ عليه شيئًا يحتاج دقة الدقيقة. النافذة الافتراضية
+            24 ساعة حتى لا يضيع حدث وقع بعد التشغيل السابق مباشرة. للتقييم الفوري استخدم «تشغيل».
+          </p>
           <label className="block">
             <span className="label">مُشغّل الحدث</span>
             <select className="input" value={triggerEvent} onChange={(e) => setTriggerEvent(e.target.value)}>

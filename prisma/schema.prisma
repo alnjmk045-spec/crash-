@@ -250,6 +250,10 @@ enum AuditAction {
   WALLET_ADJUST
   VIP_UPDATE
   CHIPS_GRANT
+  SCHEDULED_REPORT_CREATE
+  SCHEDULED_REPORT_UPDATE
+  SCHEDULED_REPORT_DELETE
+  SCHEDULED_REPORT_RUN
 }
 
 // ============================ USERS ============================
@@ -2404,3 +2408,43 @@ model ExperimentExposure {
   @@unique([experimentId, userId])
   @@index([experimentId, variant])
 }
+
+/// A saved report-builder query that runs on a cadence and keeps its own
+/// history. `dataset` must exist in lib/command/reports DATASETS; the value is
+/// validated in code so no SQL identifier is ever read from this row.
+model ScheduledReport {
+  id         String   @id @default(cuid())
+  name       String
+  dataset    String
+  dimension  String   @default("day")
+  rangeKey   String   @default("24h")
+  /// DAILY | WEEKLY | MONTHLY
+  cadence    String   @default("DAILY")
+  /// Cairo-local hour the report should run at (0-23).
+  hourLocal  Int      @default(9)
+  enabled    Boolean  @default(true)
+  createdBy  String?
+  lastRunAt  DateTime?
+  nextRunAt  DateTime?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  runs ScheduledReportRun[]
+
+  @@index([enabled, nextRunAt])
+}
+
+model ScheduledReportRun {
+  id       String          @id @default(cuid())
+  reportId String
+  report   ScheduledReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  ranAt    DateTime        @default(now())
+  rowCount Int             @default(0)
+  total    Float           @default(0)
+  /// The rendered top rows, so an old run stays readable after the data moves.
+  summary  Json?
+  error    String?
+
+  @@index([reportId, ranAt])
+}
+
