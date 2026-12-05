@@ -18,6 +18,9 @@ async function loadVideo(id: string) {
   const video = await prisma.video.findUnique({ where: { id }, include: videoInclude }).catch(() => null);
 
   if (!video || video.status === 'DELETED') return null;
+  // A draft, a rejected post or a blocked one is not public: only its author
+  // can open the link. Staff review it in the admin panel instead.
+  if (video.status !== 'PUBLISHED' && video.authorId !== viewer?.id) return null;
   if (video.visibility === 'PRIVATE' && video.authorId !== viewer?.id) return null;
 
   return { video, viewer };
@@ -28,7 +31,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (!found) return { title: 'الفيديو غير موجود' };
 
   const { video } = found;
-  const title = video.caption?.slice(0, 70) || `فيديو @${video.author.username}`;
+  const title = video.title?.slice(0, 70) || video.caption?.slice(0, 70) || `فيديو @${video.author.username}`;
   const description = video.caption?.slice(0, 160) || 'شاهد الفيديو على FORTRESS V3.0';
   const image = video.thumbnailUrl || undefined;
 

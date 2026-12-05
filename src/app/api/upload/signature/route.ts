@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
  * Issues a short-lived signed Cloudinary upload payload.
  * The API secret never leaves the server; only the signature is returned.
  */
-const MEDIA_PURPOSES: MediaPurpose[] = ['offer-image', 'chat-image', 'chat-audio', 'chat-video'];
+const MEDIA_PURPOSES: MediaPurpose[] = ['offer-image', 'chat-image', 'chat-audio', 'chat-video', 'post-thumb'];
 
 export async function POST(req: Request) {
   try {

@@ -1,4 +1,5 @@
 import { createHash } from 'crypto';
+import { videoLimits } from './video-upload';
 
 export type UploadSignature = {
   provider: 'cloudinary';
@@ -9,6 +10,8 @@ export type UploadSignature = {
   signature: string;
   uploadUrl: string;
   maxBytes: number;
+  /** Longest clip the platform accepts, in seconds. */
+  maxSeconds?: number;
   allowedFormats: string[];
 };
 
@@ -24,10 +27,14 @@ export function cloudinarySignature(userId: string): UploadSignature | null {
   const apiSecret = process.env.CLOUDINARY_API_SECRET;
   if (!cloudName || !apiKey || !apiSecret) return null;
 
+  const limits = videoLimits();
   const folder = `${process.env.CLOUDINARY_UPLOAD_FOLDER || 'fortress'}/videos/${userId}`;
   const timestamp = Math.floor(Date.now() / 1000);
+  // allowed_formats is part of the signed params, so Cloudinary itself rejects
+  // an unsupported file instead of trusting what the browser said it would send.
+  const allowed = limits.formats.join(',');
   // Cloudinary signs alphabetically sorted params (excluding file/api_key).
-  const toSign = `folder=${folder}&timestamp=${timestamp}${apiSecret}`;
+  const toSign = `allowed_formats=${allowed}&folder=${folder}&timestamp=${timestamp}${apiSecret}`;
   const signature = createHash('sha1').update(toSign).digest('hex');
 
   return {
@@ -38,8 +45,9 @@ export function cloudinarySignature(userId: string): UploadSignature | null {
     folder,
     signature,
     uploadUrl: `https://api.cloudinary.com/v1_1/${cloudName}/video/upload`,
-    maxBytes: Number(process.env.MAX_VIDEO_MB || 200) * 1024 * 1024,
-    allowedFormats: ['mp4', 'webm', 'mov', 'm4v']
+    maxBytes: limits.maxBytes,
+    maxSeconds: limits.maxSeconds,
+    allowedFormats: limits.formats
   };
 }
 
@@ -61,13 +69,15 @@ export function isSafeMediaUrl(url: string): boolean {
   }
 }
 
-export type MediaPurpose = 'offer-image' | 'chat-image' | 'chat-audio' | 'chat-video';
+export type MediaPurpose = 'offer-image' | 'chat-image' | 'chat-audio' | 'chat-video' | 'post-thumb';
 
 const PURPOSES: Record<MediaPurpose, { folder: string; resource: 'image' | 'video'; formats: string[]; maxBytes: number }> = {
   'offer-image': { folder: 'offers', resource: 'image', formats: ['jpg', 'jpeg', 'png', 'webp'], maxBytes: 5 * 1024 * 1024 },
   'chat-image': { folder: 'chat/images', resource: 'image', formats: ['jpg', 'jpeg', 'png', 'webp'], maxBytes: 10 * 1024 * 1024 },
   'chat-audio': { folder: 'chat/audio', resource: 'video', formats: ['webm', 'mp3', 'm4a', 'ogg', 'aac'], maxBytes: 10 * 1024 * 1024 },
-  'chat-video': { folder: 'chat/videos', resource: 'video', formats: ['mp4', 'webm', 'mov'], maxBytes: 50 * 1024 * 1024 }
+  'chat-video': { folder: 'chat/videos', resource: 'video', formats: ['mp4', 'webm', 'mov'], maxBytes: 50 * 1024 * 1024 },
+  // Cover picture for a post. Kept small: it is shown at card size, never full width.
+  'post-thumb': { folder: 'posts/thumbs', resource: 'image', formats: ['jpg', 'jpeg', 'png', 'webp'], maxBytes: 5 * 1024 * 1024 }
 };
 
 export function mediaPurposeConfig(purpose: MediaPurpose) {

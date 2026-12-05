@@ -34,7 +34,13 @@ export const loginSchema = z.object({
 });
 
 export const videoCreateSchema = z.object({
+  /** Short headline shown above the caption and on the share card. */
+  title: z.string().trim().min(1).max(120).optional(),
   caption: z.string().min(1).max(600),
+  /** Optional in-app button under the post (same rules as image posts). */
+  ctaLabel: z.string().trim().max(30).optional(),
+  ctaHref: z.string().trim().max(200).optional(),
+  mediaKind: z.enum(['VIDEO', 'IMAGE']).default('VIDEO'),
   hashtags: z.array(z.string().regex(/^[\p{L}\p{N}_]{1,30}$/u)).max(10).default([]),
   visibility: z.enum(['PUBLIC', 'FOLLOWERS', 'PRIVATE']).default('PUBLIC'),
   provider: z.enum(['CLOUDINARY', 'MUX', 'EXTERNAL']).default('CLOUDINARY'),

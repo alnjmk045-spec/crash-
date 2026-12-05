@@ -71,7 +71,9 @@ const TONE: Record<string, string> = {
 export default function AdminHome() {
   const { data, loading, error } = useAdminData<Stats>('/api/admin/stats');
   const overview = useAdminData<{ signups: Point[]; views: Point[]; tickets: Point[] }>('/api/admin/overview');
-  const queues = useAdminData<{ queues: { payouts: number; tickets: number; reports: number; verifications: number; campaigns: number } }>('/api/admin/alerts');
+  const queues = useAdminData<{
+    queues: { payouts: number; tickets: number; reports: number; verifications: number; campaigns: number; drafts: number };
+  }>('/api/admin/alerts');
   const [me, setMe] = useState<Me['user']>(null);
 
   useEffect(() => {
@@ -124,13 +126,14 @@ export default function AdminHome() {
       )}
 
       {queues.data && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
           {[
             { label: 'طلبات صرف', n: queues.data.queues.payouts, href: '/admin/payouts' },
             { label: 'تذاكر مفتوحة', n: queues.data.queues.tickets, href: '/admin/tickets' },
             { label: 'بلاغات', n: queues.data.queues.reports, href: '/admin/reports' },
             { label: 'توثيق', n: queues.data.queues.verifications, href: '/admin/verifications' },
-            { label: 'حملات للمراجعة', n: queues.data.queues.campaigns, href: '/admin/campaigns' }
+            { label: 'حملات للمراجعة', n: queues.data.queues.campaigns, href: '/admin/campaigns' },
+            { label: 'بوستات للمراجعة', n: queues.data.queues.drafts, href: '/admin/videos?status=DRAFT' }
           ].map((q) => (
             <Link key={q.label} href={q.href} className={`panel flex items-center justify-between px-3 py-2.5 text-sm transition hover:border-gold-500/40 ${q.n > 0 ? 'ring-1 ring-gold-500/30' : ''}`}>
               <span className="text-white/70">{q.label}</span>

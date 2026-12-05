@@ -31,6 +31,22 @@ type Stats = {
   violations: { id: string; title: string; body: string; createdAt: string }[];
 };
 
+/** Arabic labels for the two status chips under each post. */
+const STATUS_LABEL: Record<string, string> = {
+  DRAFT: 'قيد المراجعة',
+  PUBLISHED: 'منشور',
+  PROCESSING: 'قيد المعالجة',
+  BLOCKED: 'محظور',
+  REJECTED: 'مرفوض',
+  DELETED: 'محذوف'
+};
+
+const VISIBILITY_LABEL: Record<string, string> = {
+  PUBLIC: 'عام',
+  FOLLOWERS: 'للمتابعين',
+  PRIVATE: 'خاص'
+};
+
 export default function StudioPage() {
   const [data, setData] = useState<Stats | null>(null);
   const [error, setError] = useState('');
@@ -135,8 +151,10 @@ export default function StudioPage() {
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
-                  <span className="chip text-[9px]">{v.visibility}</span>
-                  <span className="chip-gold text-[9px]">{v.status}</span>
+                  <span className="chip text-[9px]">{VISIBILITY_LABEL[v.visibility] || v.visibility}</span>
+                  <span className={v.status === 'DRAFT' ? 'chip text-[9px]' : 'chip-gold text-[9px]'}>
+                    {STATUS_LABEL[v.status] || v.status}
+                  </span>
                 </div>
               </div>
             ))}

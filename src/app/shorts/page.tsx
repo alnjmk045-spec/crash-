@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 
 type Short = {
   id: string;
+  title?: string | null;
   caption: string;
   hashtags: string[];
   playbackUrl: string;
@@ -287,6 +288,7 @@ export default function ShortsPage() {
                     loading={Math.abs(i - active) <= 1 ? 'eager' : 'lazy'}
                   />
                   <div className="mt-3 space-y-3">
+                    {s.title && <p className="text-sm font-semibold text-gold-200">{s.title}</p>}
                     <p className="text-sm leading-relaxed text-white">{s.caption}</p>
                     <Link href={`/u/${s.author.username}`} className="flex items-center gap-2">
                       <Avatar src={s.author.avatarUrl} name={s.author.displayName} size={30} />
@@ -301,6 +303,31 @@ export default function ShortsPage() {
                         {s.ctaLabel}
                       </Link>
                     )}
+                    <div className="flex items-center justify-between gap-1 pt-1">
+                      <ActionBtn
+                        onClick={() => toggleLike(s)}
+                        active={s.liked}
+                        label={fmt(s.likeCount)}
+                        icon="M12 20s-7-4.3-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.7-7 9-7 9Z"
+                      />
+                      <ActionBtn
+                        onClick={() => setCommentsFor(s)}
+                        label={fmt(s.commentCount)}
+                        icon="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12Z"
+                      />
+                      <ActionBtn
+                        onClick={() => share(s)}
+                        label="مشاركة"
+                        icon="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 16V3m0 0L7 8m5-5 5 5"
+                      />
+                      <ActionBtn
+                        onClick={() => toggleSave(s)}
+                        active={s.saved}
+                        label={fmt(s.saveCount)}
+                        icon="M6 4h12v16l-6-4-6 4V4Z"
+                      />
+                      <ReportButton targetType="VIDEO" targetId={s.id} lang="ar" />
+                    </div>
                   </div>
                 </div>
               ) : (
@@ -349,6 +376,7 @@ export default function ShortsPage() {
                       <span className="text-sm font-semibold text-white">@{s.author.username}</span>
                       {s.author.isCreator && <span className="chip-gold text-[10px]">Creator</span>}
                     </Link>
+                    {s.title && <p className="mt-2 line-clamp-1 text-sm font-semibold text-gold-200">{s.title}</p>}
                     <p className="mt-2 line-clamp-2 text-sm text-white/90">{s.caption}</p>
                     <p className="mt-1 text-[11px] text-gold-300/90">
                       {s.hashtags.slice(0, 4).map((h) => `#${h} `)}
