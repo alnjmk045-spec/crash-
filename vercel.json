@@ -8,6 +8,10 @@
     {
       "path": "/api/cron/daily-nudge",
       "schedule": "0 18 * * *"
+    },
+    {
+      "path": "/api/cron/account-deletions",
+      "schedule": "0 3 * * *"
     }
   ]
 }

@@ -2,6 +2,7 @@ import type { NotificationType } from '@prisma/client';
 import { prisma } from './db';
 import { SITE_URL } from './site';
 import { pushToUser } from './push';
+import { isNotificationAllowed, notificationsFromUser } from './account-settings';
 
 export async function notify(args: {
   userId: string;
@@ -22,18 +23,36 @@ export async function notify(args: {
     }
   });
 
-  // Mirror to Telegram when the user has linked their account. Fire-and-forget
-  // so a Telegram hiccup never blocks the in-app notification.
-  const mirror = mirrorToTelegram(args).catch(() => null);
+  // The member's own switches on /account/notifications decide delivery: the
+  // channel switches (push, Telegram) and the category switches (community,
+  // rewards). SYSTEM and SUPPORT are account-critical and always go through.
+  // The in-app row above is the member's own record and is never suppressed.
+  const settings = notificationsFromUser(
+    await prisma.user
+      .findUnique({
+        where: { id: args.userId },
+        select: { notifyPush: true, notifyTelegram: true, notifyCommunity: true, notifyRewards: true }
+      })
+      .catch(() => null)
+  );
+  const categoryAllowed = isNotificationAllowed(settings, args.type);
+
+  // Mirror to Telegram when the user has linked their account and left the
+  // channel on. Fire-and-forget so a Telegram hiccup never blocks the in-app
+  // notification.
+  const mirror =
+    settings.telegram && categoryAllowed ? mirrorToTelegram(args).catch(() => null) : Promise.resolve(null);
   if (!args.awaitTelegram) void mirror;
 
   // Real device push (web push / installed app). Never blocks or breaks the caller.
-  await pushToUser(args.userId, {
-    title: args.title,
-    body: args.body,
-    url: args.link || '/notifications',
-    tag: `${args.type}:${args.link || notification.id}`
-  }).catch(() => null);
+  if (settings.push && categoryAllowed) {
+    await pushToUser(args.userId, {
+      title: args.title,
+      body: args.body,
+      url: args.link || '/notifications',
+      tag: `${args.type}:${args.link || notification.id}`
+    }).catch(() => null);
+  }
 
   if (args.awaitTelegram) await Promise.race([mirror, new Promise((r) => setTimeout(r, 6000))]);
 
