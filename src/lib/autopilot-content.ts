@@ -1,20 +1,21 @@
 import { prisma } from './db';
 import { askModel, loadPlatformContext } from './ai';
-import { generateImage, MediaGenError, uploadImage } from './media-gen';
 
 /**
  * AUTOPILOT CONTENT — the part that writes and illustrates posts by itself.
  *
  * It runs on the same cron as the announcement rules, but it only ever creates
- * drafts: the text model writes an Arabic caption and an English image prompt,
- * the image provider is asked for the picture, and the result waits in the
- * admin queue. Nothing reaches the feed until someone publishes it, because a
- * model-written post on a member-facing page is not something to leave
- * unattended on day one.
+ * drafts: the text model writes an Arabic caption plus a short English art
+ * brief, and the draft waits in the admin queue for a person to attach the
+ * picture and publish it. Nothing reaches the feed until someone publishes it,
+ * because a model-written post on a member-facing page is not something to
+ * leave unattended on day one.
  *
- * Everything is switched off unless `autopilot.content.enabled` is true, and a
- * provider without image quota records FAILED with the reason instead of
- * retrying forever.
+ * There is deliberately no AI image generation here. The image models are
+ * outside the free tier (quota limit is literally zero), and a button that
+ * always fails is worse than no button, so the picture is a human step.
+ *
+ * Everything is switched off unless `autopilot.content.enabled` is true.
  */
 
 export const CONTENT_ENABLED_KEY = 'autopilot.content.enabled';
@@ -78,23 +79,9 @@ export async function runContentAutopilot(opts: { max?: number } = {}) {
       }
     });
 
-    try {
-      const image = await generateImage(draft.prompt);
-      const url = await uploadImage(image.base64, image.mimeType);
-      await prisma.autopilotDraft.update({
-        where: { id: draft.id },
-        data: { status: 'READY', mediaUrl: url, mimeType: image.mimeType, provider: `gemini:${image.model}`, error: null }
-      });
-      results.push({ id: draft.id, status: 'READY' });
-    } catch (e) {
-      const code = e instanceof MediaGenError ? e.code : 'PROVIDER_ERROR';
-      const message = e instanceof MediaGenError ? e.message : 'تعذّر توليد الصورة';
-      await prisma.autopilotDraft.update({
-        where: { id: draft.id },
-        data: { status: 'FAILED', error: `${code}: ${message}`.slice(0, 300) }
-      });
-      results.push({ id: draft.id, status: 'FAILED', reason: code });
-    }
+    // The draft stays NEEDS_MEDIA on purpose: the caption and the art brief are
+    // written, the picture is a human decision.
+    results.push({ id: draft.id, status: 'NEEDS_MEDIA' });
   }
 
   return results;
