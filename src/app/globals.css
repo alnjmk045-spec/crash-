@@ -1370,3 +1370,20 @@ h1, h2, h3, .font-display {
   .fx-rise, .fx-glint, .fx-page-hero::after, .fx-page-hero-crest { animation: none !important; }
   * { scroll-behavior: auto !important; }
 }
+
+/* ---- إمكانية الوصول: يفعّلها العضو من الإعدادات (انظر src/lib/a11y.ts) ---- */
+html[data-a11y-motion='reduced'] *,
+html[data-a11y-motion='reduced'] *::before,
+html[data-a11y-motion='reduced'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-a11y-taps='large'] button,
+html[data-a11y-taps='large'] .btn,
+html[data-a11y-taps='large'] a.btn,
+html[data-a11y-taps='large'] [role='switch'] {
+  min-height: 44px;
+}
