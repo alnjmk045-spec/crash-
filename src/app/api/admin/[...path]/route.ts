@@ -17,6 +17,17 @@ import { applyEntry, ensureAccounts } from '@/lib/wallet';
 import { demoProvider } from '@/lib/providers/demo';
 import { syncProvider, logProvider } from '@/lib/providers/adapter';
 import { VIP_TIERS } from '@/lib/levels';
+import {
+  FRAUD_THRESHOLDS,
+  rankSignals,
+  sharedIpSignal,
+  viewFarmingSignal,
+  pointsVelocitySignal,
+  offerwallIpSignal,
+  loginFailureSignal,
+  summarizeSignals,
+  type Signal
+} from '@/lib/fraud-lab';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -280,6 +291,95 @@ export async function GET(req: Request, { params }: Ctx) {
           }
         });
         return ok({ sessions, revoked, failedLogins, recentAudit, devices });
+      }
+      case 'fraud': {
+        await requirePermission(actor, 'audit.read');
+        const since24 = new Date(Date.now() - 24 * 3600 * 1000);
+        const since7 = new Date(Date.now() - 7 * 24 * 3600 * 1000);
+        const [sharedIps, viewFarming, pointsVelocity, offerwallIps, loginFailures] = await Promise.all([
+          prisma.$queryRaw<{ ip: string; accounts: number; events: number }[]>`
+            SELECT "ipMasked" AS ip,
+                   COUNT(DISTINCT "userId")::int AS accounts,
+                   COUNT(*)::int AS events
+            FROM "LoginSession"
+            WHERE "ipMasked" IS NOT NULL AND "createdAt" >= ${since24}
+            GROUP BY 1
+            HAVING COUNT(DISTINCT "userId") >= ${FRAUD_THRESHOLDS.sharedIpAccounts}
+            ORDER BY accounts DESC, events DESC
+            LIMIT 20`,
+          prisma.$queryRaw<
+            { videoId: string; maxViewersPerIp: number; views: number; ips: number }[]
+          >`
+            WITH per_ip AS (
+              SELECT "videoId", "ipHash", COUNT(DISTINCT "viewerKey")::int AS viewers
+              FROM "ViewEvent"
+              WHERE "ipHash" IS NOT NULL AND "createdAt" >= ${since7}
+              GROUP BY 1, 2
+            ), per_video AS (
+              SELECT "videoId", MAX(viewers)::int AS max_viewers, SUM(viewers)::int AS viewers_total
+              FROM per_ip
+              GROUP BY 1
+            )
+            SELECT pv."videoId" AS "videoId",
+                   pv.max_viewers AS "maxViewersPerIp",
+                   pv.viewers_total AS views,
+                   (SELECT COUNT(DISTINCT ve."ipHash")::int FROM "ViewEvent" ve WHERE ve."videoId" = pv."videoId") AS ips
+            FROM per_video pv
+            WHERE pv.max_viewers >= ${FRAUD_THRESHOLDS.videoViewersPerIp}
+            ORDER BY pv.max_viewers DESC
+            LIMIT 20`,
+          prisma.$queryRaw<{ userId: string; username: string; points: number; entries: number }[]>`
+            SELECT p."userId" AS "userId",
+                   u.username AS username,
+                   SUM(p.amount)::int AS points,
+                   COUNT(*)::int AS entries
+            FROM "PointsLedger" p
+            JOIN "User" u ON u.id = p."userId"
+            WHERE p.amount > 0 AND p."createdAt" >= ${since24}
+            GROUP BY 1, 2
+            HAVING SUM(p.amount) >= ${FRAUD_THRESHOLDS.pointsPerDay}
+            ORDER BY points DESC
+            LIMIT 20`,
+          prisma.$queryRaw<{ ip: string; accounts: number; credits: number }[]>`
+            SELECT c."ipHash" AS ip,
+                   COUNT(DISTINCT c."userId")::int AS accounts,
+                   COALESCE(SUM(c.credits), 0)::int AS credits
+            FROM "OfferwallConversion" c
+            WHERE c."ipHash" IS NOT NULL AND c."createdAt" >= ${since7}
+            GROUP BY 1
+            HAVING COUNT(DISTINCT c."userId") >= ${FRAUD_THRESHOLDS.offerwallAccountsPerIp}
+            ORDER BY accounts DESC, credits DESC
+            LIMIT 20`,
+          prisma.$queryRaw<{ userId: string; username: string; failures: number }[]>`
+            SELECT e."userId" AS "userId",
+                   u.username AS username,
+                   COUNT(*)::int AS failures
+            FROM "LoginEvent" e
+            JOIN "User" u ON u.id = e."userId"
+            WHERE e.ok = false AND e."createdAt" >= ${since24}
+            GROUP BY 1, 2
+            HAVING COUNT(*) >= ${FRAUD_THRESHOLDS.failedLogins}
+            ORDER BY failures DESC
+            LIMIT 20`
+        ]);
+
+        const signals = rankSignals(
+          [
+            ...sharedIps.map(sharedIpSignal),
+            ...viewFarming.map(viewFarmingSignal),
+            ...pointsVelocity.map(pointsVelocitySignal),
+            ...offerwallIps.map(offerwallIpSignal),
+            ...loginFailures.map(loginFailureSignal)
+          ].filter((s): s is Signal => s !== null)
+        );
+
+        return ok({
+          windowHours: 24,
+          viewWindowDays: 7,
+          generatedAt: new Date().toISOString(),
+          signals,
+          summary: summarizeSignals(signals)
+        });
       }
       case 'vip': {
         await requirePermission(actor, 'users.read');
