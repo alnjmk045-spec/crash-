@@ -2,12 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Logo } from './Logo';
 import { Assistant } from '@/components/Assistant';
 import { PushSetup } from './PushSetup';
 import { ChannelPrompt } from './ChannelPrompt';
 import { Avatar } from './Avatar';
+import { CommandPalette, type PaletteItem } from './v4/CommandPalette';
+import { NotificationDrawer } from './v4/NotificationDrawer';
 import { api, fmt } from '@/lib/client';
 import { cn } from '@/lib/utils';
 import type { Lang } from '@/lib/i18n';
@@ -77,9 +79,13 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
   const [me, setMe] = useState<Me['user']>(null);
   const [ready, setReady] = useState(false);
   const [menu, setMenu] = useState(false);
-  const [q, setQ] = useState('');
   const [collapsed, setCollapsed] = useState(false);
   const [flags, setFlags] = useState<{ casinoEnabled: boolean; gamesEnabled: boolean } | null>(null);
+
+  // V4 shell surfaces
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
 
   const t = labels[lang];
 
@@ -92,6 +98,7 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
 
   useEffect(() => {
     setMenu(false);
+    setNavOpen(false);
   }, [pathname]);
 
   useEffect(() => {
@@ -106,6 +113,18 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
     api<{ casinoEnabled: boolean; gamesEnabled: boolean }>('/api/platform/flags')
       .then((r) => setFlags(r))
       .catch(() => setFlags({ casinoEnabled: false, gamesEnabled: true }));
+  }, []);
+
+  // ⌘K / Ctrl+K opens the global search shell from anywhere.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, []);
 
   const [unread, setUnread] = useState({ notifs: 0, chat: 0 });
@@ -219,298 +238,281 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
 
   const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
 
+  const current = [...nav, ...quick].find((n) => isActive(n.href));
+  const pageTitle = current ? t[current.key] : 'FORTRESS';
+
+  // Global search targets: every destination this person can actually open.
+  const paletteItems = useMemo(() => {
+    const primary = lang === 'ar' ? 'المنصة' : 'Platform';
+    const shortcuts = lang === 'ar' ? 'وصول سريع' : 'Shortcuts';
+    const extras: PaletteItem[] = [
+      { href: '/wallet', label: t.wallet, group: primary, icon: ICON.wallet },
+      { href: '/notifications', label: t.notifications, group: shortcuts, icon: ICON.bell },
+      { href: '/account/security', label: t.security, group: shortcuts, icon: ICON.shield },
+      { href: '/account/transactions', label: t.transactions, group: shortcuts, icon: ICON.history },
+      { href: '/premium', label: t.premium, group: shortcuts, icon: ICON.crown },
+      { href: '/contest', label: t.contest, group: shortcuts, icon: ICON.crown },
+      ...(isStaff ? [{ href: '/admin', label: t.admin, group: shortcuts, icon: ICON.gear }] : [])
+    ];
+    const all: PaletteItem[] = [
+      ...nav.map((n) => ({ href: n.href, label: t[n.key], group: primary, icon: n.icon })),
+      ...quick.map((n) => ({ href: n.href, label: t[n.key], group: shortcuts, icon: n.icon })),
+      ...extras
+    ];
+    const seen = new Set<string>();
+    return all.filter((item) => {
+      if (seen.has(item.href)) return false;
+      seen.add(item.href);
+      return true;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lang, casinoOn, isStaff, t]);
+
   return (
-    <div className="min-h-screen">
-      {/* ── Desktop collapsible sidebar ─────────────────────────────────── */}
-      <aside
-        className={cn(
-          'fixed inset-y-0 start-0 z-50 hidden flex-col border-e border-white/[0.07] bg-ink-950/95 backdrop-blur-xl transition-[width] duration-200 lg:flex',
-          collapsed ? 'w-20' : 'w-64'
-        )}
-        aria-label={t.menu}
-      >
-        <div className={cn('flex h-16 items-center border-b border-white/[0.06] px-4', collapsed && 'justify-center px-0')}>
-          {collapsed ? (
-            <Link href="/" aria-label="FORTRESS" className="grid h-9 w-9 place-items-center rounded-xl bg-gold-500/15 text-sm font-black text-gold-300">
-              F
-            </Link>
-          ) : (
-            <Logo />
-          )}
-        </div>
+    <div className="relative min-h-screen">
+      {/* ── Ambient light field ─────────────────────────────────────────── */}
+      <div className="v4-ambient" aria-hidden="true">
+        <span className="v4-aurora v4-aurora--a" />
+        <span className="v4-aurora v4-aurora--b" />
+        <span className="v4-grid" />
+        <span className="v4-vignette" />
+      </div>
 
-        <nav className="flex-1 space-y-1 overflow-y-auto p-3">
-          {nav.map((n) => {
-            const active = isActive(n.href);
-            return (
+      <div className="relative z-10">
+        {/* ── Desktop command rail ──────────────────────────────────────── */}
+        <aside className="v4-rail hidden lg:flex" data-collapsed={collapsed} aria-label={t.menu}>
+          <div className={cn('v4-rail-brand', collapsed && 'justify-center !px-0')}>
+            {collapsed ? (
               <Link
-                key={n.href}
-                href={n.href}
-                title={t[n.key]}
-                className={cn(
-                  'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition',
-                  active
-                    ? 'bg-gold-500/12 text-gold-200 shadow-[inset_0_0_0_1px_rgba(212,175,55,0.28)]'
-                    : 'text-white/60 hover:bg-white/[0.04] hover:text-white',
-                  collapsed && 'justify-center px-0'
-                )}
+                href="/"
+                aria-label="FORTRESS"
+                className="grid h-10 w-10 place-items-center rounded-xl border border-gold-500/40 bg-gold-500/10 text-sm font-black text-gold-200"
               >
-                <Icon path={n.icon} className={cn('h-5 w-5 shrink-0', active ? 'text-gold-300' : 'text-white/45 group-hover:text-gold-300')} />
-                {!collapsed && <span className="truncate">{t[n.key]}</span>}
-                {(n.key as string) === 'chat' && unread.chat > 0 && <span className="ms-auto grid h-5 min-w-5 place-items-center rounded-full bg-gold-400 px-1 text-[10px] font-black text-black">{unread.chat > 99 ? '99+' : unread.chat}</span>}
+                F
               </Link>
-            );
-          })}
+            ) : (
+              <Logo />
+            )}
+          </div>
 
-          <div className="my-3 h-px bg-white/[0.06]" />
+          <div className="v4-rail-scroll">
+            <RailGroup label={t.primary} collapsed={collapsed} items={nav} t={t} isActive={isActive} unread={unread} />
+            <RailGroup label={t.quick} collapsed={collapsed} items={quick} t={t} isActive={isActive} unread={unread} />
+          </div>
 
-          {!collapsed && (
-            <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-white/25">{t.quick}</p>
-          )}
-          {quick.map((n) => (
-            <Link
-              key={n.href}
-              href={n.href}
-              title={t[n.key]}
-              className={cn(
-                'flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] text-white/55 transition hover:bg-white/[0.04] hover:text-gold-200',
-                collapsed && 'justify-center px-0'
-              )}
-            >
-              <Icon path={n.icon} className="h-4 w-4 shrink-0 text-gold-500/70" />
-              {!collapsed && <span className="truncate">{t[n.key]}</span>}
-            </Link>
-          ))}
-
-          {isStaff && (
-            <>
-              <div className="my-3 h-px bg-white/[0.06]" />
+          <div className="v4-rail-foot space-y-1.5">
+            {isStaff && (
               <Link
                 href="/admin"
                 title={t.admin}
                 className={cn(
-                  'flex items-center gap-3 rounded-xl border border-gold-500/30 bg-gold-500/[0.08] px-3 py-2 text-[13px] font-bold text-gold-200 transition hover:bg-gold-500/15',
-                  collapsed && 'justify-center px-0'
+                  'v4-rail-item !border !border-gold-500/30 !bg-gold-500/[0.08] !text-gold-200',
+                  collapsed && 'justify-center !px-0'
                 )}
               >
-                <span className="text-sm">⚙</span>
+                <span className="v4-rail-item__icon !border-gold-500/40 !bg-gold-500/10 !text-gold-200">
+                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d={ICON.gear} />
+                  </svg>
+                </span>
                 {!collapsed && <span className="truncate">{t.admin}</span>}
               </Link>
-            </>
-          )}
-        </nav>
-
-        <div className="border-t border-white/[0.06] p-3">
-          <button
-            onClick={toggleSidebar}
-            className={cn(
-              'flex w-full items-center gap-3 rounded-xl px-3 py-2 text-[12px] font-semibold text-white/45 transition hover:bg-white/[0.04] hover:text-gold-200',
-              collapsed && 'justify-center px-0'
             )}
-            aria-expanded={!collapsed}
-            title={collapsed ? t.expand : t.collapse}
-          >
-            <svg viewBox="0 0 24 24" className={cn('h-4 w-4 transition-transform', collapsed && 'rotate-180')} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M15 6l-6 6 6 6" />
-            </svg>
-            {!collapsed && <span>{t.collapse}</span>}
-          </button>
-        </div>
-      </aside>
 
-      <div className={cn('transition-[padding] duration-200', collapsed ? 'lg:ps-20' : 'lg:ps-64')}>
-        {/* ── Announcement rail ────────────────────────────────────────── */}
-        <div className="hidden border-b border-gold-500/10 bg-ink-950 md:block">
-          <div className="container-fx flex h-8 items-center justify-between text-[11px] text-white/45">
-            <p className="flex items-center gap-2">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-jade-400" />
-              {t.rail}
-            </p>
-            <div className="flex items-center gap-4">
-              <Link href="/download" className="font-semibold text-gold-400 transition hover:text-gold-200">
-                {t.getApp} ↗
+            {me && !collapsed && (
+              <Link
+                href={`/u/${me.username}`}
+                className="flex items-center gap-2.5 rounded-2xl border border-white/[0.07] bg-white/[0.02] px-2.5 py-2 transition hover:border-gold-500/35"
+              >
+                <Avatar src={me.profile?.avatarUrl} name={displayName} size={30} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[12.5px] font-semibold text-white">{displayName}</span>
+                  <span className="v4-num block truncate text-[10.5px] text-gold-300">
+                    {fmt(me.pointsBalance)} ★ {t.points}
+                  </span>
+                </span>
               </Link>
-              <span className="text-white/20">|</span>
-              <Link href="/support" className="transition hover:text-gold-200">
-                {t.support}
-              </Link>
-            </div>
-          </div>
-        </div>
+            )}
 
-        {/* ── Header ───────────────────────────────────────────────────── */}
-        <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-ink-950/85 backdrop-blur-2xl">
-          <div className="container-fx flex h-16 items-center gap-3">
-            <div className="lg:hidden">
-              <Logo />
-            </div>
-
-            <nav className="mx-2 hidden items-center gap-1 lg:flex">
-              {nav.map((n) => (
-                <Link key={n.href} href={n.href} className={cn('nav-pill', isActive(n.href) && 'nav-pill-active')}>
-                  {t[n.key]}
-                </Link>
-              ))}
-            </nav>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (q.trim().length >= 2) router.push(`/search?q=${encodeURIComponent(q.trim())}`);
-              }}
-              className="ms-auto hidden max-w-xs flex-1 items-center md:flex"
+            <button
+              onClick={toggleSidebar}
+              className={cn(
+                'flex w-full items-center gap-3 rounded-xl px-3 py-2 text-[11.5px] font-semibold text-white/35 transition hover:bg-white/[0.04] hover:text-gold-200',
+                collapsed && 'justify-center px-0'
+              )}
+              aria-expanded={!collapsed}
+              title={collapsed ? t.expand : t.collapse}
             >
-              <div className="relative w-full">
-                <input
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  placeholder={t.searchPlaceholder}
-                  className="input h-10 ps-9"
-                  aria-label="search"
-                />
-                <svg className="pointer-events-none absolute inset-y-0 start-3 my-auto h-4 w-4 text-white/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="m20 20-3.5-3.5" />
-                </svg>
-              </div>
-            </form>
+              <svg
+                viewBox="0 0 24 24"
+                className={cn('h-4 w-4 transition-transform', collapsed && 'rotate-180')}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M15 6l-6 6 6 6" />
+              </svg>
+              {!collapsed && <span>{t.collapse}</span>}
+            </button>
+          </div>
+        </aside>
 
-            <div className="ms-auto flex items-center gap-2 md:ms-0">
-              <Link href="/download" className="btn-icon hidden sm:grid" title={t.getApp} aria-label={t.getApp}>
-                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14" />
+        <div className={cn('transition-[padding] duration-300', collapsed ? 'lg:ps-[84px]' : 'lg:ps-[268px]')}>
+          {/* ── Command bar ─────────────────────────────────────────────── */}
+          <header className="v4-cmdbar">
+            <div className="flex h-full items-center gap-2 px-3 sm:px-5">
+              <button
+                onClick={() => setNavOpen(true)}
+                className="v4-iconbtn lg:hidden"
+                aria-label={t.menu}
+                aria-expanded={navOpen}
+              >
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round">
+                  <path d="M4 7h16M4 12h16M4 17h16" />
                 </svg>
-              </Link>
-
-              <button onClick={switchLang} className="btn-ghost h-10 px-3 text-xs font-bold" title="language">
-                {lang === 'ar' ? 'EN' : 'ع'}
               </button>
 
-              {ready && !me && (
-                <div className="flex items-center gap-2">
-                  <Link href="/login" className="btn-ghost hidden h-10 sm:inline-flex">
-                    {t.login}
-                  </Link>
-                  <Link href="/register" className="btn-luxe h-10">
-                    {t.join}
-                  </Link>
-                </div>
-              )}
+              <div className="lg:hidden">
+                <Logo compact />
+              </div>
 
-              {me && (
-                <Link href="/notifications" aria-label={t.notifications} className="relative grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/[0.03] text-white/80 transition hover:border-gold-500/40">
-                  <Icon path={ICON.bell} className="h-5 w-5" />
-                  {unread.notifs > 0 && (
-                    <span className="absolute -end-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-gold-400 px-1 text-[10px] font-black text-black">{unread.notifs > 99 ? '99+' : unread.notifs}</span>
-                  )}
-                </Link>
-              )}
+              <div className="ms-1 hidden min-w-0 lg:block">
+                <p className="truncate text-[15px] font-bold text-white">{pageTitle}</p>
+                <p className="hidden truncate text-[10px] font-semibold uppercase tracking-[0.24em] text-white/25 xl:block">
+                  FORTRESS · V4
+                </p>
+              </div>
 
-              {me && (
-                <div className="relative">
+              <div className="ms-auto hidden w-full max-w-sm md:block lg:mx-6">
+                <button onClick={() => setPaletteOpen(true)} className="v4-searchbtn" aria-label={t.searchPlaceholder}>
+                  <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="m20 20-3.5-3.5" />
+                  </svg>
+                  <span className="min-w-0 flex-1 truncate text-start">{t.searchPlaceholder}</span>
+                  <span className="v4-kbd hidden lg:inline-flex">⌘K</span>
+                </button>
+              </div>
+
+              <div className={cn('flex items-center gap-1.5', 'ms-auto md:ms-0')}>
+                <button onClick={() => setPaletteOpen(true)} className="v4-iconbtn md:hidden" aria-label={t.searchPlaceholder}>
+                  <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth="2">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="m20 20-3.5-3.5" />
+                  </svg>
+                </button>
+
+                <button onClick={switchLang} className="v4-iconbtn !w-auto px-3 text-[11px] font-extrabold" title="language">
+                  {lang === 'ar' ? 'EN' : 'ع'}
+                </button>
+
+                {me && (
                   <button
-                    onClick={() => setMenu((v) => !v)}
-                    className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-1 pe-2 transition hover:border-gold-500/40"
-                    aria-haspopup="menu"
-                    aria-expanded={menu}
+                    onClick={() => setNotifOpen(true)}
+                    className="v4-iconbtn relative"
+                    aria-label={t.notifications}
+                    aria-haspopup="dialog"
                   >
-                    <Avatar src={me.profile?.avatarUrl} name={displayName} size={30} />
-                    <span className="hidden text-xs font-semibold text-gold-200 sm:block">{fmt(me.pointsBalance)} ★</span>
+                    <Icon path={ICON.bell} className="h-4.5 w-4.5" />
+                    {unread.notifs > 0 && (
+                      <span className="absolute -end-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-gradient-to-b from-gold-100 to-gold-500 px-1 text-[10px] font-black text-black shadow-[0_0_14px_rgba(212,175,55,0.7)]">
+                        {unread.notifs > 99 ? '99+' : unread.notifs}
+                      </span>
+                    )}
                   </button>
-                  {menu && (
-                    <div className="absolute end-0 mt-2 w-64 animate-fade-up overflow-hidden rounded-2xl border border-gold-500/20 bg-ink-850 shadow-card">
-                      <div className="border-b border-white/[0.06] bg-gold-500/[0.04] px-4 py-3">
-                        <p className="truncate text-sm font-semibold text-white">{displayName}</p>
-                        <p className="truncate text-xs text-white/40">@{me.username}</p>
-                        <p className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-gold-500/12 px-2 py-0.5 text-[10px] font-bold text-gold-300">
-                          {fmt(me.pointsBalance)} ★ {t.points}
-                        </p>
+                )}
+
+                {ready && !me && (
+                  <div className="flex items-center gap-2">
+                    <Link href="/login" className="hidden text-xs font-semibold text-white/60 transition hover:text-gold-200 sm:block">
+                      {t.login}
+                    </Link>
+                    <Link href="/register" className="v4-btn v4-btn--gold !px-3.5 !py-2 !text-xs">
+                      {t.join}
+                    </Link>
+                  </div>
+                )}
+
+                {me && (
+                  <div className="relative">
+                    <button
+                      onClick={() => setMenu((v) => !v)}
+                      className="flex items-center gap-2 rounded-[13px] border border-white/10 bg-white/[0.03] p-1 pe-2 transition hover:border-gold-500/40"
+                      aria-haspopup="menu"
+                      aria-expanded={menu}
+                    >
+                      <Avatar src={me.profile?.avatarUrl} name={displayName} size={28} />
+                      <span className="v4-num hidden text-[11px] font-bold text-gold-200 sm:block">{fmt(me.pointsBalance)} ★</span>
+                    </button>
+                    {menu && (
+                      <div className="absolute end-0 mt-2 w-64 animate-fade-up overflow-hidden rounded-2xl border border-gold-500/25 bg-ink-900/95 shadow-card backdrop-blur-xl">
+                        <div className="border-b border-white/[0.06] bg-gold-500/[0.04] px-4 py-3">
+                          <p className="truncate text-sm font-semibold text-white">{displayName}</p>
+                          <p className="truncate text-xs text-white/40">@{me.username}</p>
+                          <p className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-gold-500/12 px-2 py-0.5 text-[10px] font-bold text-gold-300">
+                            {fmt(me.pointsBalance)} ★ {t.points}
+                          </p>
+                        </div>
+                        <div className="max-h-[62vh] overflow-y-auto py-1">
+                          <MenuLink href={`/u/${me.username}`} icon={ICON.user}>{t.profile}</MenuLink>
+                          <MenuLink href="/wallet" icon={ICON.wallet}>{t.wallet}</MenuLink>
+                          <MenuLink href="/account/transactions" icon={ICON.history}>{t.transactions}</MenuLink>
+                          <MenuLink href="/vip" icon={ICON.crown}>{t.vip}</MenuLink>
+                          <MenuLink href="/notifications" icon={ICON.bell}>{t.notifications}</MenuLink>
+                          <MenuLink href="/settings" icon={ICON.gear}>{t.settings}</MenuLink>
+                          <MenuLink href="/account/security" icon={ICON.shield}>{t.security}</MenuLink>
+                          <MenuLink href="/contact" icon={ICON.mail}>{t.contact}</MenuLink>
+                          <MenuLink href="/support" icon={ICON.headset}>{t.liveSupport}</MenuLink>
+                          <MenuLink href="/terms" icon={ICON.doc}>{t.terms}</MenuLink>
+                          <MenuLink href="/privacy" icon={ICON.lock}>{t.privacy}</MenuLink>
+                          {isStaff && <MenuLink href="/admin" icon={ICON.gear}>{t.admin}</MenuLink>}
+                        </div>
+                        <button onClick={logout} className="block w-full border-t border-white/[0.06] px-4 py-2.5 text-start text-sm text-red-300 hover:bg-white/[0.04]">
+                          {t.logout}
+                        </button>
                       </div>
-                      <div className="max-h-[62vh] overflow-y-auto py-1">
-                        <MenuLink href={`/u/${me.username}`} icon={ICON.user}>{t.profile}</MenuLink>
-                        <MenuLink href="/wallet" icon={ICON.wallet}>{t.wallet}</MenuLink>
-                        <MenuLink href="/account/transactions" icon={ICON.history}>{t.transactions}</MenuLink>
-                        <MenuLink href="/vip" icon={ICON.crown}>{t.vip}</MenuLink>
-                        <MenuLink href="/notifications" icon={ICON.bell}>{t.notifications}</MenuLink>
-                        <MenuLink href="/settings" icon={ICON.gear}>{t.settings}</MenuLink>
-                        <MenuLink href="/account/security" icon={ICON.shield}>{t.security}</MenuLink>
-                        <MenuLink href="/contact" icon={ICON.mail}>{t.contact}</MenuLink>
-                        <MenuLink href="/support" icon={ICON.headset}>{t.liveSupport}</MenuLink>
-                        <MenuLink href="/terms" icon={ICON.doc}>{t.terms}</MenuLink>
-                        <MenuLink href="/privacy" icon={ICON.lock}>{t.privacy}</MenuLink>
-                        {isStaff && <MenuLink href="/admin" icon={ICON.gear}>{t.admin}</MenuLink>}
-                      </div>
-                      <button onClick={logout} className="block w-full border-t border-white/[0.06] px-4 py-2.5 text-start text-sm text-red-300 hover:bg-white/[0.04]">
-                        {t.logout}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
+          </header>
 
-          {/* Quick-action rail — the "many buttons" layer */}
-          <div className="border-t border-white/[0.05] bg-ink-950/60">
-            <div className="container-fx flex items-center gap-1.5 overflow-x-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <span className="me-1 hidden shrink-0 text-[10px] font-bold uppercase tracking-[0.2em] text-white/25 lg:block">{t.quick}</span>
-              {quick.map((n) => (
-                <Link
-                  key={n.href}
-                  href={n.href}
-                  className="group inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/[0.07] bg-white/[0.02] px-3 py-1.5 text-[11.5px] font-medium text-white/65 transition hover:border-gold-500/40 hover:bg-gold-500/[0.08] hover:text-gold-200"
-                >
-                  <Icon path={n.icon} className="h-3.5 w-3.5 text-gold-500/80 transition group-hover:text-gold-300" />
-                  {t[n.key]}
-                </Link>
-              ))}
-              {isStaff && (
-                <Link
-                  href="/admin"
-                  className="ms-auto hidden shrink-0 items-center gap-1.5 rounded-full border border-gold-500/40 bg-gold-500/10 px-3 py-1.5 text-[11.5px] font-bold text-gold-200 transition hover:bg-gold-500/20 lg:inline-flex"
-                >
-                  ⚙ {t.admin}
-                </Link>
-              )}
-            </div>
-          </div>
-        </header>
+          <main className="container-fx py-6 pb-28 lg:pb-12">
+            {me && (
+              <ChannelPrompt
+                lang={lang}
+                telegram={Boolean(me.channels?.telegram)}
+                push={Boolean(me.channels?.push)}
+              />
+            )}
+            {children}
+          </main>
 
-        <main className="container-fx py-6 pb-28 lg:pb-12">
-          {me && (
-            <ChannelPrompt
-              lang={lang}
-              telegram={Boolean(me.channels?.telegram)}
-              push={Boolean(me.channels?.push)}
-            />
-          )}
-          {children}
-        </main>
-
-        <Footer lang={lang} />
+          <Footer lang={lang} />
+        </div>
       </div>
 
       {!pathname.startsWith('/shorts') && <Assistant />}
 
       {me && <PushSetup />}
 
-      {/* Mobile bottom nav — 6 slots */}
+      {/* ── Mobile bottom bar ───────────────────────────────────────────── */}
       <nav className="fixed inset-x-3 bottom-3 z-40 lg:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-        <div className="fx-tab-bar mx-auto max-w-lg bg-ink-950/90">
+        <div className="v4-mobilebar mx-auto flex max-w-lg items-stretch px-1">
           {mobile.map((n) => {
             const active = isActive(n.href);
             return (
-              <Link
-                key={n.href}
-                href={n.href}
-                className={cn(
-                  'relative flex flex-1 flex-col items-center gap-1 rounded-2xl py-2 text-[10px] font-bold transition',
-                  active ? 'bg-gold-500/15 text-gold-200 shadow-[inset_0_0_0_1px_rgba(212,175,55,0.35)]' : 'text-white/50 active:scale-95'
-                )}
-              >
+              <Link key={n.href} href={n.href} className="v4-mobilebar__item" data-active={active}>
                 <span className="relative">
                   <Icon path={n.icon} className="h-5 w-5" />
-                  {(n.key as string) === 'chat' && unread.chat > 0 && <span className="absolute -end-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold-400 px-1 text-[9px] font-black text-black">{unread.chat > 99 ? '99+' : unread.chat}</span>}
+                  {(n.key as string) === 'chat' && unread.chat > 0 && (
+                    <span className="absolute -end-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold-400 px-1 text-[9px] font-black text-black">
+                      {unread.chat > 99 ? '99+' : unread.chat}
+                    </span>
+                  )}
                 </span>
                 {t[n.key]}
               </Link>
@@ -518,6 +520,93 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
           })}
         </div>
       </nav>
+
+      {/* ── Mobile navigation sheet ─────────────────────────────────────── */}
+      {navOpen && (
+        <div className="fixed inset-0 z-[85] lg:hidden">
+          <div className="v4-scrim !z-0" onClick={() => setNavOpen(false)} role="presentation" />
+          <div className="absolute inset-y-0 start-0 flex w-[86%] max-w-xs flex-col border-e border-gold-500/20 bg-[#05050a]/98 backdrop-blur-2xl">
+            <div className="flex h-16 items-center justify-between border-b border-white/[0.07] px-4">
+              <Logo />
+              <button onClick={() => setNavOpen(false)} className="v4-iconbtn !h-9 !w-9" aria-label={lang === 'ar' ? 'إغلاق' : 'Close'}>
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-3">
+              <RailGroup label={t.primary} collapsed={false} items={nav} t={t} isActive={isActive} unread={unread} />
+              <RailGroup label={t.quick} collapsed={false} items={quick} t={t} isActive={isActive} unread={unread} />
+              {isStaff && (
+                <Link href="/admin" className="v4-rail-item mt-2 !border !border-gold-500/30 !bg-gold-500/[0.08] !text-gold-200">
+                  <span className="v4-rail-item__icon !border-gold-500/40 !bg-gold-500/10 !text-gold-200">
+                    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <path d={ICON.gear} />
+                    </svg>
+                  </span>
+                  <span className="truncate">{t.admin}</span>
+                </Link>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} items={paletteItems} lang={lang} />
+
+      <NotificationDrawer
+        open={notifOpen}
+        onClose={() => setNotifOpen(false)}
+        lang={lang}
+        onUnread={(n) => setUnread((prev) => ({ ...prev, notifs: n }))}
+      />
+    </div>
+  );
+}
+
+/** One group of rail destinations; shared by the desktop rail and mobile sheet. */
+function RailGroup({
+  label,
+  collapsed,
+  items,
+  t,
+  isActive,
+  unread
+}: {
+  label: string;
+  collapsed: boolean;
+  items: NavItem[];
+  t: (typeof labels)['ar'] | (typeof labels)['en'];
+  isActive: (href: string) => boolean;
+  unread: { notifs: number; chat: number };
+}) {
+  return (
+    <div className="mb-1">
+      {!collapsed ? <p className="v4-rail-label">{label}</p> : <div className="mx-2 my-2 h-px bg-white/[0.06]" />}
+      <div className="space-y-0.5">
+        {items.map((n) => {
+          const active = isActive(n.href);
+          return (
+            <Link
+              key={n.href}
+              href={n.href}
+              title={t[n.key]}
+              className={cn('v4-rail-item', collapsed && 'justify-center !px-0')}
+              data-active={active}
+            >
+              <span className="v4-rail-item__icon">
+                <Icon path={n.icon} className="h-4 w-4" />
+              </span>
+              {!collapsed && <span className="min-w-0 flex-1 truncate">{t[n.key]}</span>}
+              {!collapsed && (n.key as string) === 'chat' && unread.chat > 0 && (
+                <span className="v4-num grid h-5 min-w-5 place-items-center rounded-full bg-gold-400 px-1 text-[10px] font-black text-black">
+                  {unread.chat > 99 ? '99+' : unread.chat}
+                </span>
+              )}
+            </Link>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -576,8 +665,8 @@ function Footer({ lang }: { lang: Lang }) {
             <Logo />
             <p className="mt-4 max-w-sm text-xs leading-relaxed text-white/45">
               {lang === 'ar'
-                ? 'فورترس V3.0 — منظومة ترفيه ومكافآت عالمية: فيديو، رياضة، ألعاب، نقاط، ومحفظة بأربعة أرصدة منفصلة. أسود وذهبي.'
-                : 'FORTRESS V3.0 — a global entertainment and rewards ecosystem: video, sports, games, points, and a wallet with four separate balances. Black and gold.'}
+                ? 'فورترس — منظومة ترفيه ومكافآت عالمية: فيديو، رياضة، ألعاب، نقاط، ومحفظة بأربعة أرصدة منفصلة. أسود وذهبي.'
+                : 'FORTRESS — a global entertainment and rewards ecosystem: video, sports, games, points, and a wallet with four separate balances. Black and gold.'}
             </p>
             <Link href="/download" className="btn-luxe mt-5 inline-flex h-10 text-xs">
               {lang === 'ar' ? 'حمّل تطبيق الأندرويد' : 'Get the Android app'}
@@ -686,6 +775,7 @@ const labels = {
     notifications: 'الإشعارات',
     getApp: 'تطبيق الأندرويد',
     quick: 'وصول سريع',
+    primary: 'المنصة',
     menu: 'القائمة',
     collapse: 'طيّ القائمة',
     expand: 'توسيع القائمة',
@@ -695,7 +785,7 @@ const labels = {
     liveSupport: 'الدعم المباشر',
     terms: 'الشروط والأحكام',
     privacy: 'الخصوصية',
-    searchPlaceholder: 'ابحث عن فيديو أو مستخدم…',
+    searchPlaceholder: 'ابحث في المنصة…',
     rail: 'منظومة ترفيه ومكافآت عالمية — فيديو، رياضة، ألعاب، نقاط، ومحفظة آمنة.'
   },
   en: {
@@ -732,7 +822,8 @@ const labels = {
     points: 'pts',
     notifications: 'Notifications',
     getApp: 'Android app',
-    quick: 'Quick',
+    quick: 'Shortcuts',
+    primary: 'Platform',
     menu: 'Menu',
     collapse: 'Collapse',
     expand: 'Expand',
@@ -742,7 +833,7 @@ const labels = {
     liveSupport: 'Live support',
     terms: 'Terms',
     privacy: 'Privacy',
-    searchPlaceholder: 'Search videos or users…',
+    searchPlaceholder: 'Search the platform…',
     rail: 'A global entertainment & rewards ecosystem — video, sports, games, points, and a secure wallet.'
   }
 } as const;

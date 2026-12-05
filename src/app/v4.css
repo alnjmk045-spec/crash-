@@ -1,0 +1,1026 @@
+/* ==========================================================================
+   FORTRESS V4.0 — "OBSIDIAN & AURUM" identity layer
+   --------------------------------------------------------------------------
+   Loaded after globals.css, so everything here refines the V3 shell without
+   deleting it. Nothing in this file changes what a page does; it only changes
+   how the product looks, moves and reads.
+
+   Structure of the file:
+     1. tokens
+     2. ambient light (the aurora field behind the app)
+     3. surfaces (glass tiers, specular edges, wells)
+     4. type scale
+     5. controls (buttons, chips, inputs, keys)
+     6. navigation (rail, command bar, mobile bar)
+     7. overlays (command palette, notification drawer)
+     8. states (loading, empty, error)
+     9. motion
+    10. refinements to V3 classes (.panel, .fx-page-hero, .heading …)
+    11. reduced motion / print
+   ========================================================================== */
+
+/* ── 1. tokens ─────────────────────────────────────────────────────────── */
+:root {
+  --v4-gold-050: #fff8dd;
+  --v4-gold-100: #f9edb8;
+  --v4-gold-200: #f0d98b;
+  --v4-gold-300: #e3c163;
+  --v4-gold-400: #d4af37;
+  --v4-gold-500: #b8912a;
+  --v4-gold-600: #8f6f1f;
+
+  --v4-obsidian-000: #020203;
+  --v4-obsidian-050: #05050a;
+  --v4-obsidian-100: #08080d;
+  --v4-obsidian-200: #0b0b11;
+  --v4-obsidian-300: #101018;
+  --v4-obsidian-400: #171720;
+
+  --v4-ink: #f6f4ee;
+  --v4-ink-dim: rgba(246, 244, 238, 0.62);
+  --v4-ink-faint: rgba(246, 244, 238, 0.38);
+
+  --v4-line: rgba(255, 255, 255, 0.075);
+  --v4-line-gold: rgba(212, 175, 55, 0.26);
+  --v4-line-gold-hi: rgba(249, 237, 184, 0.55);
+
+  --v4-glow: rgba(212, 175, 55, 0.42);
+
+  --v4-r-sm: 10px;
+  --v4-r-md: 16px;
+  --v4-r-lg: 22px;
+  --v4-r-xl: 30px;
+
+  --v4-ease: cubic-bezier(0.22, 0.8, 0.28, 1);
+  --v4-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --v4-shadow-1: 0 2px 10px -6px rgba(0, 0, 0, 0.9);
+  --v4-shadow-2: 0 24px 60px -40px rgba(0, 0, 0, 1), 0 2px 0 rgba(255, 255, 255, 0.02) inset;
+  --v4-shadow-3: 0 44px 120px -60px rgba(0, 0, 0, 1), 0 0 0 1px rgba(212, 175, 55, 0.12);
+
+  --v4-rail-w: 268px;
+  --v4-rail-w-collapsed: 84px;
+  --v4-bar-h: 66px;
+
+  --v4-gold-sheen: linear-gradient(135deg, #fff8dd 0%, #e3c163 32%, #d4af37 58%, #8f6f1f 100%);
+  --v4-glass: linear-gradient(
+    158deg,
+    rgba(255, 255, 255, 0.062) 0%,
+    rgba(255, 255, 255, 0.022) 34%,
+    rgba(255, 255, 255, 0.008) 62%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+/* ── 2. ambient light ──────────────────────────────────────────────────── */
+.v4-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 80% at 50% -30%, rgba(212, 175, 55, 0.1), transparent 62%),
+    radial-gradient(70% 50% at 100% 0%, rgba(184, 145, 42, 0.06), transparent 70%),
+    var(--v4-obsidian-000);
+}
+
+/* Two slow ribbons of gold light that drift behind everything. */
+.v4-aurora {
+  position: absolute;
+  width: 120vw;
+  height: 46vh;
+  filter: blur(70px);
+  opacity: 0.5;
+  background: conic-gradient(
+    from 120deg at 50% 50%,
+    rgba(212, 175, 55, 0) 0deg,
+    rgba(212, 175, 55, 0.16) 60deg,
+    rgba(255, 248, 221, 0.1) 110deg,
+    rgba(212, 175, 55, 0) 190deg
+  );
+  animation: v4-drift 42s var(--v4-ease) infinite alternate;
+}
+
+.v4-aurora--a {
+  top: -26vh;
+  inset-inline-start: -20vw;
+}
+
+.v4-aurora--b {
+  bottom: -30vh;
+  inset-inline-end: -25vw;
+  opacity: 0.35;
+  animation-duration: 58s;
+  animation-direction: alternate-reverse;
+}
+
+/* Fine architectural grid — gives the black a sense of depth, not noise. */
+.v4-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(120% 90% at 50% 0%, #000 20%, transparent 78%);
+  -webkit-mask-image: radial-gradient(120% 90% at 50% 0%, #000 20%, transparent 78%);
+  opacity: 0.7;
+}
+
+.v4-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 100% at 50% 0%, transparent 40%, rgba(0, 0, 0, 0.7) 100%);
+}
+
+/* ── 3. surfaces ───────────────────────────────────────────────────────── */
+.v4-surface {
+  position: relative;
+  border-radius: var(--v4-r-lg);
+  border: 1px solid var(--v4-line-gold);
+  background-color: rgba(11, 11, 17, 0.72);
+  background-image: var(--v4-glass);
+  backdrop-filter: blur(22px) saturate(115%);
+  -webkit-backdrop-filter: blur(22px) saturate(115%);
+  box-shadow: var(--v4-shadow-2);
+}
+
+/* Specular top edge: the single strongest cue that a surface is glass. */
+.v4-surface::before {
+  content: '';
+  position: absolute;
+  inset-inline: 14%;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--v4-line-gold-hi), transparent);
+  pointer-events: none;
+}
+
+.v4-surface--quiet {
+  border-color: var(--v4-line);
+  background-color: rgba(8, 8, 13, 0.6);
+}
+
+.v4-surface--lift {
+  transition: transform 0.35s var(--v4-ease), border-color 0.35s var(--v4-ease), box-shadow 0.35s var(--v4-ease);
+}
+
+.v4-surface--lift:hover {
+  transform: translateY(-3px);
+  border-color: rgba(240, 217, 139, 0.5);
+  box-shadow: var(--v4-shadow-3), 0 0 40px -22px var(--v4-glow);
+}
+
+.v4-well {
+  border-radius: var(--v4-r-md);
+  border: 1px solid var(--v4-line);
+  background: rgba(0, 0, 0, 0.38);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+/* Thin gold rule used under section headers. */
+.v4-rule {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--v4-line-gold) 22%, var(--v4-line-gold-hi) 50%, var(--v4-line-gold) 78%, transparent);
+}
+
+/* ── 4. type ───────────────────────────────────────────────────────────── */
+.v4-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--v4-gold-200);
+}
+
+.v4-eyebrow::before {
+  content: '';
+  width: 18px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--v4-gold-300));
+}
+
+[dir='rtl'] .v4-eyebrow::before {
+  background: linear-gradient(270deg, transparent, var(--v4-gold-300));
+}
+
+.v4-display {
+  font-family: var(--font-display), var(--font-body), serif;
+  font-weight: 800;
+  line-height: 1.22;
+  letter-spacing: 0;
+  color: var(--v4-ink);
+  text-wrap: balance;
+}
+
+.v4-display--gold {
+  background: var(--v4-gold-sheen);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 10px 34px rgba(212, 175, 55, 0.22));
+}
+
+.v4-title {
+  font-family: var(--font-display), var(--font-body), serif;
+  font-weight: 800;
+  font-size: clamp(1.55rem, 2.4vw, 2.35rem);
+  line-height: 1.2;
+  color: var(--v4-ink);
+}
+
+.v4-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+  letter-spacing: -0.01em;
+}
+
+/* ── 5. controls ───────────────────────────────────────────────────────── */
+.v4-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  overflow: hidden;
+  border-radius: 14px;
+  padding: 0.65rem 1.15rem;
+  font-size: 13.5px;
+  font-weight: 700;
+  transition: transform 0.18s var(--v4-ease), filter 0.2s, border-color 0.2s, background 0.2s;
+  border: 1px solid var(--v4-line);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--v4-ink);
+}
+
+.v4-btn:active {
+  transform: scale(0.985);
+}
+
+.v4-btn--gold {
+  border-color: rgba(249, 237, 184, 0.5);
+  background: var(--v4-gold-sheen);
+  color: #0a0a0c;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.55) inset, 0 18px 40px -22px var(--v4-glow);
+}
+
+.v4-btn--gold::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(112deg, transparent 24%, rgba(255, 255, 255, 0.6) 46%, transparent 68%);
+  transform: translateX(-140%);
+  transition: transform 0.8s var(--v4-ease);
+}
+
+.v4-btn--gold:hover::after {
+  transform: translateX(140%);
+}
+
+.v4-btn--gold:hover {
+  filter: brightness(1.06);
+}
+
+.v4-btn--ghost {
+  border-color: var(--v4-line-gold);
+  background: rgba(212, 175, 55, 0.06);
+  color: var(--v4-gold-100);
+}
+
+.v4-btn--ghost:hover {
+  background: rgba(212, 175, 55, 0.13);
+  border-color: rgba(240, 217, 139, 0.55);
+}
+
+.v4-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--v4-line);
+  background: rgba(255, 255, 255, 0.035);
+  padding: 0.28rem 0.7rem;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--v4-ink-dim);
+}
+
+.v4-chip--gold {
+  border-color: var(--v4-line-gold);
+  background: rgba(212, 175, 55, 0.1);
+  color: var(--v4-gold-100);
+}
+
+.v4-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--v4-ink-faint);
+  letter-spacing: 0.02em;
+}
+
+:where(.v4-iconbtn) {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  border: 1px solid var(--v4-line);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--v4-ink-dim);
+  transition: color 0.2s, border-color 0.2s, background 0.2s, transform 0.2s;
+}
+
+:where(.v4-iconbtn):hover {
+  color: var(--v4-gold-100);
+  border-color: var(--v4-line-gold);
+  background: rgba(212, 175, 55, 0.09);
+}
+
+/* ── 6. navigation ─────────────────────────────────────────────────────── */
+:where(.v4-rail) {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  width: var(--v4-rail-w);
+  border-inline-end: 1px solid var(--v4-line);
+  background:
+    linear-gradient(180deg, rgba(212, 175, 55, 0.055) 0%, rgba(212, 175, 55, 0) 22%),
+    rgba(5, 5, 9, 0.94);
+  backdrop-filter: blur(26px) saturate(120%);
+  -webkit-backdrop-filter: blur(26px) saturate(120%);
+  transition: width 0.28s var(--v4-ease);
+}
+
+/* A single gold filament down the rail edge — the "power line". */
+.v4-rail::after {
+  content: '';
+  position: absolute;
+  inset-block: 8%;
+  inset-inline-end: -1px;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, rgba(212, 175, 55, 0.55) 30%, rgba(249, 237, 184, 0.75) 50%, rgba(212, 175, 55, 0.55) 70%, transparent);
+  opacity: 0.7;
+}
+
+.v4-rail[data-collapsed='true'] {
+  width: var(--v4-rail-w-collapsed);
+}
+
+.v4-rail-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  height: var(--v4-bar-h);
+  padding-inline: 1.15rem;
+  border-bottom: 1px solid var(--v4-line);
+}
+
+.v4-rail-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.9rem 0.7rem 1rem;
+  scrollbar-width: thin;
+}
+
+.v4-rail-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0.65rem 0.45rem;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgba(246, 244, 238, 0.3);
+}
+
+.v4-rail-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 14px;
+  padding: 0.5rem 0.65rem;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: rgba(246, 244, 238, 0.62);
+  transition: color 0.2s, background 0.2s;
+}
+
+.v4-rail-item:hover {
+  color: var(--v4-ink);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.v4-rail-item__icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.025);
+  color: rgba(246, 244, 238, 0.55);
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+
+.v4-rail-item:hover .v4-rail-item__icon {
+  color: var(--v4-gold-200);
+  border-color: var(--v4-line-gold);
+}
+
+/* Active destination: gold tile, beam on the rail edge, gold label. */
+.v4-rail-item[data-active='true'] {
+  color: var(--v4-gold-100);
+  background: linear-gradient(90deg, rgba(212, 175, 55, 0.16), rgba(212, 175, 55, 0.02) 70%);
+}
+
+[dir='rtl'] .v4-rail-item[data-active='true'] {
+  background: linear-gradient(270deg, rgba(212, 175, 55, 0.16), rgba(212, 175, 55, 0.02) 70%);
+}
+
+.v4-rail-item[data-active='true']::before {
+  content: '';
+  position: absolute;
+  inset-block: 20%;
+  inset-inline-start: -0.7rem;
+  width: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--v4-gold-050), var(--v4-gold-400));
+  box-shadow: 0 0 16px 1px rgba(212, 175, 55, 0.75);
+}
+
+.v4-rail-item[data-active='true'] .v4-rail-item__icon {
+  border-color: rgba(249, 237, 184, 0.5);
+  background: linear-gradient(160deg, rgba(255, 248, 221, 0.22), rgba(212, 175, 55, 0.1));
+  color: var(--v4-gold-050);
+  box-shadow: 0 0 24px -8px rgba(212, 175, 55, 0.9);
+}
+
+.v4-rail-foot {
+  border-top: 1px solid var(--v4-line);
+  padding: 0.7rem;
+}
+
+.v4-cmdbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: var(--v4-bar-h);
+  border-bottom: 1px solid var(--v4-line);
+  background: rgba(5, 5, 9, 0.78);
+  backdrop-filter: blur(26px) saturate(130%);
+  -webkit-backdrop-filter: blur(26px) saturate(130%);
+}
+
+/* Gold horizon under the command bar — the light source of the layout. */
+.v4-cmdbar::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.35) 18%, rgba(249, 237, 184, 0.55) 50%, rgba(212, 175, 55, 0.35) 82%, transparent);
+}
+
+.v4-searchbtn {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: 40px;
+  width: 100%;
+  border-radius: 13px;
+  border: 1px solid var(--v4-line);
+  background: rgba(255, 255, 255, 0.028);
+  padding-inline: 0.8rem;
+  font-size: 13px;
+  color: rgba(246, 244, 238, 0.42);
+  transition: border-color 0.2s, background 0.2s, color 0.2s;
+}
+
+.v4-searchbtn:hover {
+  border-color: var(--v4-line-gold);
+  background: rgba(212, 175, 55, 0.06);
+  color: var(--v4-gold-100);
+}
+
+.v4-mobilebar {
+  border-radius: 22px;
+  border: 1px solid var(--v4-line-gold);
+  background: rgba(6, 6, 10, 0.92);
+  backdrop-filter: blur(22px) saturate(130%);
+  -webkit-backdrop-filter: blur(22px) saturate(130%);
+  box-shadow: 0 26px 60px -28px rgba(0, 0, 0, 1), 0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+}
+
+.v4-mobilebar__item {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 0.5rem 0 0.45rem;
+  font-size: 10px;
+  font-weight: 700;
+  color: rgba(246, 244, 238, 0.45);
+  transition: color 0.2s;
+}
+
+.v4-mobilebar__item[data-active='true'] {
+  color: var(--v4-gold-100);
+}
+
+.v4-mobilebar__item[data-active='true']::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: 28%;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--v4-gold-200), transparent);
+  box-shadow: 0 0 14px 1px rgba(212, 175, 55, 0.65);
+}
+
+/* ── 7. overlays ───────────────────────────────────────────────────────── */
+.v4-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(2, 2, 4, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: v4-fade 0.18s var(--v4-ease) both;
+}
+
+.v4-palette {
+  position: relative;
+  width: min(640px, calc(100vw - 2rem));
+  margin: 12vh auto 0;
+  border-radius: var(--v4-r-lg);
+  border: 1px solid var(--v4-line-gold);
+  background: rgba(8, 8, 13, 0.96);
+  box-shadow: 0 60px 140px -50px #000, 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  overflow: hidden;
+  animation: v4-pop 0.22s var(--v4-ease-out) both;
+}
+
+.v4-palette__input {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--v4-line);
+  background: transparent;
+  padding: 1.05rem 1.15rem;
+  font-size: 15px;
+  color: var(--v4-ink);
+  outline: none;
+}
+
+.v4-palette__input::placeholder {
+  color: rgba(246, 244, 238, 0.32);
+}
+
+.v4-palette__row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.62rem 1.05rem;
+  font-size: 13.5px;
+  color: rgba(246, 244, 238, 0.72);
+  cursor: pointer;
+}
+
+.v4-palette__row[data-active='true'] {
+  background: linear-gradient(90deg, rgba(212, 175, 55, 0.16), rgba(212, 175, 55, 0.02));
+  color: var(--v4-gold-050);
+}
+
+[dir='rtl'] .v4-palette__row[data-active='true'] {
+  background: linear-gradient(270deg, rgba(212, 175, 55, 0.16), rgba(212, 175, 55, 0.02));
+}
+
+.v4-drawer {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: 80;
+  display: flex;
+  width: min(420px, 100vw);
+  flex-direction: column;
+  border-inline-start: 1px solid var(--v4-line-gold);
+  background: rgba(7, 7, 11, 0.97);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  box-shadow: -40px 0 120px -50px #000;
+  animation: v4-slide-in 0.26s var(--v4-ease-out) both;
+}
+
+[dir='rtl'] .v4-drawer {
+  box-shadow: 40px 0 120px -50px #000;
+}
+
+/* ── 8. states ─────────────────────────────────────────────────────────── */
+.v4-skel {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--v4-r-md);
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.v4-skel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.16) 45%, rgba(255, 248, 221, 0.1) 55%, transparent);
+  animation: v4-shimmer 1.8s var(--v4-ease) infinite;
+}
+
+[dir='rtl'] .v4-skel::after {
+  animation-direction: reverse;
+}
+
+.v4-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 3rem 1.5rem;
+  text-align: center;
+}
+
+.v4-empty__crest {
+  display: grid;
+  place-items: center;
+  width: 74px;
+  height: 74px;
+  border-radius: 26px;
+  border: 1px solid var(--v4-line-gold);
+  background: radial-gradient(80% 80% at 50% 20%, rgba(212, 175, 55, 0.2), rgba(212, 175, 55, 0.02));
+  color: var(--v4-gold-200);
+  box-shadow: 0 24px 60px -40px var(--v4-glow), 0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+}
+
+/* ── 9. motion ─────────────────────────────────────────────────────────── */
+@keyframes v4-drift {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  100% {
+    transform: translate3d(4vw, 3vh, 0) rotate(12deg) scale(1.08);
+  }
+}
+
+@keyframes v4-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes v4-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes v4-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes v4-slide-in {
+  from {
+    opacity: 0.4;
+    transform: translateX(var(--v4-drawer-from, 24px));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes v4-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes v4-beam {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.v4-rise {
+  animation: v4-rise 0.6s var(--v4-ease-out) both;
+}
+
+/* Children arrive in sequence — the "cinematic" entrance, cheap to apply. */
+.v4-stagger > * {
+  animation: v4-rise 0.55s var(--v4-ease-out) both;
+}
+.v4-stagger > *:nth-child(1) { animation-delay: 0.02s; }
+.v4-stagger > *:nth-child(2) { animation-delay: 0.07s; }
+.v4-stagger > *:nth-child(3) { animation-delay: 0.12s; }
+.v4-stagger > *:nth-child(4) { animation-delay: 0.17s; }
+.v4-stagger > *:nth-child(5) { animation-delay: 0.22s; }
+.v4-stagger > *:nth-child(6) { animation-delay: 0.27s; }
+.v4-stagger > *:nth-child(7) { animation-delay: 0.32s; }
+.v4-stagger > *:nth-child(8) { animation-delay: 0.36s; }
+
+.v4-live {
+  position: relative;
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #34d399;
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.14);
+  animation: v4-beam 2.4s ease-in-out infinite;
+}
+
+/* ── 10. refinements to V3 classes ──────────────────────────────────────── */
+
+/* Every V3 .panel becomes a V4 glass surface: same box, new light. */
+.panel {
+  border-color: var(--v4-line-gold) !important;
+  border-radius: var(--v4-r-lg) !important;
+  background-color: rgba(11, 11, 17, 0.74) !important;
+  background-image: var(--v4-glass) !important;
+  backdrop-filter: blur(22px) saturate(115%);
+  -webkit-backdrop-filter: blur(22px) saturate(115%);
+  box-shadow: var(--v4-shadow-2) !important;
+}
+
+.panel-gold {
+  border-radius: var(--v4-r-lg) !important;
+  box-shadow: var(--v4-shadow-3), 0 0 60px -40px var(--v4-glow) !important;
+}
+
+/* Page heroes: bigger, brighter, with a real light source and a crest glow. */
+.fx-page-hero {
+  border-radius: var(--v4-r-xl) !important;
+  border: 1px solid var(--v4-line-gold);
+  padding: 2rem 1.75rem !important;
+  background:
+    radial-gradient(70% 130% at 88% -20%, rgba(240, 217, 139, 0.3), transparent 60%),
+    radial-gradient(50% 90% at 0% 110%, rgba(143, 111, 31, 0.22), transparent 68%),
+    linear-gradient(165deg, #14141a 0%, #0a0a10 55%, #05050a 100%) !important;
+  box-shadow: 0 50px 120px -70px rgba(212, 175, 55, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.03) inset !important;
+}
+
+@media (min-width: 640px) {
+  .fx-page-hero {
+    padding: 2.75rem 2.75rem !important;
+  }
+}
+
+.fx-page-hero-crest {
+  opacity: 0.28;
+  filter: drop-shadow(0 0 60px rgba(212, 175, 55, 0.5));
+}
+
+.fx-title {
+  font-family: var(--font-display), var(--font-body), serif;
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: -0.005em;
+  filter: drop-shadow(0 14px 40px rgba(212, 175, 55, 0.2));
+}
+
+.heading {
+  font-family: var(--font-display), var(--font-body), serif;
+  letter-spacing: -0.01em;
+}
+
+/* Section titles get the V4 gold tick instead of the crown glyph. */
+.fx-section::before {
+  content: '';
+  width: 4px;
+  height: 1.05em;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--v4-gold-050), var(--v4-gold-500));
+  box-shadow: 0 0 14px rgba(212, 175, 55, 0.5);
+}
+
+/* Inputs: deeper well, gold focus ring. */
+.input {
+  border-radius: 13px !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+  background: rgba(0, 0, 0, 0.42) !important;
+}
+
+.input:focus {
+  border-color: rgba(240, 217, 139, 0.6) !important;
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.14);
+}
+
+/* ── 11. accessibility ─────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .v4-aurora,
+  .v4-skel::after,
+  .v4-rise,
+  .v4-stagger > *,
+  .v4-live,
+  .v4-palette,
+  .v4-drawer,
+  .v4-scrim {
+    animation: none !important;
+  }
+
+  .v4-surface--lift:hover {
+    transform: none;
+  }
+}
+
+@media print {
+  .v4-rail,
+  .v4-cmdbar,
+  .v4-mobilebar,
+  .v4-ambient {
+    display: none !important;
+  }
+}
+
+/* ==========================================================================
+   V4.0 — the stage
+   The blocks below re-light the V3 components that every page already uses
+   (.fx-hero, .fx-card, .fx-stat, .luxe, .luxe-flat, .display-xl). No page
+   markup changes: the whole product picks up the new light at once.
+   ========================================================================== */
+
+/* A gold horizon behind the command bar, and a warmer floor at the bottom. */
+.v4-ambient::before {
+  content: '';
+  position: absolute;
+  inset-inline: -10%;
+  top: -18vh;
+  height: 62vh;
+  background: radial-gradient(60% 60% at 50% 40%, rgba(212, 175, 55, 0.3), rgba(212, 175, 55, 0.07) 45%, transparent 72%);
+  filter: blur(30px);
+  opacity: 0.9;
+}
+
+.v4-ambient::after {
+  content: '';
+  position: absolute;
+  inset-inline: 10%;
+  bottom: -30vh;
+  height: 60vh;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(143, 111, 31, 0.22), transparent 70%);
+  filter: blur(40px);
+}
+
+.v4-vignette {
+  background: radial-gradient(130% 110% at 50% -10%, transparent 46%, rgba(0, 0, 0, 0.62) 100%);
+}
+
+/* hero */
+.fx-hero {
+  border-radius: var(--v4-r-xl) !important;
+  border: 1px solid var(--v4-line-gold);
+  padding: 1.75rem !important;
+  background:
+    radial-gradient(58% 80% at 86% -12%, rgba(249, 237, 184, 0.26), transparent 58%),
+    radial-gradient(46% 70% at 6% 108%, rgba(143, 111, 31, 0.28), transparent 66%),
+    linear-gradient(168deg, #16161d 0%, #0b0b12 48%, #05050a 100%) !important;
+  box-shadow:
+    0 60px 140px -80px rgba(212, 175, 55, 0.65),
+    0 0 0 1px rgba(255, 255, 255, 0.04) inset,
+    inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
+}
+
+@media (min-width: 640px) {
+  .fx-hero {
+    padding: 2.75rem !important;
+  }
+}
+
+.fx-hero::after {
+  opacity: 0.1 !important;
+  filter: drop-shadow(0 0 80px rgba(212, 175, 55, 0.45));
+}
+
+/* type */
+.display-xl {
+  font-family: var(--font-display), var(--font-body), serif !important;
+  font-weight: 800 !important;
+  line-height: 1.16 !important;
+  letter-spacing: -0.012em;
+  font-size: clamp(2.1rem, 4.4vw, 3.9rem) !important;
+  text-wrap: balance;
+}
+
+.lede {
+  color: rgba(246, 244, 238, 0.6) !important;
+}
+
+/* cards */
+.fx-card {
+  border-radius: var(--v4-r-lg) !important;
+  border: 1px solid var(--v4-line-gold) !important;
+  background-color: rgba(11, 11, 17, 0.72) !important;
+  background-image: var(--v4-glass) !important;
+  backdrop-filter: blur(20px) saturate(115%);
+  -webkit-backdrop-filter: blur(20px) saturate(115%);
+  box-shadow: var(--v4-shadow-2) !important;
+  transition: transform 0.35s var(--v4-ease), border-color 0.35s var(--v4-ease), box-shadow 0.35s var(--v4-ease);
+}
+
+.fx-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(240, 217, 139, 0.52) !important;
+  box-shadow: var(--v4-shadow-3), 0 0 46px -24px var(--v4-glow) !important;
+}
+
+.fx-stat {
+  border-radius: 18px !important;
+  border: 1px solid var(--v4-line-gold) !important;
+  background-color: rgba(11, 11, 17, 0.66) !important;
+  background-image: var(--v4-glass) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: border-color 0.3s var(--v4-ease), transform 0.3s var(--v4-ease);
+}
+
+.fx-stat:hover {
+  transform: translateY(-2px);
+  border-color: rgba(240, 217, 139, 0.45) !important;
+}
+
+.fx-stat b {
+  font-family: var(--font-display), var(--font-body), serif !important;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.75rem !important;
+  letter-spacing: -0.02em;
+}
+
+.luxe,
+.luxe-flat {
+  border-radius: var(--v4-r-lg) !important;
+  border-color: var(--v4-line-gold) !important;
+  background-color: rgba(11, 11, 17, 0.72) !important;
+  background-image: var(--v4-glass) !important;
+  backdrop-filter: blur(20px) saturate(112%);
+  -webkit-backdrop-filter: blur(20px) saturate(112%);
+  box-shadow: var(--v4-shadow-2) !important;
+}
+
+/* rail, sharpened */
+.v4-rail-item[data-active='true'] {
+  background: linear-gradient(90deg, rgba(212, 175, 55, 0.26), rgba(212, 175, 55, 0.04) 68%) !important;
+}
+
+[dir='rtl'] .v4-rail-item[data-active='true'] {
+  background: linear-gradient(270deg, rgba(212, 175, 55, 0.26), rgba(212, 175, 55, 0.04) 68%) !important;
+}
+
+.v4-rail-item[data-active='true']::before {
+  inset-block: 12%;
+  width: 4px;
+  box-shadow: 0 0 20px 2px rgba(212, 175, 55, 0.85);
+}
+
+/* section titles across the product read as V4 titles */
+.fx-section {
+  font-family: var(--font-display), var(--font-body), serif;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}

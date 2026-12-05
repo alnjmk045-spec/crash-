@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { cookies } from 'next/headers';
 import './globals.css';
+import './v4.css';
 import { Shell } from '@/components/Shell';
 import { UpdatePrompt } from '@/components/UpdatePrompt';
 import Splash from '@/components/Splash';
@@ -47,7 +48,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#050505',
+  themeColor: '#05050a',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5
@@ -69,7 +70,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         style={
           {
             '--font-body': 'var(--font-cairo), "Segoe UI", Tahoma, system-ui, sans-serif',
-            '--font-display': 'var(--font-cairo), "Segoe UI", Tahoma, serif'
+            '--font-display': 'var(--font-reem), var(--font-cairo), "Segoe UI", Tahoma, serif'
           } as React.CSSProperties
         }
       >
