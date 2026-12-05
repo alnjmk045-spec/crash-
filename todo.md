@@ -114,3 +114,46 @@
 - [x] Login route uses `detectCountry()` (Vercel → Cloudflare → generic header fallback)
 - [x] Verified in production: declared SA + actual US → red "مخالف" badge, `52.12.117.x`
 - [x] Verified `POST /api/auth/register` with `country: "ZZ"` → `422 INVALID_COUNTRY`
+
+---
+
+# FORTRESS V4.0 — CASINO & BETTING EXPANSION (FORTRESS CLUB)
+
+## 1. Audit (no rebuild)
+- [x] Confirm existing platform casino + wallet systems are separate and untouched
+- [x] Map the 13 new Club* tables and the three identity layers
+
+## 2. Hub UI
+- [x] Charcoal + gold scoped design system (`src/app/club/club.css`)
+- [x] Standalone `/club` layout, header, language toggle, sandbox banner
+- [x] Hub: search, categories, favourites, recently played, admin kill switch
+- [x] Play page: 10 games, rules, odds, round history, double-round protection
+
+## 3. Money & agents
+- [x] Club wallet + ledger (integer minor units, idempotent credit/debit/lock)
+- [x] Deposit request + staff approval + agent commission from house margin
+- [x] Withdraw request: hold → approve/reject, KYC + live-mode gate
+- [x] Separate agent identity (cookie, JWT issuer, session table) + console
+
+## 4. Player pages
+- [x] `/club/wallet`, `/club/deposit`, `/club/withdraw`, `/club/account`
+
+## 5. Admin console
+- [x] `/admin/club`: stats, deposits, withdrawals, agents, games, audit
+
+## 6. Tests
+- [x] `tests/club-games.test.ts` — determinism, RTP, payouts, blackjack
+- [x] `tests/club-isolation.test.ts` — identity layers, no platform money symbols
+- [x] Fixed Mines fairness bug found by the Monte-Carlo test
+
+## 7. Docs
+- [x] `docs/CLUB.md`, `docs/CLUB_PROVIDERS.md`, `docs/CLUB_COMPLIANCE.md`, `docs/CLUB_GAMES.md`
+
+## 8. Ship
+- [x] `tsc --noEmit` clean
+- [x] `vitest run` 877 passed / 92 files
+- [x] `next build` success
+- [x] Branch `feat/fortress-v4-club-casino` + PR #130
+- [ ] Owner approval to merge (NOT merged)
+- [ ] Owner approval to deploy (NOT deployed)
+- [ ] Independent legal/licensing review before any live-money flag
