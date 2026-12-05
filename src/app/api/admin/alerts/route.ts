@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db';
 import { requireStaff } from '@/lib/auth';
+import { hasPermission, permissionsFor } from '@/lib/rbac';
 import { ok, handleError, readJson } from '@/lib/http';
 import { z } from 'zod';
 import type { NotificationType } from '@prisma/client';
@@ -19,6 +20,9 @@ const ALERT_TYPES: NotificationType[] = ['SUPPORT', 'EARNINGS', 'CAMPAIGN', 'SYS
 export async function GET() {
   try {
     const user = await requireStaff();
+    // The pending-withdrawal queue is a financial figure. Without payouts.review
+    // the key is absent from the response, not zero.
+    const canPayouts = hasPermission({ ...user, permissions: await permissionsFor(user) }, 'payouts.review');
 
     const [alerts, unread, payouts, tickets, reports, verifications, campaigns, drafts] = await Promise.all([
       prisma.notification.findMany({
@@ -29,7 +33,7 @@ export async function GET() {
       prisma.notification.count({
         where: { userId: user.id, read: false, type: { in: ALERT_TYPES } }
       }),
-      prisma.payout.count({ where: { status: { in: ['REQUESTED', 'APPROVED', 'PROCESSING'] } } }),
+      canPayouts ? prisma.payout.count({ where: { status: { in: ['REQUESTED', 'APPROVED', 'PROCESSING'] } } }) : Promise.resolve(null),
       prisma.supportTicket.count({ where: { status: 'OPEN' } }),
       prisma.report.count({ where: { status: 'OPEN' } }),
       prisma.verificationRequest.count({ where: { status: 'PENDING' } }),
@@ -38,7 +42,11 @@ export async function GET() {
       prisma.video.count({ where: { status: 'DRAFT' } })
     ]);
 
-    return ok({ alerts, unread, queues: { payouts, tickets, reports, verifications, campaigns, drafts } });
+    return ok({
+      alerts,
+      unread,
+      queues: { ...(canPayouts ? { payouts } : {}), tickets, reports, verifications, campaigns, drafts }
+    });
   } catch (e) {
     return handleError(e);
   }

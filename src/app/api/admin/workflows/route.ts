@@ -63,6 +63,8 @@ export async function GET() {
     const age = (d: Date) => Math.floor((now - d.getTime()) / 3600_000);
     const perms = await permissionsFor(actor);
     const holds = (p: string) => hasPermission({ ...actor, permissions: perms }, p as never);
+    const canPayouts = holds('payouts.review');
+    const isRoot = Boolean(actor.isRoot || actor.role === 'ROOT_ADMIN');
 
     type Item = {
       id: string;
@@ -78,7 +80,8 @@ export async function GET() {
     };
 
     const items: Item[] = [
-      ...balance.map((b) => ({
+      // Balance requests are money: root only, the same rule the decision already follows.
+      ...(isRoot ? balance.map((b) => ({
         id: b.id,
         type: 'طلب رصيد',
         title: `${b.kind === 'POINTS' ? 'نقاط' : b.kind === 'CASH' ? 'رصيد مالي' : 'مكافأة'}: ${b.amount.toLocaleString('en-US')}`,
@@ -92,8 +95,9 @@ export async function GET() {
         permission: 'المالك فقط (اعتماد مزدوج)',
         canDecide: Boolean(actor.isRoot || actor.role === 'ROOT_ADMIN'),
         href: '/admin/balance-requests'
-      })),
-      ...payouts.map((p) => ({
+      })) : []),
+      // Payout amounts belong to payouts.review; without it the row is not sent at all.
+      ...(canPayouts ? payouts.map((p) => ({
         id: p.id,
         type: 'طلب صرف',
         title: `${(p.amountCents / 100).toLocaleString('en-US', { minimumFractionDigits: 2 })} ${p.currency}`,
@@ -104,7 +108,7 @@ export async function GET() {
         permission: 'payouts.review',
         canDecide: holds('payouts.review'),
         href: '/admin/withdrawals'
-      })),
+      })) : []),
       ...verifications.map((v) => ({
         id: v.id,
         type: 'توثيق حساب',

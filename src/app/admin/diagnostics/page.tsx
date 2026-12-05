@@ -26,7 +26,7 @@ type Payload = {
     aiProvider: boolean;
     push: boolean;
   };
-  counts: { users: number; videos: number; openTickets: number; pendingPayouts: number; openReports: number } | null;
+  counts: { users: number; videos: number; openTickets: number; pendingPayouts: number | null; openReports: number } | null;
   countsError: string | null;
   lastAudit: { action: string; createdAt: string; targetType: string | null }[];
   lastAuditError: string | null;
@@ -127,7 +127,9 @@ export default function DiagnosticsPage() {
                 <div><div className="muted text-xs">المستخدمون</div><div className="text-lg font-bold">{data.counts.users}</div></div>
                 <div><div className="muted text-xs">الفيديوهات</div><div className="text-lg font-bold">{data.counts.videos}</div></div>
                 <div><div className="muted text-xs">تذاكر مفتوحة</div><div className="text-lg font-bold">{data.counts.openTickets}</div></div>
-                <div><div className="muted text-xs">سحب معلّق</div><div className="text-lg font-bold">{data.counts.pendingPayouts}</div></div>
+                {typeof data.counts.pendingPayouts === 'number' && (
+                  <div><div className="muted text-xs">سحب معلّق</div><div className="text-lg font-bold">{data.counts.pendingPayouts}</div></div>
+                )}
                 <div><div className="muted text-xs">بلاغات مفتوحة</div><div className="text-lg font-bold">{data.counts.openReports}</div></div>
               </div>
             )}

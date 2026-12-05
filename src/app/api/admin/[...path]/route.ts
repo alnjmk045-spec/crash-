@@ -49,13 +49,22 @@ export async function GET(req: Request, { params }: Ctx) {
     switch (resource) {
       case 'stats': {
         await requirePermission(actor, 'users.read');
+        // Money is not part of users.read. Without the financial permission the
+        // earnings figure is not queried and not returned at all, so it cannot
+        // be read out of the payload by a staffer who has no right to it.
+        const canEarnings = hasPermission({ ...actor, permissions: await permissionsFor(actor) }, 'earnings.read');
         const [users, creators, videos, pendingReports, activeCampaigns, earnings, sessions, tickets] = await Promise.all([
           prisma.user.count(),
           prisma.profile.count({ where: { isCreator: true } }),
           prisma.video.count({ where: { status: 'PUBLISHED' } }),
           prisma.report.count({ where: { status: 'OPEN' } }),
           prisma.campaign.count({ where: { status: 'ACTIVE' } }),
-          prisma.earningsLedger.aggregate({ where: { status: { in: ['PENDING', 'VERIFIED', 'APPROVED', 'PAYABLE'] } }, _sum: { amountCents: true } }),
+          canEarnings
+            ? prisma.earningsLedger.aggregate({
+                where: { status: { in: ['PENDING', 'VERIFIED', 'APPROVED', 'PAYABLE'] } },
+                _sum: { amountCents: true }
+              })
+            : null,
           prisma.gameSession.count(),
           prisma.supportTicket.count({ where: { status: 'OPEN' } })
         ]);
@@ -65,7 +74,7 @@ export async function GET(req: Request, { params }: Ctx) {
           videos,
           pendingReports,
           activeCampaigns,
-          pendingEarningsCents: earnings._sum.amountCents ?? 0,
+          ...(canEarnings ? { pendingEarningsCents: earnings?._sum.amountCents ?? 0 } : {}),
           gameSessions: sessions,
           openTickets: tickets
         });
@@ -411,14 +420,15 @@ export async function GET(req: Request, { params }: Ctx) {
           migrationsError = e instanceof Error ? e.message.slice(0, 200) : 'MIGRATIONS_UNREADABLE';
         }
 
-        let counts: { users: number; videos: number; openTickets: number; pendingPayouts: number; openReports: number } | null = null;
+        const canPayouts = hasPermission({ ...actor, permissions: await permissionsFor(actor) }, 'payouts.review');
+        let counts: { users: number; videos: number; openTickets: number; pendingPayouts: number | null; openReports: number } | null = null;
         let countsError: string | null = null;
         try {
           const [users, videos, openTickets, pendingPayouts, openReports] = await Promise.all([
             prisma.user.count(),
             prisma.video.count(),
             prisma.supportTicket.count({ where: { status: 'OPEN' } }),
-            prisma.payout.count({ where: { status: 'REQUESTED' } }),
+            canPayouts ? prisma.payout.count({ where: { status: 'REQUESTED' } }) : Promise.resolve(null),
             prisma.report.count({ where: { status: 'OPEN' } })
           ]);
           counts = { users, videos, openTickets, pendingPayouts, openReports };
@@ -557,6 +567,7 @@ export async function GET(req: Request, { params }: Ctx) {
         return ok({ tiers: VIP_TIERS, counts });
       }
       case 'settings': {
+        await requirePermission(actor, 'settings.read');
         const rows = await prisma.setting.findMany();
         return ok({ items: rows });
       }
@@ -776,6 +787,14 @@ export async function POST(req: Request, { params }: Ctx) {
       case 'staff': {
         await requirePermission(actor, 'staff.manage');
         if (id) {
+          // Same rule the Command Center's roles console enforces: nobody edits
+          // their own staff row, so a wrong click cannot lock the owner out of
+          // the panel he is standing in. Two surfaces write this table, so the
+          // rule has to live in both of them.
+          const targetStaff = await prisma.staffMember.findUnique({ where: { id }, select: { userId: true } });
+          if (targetStaff?.userId === actor.id) {
+            throw new ApiError(403, 'مش مسموح تعدّل صلاحياتك بنفسك', 'SELF_EDIT');
+          }
           const active = z.boolean().parse(body.active);
           const permissions = z.array(z.string()).optional().parse(body.permissions);
           let nextPermissions = permissions;
