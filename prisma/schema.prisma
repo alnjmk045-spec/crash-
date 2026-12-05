@@ -2368,6 +2368,9 @@ enum OracleProposalStatus {
   PENDING
   APPROVED
   REJECTED
+  /// The real change exists in its own screen and a human confirmed it.
+  /// APPROVED alone never means done: approving moves nothing.
+  DONE
 }
 
 model OracleConversation {

@@ -1,4 +1,4 @@
--- Executable rollback for 20261280000000_oracle_ai.
+-- Executable rollback for 20261281000000_oracle_ai.
 --
 -- Drops only what the forward migration created, in reverse dependency order.
 -- It removes the assistant's stored conversations, knowledge entries, analyses,
@@ -22,6 +22,6 @@ DROP TYPE IF EXISTS "OracleMessageRole";
 DROP TYPE IF EXISTS "OracleAudience";
 
 -- Clear the migration bookkeeping so `prisma migrate deploy` can re-apply it.
-DELETE FROM "_prisma_migrations" WHERE migration_name = '20261280000000_oracle_ai';
+DELETE FROM "_prisma_migrations" WHERE migration_name = '20261281000000_oracle_ai';
 
 COMMIT;

@@ -20,6 +20,7 @@ const TABS = [
   { href: '/admin/oracle/conversations', label: 'المحادثات', needs: 'staff' as const },
   { href: '/admin/oracle/knowledge', label: 'قاعدة المعرفة', needs: 'staff' as const },
   { href: '/admin/oracle/analyse', label: 'التحليل', needs: 'staff' as const },
+  { href: '/admin/oracle/proposals', label: 'الاقتراحات', needs: 'staff' as const },
   { href: '/admin/oracle/monitor', label: 'متابعة المساعد', needs: 'supervisor' as const },
   { href: '/admin/oracle/settings', label: 'الإعدادات', needs: 'staff' as const }
 ];

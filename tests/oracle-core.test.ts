@@ -8,7 +8,7 @@ import { fallbackAnswer } from '@/lib/oracle/fallback';
 import { classifyComplaint, classifyTurns, analyseTechnical } from '@/lib/oracle/analyse';
 import { summariseTurns } from '@/lib/oracle/summarise';
 import { rate } from '@/lib/oracle/monitor';
-import { PROPOSAL_KINDS, isProposalKind } from '@/lib/oracle/proposals';
+import { EXECUTION_PAGE, PROPOSAL_KINDS, STATUS_LABEL, isProposalKind } from '@/lib/oracle/proposals';
 import { POINTS_PER_EGP, MIN_REDEEM_POINTS } from '@/lib/points';
 import { VIP_TIERS } from '@/lib/levels';
 import { NAV_GROUPS } from '@/components/admin/nav';
@@ -252,6 +252,7 @@ describe('oracle wiring', () => {
       'src/app/admin/oracle/knowledge/page.tsx',
       'src/app/admin/oracle/analyse/page.tsx',
       'src/app/admin/oracle/monitor/page.tsx',
+      'src/app/admin/oracle/proposals/page.tsx',
       'src/app/admin/oracle/settings/page.tsx'
     ]) {
       expect(exists(p), p).toBe(true);
@@ -260,9 +261,31 @@ describe('oracle wiring', () => {
     expect(navHrefs).toContain('/admin/oracle');
   });
 
+  it('says in Arabic and English that approving a proposal moves nothing', () => {
+    const page = read('src/app/admin/oracle/proposals/page.tsx');
+    expect(page).toContain('مبينفّذش أي حاجة');
+    expect(page).toContain('does not move anything');
+    expect(page).toContain('لسه مش منفّذ');
+    expect(page).toContain('سجّل التنفيذ');
+    // The completion input is a real field, not a button that claims success.
+    expect(page).toContain('مرجع التنفيذ');
+  });
+
+  it('points every proposal kind at the page where the change is made', () => {
+    for (const kind of PROPOSAL_KINDS) {
+      const page = EXECUTION_PAGE[kind];
+      expect(page, kind).toBeTruthy();
+      expect(page.href.startsWith('/admin/')).toBe(true);
+      expect(page.ar.length).toBeGreaterThan(2);
+      expect(page.en.length).toBeGreaterThan(2);
+    }
+    expect(STATUS_LABEL.APPROVED.ar).toContain('لسه مش منفّذ');
+    expect(STATUS_LABEL.DONE.ar).toContain('خارج المساعد');
+  });
+
   it('keeps the migration additive and gives it an executable rollback', () => {
-    const sql = read('prisma/migrations/20261280000000_oracle_ai/migration.sql');
-    const rollback = read('prisma/migrations/20261280000000_oracle_ai/rollback.sql');
+    const sql = read('prisma/migrations/20261281000000_oracle_ai/migration.sql');
+    const rollback = read('prisma/migrations/20261281000000_oracle_ai/rollback.sql');
 
     expect(sql).not.toMatch(/ALTER TABLE "(User|SupportTicket|Report|Video|Setting)"/i);
     expect(sql).not.toMatch(/DROP TABLE/i);

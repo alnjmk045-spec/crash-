@@ -10,9 +10,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  */
 
 const state = vi.hoisted(() => ({
-  proposal: null as null | { id: string; status: string; proposedBy: string | null },
+  proposal: null as null | { id: string; status: string; proposedBy: string | null; kind?: string; payload?: unknown },
   updates: [] as { where: { id: string }; data: Record<string, unknown> }[],
-  created: [] as unknown[]
+  created: [] as unknown[],
+  balanceRequests: {} as Record<string, { id: string; status: string }>,
+  payouts: {} as Record<string, { id: string; status: string }>
 }));
 
 vi.mock('@/lib/db', () => {
@@ -26,8 +28,8 @@ vi.mock('@/lib/db', () => {
     supportTicket: { count: reject, findMany: reject, create: reject, groupBy: async () => [] },
     report: { count: reject, groupBy: reject, findFirst: reject, findMany: reject },
     staffMember: { count: reject, findMany: async () => [], findUnique: reject },
-    balanceRequest: { count: reject },
-    payout: { count: reject },
+    balanceRequest: { count: reject, findUnique: async (a: { where: { id: string } }) => state.balanceRequests[a.where.id] ?? null },
+    payout: { count: reject, findUnique: async (a: { where: { id: string } }) => state.payouts[a.where.id] ?? null },
     staffRating: { groupBy: reject },
     staffReport: { findMany: reject },
     staffAttendance: { findMany: reject },
@@ -56,7 +58,7 @@ vi.mock('@/lib/db', () => {
 });
 
 import { askOracle } from '@/lib/oracle/engine';
-import { decideProposal } from '@/lib/oracle/proposals';
+import { decideProposal, markProposalDone } from '@/lib/oracle/proposals';
 import { coreEntries } from '@/lib/oracle/knowledge';
 import { planTasks } from '@/lib/oracle/analyse';
 
@@ -64,6 +66,8 @@ beforeEach(() => {
   state.proposal = null;
   state.updates = [];
   state.created = [];
+  state.balanceRequests = {};
+  state.payouts = {};
   delete process.env.AI_API_KEY;
   delete process.env.OPENAI_API_KEY;
 });
@@ -161,5 +165,62 @@ describe('task planning', () => {
     expect(plan.note).toContain('اقتراحات');
     expect(plan.unassigned).toBe(0);
     expect(plan.suggestions).toHaveLength(0);
+  });
+});
+
+describe('a proposal only reads as done when the real change exists', () => {
+  const root = { id: 'root-2', isRoot: true, role: 'ROOT_ADMIN' };
+  const row = (over: Partial<{ id: string; status: string; proposedBy: string | null; kind: string; payload: unknown }>) => ({
+    id: 'x',
+    status: 'APPROVED',
+    proposedBy: 'root-1',
+    kind: 'account_action',
+    payload: {},
+    ...over
+  });
+
+  it('refuses to mark done before it was approved', async () => {
+    state.proposal = row({ id: 'd1', status: 'PENDING' });
+    await expect(markProposalDone({ id: 'd1', actor: root, note: 'اتعمل في صفحة المستخدمين' })).rejects.toThrow(
+      /قبل ما يتعتمد/
+    );
+  });
+
+  it('requires a reference for the work that was done', async () => {
+    state.proposal = row({ id: 'd2' });
+    await expect(markProposalDone({ id: 'd2', actor: root, note: '  ' })).rejects.toThrow(/مرجع التنفيذ/);
+  });
+
+  it('refuses a money proposal with no request attached', async () => {
+    state.proposal = row({ id: 'd3', kind: 'balance_change', payload: {} });
+    await expect(markProposalDone({ id: 'd3', actor: root, note: 'تم في صفحة طلبات الرصيد' })).rejects.toThrow(
+      /مش مربوط بطلب رصيد/
+    );
+  });
+
+  it('refuses while the balance request is still pending', async () => {
+    state.proposal = row({ id: 'd4', kind: 'balance_change', payload: { balanceRequestId: 'br-1' } });
+    state.balanceRequests = { 'br-1': { id: 'br-1', status: 'PENDING' } };
+    await expect(markProposalDone({ id: 'd4', actor: root, note: 'تم في صفحة طلبات الرصيد' })).rejects.toThrow(
+      /لسه بانتظار موافقة/
+    );
+    expect(state.updates).toHaveLength(0);
+  });
+
+  it('records done once the balance request is decided, naming what it checked', async () => {
+    state.proposal = row({ id: 'd5', kind: 'balance_change', payload: { balanceRequestId: 'br-2' } });
+    state.balanceRequests = { 'br-2': { id: 'br-2', status: 'APPROVED' } };
+
+    const result = await markProposalDone({ id: 'd5', actor: root, note: 'اتعتمد الطلب' });
+    expect(result.status).toBe('DONE');
+    expect(result.verifiedAgainst).toContain('BalanceRequest br-2');
+    expect(state.updates.at(-1)?.data.status).toBe('DONE');
+  });
+
+  it('accepts a plain note for a non-money proposal', async () => {
+    state.proposal = row({ id: 'd6', kind: 'account_action' });
+    const result = await markProposalDone({ id: 'd6', actor: root, note: 'اتحوّلت التذكرة لقسم الدعم الفني' });
+    expect(result.status).toBe('DONE');
+    expect(result.verifiedAgainst).toBeNull();
   });
 });
