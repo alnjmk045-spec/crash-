@@ -2327,3 +2327,164 @@ model CommandLayout {
   order     String[] @default([])
   updatedAt DateTime @updatedAt
 }
+
+// ============================ ORACLE AI ============================
+// FORTRESS V4.0 section 8 — the ORACLE assistant.
+//
+// Additive only: six new tables and four new enums. Nothing here changes an
+// existing table, column or enum, so the rollback in the migration folder is a
+// plain set of DROPs.
+//
+// Two rules are encoded in the shape of these tables:
+//   * a conversation stores what was actually said, plus the model that said
+//     it, so the assistant can never be credited with an action it did not take;
+//   * anything the assistant wants done to real data becomes an OracleProposal
+//     that a human decides, never a side effect of a chat message.
+
+enum OracleAudience {
+  MEMBER
+  STAFF
+  SUPERVISOR
+  MANAGEMENT
+}
+
+enum OracleMessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+enum OracleAnalysisKind {
+  CONVERSATION_SUMMARY
+  REPORT_ANALYSIS
+  PERFORMANCE_ANALYSIS
+  TECHNICAL_ANALYSIS
+  TASK_PLAN
+  COMPLAINT_CLASSIFICATION
+  TRANSLATION
+}
+
+enum OracleProposalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model OracleConversation {
+  id             String          @id @default(cuid())
+  /// Owner of the conversation. Plain id, no FK: deleting an account must not
+  /// take the assistant's audit trail with it.
+  userId         String?
+  audience       OracleAudience  @default(MEMBER)
+  title          String
+  /// OPEN | HANDED_OFF | CLOSED
+  status         String          @default("OPEN")
+  /// Set when the conversation was escalated into a real support ticket.
+  ticketId       String?
+  handedOffAt    DateTime?
+  messageCount   Int             @default(0)
+  /// Answers served by the deterministic fallback instead of a live model.
+  fallbackCount  Int             @default(0)
+  lastModel      String?
+  lastMessageAt  DateTime        @default(now())
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  messages OracleMessage[]
+  feedback OracleFeedback[]
+
+  @@index([userId, updatedAt])
+  @@index([status, lastMessageAt])
+}
+
+model OracleMessage {
+  id             String           @id @default(cuid())
+  conversationId String
+  role           OracleMessageRole
+  content        String           @db.Text
+  /// Model id that produced an ASSISTANT turn. Null on a fallback answer.
+  model          String?
+  latencyMs      Int?
+  /// What the answer was grounded in: knowledge hits, facts used, intent.
+  grounded       Json?
+  createdAt      DateTime         @default(now())
+
+  conversation OracleConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+/// ORACLE's own knowledge base. Platform facts are derived from code constants
+/// at read time; this table holds what staff write and what the assistant is
+/// allowed to quote back.
+model OracleKnowledgeEntry {
+  id        String    @id @default(cuid())
+  slug      String    @unique
+  titleAr   String
+  titleEn   String?
+  bodyAr    String    @db.Text
+  bodyEn    String?   @db.Text
+  tags      String[]  @default([])
+  /// Comma-free list of audiences that may see this entry.
+  audiences OracleAudience[] @default([MEMBER, STAFF, SUPERVISOR, MANAGEMENT])
+  /// manual | help | derived
+  source    String    @default("manual")
+  /// PUBLISHED | DRAFT
+  status    String    @default("PUBLISHED")
+  createdBy String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([status, updatedAt])
+}
+
+/// A stored analysis: a conversation summary, a report analysis, a technical
+/// finding, a task plan. Kept so management can look back at what was concluded
+/// and who asked for it.
+model OracleAnalysis {
+  id          String             @id @default(cuid())
+  kind        OracleAnalysisKind
+  subjectType String
+  subjectId   String?
+  title       String
+  payload     Json
+  model       String?
+  createdBy   String?
+  createdAt   DateTime           @default(now())
+
+  @@index([kind, createdAt])
+}
+
+/// An action the assistant recommends but may not perform itself. Approval is a
+/// human decision, recorded with who decided and when.
+model OracleProposal {
+  id           String               @id @default(cuid())
+  kind         String
+  title        String
+  summary      String               @db.Text
+  payload      Json
+  status       OracleProposalStatus @default(PENDING)
+  proposedBy   String?
+  decidedBy    String?
+  decidedAt    DateTime?
+  decisionNote String?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model OracleFeedback {
+  id             String   @id @default(cuid())
+  conversationId String
+  messageId      String?
+  /// 1-5, the same scale as a support ticket rating.
+  rating         Int
+  note           String?
+  userId         String?
+  createdAt      DateTime @default(now())
+
+  conversation OracleConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}

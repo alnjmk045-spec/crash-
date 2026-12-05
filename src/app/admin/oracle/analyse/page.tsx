@@ -1,0 +1,206 @@
+'use client';
+
+import { useState } from 'react';
+import { api, ApiClientError } from '@/lib/client';
+import { Notice, Stat } from '@/components/oracle/Panels';
+
+type Kind = 'reports' | 'performance' | 'technical' | 'tasks';
+
+type ReportData = {
+  window: number;
+  total: number;
+  byStatus: { status: string; count: number }[];
+  topReasons: { reason: string; count: number }[];
+  oldestOpen: { reason: string; ageHours: number } | null;
+  perDay: { day: string; count: number }[];
+  findings: string[];
+};
+
+type PerformanceData = {
+  window: number;
+  staff: { username: string; department: string; openTickets: number; resolved7d: number; averageRating: number | null; reportedToday: boolean; checkedInToday: boolean }[];
+  totals: { openTickets: number; resolved7d: number; unassigned: number; reportedToday: number; checkedInToday: number };
+  findings: string[];
+};
+
+type TechnicalData = {
+  findings: { level: 'ok' | 'warn' | 'down'; title: string; detail: string; fix: string }[];
+  providerErrors24h: number;
+  telegramFailures24h: number;
+  databaseReachable: boolean;
+  aiConfigured: boolean;
+};
+
+type TaskData = {
+  unassigned: number;
+  byDepartment: { department: string; count: number }[];
+  suggestions: { department: string; openTickets: number; suggestedOwner: string | null; ownerOpenLoad: number; reason: string }[];
+  note: string;
+};
+
+const CARDS: { kind: Kind; title: string; blurb: string }[] = [
+  { kind: 'reports', title: 'تحليل البلاغات', blurb: 'أعداد حقيقية من جدول البلاغات: الحالة، السبب، وأقدم بلاغ مفتوح.' },
+  { kind: 'performance', title: 'تحليل الأداء', blurb: 'حمل كل موظف، اللي اتحل، التقييم، والحضور والتقارير النهارده.' },
+  { kind: 'technical', title: 'فحص تقني', blurb: 'قاعدة البيانات، مزودو الخدمة، تيليجرام، ومزوّد الذكاء الاصطناعي — مع اقتراح إصلاح لكل واحدة.' },
+  { kind: 'tasks', title: 'توزيع المهام', blurb: 'التذاكر بدون مسؤول لكل قسم، واقتراح أقل موظف حملًا. اقتراح فقط.' }
+];
+
+export default function OracleAnalysePage() {
+  const [busy, setBusy] = useState<Kind | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [reports, setReports] = useState<ReportData | null>(null);
+  const [performance, setPerformance] = useState<PerformanceData | null>(null);
+  const [technical, setTechnical] = useState<TechnicalData | null>(null);
+  const [tasks, setTasks] = useState<TaskData | null>(null);
+  const [narration, setNarration] = useState<string | null>(null);
+
+  async function run(kind: Kind) {
+    setBusy(kind);
+    setError(null);
+    setNarration(null);
+    try {
+      const r = await api<{ data: unknown; narration: string | null }>('/api/oracle/analyse', {
+        method: 'POST',
+        json: { kind, narrate: true }
+      });
+      setNarration(r.narration);
+      if (kind === 'reports') setReports(r.data as ReportData);
+      if (kind === 'performance') setPerformance(r.data as PerformanceData);
+      if (kind === 'technical') setTechnical(r.data as TechnicalData);
+      if (kind === 'tasks') setTasks(r.data as TaskData);
+    } catch (e) {
+      setError(e instanceof ApiClientError ? e.message : 'التحليل فشل');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        {CARDS.map((c) => (
+          <button
+            key={c.kind}
+            type="button"
+            className="panel p-3 text-start transition hover:border-gold-500/30"
+            onClick={() => void run(c.kind)}
+            disabled={busy !== null}
+          >
+            <div className="text-sm font-semibold text-gold-200">{c.title}</div>
+            <p className="muted mt-1 text-[11px] leading-relaxed">{c.blurb}</p>
+            <span className="mt-2 inline-block text-[10px] text-white/40">{busy === c.kind ? 'بيشتغل…' : 'شغّل'}</span>
+          </button>
+        ))}
+      </div>
+
+      {error && <Notice tone="warn">{error}</Notice>}
+
+      {narration && (
+        <div className="panel p-4">
+          <h3 className="mb-2 text-sm font-semibold text-white/80">فقرة النموذج فوق الأرقام</h3>
+          <p className="whitespace-pre-wrap text-xs leading-relaxed text-white/70">{narration}</p>
+          <p className="mt-2 text-[10px] text-white/30">الأرقام محسوبة من قاعدة البيانات؛ النموذج كتب الفقرة فقط.</p>
+        </div>
+      )}
+
+      {reports && (
+        <section className="panel p-4">
+          <h3 className="mb-3 text-sm font-semibold text-white/80">البلاغات — آخر {reports.window} يوم</h3>
+          <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <Stat label="إجمالي البلاغات" value={reports.total} />
+            <Stat label="مفتوحة" value={reports.byStatus.find((s) => s.status === 'OPEN')?.count ?? 0} />
+            <Stat label="أقدم بلاغ مفتوح" value={reports.oldestOpen ? `${reports.oldestOpen.ageHours} ساعة` : '—'} hint={reports.oldestOpen?.reason} />
+            <Stat label="أكتر سبب" value={reports.topReasons[0]?.reason ?? '—'} hint={reports.topReasons[0] ? `${reports.topReasons[0].count} بلاغ` : ''} />
+          </div>
+          <ul className="space-y-1 text-xs text-white/70">
+            {reports.findings.map((f) => (
+              <li key={f}>• {f}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {performance && (
+        <section className="panel p-4">
+          <h3 className="mb-3 text-sm font-semibold text-white/80">الأداء — آخر {performance.window} يوم</h3>
+          <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <Stat label="تذاكر مفتوحة" value={performance.totals.openTickets} />
+            <Stat label="بدون مسؤول" value={performance.totals.unassigned} />
+            <Stat label="اتحلّت" value={performance.totals.resolved7d} />
+            <Stat label="حضور النهارده" value={performance.totals.checkedInToday} hint={`${performance.totals.reportedToday} تقرير`} />
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead className="text-white/40">
+                <tr>
+                  <th className="p-2 text-start">الموظف</th>
+                  <th className="p-2 text-start">القسم</th>
+                  <th className="p-2">مفتوحة</th>
+                  <th className="p-2">اتحلّت</th>
+                  <th className="p-2">التقييم</th>
+                  <th className="p-2">حضور</th>
+                  <th className="p-2">تقرير</th>
+                </tr>
+              </thead>
+              <tbody>
+                {performance.staff.map((s) => (
+                  <tr key={s.username} className="border-t border-white/5 text-white/70">
+                    <td className="p-2">@{s.username}</td>
+                    <td className="p-2">{s.department}</td>
+                    <td className="p-2 text-center">{s.openTickets}</td>
+                    <td className="p-2 text-center">{s.resolved7d}</td>
+                    <td className="p-2 text-center">{s.averageRating !== null ? s.averageRating.toFixed(1) : '—'}</td>
+                    <td className="p-2 text-center">{s.checkedInToday ? '✓' : '—'}</td>
+                    <td className="p-2 text-center">{s.reportedToday ? '✓' : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <ul className="mt-3 space-y-1 text-xs text-white/70">
+            {performance.findings.map((f) => (
+              <li key={f}>• {f}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {technical && (
+        <section className="panel p-4">
+          <h3 className="mb-3 text-sm font-semibold text-white/80">الفحص التقني</h3>
+          <ul className="space-y-2">
+            {technical.findings.map((f) => (
+              <li key={f.title} className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
+                <div className="flex items-center gap-2 text-xs font-semibold">
+                  <span className={f.level === 'ok' ? 'text-emerald-300' : f.level === 'warn' ? 'text-amber-300' : 'text-red-300'}>
+                    {f.level === 'ok' ? '✓' : f.level === 'warn' ? '!' : '×'}
+                  </span>
+                  <span className="text-white/85">{f.title}</span>
+                </div>
+                <p className="mt-1 text-[11px] text-white/65">{f.detail}</p>
+                <p className="mt-1 text-[11px] text-gold-200/80">الإصلاح المقترح: {f.fix}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {tasks && (
+        <section className="panel p-4">
+          <h3 className="mb-2 text-sm font-semibold text-white/80">توزيع المهام</h3>
+          <p className="mb-2 text-xs text-white/70">تذاكر بدون مسؤول: {tasks.unassigned}</p>
+          <ul className="space-y-2 text-xs">
+            {tasks.suggestions.map((s) => (
+              <li key={s.department} className="rounded-xl border border-white/10 bg-white/[0.02] p-3 text-white/70">
+                <span className="text-gold-200">{s.department}</span> — {s.openTickets} تذكرة · مقترح:{' '}
+                {s.suggestedOwner ? `@${s.suggestedOwner} (${s.ownerOpenLoad} مفتوحة)` : 'مفيش موظف في القسم'}
+                <div className="mt-1 text-[11px] text-white/45">{s.reason}</div>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-[10px] text-white/35">{tasks.note}</p>
+        </section>
+      )}
+    </div>
+  );
+}
