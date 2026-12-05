@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { api, ApiClientError } from '@/lib/client';
 import { Notice, Stat } from '@/components/oracle/Panels';
+import { EmptyState, ErrorState } from '@/components/oracle/States';
+import { EMPTY_STATES, ERROR_STATES, MONITOR_NO_MODELS, MONITOR_NO_SOURCES } from '@/lib/oracle/states';
 
 type Monitor = {
   window: number;
@@ -26,12 +28,19 @@ export default function OracleMonitorPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const [reloadKey, setReloadKey] = useState(0);
+
   useEffect(() => {
+    setLoading(true);
+    setError(null);
     api<{ monitor: Monitor }>('/api/oracle/monitor?days=14')
-      .then((r) => setData(r.monitor))
+      .then((r) => {
+        setData(r.monitor);
+        setError(null);
+      })
       .catch((e) => setError(e instanceof ApiClientError ? e.message : 'تعذّر تحميل اللوحة'))
       .finally(() => setLoading(false));
-  }, []);
+  }, [reloadKey]);
 
   if (loading) {
     return (
@@ -42,12 +51,29 @@ export default function OracleMonitorPage() {
     );
   }
 
-  if (error || !data) return <Notice tone="warn">{error ?? 'مفيش بيانات'}</Notice>;
+  if (error) {
+    return (
+      <ErrorState copy={ERROR_STATES.monitor} detail={error} onRetry={() => setReloadKey((k) => k + 1)} testId="oracle-monitor-error" />
+    );
+  }
+
+  if (!data) {
+    return (
+      <div className="space-y-2">
+        <div className="skeleton h-20 w-full" />
+        <div className="skeleton h-40 w-full" />
+      </div>
+    );
+  }
 
   const maxAnswers = Math.max(1, ...data.perDay.map((d) => d.answers));
 
+  const quiet = data.conversations === 0 && data.answers === 0;
+
   return (
     <div className="space-y-4">
+      {quiet && <EmptyState copy={EMPTY_STATES.monitor} testId="oracle-monitor-quiet" />}
+
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
         <Stat label="محادثات" value={data.conversations} hint={`آخر ${data.window} يوم`} />
         <Stat label="إجابات" value={data.answers} />
@@ -61,6 +87,7 @@ export default function OracleMonitorPage() {
         <Stat label="التقييم" value={data.avgRating !== null ? `${data.avgRating}/5` : '—'} hint={`${data.feedbackCount} تقييم`} />
       </div>
 
+      {!quiet && (
       <section className="panel p-4">
         <h3 className="mb-3 text-sm font-semibold text-white/80">الإجابات يوم بيوم</h3>
         <div className="flex h-32 items-end gap-1" dir="ltr">
@@ -83,12 +110,13 @@ export default function OracleMonitorPage() {
         </div>
         <p className="mt-2 text-[10px] text-white/35">الذهبي: كل الإجابات. الكهرماني: الجزء اللي اتجاوب من قاعدة المعرفة بدون نموذج.</p>
       </section>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="panel p-4">
           <h3 className="mb-2 text-sm font-semibold text-white/80">أكتر مصادر استُخدمت</h3>
           {data.topCited.length === 0 ? (
-            <p className="muted text-xs">مفيش مصادر مسجّلة بعد.</p>
+            <EmptyState copy={MONITOR_NO_SOURCES} compact testId="oracle-monitor-no-sources" />
           ) : (
             <ul className="space-y-1 text-xs text-white/70">
               {data.topCited.map((c) => (
@@ -105,16 +133,20 @@ export default function OracleMonitorPage() {
 
         <section className="panel p-4">
           <h3 className="mb-2 text-sm font-semibold text-white/80">مين اللي رد</h3>
-          <ul className="space-y-1 text-xs text-white/70">
-            {data.modelSplit.map((m) => (
-              <li key={m.model} className="flex justify-between gap-2 border-b border-white/5 pb-1">
-                <span className="truncate">{m.model}</span>
-                <span className="tabular-nums text-gold-200" dir="ltr">
-                  {m.count}
-                </span>
-              </li>
-            ))}
-          </ul>
+          {data.modelSplit.length === 0 ? (
+            <EmptyState copy={MONITOR_NO_MODELS} compact testId="oracle-monitor-no-models" />
+          ) : (
+            <ul className="space-y-1 text-xs text-white/70">
+              {data.modelSplit.map((m) => (
+                <li key={m.model} className="flex justify-between gap-2 border-b border-white/5 pb-1">
+                  <span className="truncate">{m.model}</span>
+                  <span className="tabular-nums text-gold-200" dir="ltr">
+                    {m.count}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
           <p className="mt-2 text-[10px] text-white/35">طلبات إجراءات حساسة اتذكرت في المحادثات: {data.actionRequests} — كلها اترفضت تنفيذًا واتحوّلت لاقتراح.</p>
         </section>
       </div>

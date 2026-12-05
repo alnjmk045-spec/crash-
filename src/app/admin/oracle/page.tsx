@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/client';
 import { ChatPanel } from '@/components/oracle/ChatPanel';
 import { RulesNotice } from '@/components/oracle/Panels';
+import { ErrorState } from '@/components/oracle/States';
+import { ERROR_STATES } from '@/lib/oracle/states';
 import type { OracleAudience, OracleCapability } from '@/lib/oracle/types';
 
 type Me = { audience: OracleAudience; audiences: OracleAudience[]; capabilities: OracleCapability[] };
@@ -13,20 +15,30 @@ export default function OracleHomePage() {
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setError(null);
     api<Me>('/api/oracle/chat')
-      .then(setMe)
+      .then((r) => {
+        setMe(r);
+        setError(null);
+      })
       .catch(() => setError('تعذّر تحميل حالة المساعد'));
   }, []);
+
+  useEffect(load, [load]);
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
       <section className="panel p-4">
         <h2 className="heading mb-3 text-lg">اسأل ORACLE</h2>
-        {error && <p className="mb-3 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">{error}</p>}
+        {error && (
+          <div className="mb-3">
+            <ErrorState copy={ERROR_STATES.chat} detail={error} onRetry={load} compact />
+          </div>
+        )}
         {me ? (
           <ChatPanel audience={me.audience} />
-        ) : (
+        ) : error ? null : (
           <div className="space-y-2">
             <div className="skeleton h-10 w-full" />
             <div className="skeleton h-10 w-4/5" />

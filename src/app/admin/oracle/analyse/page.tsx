@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { api, ApiClientError } from '@/lib/client';
 import { Notice, Stat } from '@/components/oracle/Panels';
+import { EmptyState, ErrorState } from '@/components/oracle/States';
+import { ANALYSE_NO_REPORTS, ANALYSE_NO_STAFF, EMPTY_STATES, ERROR_STATES } from '@/lib/oracle/states';
 
 type Kind = 'reports' | 'performance' | 'technical' | 'tasks';
 
@@ -53,8 +55,10 @@ export default function OracleAnalysePage() {
   const [technical, setTechnical] = useState<TechnicalData | null>(null);
   const [tasks, setTasks] = useState<TaskData | null>(null);
   const [narration, setNarration] = useState<string | null>(null);
+  const [lastKind, setLastKind] = useState<Kind | null>(null);
 
   async function run(kind: Kind) {
+    setLastKind(kind);
     setBusy(kind);
     setError(null);
     setNarration(null);
@@ -93,7 +97,13 @@ export default function OracleAnalysePage() {
         ))}
       </div>
 
-      {error && <Notice tone="warn">{error}</Notice>}
+      {error && (
+        <ErrorState copy={ERROR_STATES.analyse} detail={error} onRetry={lastKind ? () => void run(lastKind) : undefined} />
+      )}
+
+      {!busy && !error && !reports && !performance && !technical && !tasks && (
+        <EmptyState copy={EMPTY_STATES.analyse} testId="oracle-analyse-empty" />
+      )}
 
       {narration && (
         <div className="panel p-4">
@@ -112,6 +122,11 @@ export default function OracleAnalysePage() {
             <Stat label="أقدم بلاغ مفتوح" value={reports.oldestOpen ? `${reports.oldestOpen.ageHours} ساعة` : '—'} hint={reports.oldestOpen?.reason} />
             <Stat label="أكتر سبب" value={reports.topReasons[0]?.reason ?? '—'} hint={reports.topReasons[0] ? `${reports.topReasons[0].count} بلاغ` : ''} />
           </div>
+          {reports.total === 0 && (
+            <div className="mb-3">
+              <EmptyState copy={ANALYSE_NO_REPORTS} compact testId="oracle-analyse-no-reports" />
+            </div>
+          )}
           <ul className="space-y-1 text-xs text-white/70">
             {reports.findings.map((f) => (
               <li key={f}>• {f}</li>
@@ -129,6 +144,11 @@ export default function OracleAnalysePage() {
             <Stat label="اتحلّت" value={performance.totals.resolved7d} />
             <Stat label="حضور النهارده" value={performance.totals.checkedInToday} hint={`${performance.totals.reportedToday} تقرير`} />
           </div>
+          {performance.staff.length === 0 && (
+            <div className="mb-3">
+              <EmptyState copy={ANALYSE_NO_STAFF} compact testId="oracle-analyse-no-staff" />
+            </div>
+          )}
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead className="text-white/40">

@@ -1,11 +1,20 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import type { OracleTurn } from '@/lib/oracle/types';
 
 /** One conversation, rendered as it was stored. No paraphrasing in the UI. */
-export function Transcript({ turns, empty }: { turns: OracleTurn[]; empty?: string }) {
+export function Transcript({ turns, empty }: { turns: OracleTurn[]; empty?: ReactNode }) {
   if (turns.length === 0) {
-    return <p className="muted rounded-xl border border-white/10 bg-white/[0.02] p-4 text-sm">{empty ?? 'مفيش رسائل بعد.'}</p>;
+    return (
+      <>
+        {typeof empty === 'string' || empty === undefined ? (
+          <p className="muted rounded-xl border border-white/10 bg-white/[0.02] p-4 text-sm">{empty ?? 'مفيش رسائل بعد.'}</p>
+        ) : (
+          empty
+        )}
+      </>
+    );
   }
 
   return (

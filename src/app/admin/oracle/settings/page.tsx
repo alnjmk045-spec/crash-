@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/client';
-import { Notice, RulesNotice } from '@/components/oracle/Panels';
+import { RulesNotice } from '@/components/oracle/Panels';
+import { EmptyState, ErrorState } from '@/components/oracle/States';
+import { EMPTY_STATES, ERROR_STATES } from '@/lib/oracle/states';
 import type { OracleAudience, OracleCapability } from '@/lib/oracle/types';
 
 type Status = { configured: boolean; provider: string; label: string; model: string; source: string };
@@ -25,17 +27,25 @@ const ROUTES = [
 
 export default function OracleSettingsPage() {
   const [data, setData] = useState<Payload | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setError(null);
     api<Payload>('/api/oracle/chat')
-      .then(setData)
-      .catch(() => setData(null));
+      .then((r) => {
+        setData(r);
+        setError(null);
+      })
+      .catch(() => setError('تعذّر قراءة الإعدادات'));
   }, []);
+
+  useEffect(load, [load]);
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <section className="panel p-4">
         <h2 className="heading mb-3 text-base">مزوّد الذكاء الاصطناعي</h2>
+        {error && <ErrorState copy={ERROR_STATES.settings} detail={error} onRetry={load} compact />}
         {data ? (
           <div className="space-y-2 text-xs text-white/70">
             <p>
@@ -55,13 +65,9 @@ export default function OracleSettingsPage() {
               الإعداد الفعلي بيتغيّر من صفحة <Link className="text-gold-200 hover:underline" href="/admin/ai">Fortress AI</Link> — نفس المفتاح بيخدم مساعد الأعضاء وORACLE،
               عشان مايبقاش فيه مخزنين لنفس السر.
             </p>
-            {!data.status.configured && (
-              <Notice tone="warn">
-                من غير مفتاح: ORACLE بيجاوب من قاعدة المعرفة فقط، والترجمة بتقول إنها غير متاحة. مفيش إجابة ملفّقة بديلة.
-              </Notice>
-            )}
+            {!data.status.configured && <EmptyState copy={EMPTY_STATES.settings} compact testId="oracle-settings-empty" />}
           </div>
-        ) : (
+        ) : error ? null : (
           <div className="skeleton h-20 w-full" />
         )}
         <div className="mt-4">

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiClientError } from '@/lib/client';
 import { Notice } from '@/components/oracle/Panels';
+import { EmptyState, ErrorState } from '@/components/oracle/States';
+import { EMPTY_STATES, ERROR_STATES, KNOWLEDGE_NO_MATCH } from '@/lib/oracle/states';
 
 type Result = { id: string; title: string; body: string; source: string; score: number; tags: string[] };
 
@@ -90,14 +92,17 @@ export default function OracleKnowledgePage() {
           </button>
         </form>
 
-        {error && <Notice tone="warn">{error}</Notice>}
+        {error && <ErrorState copy={ERROR_STATES.knowledge} detail={error} onRetry={() => search(q)} compact />}
         {loading ? (
           <div className="space-y-2">
             <div className="skeleton h-12 w-full" />
             <div className="skeleton h-12 w-full" />
           </div>
         ) : results.length === 0 ? (
-          <p className="muted text-xs">مفيش نتائج مطابقة. جرّب كلمة تانية، أو ضيف مدخل جديد من اليمين.</p>
+          <EmptyState
+            copy={q.trim() ? KNOWLEDGE_NO_MATCH : EMPTY_STATES.knowledge}
+            testId={q.trim() ? 'oracle-knowledge-nomatch' : 'oracle-knowledge-empty'}
+          />
         ) : (
           <ul className="space-y-2">
             {results.map((r) => (

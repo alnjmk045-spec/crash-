@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, ApiClientError } from '@/lib/client';
 import { Transcript } from '@/components/oracle/Transcript';
 import { Notice } from '@/components/oracle/Panels';
+import { EmptyState, ErrorState } from '@/components/oracle/States';
+import { CONVERSATION_EMPTY, CONVERSATION_PICK, EMPTY_STATES, ERROR_STATES } from '@/lib/oracle/states';
 import type { OracleTurn } from '@/lib/oracle/types';
 
 type Conversation = {
@@ -116,14 +118,14 @@ export default function OracleConversationsPage() {
             تحديث
           </button>
         </div>
-        {error && <Notice tone="warn">{error}</Notice>}
+        {error && <ErrorState copy={ERROR_STATES.conversations} detail={error} onRetry={load} compact />}
         {loading ? (
           <div className="space-y-2">
             <div className="skeleton h-10 w-full" />
             <div className="skeleton h-10 w-full" />
           </div>
         ) : rows.length === 0 ? (
-          <p className="muted p-3 text-xs">مفيش محادثات محفوظة بعد. أول سؤال في صفحة المساعد بيتسجل هنا.</p>
+          <EmptyState copy={EMPTY_STATES.conversations} testId="oracle-conversations-empty" />
         ) : (
           <ul className="max-h-[65vh] space-y-1.5 overflow-y-auto">
             {rows.map((c) => (
@@ -151,7 +153,7 @@ export default function OracleConversationsPage() {
 
       <section className="panel p-4">
         {!openId ? (
-          <p className="muted text-sm">اختار محادثة من الشمال تشوف نصها كامل وتشتغل عليها.</p>
+          <EmptyState copy={CONVERSATION_PICK} testId="oracle-conversations-pick" />
         ) : (
           <div className="space-y-3">
             <div className="flex flex-wrap gap-2">
@@ -201,7 +203,11 @@ export default function OracleConversationsPage() {
               </div>
             )}
 
-            {detailLoading ? <div className="skeleton h-40 w-full" /> : <Transcript turns={turns} empty="المحادثة فاضية." />}
+            {detailLoading ? (
+              <div className="skeleton h-40 w-full" />
+            ) : (
+              <Transcript turns={turns} empty={<EmptyState copy={CONVERSATION_EMPTY} compact testId="oracle-conversation-empty" />} />
+            )}
           </div>
         )}
       </section>

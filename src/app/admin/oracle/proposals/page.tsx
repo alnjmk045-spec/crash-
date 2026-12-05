@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, ApiClientError } from '@/lib/client';
 import { Notice } from '@/components/oracle/Panels';
+import { EmptyState, ErrorState } from '@/components/oracle/States';
+import { EMPTY_STATES, ERROR_STATES } from '@/lib/oracle/states';
 
 type Label = { ar: string; en: string };
 
@@ -112,7 +114,7 @@ export default function OracleProposalsPage() {
       </section>
 
       {note && <Notice tone="ok">{note}</Notice>}
-      {error && <Notice tone="warn">{error}</Notice>}
+      {error && <ErrorState copy={ERROR_STATES.proposals} detail={error} onRetry={load} />}
 
       {loading ? (
         <div className="space-y-2">
@@ -120,9 +122,7 @@ export default function OracleProposalsPage() {
           <div className="skeleton h-20 w-full" />
         </div>
       ) : rows.length === 0 ? (
-        <div className="panel p-6 text-center text-sm text-white/60">
-          مفيش اقتراحات بعد. الاقتراح بيتسجل لما تطلب من ORACLE إجراء حساس — زي تغيير رصيد أو اعتماد صرف.
-        </div>
+        <EmptyState copy={EMPTY_STATES.proposals} testId="oracle-proposals-empty" />
       ) : (
         <ul className="space-y-3">
           {rows.map((p) => (

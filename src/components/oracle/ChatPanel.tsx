@@ -5,6 +5,8 @@ import { api, ApiClientError } from '@/lib/client';
 import type { OracleAnswer, OracleAudience, OracleSuggestedAction, OracleTurn } from '@/lib/oracle/types';
 import { Transcript } from './Transcript';
 import { Notice } from './Panels';
+import { EmptyState, ErrorState, ModelUnavailableBanner } from './States';
+import { EMPTY_STATES, ERROR_STATES, MODEL_UNAVAILABLE, NO_ANSWER } from '@/lib/oracle/states';
 
 type Turn = OracleTurn & {
   citations?: { title: string; source: string }[];
@@ -38,6 +40,7 @@ export function ChatPanel({ audience }: { audience: OracleAudience }) {
   const [error, setError] = useState<string | null>(null);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
+  const [lastQuestion, setLastQuestion] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [rated, setRated] = useState(false);
   const endRef = useRef<HTMLDivElement | null>(null);
@@ -58,6 +61,7 @@ export function ChatPanel({ audience }: { audience: OracleAudience }) {
     setBusy(true);
     setError(null);
     setNote(null);
+    setLastQuestion(question);
     setTurns((t) => [...t, { role: 'USER', content: question }]);
     setInput('');
 
@@ -154,8 +158,10 @@ export function ChatPanel({ audience }: { audience: OracleAudience }) {
         {last?.latencyMs !== undefined && <span className="chip" dir="ltr">{last.latencyMs} ms</span>}
       </div>
 
+      {status && !status.configured && <ModelUnavailableBanner copy={MODEL_UNAVAILABLE} />}
+
       <div className="panel max-h-[52vh] min-h-[240px] space-y-3 overflow-y-auto p-4">
-        <Transcript turns={turns} empty="اسأل ORACLE أي حاجة عن المنصة. كل إجابة بتقول مصادرها." />
+        <Transcript turns={turns} empty={<EmptyState copy={EMPTY_STATES.chat} testId="oracle-chat-empty" />} />
         {busy && <p className="muted animate-pulse text-xs">ORACLE بيكتب…</p>}
         <div ref={endRef} />
       </div>
@@ -186,8 +192,19 @@ export function ChatPanel({ audience }: { audience: OracleAudience }) {
         </div>
       )}
 
+      {last?.role === 'ASSISTANT' && last.fallback && (!last.citations || last.citations.length === 0) && (
+        <EmptyState copy={NO_ANSWER} compact testId="oracle-no-answer" />
+      )}
+
       {note && <Notice tone="ok">{note}</Notice>}
-      {error && <Notice tone="warn">{error}</Notice>}
+      {error && (
+        <ErrorState
+          copy={ERROR_STATES.chat}
+          detail={error}
+          onRetry={lastQuestion ? () => void send(lastQuestion) : undefined}
+          compact
+        />
+      )}
 
       <form
         className="flex gap-2"
