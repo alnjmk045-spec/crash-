@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseAge, parsePhone, parseName, parseExperience, parseCvUrl, normalizeDigits, splitLines } from '../src/lib/jobs';
+import { parseAge, parsePhone, parseName, parseExperience, parseCvUrl, normalizeDigits, splitLines, toE164, waDigits, phoneDisplay, telegramHandle } from '../src/lib/jobs';
 import { DEPARTMENTS, hasPermission } from '../src/lib/rbac';
 
 describe('hiring answers', () => {
@@ -28,6 +28,45 @@ describe('hiring answers', () => {
   it('helpers', () => {
     expect(normalizeDigits('٠١٢')).toBe('012');
     expect(splitLines('a\n\n b \r\nc')).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('applicant contact links', () => {
+  it('turns Egyptian mobiles into E.164', () => {
+    expect(toE164('01220787433')).toBe('+201220787433');
+    expect(toE164('0122 078 7433')).toBe('+201220787433');
+    expect(toE164('0101-234-5678')).toBe('+201012345678');
+    expect(toE164('٠١٠١٢٣٤٥٦٧٨')).toBe('+201012345678');
+    expect(toE164('+20 101 234 5678')).toBe('+201012345678');
+    expect(toE164('201012345678')).toBe('+201012345678');
+    expect(toE164('00201012345678')).toBe('+201012345678');
+    expect(toE164('1012345678')).toBe('+201012345678');
+  });
+  it('never re-guesses a number that already carries a country code', () => {
+    expect(toE164('+15551234567')).toBe('+15551234567');
+    expect(toE164('+447700900123')).toBe('+447700900123');
+  });
+  it('returns null instead of a broken link for anything that is not an Egyptian mobile', () => {
+    expect(toE164('')).toBeNull();
+    expect(toE164('0101234567')).toBeNull();
+    expect(toE164('12345678901')).toBeNull();
+    expect(toE164('hello')).toBeNull();
+    expect(waDigits('0101234567')).toBeNull();
+    expect(waDigits('01220787433')).toBe('201220787433');
+  });
+  it('shows the local form to staff and leaves foreign numbers alone', () => {
+    expect(phoneDisplay('+201220787433')).toBe('01220787433');
+    expect(phoneDisplay('01220787433')).toBe('01220787433');
+    expect(phoneDisplay('+15551234567')).toBe('+15551234567');
+    expect(phoneDisplay('0101234567')).toBe('0101234567');
+  });
+  it('accepts a telegram handle with or without the @, and rejects junk', () => {
+    expect(telegramHandle('@lp_t2')).toBe('lp_t2');
+    expect(telegramHandle('lp_t2')).toBe('lp_t2');
+    expect(telegramHandle(' @lp_t2 ')).toBe('lp_t2');
+    expect(telegramHandle('@a b')).toBeNull();
+    expect(telegramHandle('@@')).toBeNull();
+    expect(telegramHandle(null)).toBeNull();
   });
 });
 

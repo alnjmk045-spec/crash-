@@ -3,12 +3,12 @@
 import { useState } from 'react';
 import { useAdminData, AdminHeading, Panel, State, Badge } from '@/components/admin/AdminUI';
 import { api, ApiClientError } from '@/lib/client';
-import { APPLICATION_STATUSES, STATUS_LABEL_AR, type ApplicationStatus } from '@/lib/jobs';
+import { APPLICATION_STATUSES, STATUS_LABEL_AR, phoneDisplay, telegramHandle, waDigits, type ApplicationStatus } from '@/lib/jobs';
 
 type Job = { id: string; title: string; department: string; description: string; requirements: string; active: boolean; applications: number };
 type App = {
   id: string; jobTitle: string; name: string; age: number; phone: string; experience: string; cvUrl: string | null;
-  telegramUsername: string | null; status: ApplicationStatus; hrNote: string | null; createdAt: string;
+  telegramId: string | null; telegramUsername: string | null; status: ApplicationStatus; hrNote: string | null; createdAt: string;
 };
 
 const input = 'h-10 w-full rounded-xl border border-white/10 bg-ink-900/60 px-3 text-sm text-white/90';
@@ -66,7 +66,7 @@ function Applications() {
             <Badge tone={tone(a.status)}>{STATUS_LABEL_AR[a.status]}</Badge>
           </div>
           <div className="mt-2 grid gap-1 text-xs text-white/70">
-            <p dir="ltr" className="text-start">📱 {a.phone}{a.telegramUsername ? `  ·  @${a.telegramUsername}` : ''}</p>
+            <ContactRow app={a} />
             <p className="whitespace-pre-wrap">🧠 {a.experience}</p>
             {a.cvUrl ? <a className="text-gold-300 underline" dir="ltr" href={a.cvUrl} target="_blank" rel="noopener noreferrer">السيرة الذاتية</a> : null}
             <p className="text-[10px] text-white/30">{new Date(a.createdAt).toLocaleString('ar-EG')}</p>
@@ -77,6 +77,7 @@ function Applications() {
             </select>
             <NoteBox value={a.hrNote ?? ''} onSave={(v) => patch(a.id, { hrNote: v || null })} />
           </div>
+          <MessageBox app={a} />
         </Panel>
       ))}
     </div>
@@ -89,6 +90,84 @@ function NoteBox({ value, onSave }: { value: string; onSave: (v: string) => void
     <div className="flex min-w-0 flex-1 items-center gap-2">
       <input className={input} placeholder="ملاحظة داخلية" value={v} maxLength={1000} onChange={(e) => setV(e.target.value)} />
       <button className="btn btn-ghost h-9 shrink-0 px-3 text-xs" disabled={v === value} onClick={() => onSave(v)}>حفظ</button>
+    </div>
+  );
+}
+
+/** How to reach this applicant. Telegram first: that is where they applied from. */
+function ContactRow({ app }: { app: App }) {
+  const handle = telegramHandle(app.telegramUsername);
+  const wa = waDigits(app.phone);
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span dir="ltr" className="text-start">📱 {phoneDisplay(app.phone)}</span>
+      {handle ? (
+        <a href={`https://t.me/${handle}`} target="_blank" rel="noopener noreferrer" className="text-gold-300 underline">
+          تلجرام @{handle}
+        </a>
+      ) : null}
+      {wa ? (
+        <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" className="text-white/45 underline">
+          واتساب
+        </a>
+      ) : null}
+      {!app.telegramId ? <span className="text-white/40">مفيش محادثة تلجرام مربوطة بالطلب ده.</span> : null}
+    </div>
+  );
+}
+
+/**
+ * Staff write one message and the bot delivers it to the chat the applicant applied from.
+ * Nothing sends by itself: the textarea starts empty every time, and the card shows the
+ * delivery result — including Telegram refusing because the applicant blocked the bot.
+ */
+function MessageBox({ app }: { app: App }) {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; msg: string } | null>(null);
+  const canSend = Boolean(app.telegramId) && text.trim().length > 0 && !busy;
+
+  async function send() {
+    if (!canSend) return;
+    setBusy(true);
+    setResult(null);
+    try {
+      await api(`/api/admin/hiring/${app.id}/message`, { method: 'POST', body: JSON.stringify({ text }) });
+      setResult({ ok: true, msg: `اتبعتت على تلجرام لـ ${app.name}.` });
+      setText('');
+    } catch (e) {
+      setResult({ ok: false, msg: e instanceof ApiClientError ? e.message : 'الرسالة ما وصلتش. جرّب تاني.' });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-3 rounded-xl border border-white/[0.07] bg-black/20 p-3">
+      <label className="block text-xs text-white/40">رسالة للمتقدم على تلجرام</label>
+      <textarea
+        className={area}
+        maxLength={1500}
+        placeholder="اكتب رسالتك هنا. المتقدم بيشوفها كرسالة من بوت فورترس."
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        disabled={!app.telegramId || busy}
+      />
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <button className="btn-luxe h-9 px-4 text-xs" disabled={!canSend} onClick={send}>
+          {busy ? 'بيتبعت…' : 'ابعت على تلجرام'}
+        </button>
+        <span className="text-xs text-white/30">{text.trim().length}/1500</span>
+      </div>
+      {result ? (
+        <p className={result.ok ? 'mt-2 text-xs text-emerald-300' : 'mt-2 text-xs text-red-300'}>
+          {result.ok ? '✅ ' : '⚠️ '}
+          {result.msg}
+        </p>
+      ) : null}
+      {!app.telegramId ? (
+        <p className="mt-2 text-xs text-white/40">الطلب ده مش جاي من البوت، فمفيش محادثة تلجرام نبعت عليها. استخدم الرقم.</p>
+      ) : null}
     </div>
   );
 }

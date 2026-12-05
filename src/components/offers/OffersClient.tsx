@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { api } from '@/lib/client';
 
 type Offer = {
@@ -113,9 +114,18 @@ export function OffersClient() {
     <section className="mt-6 space-y-3">
       {loading ? <div className="skeleton h-28 w-full" /> : null}
       {empty ? (
-        <div className="rounded-2xl border border-white/10 bg-panel p-8 text-center">
-          <p className="text-lg">🎁</p>
-          <p className="muted mt-2 text-sm">مفيش عروض شغالة دلوقتي. راجع الصفحة قريب.</p>
+        <div className="rounded-2xl border border-white/10 bg-panel px-6 py-12 text-center">
+          <svg viewBox="0 0 24 24" className="mx-auto h-8 w-8 text-gold-400/80" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M20 12v9H4v-9M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7Zm0 0h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7Z" />
+          </svg>
+          <p className="mt-3 text-base font-bold text-white">مفيش عروض شغالة دلوقتي</p>
+          <p className="muted mx-auto mt-1 max-w-sm text-sm leading-relaxed">
+            العروض بتنزل على فترات، وأول ما ينزل عرض جديد هيظهر هنا فورًا مع وقته المتبقي.
+          </p>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+            <Link href="/earn" className="btn-luxe h-10 px-5 text-sm">اكسب نقاط</Link>
+            <Link href="/rewards" className="btn btn-ghost h-10 px-5 text-sm">المكافآت</Link>
+          </div>
         </div>
       ) : null}
       {live.map((o) => (

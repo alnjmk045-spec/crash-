@@ -10,7 +10,7 @@ import {
   esc,
   type InlineKeyboard
 } from './telegram';
-import { parseName, parseAge, parsePhone, parseExperience, parseCvUrl, splitLines } from './jobs';
+import { parseName, parseAge, parsePhone, parseExperience, parseCvUrl, splitLines, toE164 } from './jobs';
 
 /**
  * Hiring flow inside the existing bot (/jobs). Completely separate from the player flows:
@@ -202,7 +202,9 @@ async function submit(from: From): Promise<Screen> {
         jobTitle: job.title,
         name: d.name!,
         age: d.age!,
-        phone: d.phone!,
+        // Stored as E.164 when it is a real Egyptian mobile, so links built from it work.
+        // Anything else is kept exactly as the applicant typed it.
+        phone: toE164(d.phone!) ?? d.phone!,
         experience: d.experience!,
         cvUrl: d.cvUrl ?? null,
         userId: linked?.id ?? null,

@@ -385,7 +385,7 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
         <div className={cn('transition-[padding] duration-300', collapsed ? 'lg:ps-[84px]' : 'lg:ps-[268px]')}>
           {/* ── Command bar ─────────────────────────────────────────────── */}
           <header className="v4-cmdbar">
-            <div className="flex h-full items-center gap-2 px-3 sm:px-5">
+            <div className="flex h-full items-center gap-1.5 px-3 sm:gap-2 sm:px-5">
               <button
                 onClick={() => setNavOpen(true)}
                 className="v4-iconbtn lg:hidden"
@@ -419,7 +419,7 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
                 </button>
               </div>
 
-              <div className={cn('flex items-center gap-1.5', 'ms-auto md:ms-0')}>
+              <div className={cn('flex items-center gap-1 sm:gap-1.5', 'ms-auto md:ms-0')}>
                 <button onClick={() => setPaletteOpen(true)} className="v4-iconbtn md:hidden" aria-label={t.searchPlaceholder}>
                   <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth="2">
                     <circle cx="11" cy="11" r="7" />
@@ -427,7 +427,7 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
                   </svg>
                 </button>
 
-                <button onClick={switchLang} className="v4-iconbtn !w-auto px-3 text-[11px] font-extrabold" title="language">
+                <button onClick={switchLang} className="v4-iconbtn !w-auto px-2.5 text-[11px] font-extrabold sm:px-3" title="language">
                   {lang === 'ar' ? 'EN' : 'ع'}
                 </button>
 
@@ -453,7 +453,8 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
                       {t.login}
                     </Link>
                     <Link href="/register" className="v4-btn v4-btn--gold !px-3.5 !py-2 !text-xs">
-                      {t.join}
+                      <span className="sm:hidden">{t.joinShort}</span>
+                      <span className="hidden sm:inline">{t.join}</span>
                     </Link>
                   </div>
                 )}
@@ -503,7 +504,7 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
             </div>
           </header>
 
-          <main className="container-fx fx-main py-6 pb-28 lg:pb-12">
+          <main className="container-fx fx-main py-6">
             {me && (
               <ChannelPrompt
                 lang={lang}
@@ -796,6 +797,7 @@ const labels = {
     profile: 'حسابي',
     login: 'دخول',
     join: 'إنشاء حساب',
+    joinShort: 'انضم',
     logout: 'خروج',
     points: 'نقطة',
     notifications: 'الإشعارات',
@@ -853,6 +855,7 @@ const labels = {
     profile: 'Profile',
     login: 'Sign in',
     join: 'Join',
+    joinShort: 'Join',
     logout: 'Sign out',
     points: 'pts',
     notifications: 'Notifications',
