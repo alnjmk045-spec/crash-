@@ -13,6 +13,7 @@ import { AdSenseUnit } from '@/components/AdSense';
 import { AdsterraNativeBanner } from '@/components/Adsterra';
 import { getChipBalance } from '@/lib/chips';
 import { fmt } from '@/lib/utils';
+import { NOT_DEMO_ACCOUNT } from '@/lib/seed-accounts';
 import type { Lang } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
@@ -44,6 +45,17 @@ export default async function HomePage() {
       prisma.campaign.count({ where: { status: 'ACTIVE' } }),
       prisma.gameSession.count().catch(() => 0)
     ]);
+
+  // The owner alone sees the honest figures; everyone else sees the public ones.
+  // The gate is here on the server so a non-owner never receives these numbers.
+  const isOwner = Boolean(me?.isRoot) || me?.role === 'ROOT_ADMIN';
+  const [realUsers, realVideos, realCreators] = isOwner
+    ? await Promise.all([
+        prisma.user.count({ where: { status: 'ACTIVE', ...NOT_DEMO_ACCOUNT } }),
+        prisma.video.count({ where: { status: 'PUBLISHED', author: NOT_DEMO_ACCOUNT } }),
+        prisma.profile.count({ where: { isCreator: true, user: NOT_DEMO_ACCOUNT } })
+      ])
+    : [usersCount, videosCount, creatorsCount];
 
   const [trendingView, latestView] = await Promise.all([
     decorateForViewer(trending, me?.id),
@@ -110,9 +122,9 @@ export default async function HomePage() {
 
             <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
-                [fmt(usersCount), c.sUsers],
-                [fmt(videosCount), c.sVideos],
-                [fmt(creatorsCount), c.sCreators],
+                [fmt(isOwner ? realUsers : usersCount), c.sUsers],
+                [fmt(isOwner ? realVideos : videosCount), c.sVideos],
+                [fmt(isOwner ? realCreators : creatorsCount), c.sCreators],
                 [fmt(sessionsCount), c.sSessions]
               ].map(([v, l]) => (
                 <div key={l} className="fx-stat">
@@ -121,6 +133,9 @@ export default async function HomePage() {
                 </div>
               ))}
             </div>
+            {isOwner && (
+              <p className="mt-2 text-center text-[11px] font-bold text-gold-300/80">{c.ownerNote}</p>
+            )}
           </div>
 
           {/* Wallet concept card — the four separate balances */}
@@ -440,6 +455,7 @@ const copy = {
     sVideos: 'فيديو',
     sCreators: 'مبدع',
     sSessions: 'جلسة لعب',
+    ownerNote: 'أرقام حقيقية — تظهر لك وحدك',
     walletTitle: 'المحفظة',
     walletTag: '3 أرصدة',
     bRewards: 'مكافآت (نقاط)',
@@ -516,6 +532,7 @@ const copy = {
     sVideos: 'Videos',
     sCreators: 'Creators',
     sSessions: 'Game sessions',
+    ownerNote: 'Real numbers - shown to you only',
     walletTitle: 'Wallet',
     walletTag: '3 balances',
     bRewards: 'Rewards (points)',

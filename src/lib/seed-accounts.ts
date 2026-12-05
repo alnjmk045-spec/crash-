@@ -1,3 +1,5 @@
+import type { Prisma } from '@prisma/client';
+
 /**
  * Accounts that exist only because a seed script created them.
  *
@@ -36,3 +38,22 @@ export const REAL_MEMBER_EMAIL = { not: { endsWith: SEED_EMAIL_DOMAIN } } as con
 export const NOT_SEED_ACCOUNT = {
   email: { not: { endsWith: `@${SEED_EMAIL_DOMAIN}` } }
 } as const;
+
+/**
+ * Every account a seed script or a test created, for the owner's real figures.
+ * Wider than the money filter above: it also covers subdomains of the seed
+ * domain (the follower fixtures live on `followers.fortress.local`) and the
+ * reserved example and test domains that test runs leave behind.
+ */
+export const NOT_DEMO_ACCOUNT: Prisma.UserWhereInput = {
+  NOT: {
+    OR: [
+      { email: { endsWith: SEED_EMAIL_DOMAIN } },
+      { email: { endsWith: '.test' } },
+      { email: { endsWith: '.example' } },
+      { email: { endsWith: '@example.com' } },
+      { email: { endsWith: '@example.org' } },
+      { email: { endsWith: '@example.net' } }
+    ]
+  }
+};
