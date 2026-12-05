@@ -295,10 +295,10 @@ model User {
   casinoBalance       Int             @default(0)
 
   // Equipped avatar frame code (see src/lib/frames.ts). Null = no frame.
-  equippedFrame       String?
+  equippedFrame String?
 
   // Daily return reminder (one evening nudge at most). Users can switch it off in settings.
-  dailyReminder       Boolean         @default(true)
+  dailyReminder Boolean @default(true)
 
   profile              Profile?
   verificationRequests VerificationRequest[]
@@ -347,29 +347,41 @@ model User {
   offerwallConversions OfferwallConversion[]
   offerwallRedemptions OfferwallRedemption[]
 
+  // V4.0 community + creator surface (branch v4-community).
+  spacesOwned  CommunitySpace[]  @relation("spaceOwner")
+  spaceMembers SpaceMember[]
+  posts        Post[]
+  postComments PostComment[]
+  postLikes    PostLike[]
+  favorites    Favorite[]
+  viewHistory  ViewHistory[]
+  playlists    Playlist[]
+  helpArticles HelpArticle[]
+  helpVotes    HelpArticleVote[]
+
   @@index([role, status])
   @@index([createdAt])
   @@index([referredById])
 }
 
 model Profile {
-  userId           String    @id
-  displayName      String
-  bio              String?   @db.Text
-  avatarUrl        String?
-  bannerUrl        String?
-  country          String?
-  language         String    @default("ar")
-  website          String?
-  isCreator        Boolean   @default(false)
-  creatorSince     DateTime?
+  userId            String    @id
+  displayName       String
+  bio               String?   @db.Text
+  avatarUrl         String?
+  bannerUrl         String?
+  country           String?
+  language          String    @default("ar")
+  website           String?
+  isCreator         Boolean   @default(false)
+  creatorSince      DateTime?
   // Open/closed switch for the followers list on the public profile.
-  followersVisible Boolean   @default(true)
-  showOnLeaderboard Boolean  @default(true)
+  followersVisible  Boolean   @default(true)
+  showOnLeaderboard Boolean   @default(true)
   // Lets other users start a chat with this person. Off = nobody can message them.
-  dmEnabled        Boolean   @default(true)
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  dmEnabled         Boolean   @default(true)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -472,12 +484,13 @@ model Video {
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
-  author   User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  comments Comment[]
-  likes    Like[]
-  saves    Save[]
-  views    ViewEvent[]
-  reports  Report[]
+  author        User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  comments      Comment[]
+  likes         Like[]
+  saves         Save[]
+  views         ViewEvent[]
+  reports       Report[]
+  playlistItems PlaylistItem[]
 
   @@index([status, visibility, publishedAt])
   @@index([authorId, status])
@@ -878,24 +891,24 @@ model Notification {
 }
 
 model SupportTicket {
-  id         String       @id @default(cuid())
-  userId     String
-  subject    String
-  category   String       @default("general")
-  status     TicketStatus @default(OPEN)
-  priority   String       @default("normal")
+  id           String       @id @default(cuid())
+  userId       String
+  subject      String
+  category     String       @default("general")
+  status       TicketStatus @default(OPEN)
+  priority     String       @default("normal")
   /// Staff member handling the ticket (plain id, no FK so deleting staff never blocks).
-  assigneeId String?
+  assigneeId   String?
   /// Customer satisfaction 1-5, set by the ticket owner.
-  rating     Int?
-  ratingNote String?
-  ratedAt    DateTime?
+  rating       Int?
+  ratingNote   String?
+  ratedAt      DateTime?
   /// Department currently responsible (set by a transfer). Null = general support.
-  department String?
+  department   String?
   /// Staff granted the customer permission to attach images in this ticket.
-  imageAllowed Boolean     @default(false)
-  createdAt  DateTime     @default(now())
-  updatedAt  DateTime     @updatedAt
+  imageAllowed Boolean      @default(false)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
 
   user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   messages  TicketMessage[]
@@ -1157,13 +1170,13 @@ model AutoPilot {
   headline String?
   /// Body of an ANNOUNCE rule. Several variants can be separated by a line
   /// containing only `---`; the engine rotates them so no two sends repeat.
-  message String? @db.Text
+  message  String? @db.Text
   /// Optional seed phrases the generator mixes into the copy.
-  tone    String @default("energetic")
-  ctaText String @default("افتح المنصة الآن")
-  ctaLink String @default("/")
+  tone     String  @default("energetic")
+  ctaText  String  @default("افتح المنصة الآن")
+  ctaLink  String  @default("/")
   /// Rotating cursor so consecutive messages never reuse the same template.
-  variant Int    @default(0)
+  variant  Int     @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1780,7 +1793,7 @@ enum AdRequestStatus {
 /// A sponsored ad submitted by an outside business. The advertiser pays the
 /// owner directly; root marks it paid and only then does it go live.
 model AdRequest {
-  id           String           @id @default(cuid())
+  id           String          @id @default(cuid())
   business     String
   contactName  String
   contactPhone String
@@ -1790,34 +1803,34 @@ model AdRequest {
   imageUrl     String?
   linkUrl      String
   budgetEgp    Int
-  days         Int              @default(7)
-  status       AdRequestStatus  @default(PENDING)
+  days         Int             @default(7)
+  status       AdRequestStatus @default(PENDING)
   reviewNote   String?
   paidAt       DateTime?
-  views        Int              @default(0)
-  clicks       Int              @default(0)
-  createdAt    DateTime         @default(now())
-  updatedAt    DateTime         @updatedAt
+  views        Int             @default(0)
+  clicks       Int             @default(0)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
 
   @@index([status, createdAt])
 }
 
 /// A partner coupon. The platform shows the code; the business honours the discount.
 model Coupon {
-  id           String        @id @default(cuid())
+  id           String    @id @default(cuid())
   business     String
   title        String
   description  String?
   code         String
   discountText String
   url          String?
-  active       Boolean       @default(true)
+  active       Boolean   @default(true)
   startsAt     DateTime?
   endsAt       DateTime?
   maxClaims    Int?
-  claims       Int           @default(0)
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  claims       Int       @default(0)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
   claimsRows CouponClaim[]
 
@@ -1838,13 +1851,13 @@ model CouponClaim {
 
 /// A poll / survey question with 2-6 options.
 model Poll {
-  id        String     @id @default(cuid())
+  id        String    @id @default(cuid())
   question  String
   options   Json
-  active    Boolean    @default(true)
+  active    Boolean   @default(true)
   endsAt    DateTime?
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
   votes PollVote[]
 
@@ -1884,17 +1897,17 @@ model Contest {
 /// A digital service the platform offers in the internal store. Money is
 /// collected manually outside the platform; nothing here charges anyone.
 model StoreProduct {
-  id                String       @id @default(cuid())
+  id                String   @id @default(cuid())
   name              String
   description       String?
   priceCents        Int
-  currency          String       @default("EGP")
+  currency          String   @default("EGP")
   /// Platform commission kept from the price, in percent, recorded per order.
-  commissionPercent Int          @default(20)
-  active            Boolean      @default(true)
-  sortOrder         Int          @default(0)
-  createdAt         DateTime     @default(now())
-  updatedAt         DateTime     @updatedAt
+  commissionPercent Int      @default(20)
+  active            Boolean  @default(true)
+  sortOrder         Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
   orders StoreOrder[]
 
@@ -2003,18 +2016,229 @@ model OfferwallRedemption {
 /// provider with quota returns one. Nothing here is visible to members until it
 /// is published deliberately.
 model AutopilotDraft {
-  id         String               @id @default(cuid())
-  caption    String               @db.Text
-  prompt     String               @db.Text
-  status     AutopilotDraftStatus @default(NEEDS_MEDIA)
-  provider   String?
-  mediaUrl   String?
-  mimeType   String?
-  error      String?
-  videoId    String?
-  createdAt  DateTime             @default(now())
-  updatedAt  DateTime             @updatedAt
+  id          String               @id @default(cuid())
+  caption     String               @db.Text
+  prompt      String               @db.Text
+  status      AutopilotDraftStatus @default(NEEDS_MEDIA)
+  provider    String?
+  mediaUrl    String?
+  mimeType    String?
+  error       String?
+  videoId     String?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
   publishedAt DateTime?
 
   @@index([status, createdAt])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// V4.0 community, creator and knowledge surface
+// Additive only: no existing table is altered, so a rollback is a plain DROP of
+// these tables (reverse SQL is at the end of the migration file).
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// A community space. One table covers both kinds the directive asks for:
+/// groups (one shared feed) and forums (threads). `kind` is validated in
+/// src/lib/community.ts instead of a DB enum, so the migration stays a pure CREATE.
+model CommunitySpace {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  kind        String   @default("GROUP")
+  name        String
+  description String?  @db.Text
+  coverUrl    String?
+  icon        String   @default("👥")
+  ownerId     String
+  /// PUBLIC: anyone signed in can read. RESTRICTED: members only.
+  visibility  String   @default("PUBLIC")
+  memberCount Int      @default(0)
+  postCount   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  owner   User          @relation("spaceOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members SpaceMember[]
+  posts   Post[]
+
+  @@index([kind, createdAt])
+  @@index([memberCount])
+}
+
+model SpaceMember {
+  id       String   @id @default(cuid())
+  spaceId  String
+  userId   String
+  /// OWNER | MODERATOR | MEMBER
+  role     String   @default("MEMBER")
+  joinedAt DateTime @default(now())
+
+  space CommunitySpace @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  user  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([spaceId, userId])
+  @@index([userId, joinedAt])
+}
+
+model Post {
+  id           String   @id @default(cuid())
+  authorId     String
+  spaceId      String?
+  title        String?
+  body         String   @db.Text
+  mediaUrl     String?
+  /// PUBLISHED | HIDDEN | REMOVED
+  status       String   @default("PUBLISHED")
+  pinned       Boolean  @default(false)
+  likeCount    Int      @default(0)
+  commentCount Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  author   User            @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  space    CommunitySpace? @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  comments PostComment[]
+  likes    PostLike[]
+
+  @@index([status, createdAt])
+  @@index([spaceId, status, createdAt])
+  @@index([authorId, createdAt])
+}
+
+model PostComment {
+  id        String   @id @default(cuid())
+  postId    String
+  authorId  String
+  parentId  String?
+  body      String   @db.Text
+  likeCount Int      @default(0)
+  hidden    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  post    Post          @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author  User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parent  PostComment?  @relation("postReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies PostComment[] @relation("postReplies")
+
+  @@index([postId, createdAt])
+  @@index([authorId, createdAt])
+}
+
+model PostLike {
+  id        String   @id @default(cuid())
+  postId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@index([userId, createdAt])
+}
+
+/// One saved item of any kind. kind is validated in src/lib/library.ts.
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  kind      String
+  targetId  String
+  title     String
+  href      String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, kind, targetId])
+  @@index([userId, createdAt])
+}
+
+/// "Recently viewed": one row per (member, item), rewritten on each visit so the
+/// list stays short and cheap to read.
+model ViewHistory {
+  id       String   @id @default(cuid())
+  userId   String
+  kind     String
+  targetId String
+  title    String
+  href     String
+  viewedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, kind, targetId])
+  @@index([userId, viewedAt])
+}
+
+model Playlist {
+  id          String   @id @default(cuid())
+  ownerId     String
+  title       String
+  description String?
+  /// PUBLIC | UNLISTED | PRIVATE
+  visibility  String   @default("PUBLIC")
+  coverUrl    String?
+  itemCount   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  owner User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  items PlaylistItem[]
+
+  @@index([ownerId, createdAt])
+}
+
+model PlaylistItem {
+  id         String   @id @default(cuid())
+  playlistId String
+  videoId    String
+  position   Int      @default(0)
+  addedAt    DateTime @default(now())
+
+  playlist Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  video    Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([playlistId, videoId])
+  @@index([playlistId, position])
+}
+
+/// Help Center article. Arabic and English bodies sit side by side so one
+/// article serves both languages and the search scores both.
+model HelpArticle {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  category    String
+  titleAr     String
+  titleEn     String
+  bodyAr      String    @db.Text
+  bodyEn      String    @db.Text
+  tags        String[]  @default([])
+  /// DRAFT | PUBLISHED
+  status      String    @default("DRAFT")
+  views       Int       @default(0)
+  helpful     Int       @default(0)
+  notHelpful  Int       @default(0)
+  authorId    String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  publishedAt DateTime?
+
+  author User              @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  votes  HelpArticleVote[]
+
+  @@index([status, category])
+  @@index([views])
+}
+
+model HelpArticleVote {
+  id        String   @id @default(cuid())
+  articleId String
+  userId    String
+  helpful   Boolean
+  createdAt DateTime @default(now())
+
+  article HelpArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([articleId, userId])
 }

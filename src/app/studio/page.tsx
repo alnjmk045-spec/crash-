@@ -89,7 +89,11 @@ export default function StudioPage() {
           <h1 className="heading">استوديو المبدع</h1>
           <p className="muted mt-1">أداء فيديوهاتك، أرباحك، وتحذيراتك.</p>
         </div>
-        <Link href="/upload" className="btn-gold">رفع فيديو</Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/studio/analytics" className="btn-ghost text-xs">التحليلات</Link>
+          <Link href="/studio/playlists" className="btn-ghost text-xs">قوائم التشغيل</Link>
+          <Link href="/upload" className="btn-gold">رفع فيديو</Link>
+        </div>
       </div>
 
       {notice && (
