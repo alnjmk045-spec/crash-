@@ -18,7 +18,8 @@ export const ICON = {
   shield: 'M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z',
   list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
   cog: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7.5 7.5 0 0 0-2-1.2L14.6 3h-4l-.4 2.4a7.5 7.5 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5a7.4 7.4 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-1a7.5 7.5 0 0 0 2 1.2l.4 2.4h4l.4-2.4a7.5 7.5 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2Z',
-  download: 'M12 3v12m0 0 4-4m-4 4-4-4M5 21h14'
+  download: 'M12 3v12m0 0 4-4m-4 4-4-4M5 21h14',
+  pulse: 'M3 12h4l2.5-6 4 12 2.5-6h5'
 } as const;
 
 export type NavItem = { href: string; label: string; perm: string; icon: string };
@@ -29,6 +30,7 @@ export const NAV_GROUPS: NavGroup[] = [
     title: 'نظرة عامة',
     items: [
       { href: '/admin', label: 'لوحة التحكم', perm: 'users.read', icon: ICON.chart },
+      { href: '/admin/command', label: 'مركز القيادة', perm: 'users.read', icon: ICON.pulse },
       { href: '/admin/alerts', label: 'مركز التنبيهات', perm: 'users.read', icon: ICON.bell },
       { href: '/admin/supervisor', label: 'لوحة المشرف', perm: 'supervisor.read', icon: ICON.shield },
       { href: '/admin/daily', label: 'التقارير اليومية', perm: 'staff.daily', icon: ICON.list }
@@ -101,6 +103,13 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/admin/audit', label: 'سجل العمليات', perm: 'audit.read', icon: ICON.list },
       { href: '/admin/app-update', label: 'تحديث التطبيق', perm: 'settings.read', icon: ICON.download },
       { href: '/admin/help', label: 'مركز المساعدة', perm: 'help.manage', icon: ICON.list },
+      { href: '/admin/command/consoles/flags', label: 'مفاتيح الميزات', perm: 'settings.read', icon: ICON.cog },
+      { href: '/admin/command/consoles/roles', label: 'الأدوار والصلاحيات', perm: 'staff.manage', icon: ICON.shield },
+      { href: '/admin/command/consoles/integrations', label: 'التكاملات', perm: 'settings.read', icon: ICON.cog },
+      { href: '/admin/command/consoles/backup', label: 'النسخ الاحتياطي', perm: 'settings.read', icon: ICON.download },
+      { href: '/admin/command/consoles/maintenance', label: 'الصيانة', perm: 'settings.read', icon: ICON.cog },
+      { href: '/admin/command/consoles/fraud', label: 'مركز الاحتيال', perm: 'security.manage', icon: ICON.shield },
+      { href: '/admin/command/consoles/reports', label: 'باني التقارير', perm: 'settings.read', icon: ICON.chart },
       { href: '/admin/settings', label: 'الإعدادات', perm: 'settings.read', icon: ICON.cog }
     ]
   }

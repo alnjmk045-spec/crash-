@@ -2242,3 +2242,79 @@ model HelpArticleVote {
 
   @@unique([articleId, userId])
 }
+
+
+// ============================ COMMAND CENTER (V4.0) ============================
+// State that the COMMAND CENTER and its consoles need to persist: feature
+// flags that are not compile-time env constants, scheduled maintenance
+// windows, backup run records, fraud signals the owner has triaged, and the
+// per-admin screen order of the command center itself.
+//
+// Everything here is additive: no existing table, column or enum is touched.
+
+/// A runtime feature flag. Values are read through src/lib/flags.ts, which
+/// falls back to the compiled default when a row is missing.
+model FeatureFlag {
+  key         String   @id
+  enabled     Boolean  @default(false)
+  label       String
+  description String?
+  updatedBy   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+/// A planned or active maintenance window. The root layout shows the banner
+/// while one is active, so a window is a real announcement, not a note.
+model MaintenanceWindow {
+  id        String   @id @default(cuid())
+  startsAt  DateTime
+  endsAt    DateTime
+  scope     String   @default("all")
+  note      String?
+  createdBy String?
+  createdAt DateTime @default(now())
+
+  @@index([startsAt])
+}
+
+/// One row per backup action the platform took (or attempted). A metadata
+/// snapshot is what the platform can produce without a database dump job.
+model BackupRun {
+  id        String   @id @default(cuid())
+  kind      String   @default("metadata")
+  status    String   @default("COMPLETED")
+  tables    Int      @default(0)
+  rows      Int      @default(0)
+  sizeBytes Int      @default(0)
+  note      String?
+  createdBy String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+/// A fraud signal the owner can acknowledge or dismiss. Signals are computed
+/// from real records; this table only stores the triage decision.
+model FraudSignal {
+  id           String    @id @default(cuid())
+  kind         String
+  subjectId    String
+  subjectLabel String?
+  score        Int       @default(0)
+  detail       Json?
+  status       String    @default("OPEN")
+  handledBy    String?
+  handledAt    DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@unique([kind, subjectId])
+  @@index([status, createdAt])
+}
+
+/// Screen order chosen by one admin for the COMMAND CENTER rail.
+model CommandLayout {
+  userId    String   @id
+  order     String[] @default([])
+  updatedAt DateTime @updatedAt
+}
