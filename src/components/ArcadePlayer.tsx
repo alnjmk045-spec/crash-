@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiClientError } from '@/lib/client';
-import { createEngine, type EngineName, type Frame, type Input } from '@/lib/arcade';
+import type { EngineName, Input } from '@/lib/arcade';
+import { ArcadeRound, BIT, STEP, seedFromToken, type Replay } from '@/lib/games/replay';
 
 type StartRes = { sessionToken: string; maxScore: number; expiresAt: string };
 type SubmitRes = { score: number; maxScore: number; pointsAwarded: number; unlocked: string[] };
@@ -38,6 +39,8 @@ export function ArcadePlayer({ game }: { game: ArcadeGameInfo }) {
   const scoreRef = useRef(0);
   const overRef = useRef(false);
   const phaseRef = useRef<Phase>('idle');
+  /** The input log of the round just played. The server replays it to compute the score. */
+  const replayRef = useRef<Replay | null>(null);
 
   const [phase, setPhase] = useState<Phase>('idle');
   const [score, setScore] = useState(0);
@@ -51,13 +54,13 @@ export function ArcadePlayer({ game }: { game: ArcadeGameInfo }) {
   }, []);
 
   const submit = useCallback(
-    async (finalScore: number) => {
-      if (!session) return;
+    async () => {
+      if (!session || !replayRef.current) return;
       setPhaseSafe('submitting');
       try {
         const r = await api<SubmitRes>(`/api/games/${game.slug}/submit`, {
           method: 'POST',
-          json: { token: session.sessionToken, score: finalScore }
+          json: { token: session.sessionToken, replay: replayRef.current }
         });
         setResult(r);
         setPhaseSafe('done');
@@ -92,15 +95,8 @@ export function ArcadePlayer({ game }: { game: ArcadeGameInfo }) {
     const canvas = canvasRef.current;
     const wrap = wrapRef.current;
     if (!canvas || !wrap) return;
-    const engine = createEngine(game.engine);
-    if (!engine) {
-      setError('هذه اللعبة غير متاحة');
-      setPhaseSafe('idle');
-      return;
-    }
-
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const cssW = wrap.clientWidth;
+    const cssW = Math.round(wrap.clientWidth);
     const cssH = Math.round(Math.min(cssW * 0.62, window.innerHeight * 0.68));
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
@@ -108,62 +104,65 @@ export function ArcadePlayer({ game }: { game: ArcadeGameInfo }) {
     canvas.style.height = `${cssH}px`;
 
     const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    if (!ctx || !session) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    let seed = (Date.now() % 2147483647) || 12345;
-    const rng = () => {
-      seed = (seed * 16807) % 2147483647;
-      return (seed - 1) / 2147483646;
-    };
+    // Same round class the server replays: fixed step, seed from the session token.
+    let round: ArcadeRound;
+    try {
+      round = new ArcadeRound(
+        game.engine,
+        { w: cssW, h: cssH, seed: seedFromToken(session.sessionToken), maxScore: game.maxScore },
+        ctx
+      );
+    } catch {
+      setError('هذه اللعبة غير متاحة');
+      setPhaseSafe('idle');
+      return;
+    }
 
-    const frame: Frame = {
-      ctx,
-      w: cssW,
-      h: cssH,
-      t: 0,
-      dt: 0,
-      score: 0,
-      setScore: (n) => {
-        const v = Math.max(0, Math.min(game.maxScore, Math.round(n)));
-        if (v !== scoreRef.current) {
-          scoreRef.current = v;
-          setScore(v);
-        }
-      },
-      over: () => {
-        if (overRef.current) return;
-        overRef.current = true;
-        setPhaseSafe('over');
-      },
-      input: inputRef.current,
-      rng
-    };
-
-    engine.init(frame);
     let last = performance.now();
+    let acc = 0;
+    const finish = () => {
+      overRef.current = true;
+      replayRef.current = round.replay();
+      scoreRef.current = round.score;
+      setScore(round.score);
+      setPhaseSafe('over');
+    };
 
     const loop = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
+      acc += Math.min(0.25, (now - last) / 1000);
       last = now;
-      frame.t += dt;
-      frame.dt = dt;
-      frame.score = scoreRef.current;
-      if (!overRef.current) {
-        engine.update(frame);
-        if (!overRef.current) engine.draw(frame);
+      let over = false;
+      while (acc >= STEP && !over) {
+        acc -= STEP;
+        const i = inputRef.current;
+        const mask =
+          (i.up ? BIT.up : 0) | (i.down ? BIT.down : 0) | (i.left ? BIT.left : 0) |
+          (i.right ? BIT.right : 0) | (i.fire ? BIT.fire : 0) | (i.pointer.down ? BIT.pointerDown : 0);
+        over = round.step({ mask, px: Math.round(i.pointer.x), py: Math.round(i.pointer.y) });
       }
-      if (overRef.current) return;
+      if (round.score !== scoreRef.current) {
+        scoreRef.current = round.score;
+        setScore(round.score);
+      }
+      if (over) {
+        round.draw();
+        finish();
+        return;
+      }
+      round.draw();
       rafRef.current = requestAnimationFrame(loop);
     };
     rafRef.current = requestAnimationFrame(loop);
 
     return () => cancelAnimationFrame(rafRef.current);
-  }, [phase, game.engine, game.maxScore, setPhaseSafe]);
+  }, [phase, game.engine, game.maxScore, session, setPhaseSafe]);
 
   // auto-submit when the round ends
   useEffect(() => {
-    if (phase === 'over' && session) void submit(scoreRef.current);
+    if (phase === 'over' && session && replayRef.current && !result) void submit();
   }, [phase, session, submit]);
 
   // ---------------------------------------------------------------- keyboard

@@ -7,6 +7,9 @@ import { validateGameSubmission, gamePointsForScore } from '@/lib/antifraud';
 import { minDurationMsFor, scoreQuiz, maxScoreFor } from '@/lib/games';
 import { awardPoints, POINTS_RULES } from '@/lib/points';
 import { notify } from '@/lib/notify';
+import { isEngine } from '@/lib/arcade';
+import { playedTimeIsPlausible, verifyArcadeReplay } from '@/lib/games/replay';
+import type { GameConfig } from '@/lib/games';
 
 export const runtime = 'nodejs';
 
@@ -24,11 +27,34 @@ export async function POST(req: Request, { params }: Params) {
     }
 
     const now = new Date();
+    const elapsedMs = now.getTime() - session.startedAt.getTime();
+
+    // ARCADE: the score is computed here by replaying the player's inputs. The
+    // client's score is never read. Other types keep the earlier path (quiz is
+    // already server-scored; memory/reaction/puzzle are tracked separately).
+    let claimedScore: number;
+    let serverScore: number | null = null;
+    if (session.game.type === 'ARCADE') {
+      const engine = (session.game.config as GameConfig | null)?.engine;
+      if (!isEngine(engine)) throw new ApiError(422, 'اللعبة غير مدعومة للتحقق', 'ENGINE_UNKNOWN');
+      if (body.replay === undefined) throw new ApiError(422, 'سجل الجولة مطلوب', 'REPLAY_REQUIRED');
+      const v = verifyArcadeReplay(engine, session.token, session.maxScore, body.replay);
+      if (!v.ok) throw new ApiError(422, v.message, v.code);
+      if (!playedTimeIsPlausible(v.steps, elapsedMs)) {
+        throw new ApiError(422, 'زمن الجلسة غير منطقي — تم رفض النتيجة', 'TOO_FAST');
+      }
+      serverScore = v.score;
+      claimedScore = v.score;
+    } else {
+      if (body.score === undefined) throw new ApiError(422, 'النتيجة مطلوبة', 'BAD_SCORE');
+      claimedScore = body.score;
+    }
+
     const validation = validateGameSubmission({
       startedAt: session.startedAt,
       submittedAt: now,
       expiresAt: session.expiresAt,
-      score: body.score,
+      score: claimedScore,
       maxScore: session.maxScore,
       minDurationMs: minDurationMsFor(session.game),
       alreadySubmitted: session.status !== 'STARTED'
@@ -36,8 +62,8 @@ export async function POST(req: Request, { params }: Params) {
     if (!validation.ok) throw new ApiError(422, validation.message, validation.code);
 
     // Quiz games are scored on the server; client score is ignored.
-    const serverScore = scoreQuiz(session.game, body.answers ?? []);
-    const finalScore = serverScore ?? body.score;
+    serverScore = serverScore ?? scoreQuiz(session.game, body.answers ?? []);
+    const finalScore = serverScore ?? claimedScore;
     if (finalScore > session.maxScore) throw new ApiError(422, 'النتيجة أكبر من الحد الأقصى', 'BAD_SCORE');
 
     // Daily cap for game points.

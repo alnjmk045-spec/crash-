@@ -106,8 +106,11 @@ export const creativeSchema = z.object({
 
 export const gameSubmitSchema = z.object({
   token: z.string().min(10).max(100),
-  score: z.number().int().min(0),
-  answers: z.array(z.unknown()).max(200).optional()
+  /** Read only for game types that cannot be replayed on the server (never for ARCADE). */
+  score: z.number().int().min(0).optional(),
+  answers: z.array(z.unknown()).max(200).optional(),
+  /** Arcade rounds: the input log the server replays to compute the score. */
+  replay: z.unknown().optional()
 });
 
 export const ticketSchema = z.object({
