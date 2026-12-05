@@ -190,27 +190,70 @@ export async function askModel(args: {
   maxTokens?: number;
   temperature?: number;
 }): Promise<string | null> {
-  const cfg = await loadAiConfig();
-  if (!cfg.key) return null;
-
   const history = (args.history ?? []).slice(-6).map((t) => ({
     role: t.role,
     content: String(t.content).slice(0, 1200)
   }));
 
   const system = `${SYSTEM_PROMPT}\n\n${contextBrief(args.ctx)}`;
-  const question = String(args.question).slice(0, 2000);
-  const temperature = args.temperature ?? 0.5;
-  const maxTokens = args.maxTokens ?? 450;
+  const result = await completeChat({
+    system,
+    history,
+    question: args.question,
+    temperature: args.temperature ?? 0.5,
+    maxTokens: args.maxTokens ?? 450
+  });
+
+  if (!result) return null;
+  return result.text.slice(0, 2000);
+}
+
+/**
+ * One chat completion against whichever provider is configured.
+ *
+ * Shared by the member assistant and by ORACLE, so there is exactly one
+ * adapter to fix when a vendor changes a request shape. Returns null (never
+ * throws) so every caller can fall back to its deterministic answer.
+ */
+export type ChatCompletion = {
+  text: string;
+  provider: AiProviderId;
+  model: string;
+  latencyMs: number;
+};
+
+export async function completeChat(args: {
+  system: string;
+  history?: AiTurn[];
+  question: string;
+  temperature?: number;
+  maxTokens?: number;
+}): Promise<ChatCompletion | null> {
+  const cfg = await loadAiConfig();
+  if (!cfg.key) return null;
+
+  const history = (args.history ?? []).slice(-8).map((t) => ({
+    role: t.role,
+    content: String(t.content).slice(0, 1500)
+  }));
+  const question = String(args.question).slice(0, 4000);
+  const temperature = args.temperature ?? 0.4;
+  const maxTokens = args.maxTokens ?? 700;
+  const started = Date.now();
 
   try {
     const text =
       cfg.provider === 'gemini'
-        ? await callGemini(cfg, { system, history, question, temperature, maxTokens })
-        : await callOpenAiCompatible(cfg, { system, history, question, temperature, maxTokens });
+        ? await callGemini(cfg, { system: args.system, history, question, temperature, maxTokens })
+        : await callOpenAiCompatible(cfg, { system: args.system, history, question, temperature, maxTokens });
 
-    if (!text || text.length < 4) return null;
-    return text.slice(0, 2000);
+    if (!text || text.trim().length < 2) return null;
+    return {
+      text: text.trim().slice(0, 6000),
+      provider: cfg.provider,
+      model: cfg.model,
+      latencyMs: Date.now() - started
+    };
   } catch (e) {
     rememberError(cfg.provider, cfg.model, e instanceof Error ? e.message : String(e));
     return null;
