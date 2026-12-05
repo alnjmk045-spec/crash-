@@ -34,6 +34,9 @@ export function InstallPrompt() {
   const path = usePathname();
   const [event, setEvent] = useState<PromptEvent | null>(null);
   const [visible, setVisible] = useState(false);
+  // Held back until the visitor has scrolled: on a phone the card lands exactly on
+  // top of the home stat cards, and the first screen is not the place to cover them.
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -49,12 +52,20 @@ export function InstallPrompt() {
       setVisible(true);
     }
     window.addEventListener('beforeinstallprompt', onPrompt);
-    return () => window.removeEventListener('beforeinstallprompt', onPrompt);
+    const onScroll = () => {
+      if (window.scrollY > 320) setScrolled(true);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onPrompt);
+      window.removeEventListener('scroll', onScroll);
+    };
   }, []);
 
   // Never over the admin consoles: the banner floats above tables and config rows there.
   const isAdmin = path.startsWith('/admin');
-  const wants = Boolean(visible && event) && path !== '/download' && !isAdmin;
+  const wants = Boolean(visible && event && scrolled) && path !== '/download' && !isAdmin;
   const slot = useFloatingSlot('install', 40, wants);
   if (!wants || !slot || !event) return null;
 

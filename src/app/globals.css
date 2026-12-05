@@ -1201,6 +1201,16 @@ h1, h2, h3, .font-display {
     animation: fx-float 7s ease-in-out infinite;
     z-index: 0;
   }
+  /* On phones the crest sits behind the kicker pill; shrink it and push it fully
+     past the card edge so no wordmark letters can show beside the text. */
+  @media (max-width: 640px) {
+    .fx-page-hero-crest {
+      inset-inline-end: -20%;
+      top: 1%;
+      width: min(30%, 150px);
+      opacity: 0.12;
+    }
+  }
   .fx-kicker {
     display: inline-flex;
     align-items: center;
