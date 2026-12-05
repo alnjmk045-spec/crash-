@@ -10,6 +10,7 @@ export type VideoWithAuthor = Prisma.VideoGetPayload<{ include: typeof videoIncl
 export function serializeVideo(v: VideoWithAuthor, extra?: Record<string, unknown>) {
   return {
     id: v.id,
+    title: v.title,
     caption: v.caption,
     hashtags: v.hashtags,
     status: v.status,

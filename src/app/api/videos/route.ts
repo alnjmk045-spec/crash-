@@ -4,6 +4,9 @@ import { ok, handleError, readJson, ApiError } from '@/lib/http';
 import { videoCreateSchema } from '@/lib/validation';
 import { videoInclude, visibilityWhere, decorateForViewer } from '@/lib/videos';
 import { isSafeMediaUrl, storageConfigured } from '@/lib/storage';
+import { checkVideoUpload } from '@/lib/video-upload';
+import { CTA_LABEL_MAX, isInternalRoute, isSafeCtaLabel } from '@/lib/cta';
+import { hasPermission, permissionsFor } from '@/lib/rbac';
 import { getSettings } from '@/lib/settings';
 import { awardPoints, POINTS_RULES } from '@/lib/points';
 import { alertAdmins } from '@/lib/admin-alerts';
@@ -114,11 +117,50 @@ export async function POST(req: Request) {
       );
     }
 
+    // The button is optional, but when it exists both halves must be valid and
+    // the destination has to be a section the app actually ships.
+    const ctaLabel = body.ctaLabel?.trim() || undefined;
+    const ctaHref = body.ctaHref?.trim() || undefined;
+    if (Boolean(ctaLabel) !== Boolean(ctaHref)) {
+      throw new ApiError(422, 'زر البوست محتاج عنوان ومسار مع بعض.', 'CTA_INCOMPLETE');
+    }
+    if (ctaLabel && ctaHref) {
+      if (!isSafeCtaLabel(ctaLabel)) {
+        throw new ApiError(422, `عنوان الزر لازم يكون من حرفين إلى ${CTA_LABEL_MAX} حرف.`, 'CTA_LABEL');
+      }
+      if (!isInternalRoute(ctaHref)) {
+        throw new ApiError(422, 'مسار الزر لازم يكون صفحة موجودة في المنصة.', 'CTA_ROUTE');
+      }
+    }
+
+    // Video limits. The free storage tier is shared with every image the
+    // platform hosts, so an oversized or over-long clip is refused here with a
+    // message that says what to change.
+    if (body.mediaKind === 'VIDEO') {
+      const check = checkVideoUpload({
+        url: body.playbackUrl,
+        durationSec: body.durationSec,
+        sizeBytes: body.sizeBytes
+      });
+      if (!check.ok) throw new ApiError(422, check.message, `UPLOAD_${check.code}`);
+    }
+
+    // Uploads land as drafts and wait for a moderator, except for the
+    // moderator's own upload, which would otherwise sit in their own queue.
+    const perms = await permissionsFor(user);
+    const canPublish = hasPermission({ ...user, permissions: perms }, 'videos.moderate');
+    const status = canPublish ? 'PUBLISHED' : 'DRAFT';
+    const now = new Date();
+
     const video = await prisma.video.create({
       data: {
         authorId: user.id,
+        title: body.title?.trim() || null,
         caption: body.caption,
         hashtags: body.hashtags,
+        mediaKind: body.mediaKind,
+        ctaLabel: ctaLabel ?? null,
+        ctaHref: ctaHref ?? null,
         visibility: body.visibility,
         provider: body.provider,
         providerAssetId: body.providerAssetId,
@@ -130,31 +172,48 @@ export async function POST(req: Request) {
         sizeBytes: body.sizeBytes,
         language: body.language,
         allowComments: body.allowComments,
-        status: 'PUBLISHED',
-        publishedAt: new Date()
+        status,
+        publishedAt: canPublish ? now : null
       },
       include: videoInclude
     });
 
-    await awardPoints({
-      userId: user.id,
-      amount: POINTS_RULES.VIDEO_PUBLISHED,
-      reason: 'VIDEO_PUBLISHED',
-      refType: 'video',
-      refId: video.id,
-      idempotencyKey: `video-published:${video.id}`
-    }).catch(() => null);
+    if (canPublish) {
+      await awardPoints({
+        userId: user.id,
+        amount: POINTS_RULES.VIDEO_PUBLISHED,
+        reason: 'VIDEO_PUBLISHED',
+        refType: 'video',
+        refId: video.id,
+        idempotencyKey: `video-published:${video.id}`
+      }).catch(() => null);
 
-    // Moderation awareness: the owner sees every new clip the moment it lands.
-    await alertAdmins({
-      kind: 'VIDEO',
-      title: `فيديو جديد من @${user.username}`,
-      body: (body.caption || 'بدون وصف').slice(0, 160),
-      link: `/v/${video.id}`,
-      excludeUserIds: [user.id]
-    });
+      // Tell the people who can amplify a post that a new one is live.
+      await announceVideo(video.id).catch(() => null);
 
-    return ok({ video: await decorateForViewer([video], user.id).then((v) => v[0]) }, { status: 201 });
+      await alertAdmins({
+        kind: 'VIDEO',
+        title: `فيديو جديد من @${user.username}`,
+        body: (body.caption || 'بدون وصف').slice(0, 160),
+        link: `/v/${video.id}`,
+        excludeUserIds: [user.id]
+      });
+    } else {
+      // Review queue: the staff member who can publish it hears about it now
+      // instead of finding it later.
+      await alertAdmins({
+        kind: 'VIDEO',
+        title: `محتوى جديد بانتظار المراجعة من @${user.username}`,
+        body: (body.title || body.caption || 'بدون وصف').slice(0, 160),
+        link: '/admin/videos?status=DRAFT',
+        excludeUserIds: [user.id]
+      }).catch(() => null);
+    }
+
+    return ok(
+      { video: await decorateForViewer([video], user.id).then((v) => v[0]), status },
+      { status: 201 }
+    );
   } catch (e) {
     return handleError(e);
   }

@@ -20,6 +20,7 @@ type Queues = {
   reports: number;
   verifications: number;
   campaigns: number;
+  drafts: number;
 };
 
 const TYPE_META: Record<string, { icon: string; label: string; tone: string }> = {
@@ -35,7 +36,8 @@ const QUEUE_CARDS: { key: keyof Queues; label: string; href: string; icon: strin
   { key: 'tickets', label: 'تذاكر مفتوحة', href: '/admin/tickets', icon: '🎫' },
   { key: 'reports', label: 'بلاغات مفتوحة', href: '/admin/reports', icon: '🚩' },
   { key: 'verifications', label: 'طلبات توثيق', href: '/admin/verifications', icon: '✔️' },
-  { key: 'campaigns', label: 'حملات للمراجعة', href: '/admin/campaigns', icon: '📣' }
+  { key: 'campaigns', label: 'حملات للمراجعة', href: '/admin/campaigns', icon: '📣' },
+  { key: 'drafts', label: 'بوستات للمراجعة', href: '/admin/videos?status=DRAFT', icon: '🎬' }
 ];
 
 export default function AdminAlertsPage() {

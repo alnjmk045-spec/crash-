@@ -20,7 +20,7 @@ export async function GET() {
   try {
     const user = await requireStaff();
 
-    const [alerts, unread, payouts, tickets, reports, verifications, campaigns] = await Promise.all([
+    const [alerts, unread, payouts, tickets, reports, verifications, campaigns, drafts] = await Promise.all([
       prisma.notification.findMany({
         where: { userId: user.id, type: { in: ALERT_TYPES } },
         orderBy: { createdAt: 'desc' },
@@ -33,10 +33,12 @@ export async function GET() {
       prisma.supportTicket.count({ where: { status: 'OPEN' } }),
       prisma.report.count({ where: { status: 'OPEN' } }),
       prisma.verificationRequest.count({ where: { status: 'PENDING' } }),
-      prisma.campaign.count({ where: { status: 'PENDING_REVIEW' } })
+      prisma.campaign.count({ where: { status: 'PENDING_REVIEW' } }),
+      // Posts waiting for review: the queue that grows every time someone uploads.
+      prisma.video.count({ where: { status: 'DRAFT' } })
     ]);
 
-    return ok({ alerts, unread, queues: { payouts, tickets, reports, verifications, campaigns } });
+    return ok({ alerts, unread, queues: { payouts, tickets, reports, verifications, campaigns, drafts } });
   } catch (e) {
     return handleError(e);
   }

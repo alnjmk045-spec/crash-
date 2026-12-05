@@ -26,18 +26,36 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   let dynamicPages: MetadataRoute.Sitemap = [];
   try {
-    const creators = await prisma.user.findMany({
-      where: { status: 'ACTIVE', username: { not: '' } },
-      select: { username: true, updatedAt: true },
-      orderBy: { updatedAt: 'desc' },
-      take: 500
-    });
-    dynamicPages = creators.map((u) => ({
-      url: `${SITE_URL}/u/${u.username}`,
-      lastModified: u.updatedAt,
-      changeFrequency: 'weekly' as const,
-      priority: 0.6
-    }));
+    const [creators, posts] = await Promise.all([
+      prisma.user.findMany({
+        where: { status: 'ACTIVE', username: { not: '' } },
+        select: { username: true, updatedAt: true },
+        orderBy: { updatedAt: 'desc' },
+        take: 500
+      }),
+      // Every published public post is a page someone can share and search
+      // engines can index, so it belongs here with its own date.
+      prisma.video.findMany({
+        where: { status: 'PUBLISHED', visibility: 'PUBLIC' },
+        select: { id: true, updatedAt: true },
+        orderBy: { updatedAt: 'desc' },
+        take: 500
+      })
+    ]);
+    dynamicPages = [
+      ...creators.map((u) => ({
+        url: `${SITE_URL}/u/${u.username}`,
+        lastModified: u.updatedAt,
+        changeFrequency: 'weekly' as const,
+        priority: 0.6
+      })),
+      ...posts.map((p) => ({
+        url: `${SITE_URL}/v/${p.id}`,
+        lastModified: p.updatedAt,
+        changeFrequency: 'weekly' as const,
+        priority: 0.7
+      }))
+    ];
   } catch {
     // Database unavailable at build time — ship the static part only.
   }

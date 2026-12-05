@@ -29,6 +29,8 @@ enum UserStatus {
 
 enum VideoStatus {
   PROCESSING
+  /// Waiting for a moderator. Uploads land here, never straight to PUBLISHED.
+  DRAFT
   PUBLISHED
   REJECTED
   BLOCKED
@@ -435,6 +437,8 @@ model StaffShift {
 model Video {
   id              String        @id @default(cuid())
   authorId        String
+  /// Short headline, shown above the caption and on the share card.
+  title           String?
   caption         String        @db.Text
   hashtags        String[]      @default([])
   /// A post is either a video or a still image. Image posts carry the picture in

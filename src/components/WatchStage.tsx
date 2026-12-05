@@ -10,6 +10,8 @@ import { cn } from '@/lib/utils';
 
 export type WatchVideo = {
   id: string;
+  /** Short headline above the caption; optional on older posts. */
+  title?: string | null;
   caption: string;
   hashtags: string[];
   playbackUrl: string;
@@ -203,8 +205,11 @@ export function WatchStage({ video }: { video: WatchVideo }) {
       {/* Title + author ---------------------------------------------------- */}
       <div className="panel p-4 sm:p-5">
         <h1 className="text-lg font-semibold leading-relaxed text-white sm:text-xl">
-          {video.caption || 'فيديو على FORTRESS'}
+          {video.title || video.caption || 'فيديو على FORTRESS'}
         </h1>
+        {video.title && video.caption && (
+          <p className="mt-1 text-sm leading-relaxed text-white/70">{video.caption}</p>
+        )}
 
         {video.mediaKind === 'IMAGE' && video.ctaLabel && video.ctaHref && (
           <Link

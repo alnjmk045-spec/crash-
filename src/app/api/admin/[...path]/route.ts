@@ -6,7 +6,8 @@ import { createBalanceRequest } from '@/lib/balance-requests';
 import { audit } from '@/lib/audit';
 import { notify } from '@/lib/notify';
 import { transitionEarning, canTransition, isPayoutsEnabled, consumePayable } from '@/lib/earnings';
-import { awardPoints } from '@/lib/points';
+import { awardPoints, POINTS_RULES } from '@/lib/points';
+import { announceVideo } from '@/lib/autopilot';
 import { setSetting } from '@/lib/settings';
 import { hashPassword } from '@/lib/auth';
 import { staffCreateSchema } from '@/lib/validation';
@@ -82,13 +83,18 @@ export async function GET(req: Request, { params }: Ctx) {
       case 'videos': {
         await requirePermission(actor, 'videos.read');
         const status = url.searchParams.get('status');
-        const items = await prisma.video.findMany({
-          where: status ? { status: status as never } : { status: { not: 'DELETED' } },
-          orderBy: { createdAt: 'desc' },
-          take: 50,
-          include: { author: { select: { username: true } } }
-        });
-        return ok({ items });
+        const [items, drafts] = await Promise.all([
+          prisma.video.findMany({
+            where: status ? { status: status as never } : { status: { not: 'DELETED' } },
+            orderBy: { createdAt: 'desc' },
+            take: 50,
+            include: { author: { select: { username: true } } }
+          }),
+          // The review queue count belongs on every screen that lists videos,
+          // so staff never have to filter to find out whether work is waiting.
+          prisma.video.count({ where: { status: 'DRAFT' } })
+        ]);
+        return ok({ items, drafts });
       }
       case 'reports': {
         await requirePermission(actor, 'reports.read');
@@ -385,15 +391,44 @@ export async function POST(req: Request, { params }: Ctx) {
       case 'videos': {
         await requirePermission(actor, 'videos.moderate');
         if (!id) throw new ApiError(422, 'معرّف الفيديو مطلوب', 'MISSING_ID');
-        const status = z.enum(['PUBLISHED', 'BLOCKED', 'REJECTED']).parse(body.status);
+        const status = z.enum(['DRAFT', 'PUBLISHED', 'BLOCKED', 'REJECTED']).parse(body.status);
         const note = typeof body.note === 'string' ? body.note.slice(0, 500) : undefined;
-        const video = await prisma.video.update({ where: { id }, data: { status, moderationNote: note } });
+        const before = await prisma.video.findUnique({ where: { id }, select: { status: true, publishedAt: true } });
+        if (!before) throw new ApiError(404, 'الفيديو غير موجود', 'NOT_FOUND');
+        const video = await prisma.video.update({
+          where: { id },
+          data: {
+            status,
+            moderationNote: note,
+            // Publishing a draft is what makes it live: it needs its date, and
+            // the author earns the publish reward exactly once, here.
+            publishedAt: status === 'PUBLISHED' ? before.publishedAt ?? new Date() : before.publishedAt
+          }
+        });
+
+        if (status === 'PUBLISHED' && before.status !== 'PUBLISHED') {
+          await awardPoints({
+            userId: video.authorId,
+            amount: POINTS_RULES.VIDEO_PUBLISHED,
+            reason: 'VIDEO_PUBLISHED',
+            refType: 'video',
+            refId: video.id,
+            idempotencyKey: `video-published:${video.id}`
+          }).catch(() => null);
+          await announceVideo(video.id).catch(() => null);
+        }
+
         await notify({
           userId: video.authorId,
           type: 'VIDEO_STATUS',
-          title: status === 'PUBLISHED' ? 'تم نشر فيديوك' : 'تحديث حالة فيديو',
+          title:
+            status === 'PUBLISHED'
+              ? 'تم نشر البوست بتاعك'
+              : status === 'DRAFT'
+                ? 'البوست رجع لقائمة المراجعة'
+                : 'تحديث حالة البوست',
           body: note,
-          link: `/v/${video.id}`
+          link: status === 'PUBLISHED' ? `/v/${video.id}` : '/studio'
         });
         await audit({ actorId: actor.id, action: 'VIDEO_MODERATE', targetType: 'video', targetId: id, metadata: { status, note }, ip });
         return ok({ updated: true });

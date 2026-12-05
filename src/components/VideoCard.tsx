@@ -10,6 +10,7 @@ import type { Lang } from '@/lib/i18n';
 
 export type FeedVideo = {
   id: string;
+  title?: string | null;
   caption: string;
   hashtags: string[];
   playbackUrl: string;
@@ -120,6 +121,7 @@ export function VideoCard({ video, lang }: { video: FeedVideo; lang: Lang }) {
           </span>
         </span>
         <div className="absolute inset-x-0 bottom-0 p-3">
+          {video.title && <p className="line-clamp-1 text-sm font-semibold text-gold-200">{video.title}</p>}
           <p className="line-clamp-2 text-sm font-medium text-white">{video.caption}</p>
           <div className="mt-1 flex items-center gap-1 text-[11px] text-gold-200/90">
             {video.hashtags.slice(0, 3).map((h) => (
