@@ -260,7 +260,9 @@ describe('navigation', () => {
   it('links the command center from the admin sidebar', () => {
     const nav = read('src/components/admin/nav.ts');
     expect(nav).toContain("href: '/admin/command'");
-    expect(nav).toContain("href: '/admin/command/consoles/flags'");
+    // The consoles now have their own admin pages; the console routes still work.
+    expect(nav).toContain("href: '/admin/flags'");
+    expect(nav).toContain("href: '/admin/roles'");
   });
 });
 

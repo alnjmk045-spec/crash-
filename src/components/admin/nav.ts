@@ -45,6 +45,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/admin/tickets', label: 'التذاكر المحوّلة لقسمي', perm: 'dept', icon: ICON.ticket },
       { href: '/admin/support-ratings', label: 'تقييمات الدعم', perm: 'support.read', icon: ICON.badge },
       { href: '/admin/broadcast', label: 'إشعارات جماعية', perm: 'users.read', icon: ICON.send },
+      { href: '/admin/complaints', label: 'الشكاوى', perm: 'support.read', icon: ICON.ticket },
       { href: '/admin/reports', label: 'البلاغات', perm: 'reports.read', icon: ICON.flag },
       { href: '/admin/messages', label: 'بلاغات المحادثات', perm: 'reports.read', icon: ICON.flag }
     ]
@@ -53,6 +54,8 @@ export const NAV_GROUPS: NavGroup[] = [
     title: 'المحتوى',
     items: [
       { href: '/admin/videos', label: 'الفيديوهات', perm: 'videos.read', icon: ICON.video },
+      { href: '/admin/moderation', label: 'مراجعة المحتوى', perm: 'videos.read', icon: ICON.shield },
+      { href: '/admin/creators', label: 'صناع المحتوى', perm: 'creators.read', icon: ICON.users },
       { href: '/admin/offers', label: 'العروض', perm: 'games.read', icon: ICON.flag },
       { href: '/admin/polls', label: 'الاستطلاعات', perm: 'settings.read', icon: ICON.chart },
       { href: '/admin/contest', label: 'المسابقات', perm: 'settings.read', icon: ICON.badge }
@@ -68,6 +71,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/admin/store', label: 'متجر الخدمات', perm: 'settings.read', icon: ICON.card },
       { href: '/admin/offerwall', label: 'شبكات العروض', perm: 'settings.read', icon: ICON.megaphone },
       { href: '/admin/coupons', label: 'الكوبونات', perm: 'settings.read', icon: ICON.card },
+      { href: '/admin/rewards', label: 'المكافآت', perm: 'settings.read', icon: ICON.coins },
       { href: '/admin/earnings', label: 'الأرباح', perm: 'earnings.read', icon: ICON.wallet },
       { href: '/admin/payouts', label: 'طلبات الصرف', perm: 'payouts.review', icon: ICON.bank },
       { href: '/admin/balance', label: 'إضافة رصيد', perm: 'users.write', icon: ICON.coins },
@@ -103,14 +107,19 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/admin/audit', label: 'سجل العمليات', perm: 'audit.read', icon: ICON.list },
       { href: '/admin/app-update', label: 'تحديث التطبيق', perm: 'settings.read', icon: ICON.download },
       { href: '/admin/help', label: 'مركز المساعدة', perm: 'help.manage', icon: ICON.list },
-      { href: '/admin/command/consoles/flags', label: 'مفاتيح الميزات', perm: 'settings.read', icon: ICON.cog },
-      { href: '/admin/command/consoles/roles', label: 'الأدوار والصلاحيات', perm: 'staff.manage', icon: ICON.shield },
-      { href: '/admin/command/consoles/integrations', label: 'التكاملات', perm: 'settings.read', icon: ICON.cog },
-      { href: '/admin/command/consoles/backup', label: 'النسخ الاحتياطي', perm: 'settings.read', icon: ICON.download },
-      { href: '/admin/command/consoles/maintenance', label: 'الصيانة', perm: 'settings.read', icon: ICON.cog },
+      { href: '/admin/notifications', label: 'الإشعارات', perm: 'settings.read', icon: ICON.send },
+      { href: '/admin/roles', label: 'الأدوار', perm: 'staff.manage', icon: ICON.shield },
+      { href: '/admin/permissions', label: 'مركز الصلاحيات', perm: 'staff.manage', icon: ICON.shield },
+      { href: '/admin/api', label: 'إدارة الـ API', perm: 'settings.read', icon: ICON.cog },
+      { href: '/admin/integrations', label: 'التكاملات', perm: 'settings.read', icon: ICON.cog },
+      { href: '/admin/database', label: 'قاعدة البيانات', perm: 'audit.read', icon: ICON.chart },
+      { href: '/admin/backup', label: 'النسخ الاحتياطي', perm: 'settings.read', icon: ICON.download },
+      { href: '/admin/maintenance', label: 'الصيانة', perm: 'settings.read', icon: ICON.cog },
+      { href: '/admin/flags', label: 'مفاتيح الميزات', perm: 'settings.read', icon: ICON.cog },
       { href: '/admin/command/consoles/fraud', label: 'مركز الاحتيال', perm: 'security.manage', icon: ICON.shield },
       { href: '/admin/command/consoles/reports', label: 'باني التقارير', perm: 'settings.read', icon: ICON.chart },
-      { href: '/admin/settings', label: 'الإعدادات', perm: 'settings.read', icon: ICON.cog }
+      { href: '/admin/config', label: 'الإعدادات العامة', perm: 'settings.read', icon: ICON.cog },
+      { href: '/admin/settings', label: 'إعدادات المنصة', perm: 'settings.read', icon: ICON.cog }
     ]
   }
 ];
