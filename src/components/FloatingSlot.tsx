@@ -27,8 +27,17 @@ function topKey(): string | null {
 function publish() {
   for (const l of listeners) l();
   if (typeof document !== 'undefined') {
-    if (active.size > 0) document.documentElement.style.setProperty('--float-space', '9.5rem');
-    else document.documentElement.style.removeProperty('--float-space');
+    const root = document.documentElement;
+    const before = root.scrollHeight;
+    if (active.size > 0) root.style.setProperty('--float-space', '9.5rem');
+    else root.style.removeProperty('--float-space');
+    // Reserving (or releasing) that space changes the page height. A reader who is
+    // already at the bottom would otherwise have the last lines slide under the
+    // bottom bar the moment a prompt appears, so move the scroll with the height.
+    const delta = root.scrollHeight - before;
+    if (delta !== 0 && window.innerHeight + window.scrollY >= before - 4) {
+      window.scrollBy(0, delta);
+    }
   }
 }
 
