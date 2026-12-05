@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { AdSlot } from '@/components/AdSlot';
+import { PlayBudget } from '@/components/games/PlayBudget';
 import { AdSenseUnit } from '@/components/AdSense';
 import { AdsterraNativeBanner } from '@/components/Adsterra';
 import { cookies } from 'next/headers';
@@ -108,6 +109,9 @@ export default async function GamesPage() {
           </p>
         )}
       </header>
+
+      {/* How long they have actually played today, from real sessions. */}
+      <PlayBudget />
 
       <section className="mx-auto max-w-md">
         <AdSlot placement="GAME" />
