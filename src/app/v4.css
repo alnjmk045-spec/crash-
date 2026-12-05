@@ -869,6 +869,36 @@
   }
 }
 
+/* Accessibility: the account/device setting (html[data-a11y-motion='reduced'],
+   set by the إمكانية الوصول card in /settings) must stop V4 motion on its own,
+   without relying on the global rule staying in globals.css. */
+html[data-a11y-motion='reduced'] .v4-aurora,
+html[data-a11y-motion='reduced'] .v4-skel::after,
+html[data-a11y-motion='reduced'] .v4-rise,
+html[data-a11y-motion='reduced'] .v4-stagger > *,
+html[data-a11y-motion='reduced'] .v4-live,
+html[data-a11y-motion='reduced'] .v4-palette,
+html[data-a11y-motion='reduced'] .v4-drawer,
+html[data-a11y-motion='reduced'] .v4-scrim,
+html[data-a11y-motion='reduced'] .v4-btn--gold::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+html[data-a11y-motion='reduced'] .v4-surface--lift:hover,
+html[data-a11y-motion='reduced'] .fx-card:hover,
+html[data-a11y-motion='reduced'] .fx-stat:hover {
+  transform: none !important;
+}
+
+/* Large targets: the setting grows buttons to 44px; the V4 controls follow. */
+html[data-a11y-taps='large'] .v4-btn,
+html[data-a11y-taps='large'] .v4-iconbtn,
+html[data-a11y-taps='large'] .v4-rail-item,
+html[data-a11y-taps='large'] .v4-mobilebar__item {
+  min-height: 44px;
+}
+
 @media print {
   .v4-rail,
   .v4-cmdbar,
