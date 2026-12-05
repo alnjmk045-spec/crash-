@@ -60,7 +60,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const actor = await requireStaff();
-    await requirePermission(actor, 'settings.write');
+    await requirePermission(actor, 'audit.read');
 
     const body = createSchema.parse(await readJson(req));
     assertDataset(body.dataset, body.dimension, body.rangeKey);
@@ -91,7 +91,7 @@ export async function POST(req: Request) {
 export async function PATCH(req: Request) {
   try {
     const actor = await requireStaff();
-    await requirePermission(actor, 'settings.write');
+    await requirePermission(actor, 'audit.read');
 
     const { id, ...patch } = patchSchema.parse(await readJson(req));
     const existing = await prisma.scheduledReport.findUnique({ where: { id } });
@@ -132,7 +132,7 @@ export async function PATCH(req: Request) {
 export async function DELETE(req: Request) {
   try {
     const actor = await requireStaff();
-    await requirePermission(actor, 'settings.write');
+    await requirePermission(actor, 'audit.read');
 
     const id = new URL(req.url).searchParams.get('id');
     if (!id) throw new ApiError(422, 'معرّف التقرير مطلوب', 'MISSING_ID');

@@ -105,7 +105,7 @@ describe('spending offer credits', () => {
     expect(lib).toContain('VIP_REDEMPTION_PENDING');
     expect(lib).toContain('export async function settleRedemption');
     expect(lib).toContain("reason: 'OFFERWALL_REFUND'");
-    expect(src('app/api/admin/offerwall/redemptions/route.ts')).toContain("requirePermission(user, 'settings.write')");
+    expect(src('app/api/admin/offerwall/redemptions/route.ts')).toContain("requirePermission(user, 'earnings.review')");
   });
 
   it('applies store credits inside the order transaction', () => {

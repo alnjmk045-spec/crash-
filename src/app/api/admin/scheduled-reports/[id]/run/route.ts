@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
     const actor = await requireStaff();
-    await requirePermission(actor, 'settings.write');
+    await requirePermission(actor, 'audit.read');
     const { id } = await ctx.params;
 
     const report = await prisma.scheduledReport.findUnique({ where: { id } });
