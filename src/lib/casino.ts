@@ -557,6 +557,8 @@ export type PlayInput = {
   game: CasinoGameKind;
   bet: number;
   params: Record<string, unknown>;
+  /** Same key on a retry returns the first result instead of settling a second bet. */
+  requestId?: string;
 };
 
 export type PlayOutput = {
@@ -597,8 +599,32 @@ export function validateBet(bet: number) {
 
 /** Plays one instant round (everything except blackjack). */
 export async function playInstant(input: PlayInput): Promise<PlayOutput> {
-  const { userId, game, bet, params } = input;
+  const { userId, game, bet, params, requestId } = input;
   validateBet(bet);
+
+  // A retried request must never deduct the stake twice. The unique index behind
+  // this read is what enforces it; the read is only the fast path.
+  if (requestId) {
+    const seen = await prisma.casinoBet.findUnique({ where: { idempotencyKey: requestId } });
+    if (seen && seen.userId === userId) {
+      const user = await prisma.user.findUnique({ where: { id: userId }, select: { casinoBalance: true } });
+      const outcome = (seen.outcome ?? {}) as Record<string, unknown>;
+      return {
+        betId: seen.id,
+        game: seen.game,
+        bet: seen.betPoints,
+        payout: seen.payoutPoints,
+        multiplier: seen.multiplier,
+        balance: user?.casinoBalance ?? 0,
+        outcome,
+        detailAr: String(outcome.detailAr ?? ''),
+        detailEn: String(outcome.detailEn ?? ''),
+        serverSeedHash: seen.serverSeedHash,
+        clientSeed: seen.clientSeed,
+        nonce: seen.nonce
+      } as PlayOutput;
+    }
+  }
   await ensureChipWallet(userId, CASINO_LIMITS.minBet);
 
   const lost = await dailyLoss(userId);
@@ -724,6 +750,7 @@ export async function playInstant(input: PlayInput): Promise<PlayOutput> {
         serverSeedHash: seed.serverSeedHash,
         clientSeed: seed.clientSeed,
         nonce,
+        idempotencyKey: requestId ?? null,
         settledAt: new Date()
       }
     });

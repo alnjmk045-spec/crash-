@@ -698,6 +698,9 @@ model CasinoBet {
   serverSeedHash String
   clientSeed     String
   nonce          Int
+  /// Client-supplied per bet. A retried request with the same key returns the first
+  /// result instead of settling a second bet.
+  idempotencyKey String?         @unique
   createdAt      DateTime        @default(now())
   settledAt      DateTime?
 
