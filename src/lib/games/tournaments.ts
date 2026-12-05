@@ -97,7 +97,11 @@ export function rankStandings(sessions: WeekSession[], week: Week): Standing[] {
     .map((r, i) => ({ ...r, rank: i + 1 }));
 }
 
-export function badgeForRank(rank: number): BadgeKind {
+/** A winner needs someone to beat. Below this many entrants everyone is just a participant. */
+export const MIN_ENTRANTS_FOR_PLACES = 3;
+
+export function badgeForRank(rank: number, entrants: number = MIN_ENTRANTS_FOR_PLACES): BadgeKind {
+  if (entrants < MIN_ENTRANTS_FOR_PLACES) return 'PARTICIPANT';
   if (rank === 1) return 'WINNER';
   if (rank <= 3) return 'PODIUM';
   return 'PARTICIPANT';
@@ -118,7 +122,7 @@ export function badgesFor(
       if (w.end > now) continue;
       const standings = rankStandings(sessions, w);
       const mine = standings.find((s) => s.userId === userId);
-      if (mine) out.push({ gameSlug, weekStart: w.start, kind: badgeForRank(mine.rank), rank: mine.rank, of: standings.length });
+      if (mine) out.push({ gameSlug, weekStart: w.start, kind: badgeForRank(mine.rank, standings.length), rank: mine.rank, of: standings.length });
     }
   }
   return out.sort((a, b) => b.weekStart.getTime() - a.weekStart.getTime() || a.rank - b.rank);
@@ -133,4 +137,16 @@ export function recentWeeks(n: number, now: Date = new Date()): Week[] {
     w = previousWeek(w);
   }
   return weeks;
+}
+
+/** The Cairo calendar day that contains `now`. `end` is exclusive. */
+export function dayBounds(now: Date = new Date()): Week {
+  const l = cairoLocal(now);
+  return { start: cairoMidnight(l.y, l.m, l.d), end: cairoMidnight(l.y, l.m, l.d + 1) };
+}
+
+/** Cairo calendar date (YYYY-MM-DD) of an instant, used to count distinct days played. */
+export function cairoDateKey(d: Date): string {
+  const l = cairoLocal(d);
+  return `${l.y}-${String(l.m).padStart(2, '0')}-${String(l.d).padStart(2, '0')}`;
 }

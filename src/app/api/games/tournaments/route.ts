@@ -2,7 +2,7 @@ import { ok, handleError } from '@/lib/http';
 import { getCurrentUser } from '@/lib/auth';
 import { LEADERBOARD_ENABLED } from '@/lib/feature-flags';
 import { eligibleGames, sessionsBySlug, windowOf } from '@/lib/games/tournaments-data';
-import { badgesFor, rankStandings, recentWeeks } from '@/lib/games/tournaments';
+import { badgesFor, rankStandings, recentWeeks, MIN_ENTRANTS_FOR_PLACES } from '@/lib/games/tournaments';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -34,15 +34,17 @@ export async function GET() {
         startsAt: current.start.toISOString(),
         endsAt: current.end.toISOString(),
         entrants: standings.length,
-        me: mine ? { rank: mine.rank, best: mine.best } : null,
-        standings: LEADERBOARD_ENABLED ? standings.slice(0, 10).map((s) => ({ userId: s.userId, rank: s.rank, best: s.best })) : null
+        me: mine
+          ? { rank: standings.length >= MIN_ENTRANTS_FOR_PLACES ? mine.rank : null, best: mine.best }
+          : null,
+        standings: LEADERBOARD_ENABLED && standings.length >= MIN_ENTRANTS_FOR_PLACES ? standings.slice(0, 10).map((s) => ({ userId: s.userId, rank: s.rank, best: s.best })) : null
       };
     });
 
     const badges = me
       ? badgesFor(me.id, bySlug, weeks).map((b) => ({ ...b, weekStart: b.weekStart.toISOString() }))
       : [];
-    return ok({ prizes: false, publicStandings: LEADERBOARD_ENABLED, tournaments, badges });
+    return ok({ prizes: false, minEntrantsForPlaces: MIN_ENTRANTS_FOR_PLACES, publicStandings: LEADERBOARD_ENABLED, tournaments, badges });
   } catch (e) {
     return handleError(e);
   }

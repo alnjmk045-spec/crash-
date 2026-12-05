@@ -6,6 +6,7 @@ const LINKS = [
   { href: '/games/favorites', label: 'المفضلة' },
   { href: '/games/recent', label: 'آخر ما لعبت' },
   { href: '/games/tournaments', label: 'بطولات' },
+  { href: '/games/challenges', label: 'تحديات' },
   { href: '/games/history', label: 'نتائجي' }
 ];
 

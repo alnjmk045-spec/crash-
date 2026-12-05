@@ -2,7 +2,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { describe, expect, it } from 'vitest';
 import {
-  badgeForRank, badgesFor, rankStandings, recentWeeks, tournamentEligible, weekBounds, type WeekSession
+  badgeForRank, badgesFor, MIN_ENTRANTS_FOR_PLACES, rankStandings, recentWeeks, tournamentEligible, weekBounds, type WeekSession
 } from '../src/lib/games/tournaments';
 
 const src = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8');
@@ -61,7 +61,14 @@ describe('standings and badges', () => {
   });
 
   it('maps rank to a badge', () => {
-    expect([1, 2, 3, 4, 50].map(badgeForRank)).toEqual(['WINNER', 'PODIUM', 'PODIUM', 'PARTICIPANT', 'PARTICIPANT']);
+    expect([1, 2, 3, 4, 50].map((r) => badgeForRank(r, 50))).toEqual(['WINNER', 'PODIUM', 'PODIUM', 'PARTICIPANT', 'PARTICIPANT']);
+  });
+
+  it('a lone player, or two players, get no trophy: places need 3 entrants', () => {
+    expect(MIN_ENTRANTS_FOR_PLACES).toBe(3);
+    expect(badgeForRank(1, 1)).toBe('PARTICIPANT');
+    expect(badgeForRank(1, 2)).toBe('PARTICIPANT');
+    expect(badgeForRank(1, 3)).toBe('WINNER');
   });
 
   it('awards badges only for finished weeks', () => {
@@ -71,13 +78,16 @@ describe('standings and badges', () => {
       ['g', [
         { userId: 'me', score: 90, submittedAt: new Date(prev.start.getTime() + 1000) },
         { userId: 'x', score: 10, submittedAt: new Date(prev.start.getTime() + 2000) },
+        { userId: 'y', score: 20, submittedAt: new Date(prev.start.getTime() + 3000) },
         { userId: 'me', score: 99, submittedAt: new Date(weeks[0]!.start.getTime() + 1000) }
       ]]
     ]);
     const now = new Date(weeks[0]!.start.getTime() + 86_400_000);
     const b = badgesFor('me', sessions, weeks, now);
     expect(b).toHaveLength(1);
-    expect(b[0]).toMatchObject({ gameSlug: 'g', kind: 'WINNER', rank: 1, of: 2 });
+    expect(b[0]).toMatchObject({ gameSlug: 'g', kind: 'WINNER', rank: 1, of: 3 });
+    const solo = new Map([['g', [{ userId: 'me', score: 90, submittedAt: new Date(prev.start.getTime() + 1000) }]]]);
+    expect(badgesFor('me', solo, weeks, now)[0]).toMatchObject({ kind: 'PARTICIPANT', of: 1 });
     expect(badgesFor('nobody', sessions, weeks, now)).toEqual([]);
   });
 
@@ -103,7 +113,7 @@ describe('tournaments never pay or write', () => {
     }
   });
   it('other players are only listed while the leaderboard flag is on', () => {
-    expect(src('src/app/api/games/tournaments/route.ts')).toContain('LEADERBOARD_ENABLED ?');
+    expect(src('src/app/api/games/tournaments/route.ts')).toContain('LEADERBOARD_ENABLED &&');
     expect(src('src/app/games/tournaments/page.tsx')).toContain('LEADERBOARD_ENABLED &&');
   });
 });

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { getCurrentUser } from '@/lib/auth';
 import { LEADERBOARD_ENABLED } from '@/lib/feature-flags';
 import { eligibleGames, sessionsBySlug, windowOf } from '@/lib/games/tournaments-data';
-import { badgesFor, rankStandings, recentWeeks } from '@/lib/games/tournaments';
+import { badgesFor, rankStandings, recentWeeks, MIN_ENTRANTS_FOR_PLACES } from '@/lib/games/tournaments';
 import { LibraryNav } from '@/components/games/LibraryNav';
 
 export const dynamic = 'force-dynamic';
@@ -41,9 +41,13 @@ export default async function TournamentsPage() {
                 <span className="text-[11px] text-white/50">{standings.length} مشارك</span>
               </div>
               <p className="mt-2 text-xs text-gold-300">
-                {mine ? `ترتيبك ${mine.rank} · أفضل نتيجة ${mine.best}` : me ? 'العب جولة لتدخل البطولة.' : 'سجّل الدخول وادخل البطولة بلعب جولة.'}
+                {mine
+                  ? standings.length >= MIN_ENTRANTS_FOR_PLACES
+                    ? `ترتيبك ${mine.rank} · أفضل نتيجة ${mine.best}`
+                    : `أفضل نتيجة لك ${mine.best} · الترتيب يظهر عند ${MIN_ENTRANTS_FOR_PLACES} مشاركين على الأقل`
+                  : me ? 'العب جولة لتدخل البطولة.' : 'سجّل الدخول وادخل البطولة بلعب جولة.'}
               </p>
-              {LEADERBOARD_ENABLED && standings.length > 0 && (
+              {LEADERBOARD_ENABLED && standings.length >= MIN_ENTRANTS_FOR_PLACES && (
                 <ol className="mt-2 space-y-1 text-xs text-white/60">
                   {standings.slice(0, 5).map((s) => (
                     <li key={s.userId}>{s.rank}. {s.best}</li>
@@ -67,7 +71,9 @@ export default async function TournamentsPage() {
                 <li key={i} className="panel flex items-center justify-between px-4 py-2 text-xs">
                   <span className="text-white">{titleOf.get(b.gameSlug) ?? b.gameSlug}</span>
                   <span className="text-white/40">أسبوع {day(b.weekStart)}</span>
-                  <span className="text-gold-300">{KIND_AR[b.kind]} · المركز {b.rank} من {b.of}</span>
+                  <span className="text-gold-300">
+                    {b.kind === 'PARTICIPANT' && b.of < MIN_ENTRANTS_FOR_PLACES ? KIND_AR.PARTICIPANT : `${KIND_AR[b.kind]} · المركز ${b.rank} من ${b.of}`}
+                  </span>
                 </li>
               ))}
             </ul>
