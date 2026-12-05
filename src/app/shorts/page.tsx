@@ -265,23 +265,43 @@ export default function ShortsPage() {
             <Fragment key={s.id}>
             <section
               data-index={i}
-              className="relative flex h-full snap-start items-center justify-center overflow-hidden bg-ink-950"
+              className={
+                s.mediaKind === 'IMAGE'
+                  ? 'relative w-full snap-start bg-ink-950 py-3'
+                  : 'relative flex h-full snap-start items-center justify-center overflow-hidden bg-ink-950'
+              }
             >
               {s.mediaKind === 'IMAGE' ? (
                 // An image post: the picture is shown whole, never cropped, and
                 // the bottom of the card is left free for the caption and the
                 // post's own button, so nothing ever sits on the artwork.
-                // A fixed box (never a percentage height) so the picture is
-                // always constrained: it ends above the caption/button band and
-                // can not be drawn on, at any aspect ratio or screen size.
-                <div className="absolute inset-x-2 top-2 bottom-60 flex items-center justify-center">
+                // A picture is not a video: it sits in normal flow, whole, and
+                // the caption and button follow underneath it. Nothing is drawn
+                // over the artwork and the page scrolls if it needs to.
+                <div className="w-full px-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={s.playbackUrl}
                     alt={s.caption}
-                    className="max-h-full max-w-full rounded-xl object-contain"
+                    className="mx-auto w-full rounded-xl bg-ink-950 object-contain"
                     loading={Math.abs(i - active) <= 1 ? 'eager' : 'lazy'}
                   />
+                  <div className="mt-3 space-y-3">
+                    <p className="text-sm leading-relaxed text-white">{s.caption}</p>
+                    <Link href={`/u/${s.author.username}`} className="flex items-center gap-2">
+                      <Avatar src={s.author.avatarUrl} name={s.author.displayName} size={30} />
+                      <span className="text-xs text-white/70">@{s.author.username}</span>
+                      <span className="text-xs text-white/40">· {ago(s.publishedAt || s.createdAt)}</span>
+                    </Link>
+                    {s.ctaLabel && s.ctaHref && (
+                      <Link
+                        href={s.ctaHref}
+                        className="block rounded-xl bg-gold-sheen px-4 py-3 text-center text-sm font-bold text-ink-950 shadow-gold transition hover:brightness-110"
+                      >
+                        {s.ctaLabel}
+                      </Link>
+                    )}
+                  </div>
                 </div>
               ) : (
                 <video
@@ -322,14 +342,6 @@ export default function ShortsPage() {
               </button>
 
               <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink-950 via-ink-950/40 to-transparent p-4 pb-6">
-                {s.mediaKind === 'IMAGE' && s.ctaLabel && s.ctaHref && (
-                  <Link
-                    href={s.ctaHref}
-                    className="pointer-events-auto mb-3 block rounded-xl bg-gold-sheen px-4 py-3 text-center text-sm font-bold text-ink-950 shadow-gold transition hover:brightness-110"
-                  >
-                    {s.ctaLabel}
-                  </Link>
-                )}
                 <div className="pointer-events-auto flex items-end gap-3">
                   <div className="min-w-0 flex-1">
                     <Link href={`/u/${s.author.username}`} className="flex items-center gap-2">
