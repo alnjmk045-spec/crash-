@@ -82,10 +82,15 @@ const COMMUNITY: NavItem[] = [
 
 const COLLAPSE_KEY = 'fortress_sidebar_collapsed';
 
-/** Casino game pages (/casino/<slug>) render full-screen, without the site chrome. */
+/**
+ * Casino game pages (/casino/<slug>) render full-screen, without the site chrome.
+ * The whole /club space is a separate product with its own header, its own
+ * navigation and its own session, so it never inherits the platform shell.
+ */
 export function Shell({ lang, children }: { lang: Lang; children: React.ReactNode }) {
   const path = usePathname();
   if (/^\/casino\/[^/]+\/?$/.test(path ?? '')) return <>{children}</>;
+  if (/^\/club(\/|$)/.test(path ?? '')) return <>{children}</>;
   return <SiteShell lang={lang}>{children}</SiteShell>;
 }
 
@@ -668,6 +673,7 @@ const FOOTER_LINKS = [
   { href: '/games', ar: 'الألعاب', en: 'Games' },
   { href: '/shorts', ar: 'شورتس', en: 'Shorts' },
   { href: '/casino', ar: 'الكازينو', en: 'Casino' },
+  { href: '/club', ar: 'كازينو FORTRESS CLUB', en: 'FORTRESS CLUB' },
   ...(SPORTS_ENABLED ? [{ href: '/sports', ar: 'الرياضة', en: 'Sports' }] : []),
   { href: '/offers', ar: 'العروض', en: 'Offers' },
   { href: '/coupons', ar: 'الكوبونات', en: 'Coupons' },

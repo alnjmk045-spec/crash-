@@ -1,0 +1,992 @@
+'use client';
+
+import Link from 'next/link';
+import { useCallback, useMemo, useState } from 'react';
+import { api, money } from '@/lib/client';
+import type { Lang } from '@/lib/i18n';
+
+type Game = {
+  slug: string;
+  game: string;
+  title: string;
+  tagline: string;
+  icon: string;
+  rtp: string;
+  category: string;
+  rules: string[];
+  minBet: number;
+  maxBet: number;
+  enabled: boolean;
+  demoEnabled: boolean;
+};
+
+type Round = {
+  id?: string;
+  stake?: number;
+  payout: number;
+  multiplier: number;
+  outcome: Record<string, unknown>;
+  createdAt?: string;
+};
+
+type Props = {
+  lang: Lang;
+  game: Game;
+  signedIn: boolean;
+  balance: number;
+  currency: string;
+  history: Round[];
+};
+
+const CHIPS = [100, 500, 1000, 5000, 10000];
+
+function rid() {
+  try {
+    return crypto.randomUUID();
+  } catch {
+    return `r_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+  }
+}
+
+export function PlayClient({ lang, game, signedIn, balance, currency, history }: Props) {
+  const ar = lang === 'ar';
+  const [stake, setStake] = useState(game.minBet);
+  const [demo, setDemo] = useState(!signedIn);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<Round | null>(null);
+  const [log, setLog] = useState<Round[]>(history);
+  const [bal, setBal] = useState(balance);
+
+  // per-game controls
+  const [betType, setBetType] = useState('red');
+  const [number, setNumber] = useState(17);
+  const [target, setTarget] = useState(50);
+  const [direction, setDirection] = useState('over');
+  const [autoCashout, setAutoCashout] = useState(2);
+  const [mines, setMines] = useState(3);
+  const [picks, setPicks] = useState(3);
+  const [rows, setRows] = useState(16);
+  const [risk, setRisk] = useState('medium');
+  const [side, setSide] = useState('player');
+  const [dtSide, setDtSide] = useState('dragon');
+  const [sicBet, setSicBet] = useState('big');
+  const [limboTarget, setLimboTarget] = useState(2);
+  const [towerDiff, setTowerDiff] = useState('medium');
+  const [towerLevels, setTowerLevels] = useState(3);
+  const [hiLoGuess, setHiLoGuess] = useState('higher');
+
+  // blackjack state
+  const [bj, setBj] = useState<{ id: string; player: string[]; dealer: string[]; done: boolean; value: number } | null>(null);
+
+  const params = useMemo(() => {
+    switch (game.game) {
+      case 'ROULETTE':
+        return { betType, number };
+      case 'DICE':
+        return { target, direction };
+      case 'CRASH':
+        return { autoCashout };
+      case 'MINES':
+        return { mines, picks };
+      case 'PLINKO':
+        return { rows, risk };
+      case 'BACCARAT':
+        return { bet: side };
+      case 'DRAGON_TIGER':
+        return { bet: dtSide };
+      case 'SIC_BO':
+        return { bet: sicBet };
+      case 'LIMBO':
+        return { target: limboTarget };
+      case 'TOWER':
+        return { difficulty: towerDiff, levels: towerLevels };
+      case 'HILO':
+        return { guess: hiLoGuess };
+      default:
+        return {};
+    }
+  }, [game.game, betType, number, target, direction, autoCashout, mines, picks, rows, risk, side, dtSide, sicBet, limboTarget, towerDiff, towerLevels, hiLoGuess]);
+
+  const refreshBalance = useCallback(async () => {
+    try {
+      const data = await api<{ data: { wallet: { balance: number } | null } }>('/api/club/wallet');
+      if (data.data.wallet) setBal(data.data.wallet.balance);
+    } catch {
+      /* balance refresh is best effort; the next round re-reads it server-side */
+    }
+  }, []);
+
+  async function play() {
+    setError(null);
+    setBusy(true);
+    setResult(null);
+    const key = `club_pending_${game.slug}`;
+    // Reuse the pending request id so a retry after a dropped connection can
+    // never settle the same round twice.
+    let requestId = '';
+    try {
+      requestId = sessionStorage.getItem(key) || '';
+    } catch {
+      requestId = '';
+    }
+    if (!requestId) {
+      requestId = rid();
+      try {
+        sessionStorage.setItem(key, requestId);
+      } catch {
+        /* private mode: still safe, the server keys on the id we send */
+      }
+    }
+
+    try {
+      const res = await api<{ data: { demo?: boolean; result?: Round; round?: Round } }>('/api/club/play', {
+        method: 'POST',
+        json: { game: game.game, stake, params, requestId, demo }
+      });
+      const round = (res.data.demo ? res.data.result : res.data.round) ?? null;
+      if (round) {
+        setResult(round);
+        setLog((l) => [round, ...l].slice(0, 20));
+      }
+      try {
+        sessionStorage.removeItem(key);
+      } catch {
+        /* ignore */
+      }
+      if (!demo) await refreshBalance();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : ar ? 'فشل تنفيذ الجولة' : 'Round failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function bjDeal() {
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await api<{ data: { round: { id: string; outcome: Record<string, unknown> } } }>('/api/club/play/blackjack', {
+        method: 'POST',
+        json: { stake, requestId: rid() }
+      });
+      const o = res.data.round.outcome as { player?: string[]; dealer?: string[]; done?: boolean; value?: number };
+      setBj({
+        id: res.data.round.id,
+        player: o.player ?? [],
+        dealer: o.dealer ?? [],
+        done: Boolean(o.done),
+        value: Number(o.value ?? 0)
+      });
+      if (!demo) await refreshBalance();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : ar ? 'فشل توزيع الأوراق' : 'Deal failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function bjAct(action: 'hit' | 'stand' | 'double') {
+    if (!bj) return;
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await api<{ data: { round: { payout: number; multiplier: number; outcome: Record<string, unknown> } } }>(
+        '/api/club/play/blackjack/action',
+        { method: 'POST', json: { roundId: bj.id, action } }
+      );
+      const o = res.data.round.outcome as { player?: string[]; dealer?: string[]; done?: boolean; value?: number };
+      setBj({
+        id: bj.id,
+        player: o.player ?? bj.player,
+        dealer: o.dealer ?? bj.dealer,
+        done: Boolean(o.done),
+        value: Number(o.value ?? 0)
+      });
+      if (o.done) {
+        setResult(res.data.round);
+        setLog((l) => [res.data.round, ...l].slice(0, 20));
+        await refreshBalance();
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : ar ? 'فشل تنفيذ الحركة' : 'Action failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const isBlackjack = game.game === 'BLACKJACK';
+
+  return (
+    <div className="club-stage">
+      <div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+          <Link href="/club" className="club-ghost-btn" style={{ padding: '6px 11px' }}>
+            ← {ar ? 'الكل' : 'Lobby'}
+          </Link>
+          <h1 style={{ fontSize: 20, margin: 0, fontWeight: 800 }}>
+            {game.icon} {game.title}
+          </h1>
+          <span className="club-tag">RTP {game.rtp}</span>
+        </div>
+
+        {!game.enabled && (
+          <div className="club-alert" data-tone="warn" style={{ marginBottom: 14 }}>
+            {ar ? 'هذه اللعبة معطّلة حاليًا من الإدارة.' : 'This game is currently disabled by admin.'}
+          </div>
+        )}
+
+        <div className="club-board">
+          {isBlackjack ? (
+            <>
+              <div>
+                <div className="club-card-sub" style={{ marginBottom: 8 }}>
+                  {ar ? 'الموزّع' : 'Dealer'}
+                </div>
+                <div className="club-hand">
+                  {bj ? (
+                    bj.dealer.map((c, i) => <CardFace key={i} card={c} />)
+                  ) : (
+                    <span className="club-card-sub">{ar ? 'لم تبدأ الجولة' : 'No round in progress'}</span>
+                  )}
+                </div>
+              </div>
+              <div>
+                <div className="club-card-sub" style={{ marginBottom: 8 }}>
+                  {ar ? 'أنت' : 'You'} {bj ? `· ${bj.value}` : ''}
+                </div>
+                <div className="club-hand">
+                  {bj ? bj.player.map((c, i) => <CardFace key={i} card={c} />) : null}
+                </div>
+              </div>
+              {result && result.outcome && (
+                <div style={{ textAlign: 'center' }}>
+                  <div className="club-multiplier">{result.multiplier ? `${result.multiplier.toFixed(2)}×` : '0×'}</div>
+                  <div className="club-card-sub">
+                    {ar ? 'العائد' : 'Payout'}: {money(result.payout, currency, ar ? 'ar-EG' : 'en-US')}
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <ResultStage result={result} game={game.game} lang={lang} currency={currency} />
+          )}
+        </div>
+
+        <div className="club-panel" style={{ marginBlockStart: 14 }}>
+          {isBlackjack ? (
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {!bj || bj.done ? (
+                <button type="button" className="club-btn club-btn-gold" onClick={bjDeal} disabled={busy || !game.enabled}>
+                  {ar ? 'وزّع' : 'Deal'}
+                </button>
+              ) : (
+                <>
+                  <button type="button" className="club-btn club-btn-gold" onClick={() => bjAct('hit')} disabled={busy}>
+                    {ar ? 'ورقة' : 'Hit'}
+                  </button>
+                  <button type="button" className="club-btn club-btn-line" onClick={() => bjAct('stand')} disabled={busy}>
+                    {ar ? 'توقف' : 'Stand'}
+                  </button>
+                  <button type="button" className="club-btn club-btn-ghost" onClick={() => bjAct('double')} disabled={busy}>
+                    {ar ? 'مضاعفة' : 'Double'}
+                  </button>
+                </>
+              )}
+            </div>
+          ) : (
+            <>
+              <GameControls
+                game={game.game}
+                lang={lang}
+                {...{
+                  betType,
+                  setBetType,
+                  number,
+                  setNumber,
+                  target,
+                  setTarget,
+                  direction,
+                  setDirection,
+                  autoCashout,
+                  setAutoCashout,
+                  mines,
+                  setMines,
+                  picks,
+                  setPicks,
+                  rows,
+                  setRows,
+                  risk,
+                  setRisk,
+                  side,
+                  setSide,
+                  dtSide,
+                  setDtSide,
+                  sicBet,
+                  setSicBet,
+                  limboTarget,
+                  setLimboTarget,
+                  towerDiff,
+                  setTowerDiff,
+                  towerLevels,
+                  setTowerLevels,
+                  hiLoGuess,
+                  setHiLoGuess
+                }}
+              />
+              <button
+                type="button"
+                className="club-btn club-btn-gold"
+                style={{ width: '100%', marginBlockStart: 12 }}
+                onClick={play}
+                disabled={busy || !game.enabled}
+              >
+                {busy ? (ar ? 'جارٍ اللعب…' : 'Playing…') : ar ? 'العب' : 'Play'}
+              </button>
+            </>
+          )}
+
+          {error && (
+            <div className="club-alert" data-tone="bad" style={{ marginBlockStart: 12 }}>
+              {error}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <aside style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div className="club-panel">
+          <h3>{ar ? 'الرهان' : 'Stake'}</h3>
+          <p className="club-hint">
+            {ar ? `الحد ${money(game.minBet)} – ${money(game.maxBet)}` : `Limits ${money(game.minBet)} – ${money(game.maxBet)}`}
+          </p>
+          <input
+            className="club-input"
+            type="number"
+            min={game.minBet}
+            max={game.maxBet}
+            step={50}
+            value={stake}
+            onChange={(e) => setStake(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
+            aria-label={ar ? 'قيمة الرهان' : 'Stake amount'}
+          />
+          <div className="club-chip-row" style={{ marginBlockStart: 10 }}>
+            {CHIPS.map((c) => (
+              <button key={c} type="button" className="club-chip" onClick={() => setStake(c)}>
+                {c / 100}
+              </button>
+            ))}
+          </div>
+          {signedIn && (
+            <div style={{ marginBlockStart: 14, fontSize: 12, color: 'var(--c-dim)' }}>
+              {ar ? 'رصيد المحفظة' : 'Wallet balance'}:{' '}
+              <b style={{ color: 'var(--c-gold-hi)' }}>{money(bal, currency, ar ? 'ar-EG' : 'en-US')}</b>
+            </div>
+          )}
+          {signedIn && game.demoEnabled && (
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginBlockStart: 12, fontSize: 12 }}>
+              <input type="checkbox" checked={demo} onChange={(e) => setDemo(e.target.checked)} />
+              {ar ? 'وضع تجريبي (بدون رصيد)' : 'Demo mode (no balance used)'}
+            </label>
+          )}
+          {!signedIn && (
+            <div className="club-alert" style={{ marginBlockStart: 12 }}>
+              {ar ? 'أنت تلعب تجريبيًا. ' : 'You are playing demo. '}
+              <Link href="/club/register" style={{ color: 'var(--c-gold)' }}>
+                {ar ? 'افتح حسابًا' : 'Open an account'}
+              </Link>
+            </div>
+          )}
+        </div>
+
+        <div className="club-panel">
+          <h3>{ar ? 'سجل الجولات' : 'Round history'}</h3>
+          <div className="club-log" style={{ marginBlockStart: 10 }}>
+            {log.length === 0 ? (
+              <div className="club-empty" style={{ padding: 20 }}>
+                {ar ? 'لا جولات بعد.' : 'No rounds yet.'}
+              </div>
+            ) : (
+              log.map((r, i) => (
+                <div key={r.id ?? i} className="club-log-row">
+                  <span>{r.multiplier ? `${r.multiplier.toFixed(2)}×` : '—'}</span>
+                  <span className={r.payout > 0 ? 'club-pos' : 'club-neg'}>
+                    {r.payout > 0 ? `+${money(r.payout, currency, ar ? 'ar-EG' : 'en-US')}` : `-${money(r.stake ?? 0, currency, ar ? 'ar-EG' : 'en-US')}`}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        <div className="club-panel">
+          <h3>{ar ? 'القواعد' : 'Rules'}</h3>
+          <ul style={{ margin: '8px 0 0', paddingInlineStart: 18, fontSize: 12, lineHeight: 1.9, color: 'var(--c-dim)' }}>
+            {game.rules.map((r, i) => (
+              <li key={i}>{r}</li>
+            ))}
+          </ul>
+          <p style={{ fontSize: 10.5, color: 'var(--c-faint)', marginBlock: '12px 0 0', lineHeight: 1.7 }}>
+            {ar
+              ? 'النتائج تُحسب على الخادم فقط. الواجهة لا تحدد النتيجة أبدًا، وكل جولة لها معرّف فريد وبذرة خادم مُلتزم بها مسبقًا.'
+              : 'Outcomes are computed on the server only. The UI never decides a result, and every round has a unique id and a pre-committed server seed.'}
+          </p>
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+function CardFace({ card }: { card: string }) {
+  const suit = card.slice(-1);
+  const rank = card.slice(0, -1);
+  const red = suit === '♥' || suit === '♦';
+  return (
+    <div className="club-card-face" data-red={red}>
+      <span>
+        {rank}
+        {suit}
+      </span>
+      <span>
+        {rank}
+        {suit}
+      </span>
+    </div>
+  );
+}
+
+function ResultStage({ result, game, lang, currency }: { result: Round | null; game: string; lang: Lang; currency: string }) {
+  const ar = lang === 'ar';
+  if (!result) {
+    return (
+      <div style={{ textAlign: 'center' }}>
+        <div style={{ fontSize: 52, opacity: 0.35 }}>◇</div>
+        <p className="club-card-sub" style={{ marginTop: 10 }}>
+          {ar ? 'اضبط الرهان ثم اضغط العب' : 'Set your stake, then press Play'}
+        </p>
+      </div>
+    );
+  }
+
+  const o = result.outcome as Record<string, unknown>;
+  const win = result.payout > 0;
+
+  return (
+    <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
+      {game === 'ROULETTE' && typeof o.spin === 'number' && (
+        <div
+          className="club-die"
+          style={{
+            background:
+              o.color === 'red'
+                ? 'linear-gradient(145deg,#ff8a8a,#c0273a)'
+                : o.color === 'black'
+                  ? 'linear-gradient(145deg,#4a4a58,#14141a)'
+                  : 'linear-gradient(145deg,#8ff0c4,#1f8f5f)',
+            color: o.color === 'black' ? '#fff' : '#0a0a0e'
+          }}
+        >
+          {o.spin}
+        </div>
+      )}
+
+      {game === 'DICE' && typeof o.roll === 'number' && <div className="club-die">{Number(o.roll).toFixed(2)}</div>}
+
+      {game === 'SIC_BO' && Array.isArray(o.dice) && (
+        <div style={{ display: 'flex', gap: 10 }}>
+          {(o.dice as number[]).map((d, i) => (
+            <div key={i} className="club-die" style={{ width: 58, height: 58, fontSize: 24 }}>
+              {d}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {game === 'CRASH' && typeof o.crashPoint === 'number' && (
+        <div className="club-multiplier">{Number(o.crashPoint).toFixed(2)}×</div>
+      )}
+
+      {game === 'PLINKO' && typeof o.bucket === 'number' && (
+        <div className="club-multiplier">{Number(o.multiplier ?? result.multiplier).toFixed(2)}×</div>
+      )}
+
+      {(game === 'BACCARAT' || game === 'DRAGON_TIGER') && Array.isArray(o.player) && (
+        <div style={{ display: 'flex', gap: 22, flexWrap: 'wrap', justifyContent: 'center' }}>
+          <div>
+            <div className="club-card-sub" style={{ marginBottom: 6 }}>
+              {ar ? 'لاعب' : 'Player'}
+            </div>
+            <div className="club-hand">{(o.player as string[]).map((c, i) => <CardFace key={i} card={c} />)}</div>
+          </div>
+          {Array.isArray(o.banker) && (
+            <div>
+              <div className="club-card-sub" style={{ marginBottom: 6 }}>
+                {ar ? 'بنكر' : 'Banker'}
+              </div>
+              <div className="club-hand">{(o.banker as string[]).map((c, i) => <CardFace key={i} card={c} />)}</div>
+            </div>
+          )}
+          {Array.isArray(o.tiger) && (
+            <div>
+              <div className="club-card-sub" style={{ marginBottom: 6 }}>
+                {ar ? 'تايجر' : 'Tiger'}
+              </div>
+              <div className="club-hand">{(o.tiger as string[]).map((c, i) => <CardFace key={i} card={c} />)}</div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {game === 'MINES' && Array.isArray(o.minePositions) && (
+        <div style={{ fontSize: 12, color: 'var(--c-dim)' }}>
+          {ar ? 'مواقع الألغام' : 'Mines'}: {(o.minePositions as number[]).join(', ')}
+        </div>
+      )}
+
+      {game === 'LIMBO' && typeof o.crashPoint === 'number' && (
+        <div style={{ display: 'flex', gap: 26, alignItems: 'baseline' }}>
+          <div>
+            <div className="club-card-sub">{ar ? 'الهدف' : 'Target'}</div>
+            <div className="club-multiplier" style={{ fontSize: 26 }}>{Number(o.target).toFixed(2)}×</div>
+          </div>
+          <div>
+            <div className="club-card-sub">{ar ? 'النتيجة' : 'Drawn'}</div>
+            <div className="club-multiplier" style={{ fontSize: 26 }}>{Number(o.crashPoint).toFixed(2)}×</div>
+          </div>
+        </div>
+      )}
+
+      {game === 'TOWER' && typeof o.reached === 'number' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'center' }}>
+          <div className="club-multiplier">{Number(result.multiplier).toFixed(2)}×</div>
+          <div className="club-card-sub">
+            {ar ? 'الطوابق' : 'Floors'}: {o.reached as number}/{o.levels as number}
+            {o.busted ? (ar ? ' — سقطت' : ' — busted') : ''}
+          </div>
+        </div>
+      )}
+
+      {game === 'HILO' && typeof o.shown === 'string' && (
+        <div style={{ display: 'flex', gap: 18, alignItems: 'center' }}>
+          <div>
+            <div className="club-card-sub" style={{ marginBottom: 6 }}>{ar ? 'المعروضة' : 'Shown'}</div>
+            <CardFace card={o.shown as string} />
+          </div>
+          <div style={{ fontSize: 22, opacity: 0.6 }}>→</div>
+          <div>
+            <div className="club-card-sub" style={{ marginBottom: 6 }}>{ar ? 'التالية' : 'Next'}</div>
+            <CardFace card={o.next as string} />
+          </div>
+        </div>
+      )}
+
+      {game === 'CRAPS' && Array.isArray(o.rolls) && (
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+          {(o.rolls as number[]).map((d, i) => (
+            <div key={i} className="club-die" style={{ width: 46, height: 46, fontSize: 18 }}>
+              {d}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {game === 'POKER' && Array.isArray(o.player) && (
+        <div style={{ display: 'flex', gap: 22, flexWrap: 'wrap', justifyContent: 'center' }}>
+          <div>
+            <div className="club-card-sub" style={{ marginBottom: 6 }}>{ar ? 'أنت' : 'You'}</div>
+            <div className="club-hand">{(o.player as string[]).map((c, i) => <CardFace key={i} card={c} />)}</div>
+          </div>
+          <div>
+            <div className="club-card-sub" style={{ marginBottom: 6 }}>{ar ? 'الموزّع' : 'Dealer'}</div>
+            <div className="club-hand">{(o.dealer as string[]).map((c, i) => <CardFace key={i} card={c} />)}</div>
+          </div>
+        </div>
+      )}
+
+      {game === 'SLOTS' && Array.isArray(o.reels) && (
+        <div style={{ display: 'flex', gap: 10 }}>
+          {(o.reels as string[]).map((r, i) => (
+            <div
+              key={i}
+              className="club-die"
+              style={{ width: 78, height: 78, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+            >
+              {r}
+            </div>
+          ))}
+        </div>
+      )}
+
+
+      {game === 'WHEEL' && (
+        <div className="club-multiplier">{Number(result.multiplier).toFixed(2)}×</div>
+      )}
+
+      <div>
+        <div style={{ fontSize: 16, fontWeight: 800, color: win ? 'var(--c-win)' : 'var(--c-loss)' }}>
+          {win ? (ar ? 'فوز' : 'Win') : ar ? 'خسارة' : 'No win'}
+        </div>
+        <div className="club-card-sub" style={{ marginTop: 4 }}>
+          {ar ? 'العائد' : 'Payout'}: {money(result.payout, currency, ar ? 'ar-EG' : 'en-US')}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+type Ctl = {
+  game: string;
+  lang: Lang;
+  betType: string;
+  setBetType: (v: string) => void;
+  number: number;
+  setNumber: (v: number) => void;
+  target: number;
+  setTarget: (v: number) => void;
+  direction: string;
+  setDirection: (v: string) => void;
+  autoCashout: number;
+  setAutoCashout: (v: number) => void;
+  mines: number;
+  setMines: (v: number) => void;
+  picks: number;
+  setPicks: (v: number) => void;
+  rows: number;
+  setRows: (v: number) => void;
+  risk: string;
+  setRisk: (v: string) => void;
+  side: string;
+  setSide: (v: string) => void;
+  dtSide: string;
+  setDtSide: (v: string) => void;
+  sicBet: string;
+  setSicBet: (v: string) => void;
+  limboTarget: number;
+  setLimboTarget: (v: number) => void;
+  towerDiff: string;
+  setTowerDiff: (v: string) => void;
+  towerLevels: number;
+  setTowerLevels: (v: number) => void;
+  hiLoGuess: string;
+  setHiLoGuess: (v: string) => void;
+};
+
+function GameControls(c: Ctl) {
+  const ar = c.lang === 'ar';
+  const chip = (on: boolean) => ({ 'data-on': String(on) }) as Record<string, string>;
+
+  switch (c.game) {
+    case 'ROULETTE':
+      return (
+        <>
+          <div className="club-field">
+            <label>{ar ? 'نوع الرهان' : 'Bet type'}</label>
+            <div className="club-chip-row">
+              {[
+                ['red', ar ? 'أحمر' : 'Red'],
+                ['black', ar ? 'أسود' : 'Black'],
+                ['even', ar ? 'زوجي' : 'Even'],
+                ['odd', ar ? 'فردي' : 'Odd'],
+                ['low', ar ? '1-18' : '1-18'],
+                ['high', ar ? '19-36' : '19-36'],
+                ['dozen1', ar ? 'الثلث الأول' : '1st dozen'],
+                ['dozen2', ar ? 'الثلث الثاني' : '2nd dozen'],
+                ['dozen3', ar ? 'الثلث الثالث' : '3rd dozen'],
+                ['green', ar ? 'الصفر' : 'Zero']
+              ].map(([k, label]) => (
+                <button key={k} type="button" className="club-chip" {...chip(c.betType === k)} onClick={() => c.setBetType(k)}>
+                  {label}
+                </button>
+              ))}
+              <button type="button" className="club-chip" {...chip(c.betType === 'number')} onClick={() => c.setBetType('number')}>
+                {ar ? 'رقم' : 'Number'}
+              </button>
+            </div>
+          </div>
+          {c.betType === 'number' && (
+            <div className="club-field">
+              <label>{ar ? 'الرقم (0-36)' : 'Number (0-36)'}</label>
+              <input
+                className="club-input"
+                type="number"
+                min={0}
+                max={36}
+                value={c.number}
+                onChange={(e) => c.setNumber(Math.min(36, Math.max(0, Math.floor(Number(e.target.value) || 0))))}
+              />
+            </div>
+          )}
+        </>
+      );
+
+    case 'DICE':
+      return (
+        <>
+          <div className="club-field">
+            <label>
+              {ar ? 'الاتجاه' : 'Direction'}: {c.direction === 'over' ? (ar ? 'أعلى من' : 'Over') : ar ? 'أقل من' : 'Under'}
+            </label>
+            <div className="club-chip-row">
+              <button type="button" className="club-chip" {...chip(c.direction === 'over')} onClick={() => c.setDirection('over')}>
+                {ar ? 'أعلى' : 'Over'}
+              </button>
+              <button type="button" className="club-chip" {...chip(c.direction === 'under')} onClick={() => c.setDirection('under')}>
+                {ar ? 'أقل' : 'Under'}
+              </button>
+            </div>
+          </div>
+          <div className="club-field">
+            <label>
+              {ar ? 'الهدف' : 'Target'}: {c.target}
+            </label>
+            <input
+              className="club-input"
+              type="range"
+              min={2}
+              max={98}
+              value={c.target}
+              onChange={(e) => c.setTarget(Number(e.target.value))}
+            />
+          </div>
+        </>
+      );
+
+    case 'CRASH':
+      return (
+        <div className="club-field">
+          <label>
+            {ar ? 'السحب التلقائي عند' : 'Auto cash-out at'}: {c.autoCashout.toFixed(2)}×
+          </label>
+          <input
+            className="club-input"
+            type="number"
+            min={1.01}
+            max={1000}
+            step={0.1}
+            value={c.autoCashout}
+            onChange={(e) => c.setAutoCashout(Math.max(1.01, Number(e.target.value) || 1.01))}
+          />
+        </div>
+      );
+
+    case 'MINES':
+      return (
+        <div className="club-row">
+          <div className="club-field">
+            <label>{ar ? 'عدد الألغام' : 'Mines'}</label>
+            <input
+              className="club-input"
+              type="number"
+              min={1}
+              max={24}
+              value={c.mines}
+              onChange={(e) => c.setMines(Math.min(24, Math.max(1, Number(e.target.value) || 1)))}
+            />
+          </div>
+          <div className="club-field">
+            <label>{ar ? 'عدد الاختيارات' : 'Picks'}</label>
+            <input
+              className="club-input"
+              type="number"
+              min={1}
+              max={24}
+              value={c.picks}
+              onChange={(e) => c.setPicks(Math.min(24, Math.max(1, Number(e.target.value) || 1)))}
+            />
+          </div>
+        </div>
+      );
+
+    case 'PLINKO':
+      return (
+        <div className="club-row">
+          <div className="club-field">
+            <label>{ar ? 'الصفوف' : 'Rows'}</label>
+            <div className="club-chip-row">
+              {[8, 12, 16].map((r) => (
+                <button key={r} type="button" className="club-chip" {...chip(c.rows === r)} onClick={() => c.setRows(r)}>
+                  {r}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="club-field">
+            <label>{ar ? 'المخاطرة' : 'Risk'}</label>
+            <div className="club-chip-row">
+              {['low', 'medium', 'high'].map((r) => (
+                <button key={r} type="button" className="club-chip" {...chip(c.risk === r)} onClick={() => c.setRisk(r)}>
+                  {r}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+
+    case 'BACCARAT':
+      return (
+        <div className="club-field">
+          <label>{ar ? 'الرهان' : 'Bet on'}</label>
+          <div className="club-chip-row">
+            {[
+              ['player', ar ? 'لاعب' : 'Player'],
+              ['banker', ar ? 'بنكر' : 'Banker'],
+              ['tie', ar ? 'تعادل' : 'Tie']
+            ].map(([k, l]) => (
+              <button key={k} type="button" className="club-chip" {...chip(c.side === k)} onClick={() => c.setSide(k)}>
+                {l}
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+
+    case 'DRAGON_TIGER':
+      return (
+        <div className="club-field">
+          <label>{ar ? 'الرهان' : 'Bet on'}</label>
+          <div className="club-chip-row">
+            {[
+              ['dragon', ar ? 'دراجون' : 'Dragon'],
+              ['tiger', ar ? 'تايجر' : 'Tiger'],
+              ['tie', ar ? 'تعادل' : 'Tie']
+            ].map(([k, l]) => (
+              <button key={k} type="button" className="club-chip" {...chip(c.dtSide === k)} onClick={() => c.setDtSide(k)}>
+                {l}
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+
+    case 'SIC_BO':
+      return (
+        <div className="club-field">
+          <label>{ar ? 'الرهان' : 'Bet on'}</label>
+          <div className="club-chip-row">
+            {[
+              ['big', ar ? 'كبير 11-17' : 'Big 11-17'],
+              ['small', ar ? 'صغير 4-10' : 'Small 4-10'],
+              ['odd', ar ? 'فردي' : 'Odd'],
+              ['even', ar ? 'زوجي' : 'Even'],
+              ['triple', ar ? 'ثلاثية' : 'Triple']
+            ].map(([k, l]) => (
+              <button key={k} type="button" className="club-chip" {...chip(c.sicBet === k)} onClick={() => c.setSicBet(k)}>
+                {l}
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+
+    case 'LIMBO':
+      return (
+        <div className="club-field">
+          <label>{ar ? 'المضاعف المستهدف' : 'Target multiplier'}</label>
+          <input
+            className="club-input"
+            type="number"
+            min={1.01}
+            max={1000}
+            step={0.01}
+            value={c.limboTarget}
+            onChange={(e) => c.setLimboTarget(Number(e.target.value))}
+          />
+          <div className="club-chip-row" style={{ marginBlockStart: 8 }}>
+            {[1.5, 2, 5, 10, 100].map((v) => (
+              <button key={v} type="button" className="club-chip" {...chip(c.limboTarget === v)} onClick={() => c.setLimboTarget(v)}>
+                {v}x
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+
+    case 'TOWER':
+      return (
+        <>
+          <div className="club-field">
+            <label>{ar ? 'الصعوبة' : 'Difficulty'}</label>
+            <div className="club-chip-row">
+              {[
+                ['easy', ar ? 'سهل 3/4' : 'Easy 3/4'],
+                ['medium', ar ? 'متوسط 2/3' : 'Medium 2/3'],
+                ['hard', ar ? 'صعب 1/2' : 'Hard 1/2']
+              ].map(([k, l]) => (
+                <button key={k} type="button" className="club-chip" {...chip(c.towerDiff === k)} onClick={() => c.setTowerDiff(k)}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="club-field">
+            <label>{ar ? 'عدد الطوابق' : 'Floors'}</label>
+            <input
+              className="club-input"
+              type="number"
+              min={1}
+              max={10}
+              value={c.towerLevels}
+              onChange={(e) => c.setTowerLevels(Number(e.target.value))}
+            />
+          </div>
+        </>
+      );
+
+    case 'HILO':
+      return (
+        <div className="club-field">
+          <label>{ar ? 'توقعك' : 'Your guess'}</label>
+          <div className="club-chip-row">
+            {[
+              ['higher', ar ? 'أعلى' : 'Higher'],
+              ['lower', ar ? 'أقل' : 'Lower']
+            ].map(([k, l]) => (
+              <button key={k} type="button" className="club-chip" {...chip(c.hiLoGuess === k)} onClick={() => c.setHiLoGuess(k)}>
+                {l}
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+
+    case 'CRAPS':
+      return (
+        <div className="club-field">
+          <label>{ar ? 'الرهان' : 'Bet'}</label>
+          <div className="club-chip-row">
+            <button type="button" className="club-chip" data-on="true">
+              {ar ? 'خط المرور 1:1' : 'Pass line 1:1'}
+            </button>
+          </div>
+        </div>
+      );
+
+    case 'POKER':
+      return (
+        <div className="club-field">
+          <label>{ar ? 'الرهان' : 'Bet'}</label>
+          <div className="club-chip-row">
+            <button type="button" className="club-chip" data-on="true">
+              {ar ? 'ضد الموزّع' : 'Against the dealer'}
+            </button>
+          </div>
+        </div>
+      );
+
+    case 'SLOTS':
+      return (
+        <div className="club-field">
+          <label>{ar ? 'خط الدفع' : 'Payline'}</label>
+          <div className="club-chip-row">
+            <button type="button" className="club-chip" data-on="true">
+              {ar ? 'خط واحد — 3 بكرات' : 'One line — 3 reels'}
+            </button>
+          </div>
+        </div>
+      );
+
+    default:
+      return null;
+  }
+}
