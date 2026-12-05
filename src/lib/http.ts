@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { noteRequest } from './command/request-log';
 import { ZodError } from 'zod';
 
 export class ApiError extends Error {
@@ -14,10 +15,13 @@ export class ApiError extends Error {
 }
 
 export function ok<T>(data: T, init?: ResponseInit) {
+  // Best-effort request log: fire and forget, never on the response path.
+  noteRequest(false);
   return NextResponse.json({ ok: true, data }, init);
 }
 
 export function fail(status: number, message: string, code = 'ERROR', details?: unknown) {
+  noteRequest(status >= 500);
   return NextResponse.json({ ok: false, error: { message, code, details } }, { status });
 }
 

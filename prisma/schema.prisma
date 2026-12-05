@@ -3047,38 +3047,38 @@ enum ClubGameKey {
 }
 
 model ClubAccount {
-  id             String            @id @default(cuid())
-  username       String            @unique
-  email          String            @unique
-  passwordHash   String
-  displayName    String?
-  phone          String?
-  country        String            @default("ZZ")
-  currency       String            @default("USD")
-  status         ClubAccountStatus @default(ACTIVE)
-  kycStatus      ClubKycStatus     @default(NONE)
-  dateOfBirth    DateTime?
-  ageVerified    Boolean           @default(false)
-  agentId        String?
+  id                String            @id @default(cuid())
+  username          String            @unique
+  email             String            @unique
+  passwordHash      String
+  displayName       String?
+  phone             String?
+  country           String            @default("ZZ")
+  currency          String            @default("USD")
+  status            ClubAccountStatus @default(ACTIVE)
+  kycStatus         ClubKycStatus     @default(NONE)
+  dateOfBirth       DateTime?
+  ageVerified       Boolean           @default(false)
+  agentId           String?
   /// Responsible-play controls (all optional; null = no personal cap).
   dailyDepositLimit Int?
   dailyLossLimit    Int?
   sessionLimitMin   Int?
   selfExcludedUntil DateTime?
-  lastLoginAt    DateTime?
-  createdAt      DateTime          @default(now())
-  updatedAt      DateTime          @updatedAt
+  lastLoginAt       DateTime?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
 
-  agent        ClubAgent?             @relation(fields: [agentId], references: [id], onDelete: SetNull)
-  wallet       ClubWallet?
-  sessions     ClubSession[]
-  transactions ClubTransaction[]
-  deposits     ClubDepositRequest[]
-  withdrawals  ClubWithdrawalRequest[]
-  rounds       ClubGameRound[]
-  seed         ClubSeed?
-  commissions  ClubAgentCommission[]
-  kycDocuments ClubKycDocument[]
+  agent             ClubAgent?              @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  wallet            ClubWallet?
+  sessions          ClubSession[]
+  transactions      ClubTransaction[]
+  deposits          ClubDepositRequest[]
+  withdrawals       ClubWithdrawalRequest[]
+  rounds            ClubGameRound[]
+  seed              ClubSeed?
+  commissions       ClubAgentCommission[]
+  kycDocuments      ClubKycDocument[]
   tournamentEntries ClubTournamentEntry[]
 
   @@index([agentId])
@@ -3117,18 +3117,18 @@ model ClubWallet {
 }
 
 model ClubTransaction {
-  id             String         @id @default(cuid())
+  id             String       @id @default(cuid())
   accountId      String
   type           ClubTxType
-  status         ClubTxStatus   @default(COMPLETED)
+  status         ClubTxStatus @default(COMPLETED)
   /// Signed minor-unit delta applied to ClubWallet.balance.
   amount         Int
   balanceAfter   Int
   refType        String?
   refId          String?
-  idempotencyKey String?        @unique
+  idempotencyKey String?      @unique
   note           String?
-  createdAt      DateTime       @default(now())
+  createdAt      DateTime     @default(now())
 
   account ClubAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
 
@@ -3181,21 +3181,21 @@ model ClubWithdrawalRequest {
 }
 
 model ClubAgent {
-  id             String           @id @default(cuid())
-  code           String           @unique
-  name           String
-  email          String?
-  phone          String?
-  status         ClubAgentStatus  @default(ACTIVE)
+  id            String          @id @default(cuid())
+  code          String          @unique
+  name          String
+  email         String?
+  phone         String?
+  status        ClubAgentStatus @default(ACTIVE)
   /// Commission in basis points (100 = 1%).
-  commissionBps  Int              @default(0)
-  balance        Int              @default(0)
-  note           String?
+  commissionBps Int             @default(0)
+  balance       Int             @default(0)
+  note          String?
   /// bcrypt hash for the agent dashboard login. Null = dashboard disabled.
-  passwordHash   String?
-  lastLoginAt    DateTime?
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
+  passwordHash  String?
+  lastLoginAt   DateTime?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
 
   accounts    ClubAccount[]
   commissions ClubAgentCommission[]
@@ -3221,13 +3221,13 @@ model ClubAgentSession {
 }
 
 model ClubAgentCommission {
-  id         String   @id @default(cuid())
-  agentId    String
-  accountId  String
-  depositId  String?
-  amount     Int
-  bps        Int
-  createdAt  DateTime @default(now())
+  id        String   @id @default(cuid())
+  agentId   String
+  accountId String
+  depositId String?
+  amount    Int
+  bps       Int
+  createdAt DateTime @default(now())
 
   agent   ClubAgent   @relation(fields: [agentId], references: [id], onDelete: Cascade)
   account ClubAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
@@ -3237,20 +3237,20 @@ model ClubAgentCommission {
 }
 
 model ClubGameRound {
-  id             String           @id @default(cuid())
+  id             String          @id @default(cuid())
   accountId      String
   game           ClubGameKey
   stake          Int
-  payout         Int              @default(0)
-  multiplier     Float            @default(0)
+  payout         Int             @default(0)
+  multiplier     Float           @default(0)
   outcome        Json
   serverSeedHash String
   clientSeed     String
   nonce          Int
-  status         ClubRoundStatus  @default(SETTLED)
+  status         ClubRoundStatus @default(SETTLED)
   /// Client-supplied; a retry with the same key returns the first result.
-  idempotencyKey String?          @unique
-  createdAt      DateTime         @default(now())
+  idempotencyKey String?         @unique
+  createdAt      DateTime        @default(now())
   settledAt      DateTime?
 
   account ClubAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
@@ -3308,19 +3308,19 @@ model ClubGameSetting {
 // ---------------------------------------------------------------------------
 
 model ClubKycDocument {
-  id        String   @id @default(cuid())
-  accountId String
-  kind      String   @default("ID")
-  fileName  String
-  mimeType  String
-  sizeBytes Int
+  id         String            @id @default(cuid())
+  accountId  String
+  kind       String            @default("ID")
+  fileName   String
+  mimeType   String
+  sizeBytes  Int
   /// Base64 payload. Capped by the upload route (2 MB) and never served raw.
-  data      String
-  status    ClubRequestStatus @default(PENDING)
+  data       String
+  status     ClubRequestStatus @default(PENDING)
   reviewedBy String?
   reviewedAt DateTime?
-  note      String?
-  createdAt DateTime @default(now())
+  note       String?
+  createdAt  DateTime          @default(now())
 
   account ClubAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
 
@@ -3329,17 +3329,17 @@ model ClubKycDocument {
 }
 
 model ClubAgentPayoutRequest {
-  id          String            @id @default(cuid())
-  agentId     String
-  amount      Int
-  method      String            @default("BANK_TRANSFER")
-  destination String
-  status      ClubRequestStatus @default(PENDING)
-  reviewedBy  String?
-  reviewedAt  DateTime?
+  id              String            @id @default(cuid())
+  agentId         String
+  amount          Int
+  method          String            @default("BANK_TRANSFER")
+  destination     String
+  status          ClubRequestStatus @default(PENDING)
+  reviewedBy      String?
+  reviewedAt      DateTime?
   rejectionReason String?
-  idempotencyKey  String?       @unique
-  createdAt   DateTime          @default(now())
+  idempotencyKey  String?           @unique
+  createdAt       DateTime          @default(now())
 
   agent ClubAgent @relation(fields: [agentId], references: [id], onDelete: Cascade)
 
@@ -3348,23 +3348,23 @@ model ClubAgentPayoutRequest {
 }
 
 model ClubTournament {
-  id          String   @id @default(cuid())
-  slug        String   @unique
-  titleAr     String
-  titleEn     String
+  id        String       @id @default(cuid())
+  slug      String       @unique
+  titleAr   String
+  titleEn   String
   /// FREE = no entry fee, no prize money. PAID = blocked until owner approval.
-  kind        String   @default("FREE")
-  game        ClubGameKey?
+  kind      String       @default("FREE")
+  game      ClubGameKey?
   /// Entry fee in minor units. Always 0 for FREE tournaments.
-  entryFee    Int      @default(0)
+  entryFee  Int          @default(0)
   /// Prize pool in minor units. Always 0 for FREE tournaments.
-  prizePool   Int      @default(0)
-  status      String   @default("SCHEDULED")
-  startsAt    DateTime
-  endsAt      DateTime
+  prizePool Int          @default(0)
+  status    String       @default("SCHEDULED")
+  startsAt  DateTime
+  endsAt    DateTime
   /// Minimum rounds a player must settle to appear on the board.
-  minRounds   Int      @default(10)
-  createdAt   DateTime @default(now())
+  minRounds Int          @default(10)
+  createdAt DateTime     @default(now())
 
   entries ClubTournamentEntry[]
 
@@ -3372,22 +3372,37 @@ model ClubTournament {
 }
 
 model ClubTournamentEntry {
-  id           String   @id @default(cuid())
-  tournamentId String
-  accountId    String
-  rounds       Int      @default(0)
-  turnover     Int      @default(0)
-  net          Int      @default(0)
-  bestMultiplier Float  @default(0)
+  id             String   @id @default(cuid())
+  tournamentId   String
+  accountId      String
+  rounds         Int      @default(0)
+  turnover       Int      @default(0)
+  net            Int      @default(0)
+  bestMultiplier Float    @default(0)
   /// Set when automated anti-cheat flags the entry for manual review.
-  flagged      Boolean  @default(false)
-  flagReason   String?
-  updatedAt    DateTime @updatedAt
-  createdAt    DateTime @default(now())
+  flagged        Boolean  @default(false)
+  flagReason     String?
+  updatedAt      DateTime @updatedAt
+  createdAt      DateTime @default(now())
 
   tournament ClubTournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
-  account    ClubAccount      @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  account    ClubAccount    @relation(fields: [accountId], references: [id], onDelete: Cascade)
 
   @@unique([tournamentId, accountId])
   @@index([tournamentId, net])
+}
+
+/// Per-route request counters, one row per normalized route per hour. Written
+/// best-effort from the response helpers; a failed write never affects a request.
+model RequestMetric {
+  id        String   @id
+  route     String
+  hourStart DateTime
+  count     Int      @default(0)
+  totalMs   Int      @default(0)
+  maxMs     Int      @default(0)
+  errors    Int      @default(0)
+
+  @@unique([route, hourStart])
+  @@index([hourStart])
 }

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { isBlockedCrossSite } from '@/lib/csrf';
 import { isSportsPath } from '@/lib/feature-flags';
+import { normalizeRoute } from '@/lib/command/route-key';
 
 export const config = { matcher: ['/api/:path*', '/sports', '/sports/:path*'] };
 
@@ -16,6 +17,14 @@ export function middleware(req: NextRequest) {
   // path that matches nothing so Next renders app/not-found.tsx with 404.
   if (!SPORTS_ENABLED && isSportsPath(pathname)) {
     return NextResponse.rewrite(new URL('/__feature-disabled', req.url));
+  }
+  // Stamp the bucket key and the start time for the request log. The response
+  // helpers read them back; nothing here touches the database.
+  if (pathname.startsWith('/api/')) {
+    const stamped = new Headers(req.headers);
+    stamped.set('x-fortress-route', normalizeRoute(pathname));
+    stamped.set('x-fortress-start', String(Date.now()));
+    return NextResponse.next({ request: { headers: stamped } });
   }
   return NextResponse.next();
 }

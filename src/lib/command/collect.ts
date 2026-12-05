@@ -797,6 +797,23 @@ async function api(ctx: CollectorContext): Promise<ScreenPayload> {
     prisma.fcmToken.count()
   ]);
 
+  // Per-route counters written by the response helpers, one row per route per
+  // hour. Best-effort by design: an empty table means nothing was recorded yet.
+  const metrics = await prisma
+    .$queryRaw<{ route: string; count: bigint; avg: number; max: number; errors: bigint }[]>(Prisma.sql`
+      SELECT route,
+             SUM(count)::bigint AS count,
+             (SUM("totalMs")::float / GREATEST(SUM(count), 1))::float AS avg,
+             MAX("maxMs") AS max,
+             SUM(errors)::bigint AS errors
+      FROM "RequestMetric"
+      WHERE "hourStart" >= ${range.from}
+      GROUP BY route
+      ORDER BY count DESC
+      LIMIT 20
+    `)
+    .catch(() => []);
+
   const p = blankPayload('api', range.key, now);
   p.kpis = [
     { label: 'زمن استجابة القاعدة', value: latency < 0 ? 'غير متاح' : `${latency}ms`, tone: latency < 0 ? 'ruby' : 'jade' },
@@ -808,6 +825,26 @@ async function api(ctx: CollectorContext): Promise<ScreenPayload> {
     { label: 'أجهزة FCM', value: n(fcm) }
   ];
   p.tables = [
+    {
+      title: 'الطلبات لكل مسار (من سجل الطلبات)',
+      columns: [
+        { key: 'route', label: 'المسار' },
+        { key: 'count', label: 'عدد الطلبات' },
+        { key: 'avg', label: 'متوسط الزمن' },
+        { key: 'max', label: 'أقصى زمن' },
+        { key: 'errors', label: 'أخطاء' }
+      ],
+      rows: metrics.map((m) => ({
+        route: m.route,
+        count: Number(m.count),
+        avg: `${Math.round(Number(m.avg))}ms`,
+        max: `${Number(m.max)}ms`,
+        errors: Number(m.errors)
+      })),
+      note: metrics.length
+        ? 'عدّاد حقيقي لكل مسار، مخزّن في buckets بالساعة. الأرقام تبدأ من لحظة تشغيل السجل.'
+        : 'لسه مفيش طلبات متسجلة في النافذة دي.'
+    },
     {
       title: 'مسارات المنصة',
       columns: [
@@ -821,8 +858,8 @@ async function api(ctx: CollectorContext): Promise<ScreenPayload> {
     }
   ];
   p.unavailable.push({
-    what: 'عدد الطلبات لكل مسار وزمن استجابتها',
-    why: 'المنصة مش بتسجّل عدّاد طلبات لكل مسار (ده هيحتاج تسجيل على كل نداء). المعروض هو اللي مسجّل فعلاً: حدود المعدل، أحداث الإعلانات، تحويلات العروض، والإشعارات.'
+    what: 'مقاييس Vercel (استهلاك الدوال، النطاق، الأخطاء على مستوى الحافة)',
+    why: 'قراءتها محتاجة توكن Vercel في بيئة الإنتاج، وده قرار مالك لسه مش متاخد. المعروض هنا من داخل التطبيق نفسه: عدّاد الطلبات لكل مسار، زمنها، وأخطاءها.'
   });
   return p;
 }
