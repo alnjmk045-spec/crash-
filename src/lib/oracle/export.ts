@@ -60,6 +60,8 @@ type Labels = {
   none: string;
   note: string;
   modelParagraph: string;
+  findingsLanguage: string;
+  arabic: string;
   yes: string;
   no: string;
 };
@@ -103,6 +105,8 @@ const AR: Labels = {
   none: 'مفيش',
   note: 'ملاحظة',
   modelParagraph: 'الفقرة اللي كتبها النموذج مش جزء من التقرير: الملف فيه الأرقام المحسوبة بس.',
+  findingsLanguage: 'لغة ملاحظات التحليل',
+  arabic: 'عربي',
   yes: 'أيوه',
   no: 'لأ'
 };
@@ -146,6 +150,8 @@ const EN: Labels = {
   none: 'none',
   note: 'Note',
   modelParagraph: 'The paragraph a model wrote is not part of this report: the file holds computed figures only.',
+  findingsLanguage: 'Language of the findings lines',
+  arabic: 'Arabic',
   yes: 'yes',
   no: 'no'
 };
@@ -277,7 +283,10 @@ export function buildAnalysisExport(args: {
     { section: L.report, item: L.generatedAt, value: cairoStamp(args.generatedAt), source: '' },
     { section: L.report, item: L.window, value: windowDays || '—', source: '' },
     { section: L.report, item: L.generatedBy, value: args.generatedBy || '—', source: '' },
-    { section: L.report, item: L.sources, value: S, source: '' }
+    { section: L.report, item: L.sources, value: S, source: '' },
+    // The finding sentences are computed by the platform in Arabic. Saying so
+    // keeps an English reader from reading a half-English file as a mistake.
+    { section: L.report, item: L.findingsLanguage, value: L.arabic, source: '' }
   ];
 
   if (args.kind === 'reports') rows.push(...reportsRows(args.data as ReportAnalysis, L, S));

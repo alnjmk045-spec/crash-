@@ -126,6 +126,14 @@ describe('ORACLE analysis export', () => {
     expect(taskFile.body).toContain('SUPPORT');
   });
 
+  it('names the language of the findings lines inside an English export', () => {
+    const en = buildAnalysisExport({ kind: 'reports', data: reports, lang: 'en', generatedAt: RUN_AT });
+    expect(en.body).toContain('Language of the findings lines');
+    expect(en.body).toContain('Arabic');
+    const ar = buildAnalysisExport({ kind: 'reports', data: reports, lang: 'ar', generatedAt: RUN_AT });
+    expect(ar.body).toContain('لغة ملاحظات التحليل');
+  });
+
   it('states that the model paragraph is not part of the file', () => {
     const file = buildAnalysisExport({ kind: 'tasks', data: tasks, lang: 'en', generatedAt: RUN_AT });
     expect(file.body).toContain('computed figures only');
