@@ -5,6 +5,7 @@ const LINKS = [
   { href: '/games/new', label: 'جديد' },
   { href: '/games/favorites', label: 'المفضلة' },
   { href: '/games/recent', label: 'آخر ما لعبت' },
+  { href: '/games/tournaments', label: 'بطولات' },
   { href: '/games/history', label: 'نتائجي' }
 ];
 
