@@ -377,6 +377,69 @@ export async function GET(req: Request, { params }: Ctx) {
           probes
         });
       }
+      case 'diagnostics': {
+        await requirePermission(actor, 'settings.read');
+
+        // Everything here is read from the running process or from the
+        // database itself. Nothing is estimated and no secret is echoed: the
+        // configuration checks return booleans, never values.
+        const dbStart = Date.now();
+        let dbOk = true;
+        let dbError: string | null = null;
+        try {
+          await prisma.$queryRaw`SELECT 1`;
+        } catch (e) {
+          dbOk = false;
+          dbError = e instanceof Error ? e.message.slice(0, 200) : 'DB_UNREACHABLE';
+        }
+        const dbLatencyMs = Date.now() - dbStart;
+
+        const [migrations, counts, lastAudit] = await Promise.all([
+          prisma
+            .$queryRaw<{ migration_name: string; finished_at: Date | null }[]>`
+              SELECT migration_name, finished_at
+              FROM "_prisma_migrations"
+              WHERE finished_at IS NOT NULL
+              ORDER BY finished_at DESC
+              LIMIT 5
+            `
+            .catch(() => []),
+          Promise.all([
+            prisma.user.count(),
+            prisma.video.count(),
+            prisma.supportTicket.count({ where: { status: 'OPEN' } }),
+            prisma.payout.count({ where: { status: 'REQUESTED' } }),
+            prisma.report.count({ where: { status: 'OPEN' } })
+          ]).catch(() => [0, 0, 0, 0, 0]),
+          prisma.auditLog
+            .findMany({ orderBy: { createdAt: 'desc' }, take: 5, select: { action: true, createdAt: true, targetType: true } })
+            .catch(() => [])
+        ]);
+
+        const [users, videos, openTickets, pendingPayouts, openReports] = counts as number[];
+
+        return ok({
+          runtime: {
+            node: process.version,
+            env: process.env.NODE_ENV ?? 'unknown',
+            region: process.env.VERCEL_REGION ?? null,
+            deployment: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? null,
+            branch: process.env.VERCEL_GIT_COMMIT_REF ?? null,
+            uptimeSeconds: Math.round(process.uptime())
+          },
+          database: { ok: dbOk, latencyMs: dbLatencyMs, error: dbError, migrations },
+          config: {
+            storage: storageConfigured(),
+            email: emailConfigured(),
+            cronSecret: Boolean(process.env.CRON_SECRET),
+            payoutsEnabled: await isPayoutsEnabled(),
+            aiProvider: Boolean(process.env.OPENAI_API_KEY || process.env.ANTHROPIC_API_KEY),
+            push: Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY)
+          },
+          counts: { users, videos, openTickets, pendingPayouts, openReports },
+          lastAudit
+        });
+      }
       case 'fraud': {
         await requirePermission(actor, 'audit.read');
         const since24 = new Date(Date.now() - 24 * 3600 * 1000);
