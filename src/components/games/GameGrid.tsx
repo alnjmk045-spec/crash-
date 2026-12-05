@@ -27,6 +27,9 @@ export function GameGrid({
             <p className="mt-1 line-clamp-2 text-xs text-white/50">{g.description}</p>
             <p className="mt-2 text-[11px] text-gold-300">
               {g.unit === 'CASINO' ? 'رصيد الكازينو' : `+${g.pointsReward} ★`}
+              {g.unit !== 'CASINO' && (
+                <Link href={`/games/${g.slug}/details`} className="ms-3 text-white/50 hover:text-gold-300">تفاصيل</Link>
+              )}
             </p>
           </div>
           <FavoriteButton slug={g.slug} initial={favourites.has(g.slug)} signedIn={signedIn} />
