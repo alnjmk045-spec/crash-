@@ -2413,6 +2413,7 @@ model CommandLayout {
   userId    String   @id
   order     String[] @default([])
   updatedAt DateTime @updatedAt
+}
 
 // ============================ FORTRESS STAFF — PEOPLE & WORK ============================
 //
