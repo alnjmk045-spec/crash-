@@ -18,6 +18,7 @@ type Proposal = {
   title: string;
   summary: string;
   execution: { href: string; ar: string; en: string } | null;
+  payload?: Record<string, unknown>;
   decidedBy: string | null;
   decisionNote: string | null;
   createdAt: string;
@@ -58,6 +59,14 @@ export default function OracleProposalsPage() {
   }, [load]);
 
   const isRoot = Boolean(me?.isRoot || me?.role === 'ROOT_ADMIN');
+
+  /** Where a proposal came from, when it was raised out of an analysis. */
+  function origin(p: Proposal): string | null {
+    if (p.payload?.source !== 'oracle_task_plan') return null;
+    const department = typeof p.payload.department === 'string' ? p.payload.department : '';
+    const suggested = typeof p.payload.suggestedOwner === 'string' ? p.payload.suggestedOwner : null;
+    return `اتعمل من اقتراح توزيع مهام قسم ${department}${suggested ? ` — الموظف المقترح @${suggested}` : ''}. مفيش تذكرة اتسندت.`;
+  }
 
   async function decide(id: string, decision: 'APPROVED' | 'REJECTED') {
     setBusy(id);
@@ -153,6 +162,7 @@ export default function OracleProposalsPage() {
               </div>
 
               <p className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-white/70">{p.summary}</p>
+              {origin(p) && <p className="mt-1 text-[11px] leading-relaxed text-gold-200/70">{origin(p)}</p>}
 
               {p.decisionNote && (
                 <p className="mt-2 whitespace-pre-wrap rounded-lg border border-white/10 bg-white/[0.02] p-2 text-[11px] text-white/55">

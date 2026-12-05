@@ -37,17 +37,24 @@ export default function OracleConversationsPage() {
   const [translation, setTranslation] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [q, setQ] = useState('');
+  const [audience, setAudience] = useState('');
+  const [status, setStatus] = useState('');
 
   const load = useCallback(() => {
     setLoading(true);
-    api<{ conversations: Conversation[] }>('/api/oracle/conversations?scope=all')
+    const params = new URLSearchParams({ scope: 'all' });
+    if (q.trim()) params.set('q', q.trim());
+    if (audience) params.set('audience', audience);
+    if (status) params.set('status', status);
+    api<{ conversations: Conversation[] }>(`/api/oracle/conversations?${params.toString()}`)
       .then((r) => {
         setRows(r.conversations);
         setError(null);
       })
       .catch((e) => setError(e instanceof ApiClientError ? e.message : 'تعذّر تحميل المحادثات'))
       .finally(() => setLoading(false));
-  }, []);
+  }, [q, audience, status]);
 
   useEffect(load, [load]);
 
@@ -118,6 +125,52 @@ export default function OracleConversationsPage() {
             تحديث
           </button>
         </div>
+        <form
+          className="mb-2 space-y-1.5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            load();
+          }}
+        >
+          <div className="flex gap-1.5">
+            <input
+              className="input h-9 flex-1 text-xs"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="ابحث في المحادثات: كلمة من العنوان أو من نص الرسائل"
+              aria-label="بحث في المحادثات"
+            />
+            <button type="submit" className="btn btn-ghost h-9 px-2.5 text-[11px]">
+              بحث
+            </button>
+          </div>
+          <div className="flex gap-1.5">
+            <select
+              className="input h-8 flex-1 text-[11px]"
+              value={audience}
+              onChange={(e) => setAudience(e.target.value)}
+              aria-label="فلترة بالجمهور"
+            >
+              <option value="">كل الجماهير</option>
+              <option value="MEMBER">MEMBER</option>
+              <option value="STAFF">STAFF</option>
+              <option value="SUPERVISOR">SUPERVISOR</option>
+              <option value="MANAGEMENT">MANAGEMENT</option>
+            </select>
+            <select
+              className="input h-8 flex-1 text-[11px]"
+              value={status}
+              onChange={(e) => setStatus(e.target.value)}
+              aria-label="فلترة بالحالة"
+            >
+              <option value="">كل الحالات</option>
+              <option value="OPEN">OPEN</option>
+              <option value="HANDED_OFF">HANDED_OFF</option>
+              <option value="CLOSED">CLOSED</option>
+            </select>
+          </div>
+        </form>
+
         {error && <ErrorState copy={ERROR_STATES.conversations} detail={error} onRetry={load} compact />}
         {loading ? (
           <div className="space-y-2">
@@ -125,7 +178,13 @@ export default function OracleConversationsPage() {
             <div className="skeleton h-10 w-full" />
           </div>
         ) : rows.length === 0 ? (
-          <EmptyState copy={EMPTY_STATES.conversations} testId="oracle-conversations-empty" />
+          q.trim() || audience || status ? (
+            <p className="muted p-3 text-xs">
+              مفيش محادثة مطابقة للفلتر ده. جرّب كلمة أوسع أو شيل الفلتر — المحادثات المحفوظة زي ما هي.
+            </p>
+          ) : (
+            <EmptyState copy={EMPTY_STATES.conversations} testId="oracle-conversations-empty" />
+          )
         ) : (
           <ul className="max-h-[65vh] space-y-1.5 overflow-y-auto">
             {rows.map((c) => (

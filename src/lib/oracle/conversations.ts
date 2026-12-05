@@ -82,13 +82,26 @@ export type ConversationRow = {
 export async function listConversations(args: {
   userId?: string | null;
   status?: string;
+  audience?: string;
+  /** Free text over the title and the stored messages. Never over nothing. */
+  q?: string;
   take?: number;
 }): Promise<ConversationRow[]> {
   const take = Math.min(Math.max(args.take ?? 30, 1), 100);
+  const q = args.q?.trim();
   return prisma.oracleConversation.findMany({
     where: {
       ...(args.userId ? { userId: args.userId } : {}),
-      ...(args.status ? { status: args.status } : {})
+      ...(args.status ? { status: args.status } : {}),
+      ...(args.audience ? { audience: args.audience as never } : {}),
+      ...(q
+        ? {
+            OR: [
+              { title: { contains: q, mode: 'insensitive' as const } },
+              { messages: { some: { content: { contains: q, mode: 'insensitive' as const } } } }
+            ]
+          }
+        : {})
     },
     orderBy: { lastMessageAt: 'desc' },
     take

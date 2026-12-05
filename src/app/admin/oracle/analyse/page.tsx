@@ -58,6 +58,8 @@ export default function OracleAnalysePage() {
   const [lastKind, setLastKind] = useState<Kind | null>(null);
   const [lang, setLang] = useState<'ar' | 'en'>('ar');
   const [downloading, setDownloading] = useState<Kind | null>(null);
+  const [proposing, setProposing] = useState<string | null>(null);
+  const [proposalNote, setProposalNote] = useState<string | null>(null);
   const [downloadNote, setDownloadNote] = useState<string | null>(null);
 
   // The export is written in the language the admin is using.
@@ -93,6 +95,54 @@ export default function OracleAnalysePage() {
       setDownloadNote('التنزيل فشل. جرّب تاني — الأرقام اللي على الشاشة زي ما هي.');
     } finally {
       setDownloading(null);
+    }
+  }
+
+  /**
+   * Turn one distribution suggestion into a proposal. This records what ORACLE
+   * recommends and nothing else: no ticket is assigned here, and the proposal
+   * carries where it came from so a reader can see the suggestion behind it.
+   */
+  async function proposeAssignment(s: {
+    department: string;
+    openTickets: number;
+    suggestedOwner: string | null;
+    ownerOpenLoad: number;
+    reason: string;
+  }) {
+    setProposing(s.department);
+    setProposalNote(null);
+    try {
+      const r = await api<{ proposal: { id: string } }>('/api/oracle/proposals', {
+        method: 'POST',
+        json: {
+          kind: 'task_assignment',
+          title: `توزيع مهام: ${s.department} — ${s.openTickets} تذكرة بدون مسؤول`,
+          summary:
+            'اقتراح من تحليل توزيع المهام.\n' +
+            `القسم: ${s.department}\n` +
+            `تذاكر بدون مسؤول: ${s.openTickets}\n` +
+            `الموظف المقترح: ${s.suggestedOwner ?? 'مفيش'}${s.suggestedOwner ? ` (${s.ownerOpenLoad} تذكرة مفتوحة)` : ''}\n` +
+            `السبب: ${s.reason}\n\n` +
+            'ORACLE لم يسند أي تذكرة. الاقتراح ده محتاج قرار بشري من صفحة التذاكر.',
+          payload: {
+            source: 'oracle_task_plan',
+            department: s.department,
+            openTickets: s.openTickets,
+            suggestedOwner: s.suggestedOwner,
+            ownerOpenLoad: s.ownerOpenLoad,
+            reason: s.reason,
+            generatedAt: new Date().toISOString()
+          }
+        }
+      });
+      setProposalNote(
+        `اتسجل اقتراح ${r.proposal.id.slice(0, 8)} من اقتراح توزيع مهام قسم ${s.department}. مفيش أي تذكرة اتسندت — القرار من صفحة التذاكر.`
+      );
+    } catch (e) {
+      setProposalNote(e instanceof ApiClientError ? e.message : 'تسجيل الاقتراح فشل');
+    } finally {
+      setProposing(null);
     }
   }
 
@@ -154,6 +204,7 @@ export default function OracleAnalysePage() {
       )}
 
       {downloadNote && <Notice tone="ok">{downloadNote}</Notice>}
+      {proposalNote && <Notice tone="ok">{proposalNote}</Notice>}
 
       {!busy && !error && !reports && !performance && !technical && !tasks && (
         <EmptyState copy={EMPTY_STATES.analyse} testId="oracle-analyse-empty" />
@@ -281,6 +332,14 @@ export default function OracleAnalysePage() {
                 <span className="text-gold-200">{s.department}</span> — {s.openTickets} تذكرة · مقترح:{' '}
                 {s.suggestedOwner ? `@${s.suggestedOwner} (${s.ownerOpenLoad} مفتوحة)` : 'مفيش موظف في القسم'}
                 <div className="mt-1 text-[11px] text-white/45">{s.reason}</div>
+                <button
+                  type="button"
+                  className="btn btn-ghost mt-2 h-7 px-2 text-[10px]"
+                  disabled={proposing !== null}
+                  onClick={() => void proposeAssignment(s)}
+                >
+                  {proposing === s.department ? 'بيسجّل…' : 'سجّل اقتراح توزيع (مش إسناد)'}
+                </button>
               </li>
             ))}
           </ul>
