@@ -189,6 +189,16 @@
 - [x] `docs/CLUB.md` / `docs/CLUB_COMPLIANCE.md` — KYC upload, agent payouts, tournaments
 
 ## 14. Ship
-- [ ] tsc + vitest + next build green
-- [ ] Merge PR #130 to main
-- [ ] Deploy (Vercel production build on main)
+- [x] tsc clean, vitest 894/894 passing, next build EXIT=0
+- [x] Merged PR #130 to main (squash b1dc792)
+- [x] Deployed to production via Vercel GitHub integration
+      https://kemo-vip-predictor.vercel.app/club
+      Verified: /club, /club/tournaments, /club/agent/login, /club/account,
+      /admin/club all 200; club APIs 401 unauthenticated; live tournaments
+      API returns the auto-created daily FREE tournament, so the V4.1
+      migration ran against the production database.
+
+## 15. Remaining owner-only items (cannot be automated)
+- [ ] Independent legal/licensing review before CLUB_REAL_MONEY_ENABLED
+- [ ] Payment-provider contracts and webhook secrets
+- [ ] Move KYC blobs from the DB column to an encrypted object store
