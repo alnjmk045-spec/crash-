@@ -1135,6 +1135,15 @@ enum AutoPilotKind {
 /// One automation rule. The engine picks the rules whose `nextRunAt` is due and
 /// sends a freshly generated message to the targeted audience + the channel.
 /// Who an autopilot notice is for. STAFF can only ever resolve to staff accounts.
+enum AutoPilotEvent {
+  USER_SIGNUP
+  VIDEO_PUBLISHED
+  PAYOUT_REQUESTED
+  TICKET_OPENED
+  REPORT_FILED
+  EARNINGS_APPROVED
+}
+
 enum AutoPilotAudience {
   EVERYONE
   CREATORS
@@ -1162,6 +1171,21 @@ model AutoPilot {
   toInApp      Boolean @default(true)
   toPush       Boolean @default(false)
   toTelegramDm Boolean @default(false)
+
+  // ---- event trigger ------------------------------------------------------
+  /// When set, the rule only fires after this domain change actually happened.
+  /// NULL keeps the plain time-based cadence (`everyHours`).
+  triggerEvent       AutoPilotEvent?
+  /// How many matching events inside the window are needed to fire.
+  triggerThreshold   Int     @default(1)
+  /// Look-back window in hours.
+  triggerWindowHours Int     @default(24)
+  /// Fire once per burst and then stop, instead of on every window.
+  triggerOnce        Boolean @default(true)
+  /// Set when a once-only trigger fired; cleared when the trigger is re-armed.
+  triggerFiredAt     DateTime?
+  /// How many matching events the last evaluation saw.
+  triggerLastCount   Int?
 
   // ---- cadence ------------------------------------------------------------
   everyHours    Int       @default(6)

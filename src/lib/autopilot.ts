@@ -1,4 +1,5 @@
 import { prisma } from './db';
+import { evaluateTrigger } from './autopilot-events';
 import type { AutoPilot, AutoPilotKind } from '@prisma/client';
 
 /**
@@ -742,6 +743,29 @@ export async function runRule(ruleId: string, trigger: 'cron' | 'manual' | 'vide
   const day = todayKey(now);
   const sentToday = rule.sentTodayDate === day ? rule.sentToday : 0;
 
+  // ---- event gate -------------------------------------------------------
+  // A rule with an event trigger only fires when that change was actually
+  // recorded inside its window. Manual runs skip the gate on purpose: an
+  // admin pressing "run" wants the notice, not a history lesson.
+  let triggerState: Awaited<ReturnType<typeof evaluateTrigger>> = null;
+  if (rule.triggerEvent && trigger !== 'manual') {
+    const state = await evaluateTrigger(rule);
+    triggerState = state;
+    if (state) {
+      if (state.alreadyFired) return null;
+      if (!state.eligible) {
+        await prisma.autoPilot.update({
+          where: { id: rule.id },
+          data: {
+            triggerLastCount: state.count,
+            nextRunAt: new Date(now.getTime() + 3600_000)
+          }
+        });
+        return null;
+      }
+    }
+  }
+
   if (trigger !== 'manual') {
     if (isQuietHour(rule, now)) {
       await prisma.autoPilot.update({
@@ -800,6 +824,10 @@ export async function runRule(ruleId: string, trigger: 'cron' | 'manual' | 'vide
     }
   });
 
+  // A once-only trigger stops itself after the first fire: pausing is the
+  // honest state, because leaving it ACTIVE would keep it due every hour.
+  const stopAfterFire = !!rule.triggerEvent && rule.triggerOnce;
+
   await prisma.autoPilot.update({
     where: { id: rule.id },
     data: {
@@ -807,7 +835,13 @@ export async function runRule(ruleId: string, trigger: 'cron' | 'manual' | 'vide
       lastRunAt: now,
       sentToday: sentToday + 1,
       sentTodayDate: day,
-      nextRunAt: new Date(now.getTime() + Math.max(rule.everyHours, 1) * 3600_000)
+      ...(rule.triggerEvent
+        ? { triggerFiredAt: stopAfterFire ? now : rule.triggerFiredAt,
+            triggerLastCount: triggerState?.count ?? rule.triggerLastCount ?? 0 }
+        : {}),
+      ...(stopAfterFire
+        ? { status: 'PAUSED' as const, nextRunAt: null }
+        : { nextRunAt: new Date(now.getTime() + Math.max(rule.everyHours, 1) * 3600_000) })
     }
   });
 
