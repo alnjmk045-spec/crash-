@@ -100,6 +100,86 @@ and the bucket is chosen by one float per row (`≥ 0.5` → right).
 
 ---
 
+## 11. Limbo — 97.00%
+
+Pick a target multiplier between 1.01x and 1000x. A crash point is drawn from the same
+distribution as Crash (`0.97 / (1 - f)`, with the bottom 3% of hashes crashing instantly), and
+the bet wins only if the crash point reaches the target. Payout is `stake × target`.
+
+Because `P(crash ≥ target) = 0.97 / target`, the return is 97% at every target — there is no
+"sweet spot" and no target the player can pick to beat the edge.
+
+* Test: exact payouts at known floats, simulated return between 93% and 102% at 1.5x, 2x, 5x,
+  10x and 100x, and target clamping at both ends.
+
+## 12. Tower — 97.00%
+
+Climb up to ten floors. Each floor has `total` tiles of which `safe` are safe: easy 3/4,
+medium 2/3, hard 1/2. Every floor the player clears multiplies the stake by `1 / survival`, and
+the 3% edge is applied **once** at settlement (`× 0.97`), not per floor. Busting any floor pays
+zero.
+
+* Test: simulated return between 94% and 99% for all three difficulties at 1, 3 and 5 floors,
+  plus a guaranteed-bust check on a zero float.
+
+## 13. Hi-Lo — 97.00%
+
+A single-deck shoe is dealt; one card is shown face up and the player guesses whether the next
+card is higher or lower. The win chance is computed from the true remaining deck
+(`(13 - rank) × 4 / 51` for higher, `(rank - 1) × 4 / 51` for lower), and the multiplier is
+`0.97 / winChance`.
+
+If the guess is **impossible** — higher than a king or lower than an ace — the round is voided
+and the stake is refunded at 1.00x. The house never confiscates a bet on a hand that cannot win.
+
+* Test: simulated return between 94% and 99% for both directions, and at least one observed void
+  refund across 200 deals.
+
+## 14. Craps — 98.60%
+
+Pass-line bet. Come-out 7 or 11 wins, 2, 3 or 12 loses; any other total becomes the point, and
+the shooter re-rolls until the point repeats (win) or a 7 appears (lose). Wins pay even money
+(2x the stake returned).
+
+* Test: simulated return between 94% and 99% over 80,000 rounds.
+
+## 15. Three-Card Poker — 95.61%
+
+Player and dealer each receive three cards from one shuffled shoe. Hands rank high card, pair,
+flush, straight, three of a kind, straight flush. The player wins if their hand outranks the
+dealer's, loses if it is beaten, and pushes (1.00x) on an exact tie. The published paytable is
+1.30 / 1.30 / 3.30 / 5.20 / 21.00 / 27.50.
+
+* Test: simulated return between 94% and 99% over 80,000 rounds, and an invariant that every
+  payout comes from the published paytable.
+
+## 16. Slots — 95.51%
+
+Three reels drawn from a weighted strip: cherry 20, lemon 20, bell 18, bar 14, seven 8,
+diamond 5 (100 stops). Three of a kind pays 10.5x / 12.6x / 21x / 42x / 115x / 230x by symbol;
+exactly two cherries pays 1.00x.
+
+* Test: simulated return between 94% and 99% over 120,000 spins, and a monotonicity check that
+  rarer symbols pay more.
+
+---
+
+## Tournaments
+
+Free daily and weekly leaderboards are derived from settled `ClubGameRound` rows — there is no
+separate "tournament wallet" and no invented scores. A player must join before their rounds
+count, must play at least `minRounds`, and progress is written inside the same transaction that
+settles the round.
+
+Paid tournaments are **hard-disabled** by the module constant `PAID_TOURNAMENTS_APPROVED = false`
+in `src/lib/club/tournaments.ts`. That is not an environment flag: enabling paid entry requires a
+code change and a review, so no deployment can switch it on by accident.
+
+An entry whose net win exceeds three times its turnover is flagged `NET_EXCEEDS_TURNOVER` for
+human review rather than being auto-paid.
+
+---
+
 ## Verifying a round yourself
 
 Every `ClubGameRound` row stores `serverSeedHash`, `clientSeed`, `nonce` and the outcome. After

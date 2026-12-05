@@ -48,8 +48,19 @@ market. The list must be reviewed by counsel per target market before live mode.
 * `assertCanWithdraw` requires `kycStatus === 'VERIFIED'` **and** live mode.
 * The KYC request flow only moves `NONE → PENDING`. Approval is a staff action.
 
-Document images are not uploaded through the Club UI in this phase. When they are, they must go to
-an encrypted store with a retention policy, not to the application database.
+Players can upload identity documents from `/club/account`. The upload endpoint enforces a 1.5 MB
+cap, an allow-list of MIME types (`image/jpeg`, `image/png`, `image/webp`, `application/pdf`) and
+validates the **magic bytes** of the payload, so a renamed executable cannot pass as a JPEG. The
+base64 body is stored on `ClubKycDocument` and is never returned by any list endpoint — staff see
+metadata only.
+
+Uploading moves `NONE → PENDING`. Approval is a staff action (`users.write`) that sets
+`ClubAccount.kycStatus = 'VERIFIED'`; rejection records a note. Every transition is written to
+`ClubAuditLog`.
+
+**Before real-money launch** the stored blobs must be migrated to an encrypted object store with a
+documented retention and deletion policy. The database column is a deliberate placeholder so the
+review flow can be built and tested now.
 
 ---
 
@@ -87,6 +98,12 @@ before applying it.
 * Conditional balance updates (`WHERE balance >= amount`) make a negative balance impossible.
 * Agent commission is paid from house margin, never from a player's wallet, so an agent cannot
   profit by inflating a player's balance.
+* An agent payout request **holds** the amount from `ClubAgent.balance` immediately with a
+  conditional `updateMany ... WHERE balance >= amount`, and carries a unique idempotency key, so a
+  retried request cannot hold the same commission twice. Rejection returns the held amount.
+* Tournament progress is written inside the settlement transaction and only for players who joined.
+  An entry whose net win exceeds three times its turnover is flagged for human review instead of
+  being auto-paid, and paid tournaments are disabled in code (`PAID_TOURNAMENTS_APPROVED = false`).
 * Abnormal patterns (many accounts per IP, deposit-then-immediate-withdraw, identical device
   fingerprints) are surfaced in the staff console for review. Automated blocking is deliberately
   not enabled yet: a false positive that freezes a paying player is worse than a manual review.

@@ -14,7 +14,15 @@ export default async function ClubAccountPage() {
   const account = await getClubAccount().catch(() => null);
   if (!account) return <ClubSignInPrompt ar={ar} what={ar ? 'إعدادات الحساب' : 'Account settings'} />;
 
-  const wallet = await prisma.clubWallet.findUnique({ where: { accountId: account.id } });
+  const [wallet, kycDocuments] = await Promise.all([
+    prisma.clubWallet.findUnique({ where: { accountId: account.id } }),
+    prisma.clubKycDocument.findMany({
+      where: { accountId: account.id },
+      orderBy: { createdAt: 'desc' },
+      take: 10,
+      select: { id: true, kind: true, fileName: true, sizeBytes: true, status: true, createdAt: true }
+    })
+  ]);
   const currency = wallet?.currency ?? account.currency;
 
   return (
@@ -49,6 +57,14 @@ export default async function ClubAccountPage() {
 
       <AccountClient
         lang={lang}
+        documents={kycDocuments.map((d) => ({
+          id: d.id,
+          kind: d.kind,
+          fileName: d.fileName,
+          sizeBytes: d.sizeBytes,
+          status: d.status,
+          createdAt: d.createdAt.toISOString()
+        }))}
         currency={currency}
         initial={{
           kycStatus: account.kycStatus,

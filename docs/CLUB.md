@@ -59,7 +59,7 @@ only in the cookie. Revocation writes `revokedAt` and every read checks it.
 
 ## 3. Data model
 
-All Club tables use the `Club` prefix (13 models):
+All Club tables use the `Club` prefix (17 models):
 
 ```
 ClubAccount ──< ClubSession
@@ -70,7 +70,11 @@ ClubAccount ──< ClubSession
      │      ──1 ClubWallet
      │      ──1 ClubSeed
      │      ──< ClubAgentCommission
+     │      ──< ClubKycDocument
+     │      ──< ClubTournamentEntry
      └──> ClubAgent ──< ClubAgentSession
+                └──< ClubAgentPayoutRequest
+ClubTournament         (free daily/weekly leaderboards)
 ClubGameSetting        (per-slug admin overrides)
 ClubAuditLog           (append-only)
 ```

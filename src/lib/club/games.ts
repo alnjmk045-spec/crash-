@@ -464,6 +464,269 @@ function standAndSettle(state: BlackjackState): { state: BlackjackState; result:
   return { state: next, result: settleBlackjack(next, outcome) };
 }
 
+// ---------------------------------------------------------------- LIMBO
+/**
+ * Limbo: the player picks a target multiplier. A provably-fair crash point is
+ * drawn from the same distribution as Crash, and the bet wins only if the
+ * crash point reaches the target. Payout = stake x target, so the return is
+ * 97% at every target (the 0.97 factor lives in crashPoint).
+ */
+export function playLimbo(f: number[], stake: number, params: GameParams): GameResult {
+  const target = Math.min(1000, Math.max(1.01, Math.floor(num(params.target, 2) * 100) / 100));
+  const crash = crashPoint(f[0]);
+  const win = crash >= target;
+  return {
+    payout: win ? Math.floor(stake * target) : 0,
+    multiplier: win ? target : 0,
+    outcome: { target, crashPoint: crash, win }
+  };
+}
+
+// ---------------------------------------------------------------- TOWER
+/**
+ * Tower: climb a fixed number of floors. Each floor hides one or more mines;
+ * picking a safe tile climbs a floor. Difficulty sets how many of the tiles
+ * are safe, and the per-floor multiplier is 0.97 / survival chance, so the
+ * product over N floors returns 97% regardless of difficulty or height.
+ */
+export const TOWER_LEVELS = {
+  easy: { safe: 3, total: 4 },
+  medium: { safe: 2, total: 3 },
+  hard: { safe: 1, total: 2 }
+} as const;
+
+export function playTower(f: number[], stake: number, params: GameParams): GameResult {
+  const diff = (['easy', 'medium', 'hard'] as const).includes(str(params.difficulty, 'medium') as 'easy')
+    ? (str(params.difficulty, 'medium') as keyof typeof TOWER_LEVELS)
+    : 'medium';
+  const cfg = TOWER_LEVELS[diff];
+  const levels = Math.min(10, Math.max(1, Math.floor(num(params.levels, 3))));
+  const survival = cfg.safe / cfg.total;
+  // Fair per-floor multiplier is 1 / survival. The 3% house edge is applied
+  // once at settlement so a taller tower does not multiply the edge.
+  const stepMultiplier = 1 / survival;
+
+  let multiplier = 1;
+  let reached = 0;
+  let busted = false;
+  for (let i = 0; i < levels; i++) {
+    // A floor is survived when the drawn float lands inside the safe band.
+    if (f[i] < survival) {
+      multiplier *= stepMultiplier;
+      reached += 1;
+    } else {
+      busted = true;
+      break;
+    }
+  }
+
+  const finalMultiplier = busted ? 0 : Math.floor(multiplier * 0.97 * 100) / 100;
+  return {
+    payout: busted ? 0 : Math.floor(stake * finalMultiplier),
+    multiplier: finalMultiplier,
+    outcome: { difficulty: diff, levels, reached, busted, survival, multiplier: finalMultiplier }
+  };
+}
+
+// ---------------------------------------------------------------- HI-LO
+/**
+ * Hi-Lo: one card is shown, the player guesses whether the next card is higher
+ * or lower. Ties lose. The multiplier is 0.97 / winChance, computed from the
+ * remaining ranks of a single deck, so the return is 97% for every guess.
+ */
+export function playHiLo(f: number[], stake: number, params: GameParams): GameResult {
+  const shoe = shuffleShoe(f, 1);
+  const shown = shoe[0];
+  const next = shoe[1];
+  const guess = str(params.guess, 'higher') === 'lower' ? 'lower' : 'higher';
+
+  // Ranks 1..13, one of each suit left after the shown card is removed.
+  // 51 cards remain and each rank still has up to four suits, so the counts
+  // must be multiplied by four or the published chance would be nonsense.
+  const remaining = 51;
+  const higher = (13 - shown.r) * 4;
+  const lower = (shown.r - 1) * 4;
+  const wins = guess === 'higher' ? higher : lower;
+
+  // Guessing "higher" on a King (or "lower" on an Ace) is impossible. Rather
+  // than quietly taking the stake on a bet that cannot win, the round is void
+  // and the stake is returned. That keeps the return at 97% for every guess.
+  if (wins === 0) {
+    return {
+      payout: stake,
+      multiplier: 1,
+      outcome: { shown: cardLabel(shown), next: cardLabel(next), guess, winChance: 0, multiplier: 1, win: false, void: true }
+    };
+  }
+
+  const winChance = wins / remaining;
+  const multiplier = Math.floor((0.97 / winChance) * 100) / 100;
+
+  const win = guess === 'higher' ? next.r > shown.r : next.r < shown.r;
+  return {
+    payout: win ? Math.floor(stake * multiplier) : 0,
+    multiplier: win ? multiplier : 0,
+    outcome: { shown: cardLabel(shown), next: cardLabel(next), guess, winChance, multiplier, win }
+  };
+}
+
+// ---------------------------------------------------------------- CRAPS
+/**
+ * Craps, pass line only. Come-out 7 or 11 wins, 2/3/12 loses, anything else
+ * becomes the point and the shooter keeps rolling until the point repeats
+ * (win) or a 7 appears (lose). Pays 1:1, theoretical return 98.6%.
+ */
+export function playCraps(f: number[], stake: number, params: GameParams): GameResult {
+  const die = (i: number) => Math.floor((f[i] ?? 0) * 6) + 1;
+  const rolls: number[] = [];
+  const d1 = die(0);
+  const d2 = die(1);
+  const comeOut = d1 + d2;
+  rolls.push(comeOut);
+
+  let win: boolean;
+  let point = 0;
+  if (comeOut === 7 || comeOut === 11) {
+    win = true;
+  } else if (comeOut === 2 || comeOut === 3 || comeOut === 12) {
+    win = false;
+  } else {
+    point = comeOut;
+    win = false;
+    for (let i = 2; i < 40; i++) {
+      const total = die(i * 2) + die(i * 2 + 1);
+      rolls.push(total);
+      if (total === point) {
+        win = true;
+        break;
+      }
+      if (total === 7) {
+        win = false;
+        break;
+      }
+    }
+  }
+
+  return {
+    payout: win ? Math.floor(stake * 2) : 0,
+    multiplier: win ? 2 : 0,
+    outcome: { comeOut, point, rolls, win }
+  };
+}
+
+// ---------------------------------------------------------------- POKER (3-card)
+const POKER_PAYS = [1.3, 1.3, 3.3, 5.2, 21, 27.5]; // high card, pair, flush, straight, trips, straight flush
+
+function pokerRank(cards: Card[]): { rank: number; tiebreak: number[] } {
+  const ranks = cards.map((c) => c.r).sort((a, b) => b - a);
+  const flush = cards.every((c) => c.s === cards[0].s);
+  const distinct = [...new Set(ranks)];
+  const straight = distinct.length === 3 && distinct[0] - distinct[2] === 2;
+  const trips = distinct.length === 1;
+  const pair = distinct.length === 2;
+
+  if (straight && flush) return { rank: 5, tiebreak: ranks };
+  if (trips) return { rank: 4, tiebreak: ranks };
+  if (straight) return { rank: 3, tiebreak: ranks };
+  if (flush) return { rank: 2, tiebreak: ranks };
+  if (pair) {
+    // Put the paired rank first so a higher pair beats a lower pair.
+    const paired = distinct.find((r) => ranks.filter((x) => x === r).length === 2) ?? 0;
+    return { rank: 1, tiebreak: [paired, ...ranks.filter((r) => r !== paired)] };
+  }
+  return { rank: 0, tiebreak: ranks };
+}
+
+function comparePoker(a: { rank: number; tiebreak: number[] }, b: { rank: number; tiebreak: number[] }) {
+  if (a.rank !== b.rank) return a.rank - b.rank;
+  for (let i = 0; i < a.tiebreak.length; i++) {
+    if (a.tiebreak[i] !== b.tiebreak[i]) return a.tiebreak[i] - b.tiebreak[i];
+  }
+  return 0;
+}
+
+export function playPoker(f: number[], stake: number, params: GameParams): GameResult {
+  const shoe = shuffleShoe(f, 1);
+  const player = [shoe[0], shoe[1], shoe[2]];
+  const dealer = [shoe[3], shoe[4], shoe[5]];
+  const p = pokerRank(player);
+  const d = pokerRank(dealer);
+  const cmp = comparePoker(p, d);
+
+  const multiplier = cmp > 0 ? POKER_PAYS[p.rank] : cmp === 0 ? 1 : 0;
+  return {
+    payout: Math.floor(stake * multiplier),
+    multiplier,
+    outcome: {
+      player: player.map(cardLabel),
+      dealer: dealer.map(cardLabel),
+      playerRank: p.rank,
+      dealerRank: d.rank,
+      result: cmp > 0 ? 'win' : cmp === 0 ? 'push' : 'lose',
+      multiplier
+    }
+  };
+}
+
+// ---------------------------------------------------------------- SLOTS
+/**
+ * 3-reel, single-payline slot. Reels are independent and weighted; the
+ * paytable below is tuned so the theoretical return is ~96% (verified by the
+ * Monte-Carlo test). There is no wild, no scatter and no progressive pot, so
+ * the published RTP is the true RTP.
+ */
+export const SLOT_REEL: { key: string; weight: number }[] = [
+  { key: 'cherry', weight: 20 },
+  { key: 'lemon', weight: 20 },
+  { key: 'bell', weight: 18 },
+  { key: 'bar', weight: 14 },
+  { key: 'seven', weight: 8 },
+  { key: 'diamond', weight: 5 }
+];
+
+export const SLOT_PAYS: Record<string, number> = {
+  cherry: 10.5,
+  lemon: 12.6,
+  bell: 21,
+  bar: 42,
+  seven: 115,
+  diamond: 230
+};
+
+const SLOT_TOTAL = SLOT_REEL.reduce((sum, s) => sum + s.weight, 0);
+
+function slotSymbol(f: number): string {
+  let cursor = f * SLOT_TOTAL;
+  for (const s of SLOT_REEL) {
+    cursor -= s.weight;
+    if (cursor < 0) return s.key;
+  }
+  return SLOT_REEL[SLOT_REEL.length - 1].key;
+}
+
+export function playSlots(f: number[], stake: number, params: GameParams): GameResult {
+  const reels = [slotSymbol(f[0]), slotSymbol(f[1]), slotSymbol(f[2])];
+  let multiplier = 0;
+  let combo = 'none';
+
+  if (reels[0] === reels[1] && reels[1] === reels[2]) {
+    multiplier = SLOT_PAYS[reels[0]] ?? 0;
+    combo = 'three';
+  } else {
+    const cherries = reels.filter((r) => r === 'cherry').length;
+    if (cherries === 2) {
+      multiplier = 1;
+      combo = 'two-cherries';
+    }
+  }
+
+  return {
+    payout: Math.floor(stake * multiplier),
+    multiplier,
+    outcome: { reels, combo, multiplier }
+  };
+}
+
 // ---------------------------------------------------------------- dispatcher
 export function playOneShot(game: ClubGameKey, f: number[], stake: number, params: GameParams): GameResult {
   switch (game) {
@@ -485,6 +748,18 @@ export function playOneShot(game: ClubGameKey, f: number[], stake: number, param
       return playDragonTiger(f, stake, params);
     case 'SIC_BO':
       return playSicBo(f, stake, params);
+    case 'LIMBO':
+      return playLimbo(f, stake, params);
+    case 'TOWER':
+      return playTower(f, stake, params);
+    case 'HILO':
+      return playHiLo(f, stake, params);
+    case 'CRAPS':
+      return playCraps(f, stake, params);
+    case 'POKER':
+      return playPoker(f, stake, params);
+    case 'SLOTS':
+      return playSlots(f, stake, params);
     default:
       throw new Error(`Game ${game} is not a one-shot game`);
   }

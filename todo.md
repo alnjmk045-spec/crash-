@@ -157,3 +157,38 @@
 - [ ] Owner approval to merge (NOT merged)
 - [ ] Owner approval to deploy (NOT deployed)
 - [ ] Independent legal/licensing review before any live-money flag
+
+---
+
+# V4.1 — COMPLETION PASS (owner approved: "ظبط كل حاجة وانشر")
+
+## 9. New games (engine + catalog + UI)
+- [x] LIMBO, TOWER, HI_LO, CRAPS, POKER (3-card), SLOTS engines
+- [x] Catalog entries + SLOTS category + hub filters
+- [x] PlayClient controls + result stage for each
+- [x] Monte-Carlo RTP tests for every new game (`tests/club-v41.test.ts`)
+
+## 10. Tournaments
+- [x] `ClubTournament` + `ClubTournamentEntry` models
+- [x] Free vs paid separation (paid blocked without approval)
+- [x] Standings from settled rounds, anti-cheat flags
+- [x] `/club/tournaments` + admin tab
+
+## 11. KYC document upload
+- [x] `ClubKycDocument` model, upload API (size/type/magic-byte limits)
+- [x] Player uploader on `/club/account`
+- [x] Admin review tab in `/admin/club`
+
+## 12. Agent commission payout
+- [x] `ClubAgentPayoutRequest` model, hold-on-request with idempotency
+- [x] Agent request form on `/club/agent`
+- [x] Admin approval tab in `/admin/club`
+
+## 13. Docs
+- [x] `docs/CLUB_GAMES.md` — six new games + tournaments section
+- [x] `docs/CLUB.md` / `docs/CLUB_COMPLIANCE.md` — KYC upload, agent payouts, tournaments
+
+## 14. Ship
+- [ ] tsc + vitest + next build green
+- [ ] Merge PR #130 to main
+- [ ] Deploy (Vercel production build on main)

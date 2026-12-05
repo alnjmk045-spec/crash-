@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AdminHeading, Badge, Panel, State, Td, Th } from '@/components/admin/AdminUI';
 import { api, money } from '@/lib/client';
 
-type Tab = 'overview' | 'deposits' | 'withdrawals' | 'agents' | 'games' | 'audit';
+type Tab = 'overview' | 'deposits' | 'withdrawals' | 'agents' | 'payouts' | 'kyc' | 'tournaments' | 'games' | 'audit';
 
 type Stats = {
   mode: string;
@@ -69,6 +69,58 @@ type GameRow = {
 
 type AuditRow = { id: string; action: string; actorType: string; actorId: string | null; targetType: string | null; targetId: string | null; createdAt: string };
 
+type PayoutRow = {
+  id: string;
+  amount: number;
+  method: string;
+  destination: string;
+  status: string;
+  rejectionReason: string | null;
+  createdAt: string;
+  agent: { id: string; code: string; name: string; balance: number } | null;
+};
+
+type KycRow = {
+  id: string;
+  accountId: string;
+  kind: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  status: string;
+  note: string | null;
+  createdAt: string;
+  account: { username: string; email: string; country: string; kycStatus: string } | null;
+};
+
+type TournamentRow = {
+  id: string;
+  slug: string;
+  titleAr: string;
+  titleEn: string;
+  kind: string;
+  game: string | null;
+  entryFee: number;
+  prizePool: number;
+  status: string;
+  startsAt: string;
+  endsAt: string;
+  minRounds: number;
+  entries: number;
+};
+
+type FlaggedRow = {
+  id: string;
+  accountId: string;
+  rounds: number;
+  turnover: number;
+  net: number;
+  bestMultiplier: number;
+  flagReason: string | null;
+  tournament: { slug: string; titleEn: string } | null;
+  account: { username: string } | null;
+};
+
 const TABS: { key: Tab; label: string }[] = [
   { key: 'overview', label: 'نظرة عامة' },
   { key: 'deposits', label: 'الإيداعات' },
@@ -93,6 +145,10 @@ export default function AdminClubPage() {
   const [agents, setAgents] = useState<AgentRow[]>([]);
   const [games, setGames] = useState<GameRow[]>([]);
   const [audit, setAudit] = useState<AuditRow[]>([]);
+  const [payouts, setPayouts] = useState<PayoutRow[]>([]);
+  const [kyc, setKyc] = useState<KycRow[]>([]);
+  const [tournaments, setTournaments] = useState<TournamentRow[]>([]);
+  const [flagged, setFlagged] = useState<FlaggedRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [flash, setFlash] = useState<{ tone: 'good' | 'bad'; text: string } | null>(null);
@@ -101,13 +157,16 @@ export default function AdminClubPage() {
     setLoading(true);
     setError(null);
     try {
-      const [s, d, w, a, g, l] = await Promise.all([
+      const [s, d, w, a, g, l, po, ky, to] = await Promise.all([
         api<Stats>('/api/admin/club/stats'),
         api<{ requests: DepositRow[] }>('/api/admin/club/deposits'),
         api<{ requests: WithdrawalRow[] }>('/api/admin/club/withdrawals'),
         api<{ agents: AgentRow[] }>('/api/admin/club/agents'),
         api<{ games: GameRow[] }>('/api/admin/club/games'),
-        api<{ entries: AuditRow[] }>('/api/admin/club/audit')
+        api<{ entries: AuditRow[] }>('/api/admin/club/audit'),
+        api<{ requests: PayoutRow[] }>('/api/admin/club/agent-payouts'),
+        api<{ documents: KycRow[] }>('/api/admin/club/kyc'),
+        api<{ tournaments: TournamentRow[]; flagged: FlaggedRow[] }>('/api/admin/club/tournaments')
       ]);
       setStats(s);
       setDeposits(d.requests ?? []);
@@ -115,6 +174,10 @@ export default function AdminClubPage() {
       setAgents(a.agents ?? []);
       setGames(g.games ?? []);
       setAudit((l as unknown as { entries?: AuditRow[]; logs?: AuditRow[] }).entries ?? (l as unknown as { logs?: AuditRow[] }).logs ?? []);
+      setPayouts(po.requests ?? []);
+      setKyc(ky.documents ?? []);
+      setTournaments(to.tournaments ?? []);
+      setFlagged(to.flagged ?? []);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'فشل تحميل بيانات الكازينو');
     } finally {
@@ -134,6 +197,48 @@ export default function AdminClubPage() {
       await load();
     } catch (e) {
       setFlash({ tone: 'bad', text: e instanceof Error ? e.message : 'فشل تنفيذ الإجراء' });
+    }
+  }
+
+  async function reviewPayout(id: string, action: 'APPROVE' | 'REJECT') {
+    const reason = action === 'REJECT' ? window.prompt('\u0633\u0628\u0628 \u0627\u0644\u0631\u0641\u0636 (\u0627\u062e\u062a\u064a\u0627\u0631\u064a)') ?? undefined : undefined;
+    try {
+      await api('/api/admin/club/agent-payouts', { method: 'POST', json: { id, action, reason } });
+      setFlash({ tone: 'good', text: action === 'APPROVE' ? '\u062a\u0645 \u0627\u0639\u062a\u0645\u0627\u062f \u0635\u0631\u0641 \u0627\u0644\u0639\u0645\u0648\u0644\u0629' : '\u062a\u0645 \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628 \u0648\u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0645\u0628\u0644\u063a' });
+      await load();
+    } catch (e) {
+      setFlash({ tone: 'bad', text: e instanceof Error ? e.message : '\u0641\u0634\u0644 \u062a\u0646\u0641\u064a\u0630 \u0627\u0644\u0625\u062c\u0631\u0627\u0621' });
+    }
+  }
+
+  async function reviewKyc(id: string, action: 'APPROVE' | 'REJECT') {
+    const note = window.prompt(action === 'REJECT' ? '\u0633\u0628\u0628 \u0627\u0644\u0631\u0641\u0636 (\u0627\u062e\u062a\u064a\u0627\u0631\u064a)' : '\u0645\u0644\u0627\u062d\u0638\u0629 (\u0627\u062e\u062a\u064a\u0627\u0631\u064a)') ?? undefined;
+    try {
+      await api('/api/admin/club/kyc', { method: 'POST', json: { id, action, note } });
+      setFlash({ tone: 'good', text: action === 'APPROVE' ? '\u062a\u0645 \u0627\u0639\u062a\u0645\u0627\u062f \u0627\u0644\u0645\u0633\u062a\u0646\u062f' : '\u062a\u0645 \u0631\u0641\u0636 \u0627\u0644\u0645\u0633\u062a\u0646\u062f' });
+      await load();
+    } catch (e) {
+      setFlash({ tone: 'bad', text: e instanceof Error ? e.message : '\u0641\u0634\u0644 \u062a\u0646\u0641\u064a\u0630 \u0627\u0644\u0625\u062c\u0631\u0627\u0621' });
+    }
+  }
+
+  async function cancelTournament(slug: string) {
+    if (!window.confirm('\u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u0628\u0637\u0648\u0644\u0629\u061f')) return;
+    try {
+      await api('/api/admin/club/tournaments', { method: 'POST', json: { slug, action: 'CANCEL' } });
+      setFlash({ tone: 'good', text: '\u062a\u0645 \u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u0628\u0637\u0648\u0644\u0629' });
+      await load();
+    } catch (e) {
+      setFlash({ tone: 'bad', text: e instanceof Error ? e.message : '\u0641\u0634\u0644 \u0627\u0644\u0625\u0644\u063a\u0627\u0621' });
+    }
+  }
+
+  async function clearFlag(slug: string, accountId: string) {
+    try {
+      await api('/api/admin/club/tournaments', { method: 'POST', json: { slug, action: 'CLEAR_FLAG', accountId } });
+      await load();
+    } catch (e) {
+      setFlash({ tone: 'bad', text: e instanceof Error ? e.message : '\u0641\u0634\u0644 \u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u062a\u0639\u0644\u064a\u0645' });
     }
   }
 
@@ -376,6 +481,156 @@ export default function AdminClubPage() {
               ))}
             </tbody>
           </table>
+        </Panel>
+      )}
+
+      {!loading && !error && tab === 'payouts' && (
+        <Panel>
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <thead>
+              <tr>
+                <Th>\u0627\u0644\u062a\u0627\u0631\u064a\u062e</Th>
+                <Th>\u0627\u0644\u0648\u0643\u064a\u0644</Th>
+                <Th>\u0627\u0644\u0645\u0628\u0644\u063a</Th>
+                <Th>\u0627\u0644\u0637\u0631\u064a\u0642\u0629</Th>
+                <Th>\u0627\u0644\u062d\u0627\u0644\u0629</Th>
+                <Th>\u0625\u062c\u0631\u0627\u0621</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {payouts.map((r) => (
+                <tr key={r.id}>
+                  <Td>{new Date(r.createdAt).toLocaleString('ar-EG')}</Td>
+                  <Td>{r.agent ? `${r.agent.code} \u00b7 ${r.agent.name}` : '\u2014'}</Td>
+                  <Td>{money(r.amount, 'USD')}</Td>
+                  <Td>{r.method}</Td>
+                  <Td><Badge tone={tone(r.status)}>{r.status}</Badge></Td>
+                  <Td>
+                    {r.status === 'PENDING' ? (
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <button type="button" className="club-btn club-btn-gold" onClick={() => reviewPayout(r.id, 'APPROVE')}>\u0627\u0639\u062a\u0645\u0627\u062f</button>
+                        <button type="button" className="club-btn club-btn-line" onClick={() => reviewPayout(r.id, 'REJECT')}>\u0631\u0641\u0636</button>
+                      </div>
+                    ) : (
+                      <span style={{ opacity: 0.6 }}>{r.rejectionReason ?? '\u2014'}</span>
+                    )}
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {payouts.length === 0 && <p style={{ opacity: 0.7 }}>\u0644\u0627 \u062a\u0648\u062c\u062f \u0637\u0644\u0628\u0627\u062a \u0633\u062d\u0628 \u0628\u0639\u062f.</p>}
+        </Panel>
+      )}
+
+      {!loading && !error && tab === 'kyc' && (
+        <Panel>
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <thead>
+              <tr>
+                <Th>\u0627\u0644\u062a\u0627\u0631\u064a\u062e</Th>
+                <Th>\u0627\u0644\u0644\u0627\u0639\u0628</Th>
+                <Th>\u0627\u0644\u0646\u0648\u0639</Th>
+                <Th>\u0627\u0644\u0645\u0644\u0641</Th>
+                <Th>\u0627\u0644\u062d\u062c\u0645</Th>
+                <Th>\u0627\u0644\u062d\u0627\u0644\u0629</Th>
+                <Th>\u0625\u062c\u0631\u0627\u0621</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {kyc.map((d) => (
+                <tr key={d.id}>
+                  <Td>{new Date(d.createdAt).toLocaleString('ar-EG')}</Td>
+                  <Td>{d.account?.username ?? '\u2014'}</Td>
+                  <Td>{d.kind}</Td>
+                  <Td>{d.fileName}</Td>
+                  <Td>{Math.round(d.sizeBytes / 1024)} KB</Td>
+                  <Td><Badge tone={tone(d.status)}>{d.status}</Badge></Td>
+                  <Td>
+                    {d.status === 'PENDING' ? (
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <button type="button" className="club-btn club-btn-gold" onClick={() => reviewKyc(d.id, 'APPROVE')}>\u0627\u0639\u062a\u0645\u0627\u062f</button>
+                        <button type="button" className="club-btn club-btn-line" onClick={() => reviewKyc(d.id, 'REJECT')}>\u0631\u0641\u0636</button>
+                      </div>
+                    ) : (
+                      <span style={{ opacity: 0.6 }}>{d.note ?? '\u2014'}</span>
+                    )}
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {kyc.length === 0 && <p style={{ opacity: 0.7 }}>\u0644\u0627 \u062a\u0648\u062c\u062f \u0645\u0633\u062a\u0646\u062f\u0627\u062a \u0628\u0639\u062f.</p>}
+        </Panel>
+      )}
+
+      {!loading && !error && tab === 'tournaments' && (
+        <Panel>
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <thead>
+              <tr>
+                <Th>\u0627\u0644\u0628\u0637\u0648\u0644\u0629</Th>
+                <Th>\u0627\u0644\u0646\u0648\u0639</Th>
+                <Th>\u0627\u0644\u0644\u0639\u0628\u0629</Th>
+                <Th>\u0627\u0644\u062d\u0627\u0644\u0629</Th>
+                <Th>\u0627\u0644\u0645\u0634\u0627\u0631\u0643\u0648\u0646</Th>
+                <Th>\u0627\u0644\u062c\u0648\u0627\u0626\u0632</Th>
+                <Th>\u0625\u062c\u0631\u0627\u0621</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {tournaments.map((t) => (
+                <tr key={t.id}>
+                  <Td>{t.titleAr}</Td>
+                  <Td>{t.kind}</Td>
+                  <Td>{t.game ?? '\u0627\u0644\u0643\u0644'}</Td>
+                  <Td><Badge tone={t.status === 'CANCELLED' ? 'red' : 'green'}>{t.status}</Badge></Td>
+                  <Td>{t.entries}</Td>
+                  <Td>{money(t.prizePool, 'USD')}</Td>
+                  <Td>
+                    {t.status !== 'CANCELLED' && (
+                      <button type="button" className="club-btn club-btn-line" onClick={() => cancelTournament(t.slug)}>\u0625\u0644\u063a\u0627\u0621</button>
+                    )}
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {tournaments.length === 0 && <p style={{ opacity: 0.7 }}>\u0644\u0627 \u062a\u0648\u062c\u062f \u0628\u0637\u0648\u0644\u0627\u062a \u0628\u0639\u062f.</p>}
+
+          <h3 style={{ marginTop: 22 }}>\u0625\u0634\u0627\u0631\u0627\u062a \u0627\u0644\u0646\u0632\u0627\u0647\u0629</h3>
+          {flagged.length === 0 ? (
+            <p style={{ opacity: 0.7 }}>\u0644\u0627 \u062a\u0648\u062c\u062f \u0625\u0634\u0627\u0631\u0627\u062a.</p>
+          ) : (
+            <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 10 }}>
+              <thead>
+                <tr>
+                  <Th>\u0627\u0644\u0628\u0637\u0648\u0644\u0629</Th>
+                  <Th>\u0627\u0644\u0644\u0627\u0639\u0628</Th>
+                  <Th>\u0627\u0644\u062c\u0648\u0644\u0627\u062a</Th>
+                  <Th>\u0627\u0644\u062d\u062c\u0645</Th>
+                  <Th>\u0635\u0627\u0641\u064a</Th>
+                  <Th>\u0627\u0644\u0633\u0628\u0628</Th>
+                  <Th>\u0625\u062c\u0631\u0627\u0621</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {flagged.map((f) => (
+                  <tr key={f.id}>
+                    <Td>{f.tournament?.titleEn ?? '\u2014'}</Td>
+                    <Td>{f.account?.username ?? '\u2014'}</Td>
+                    <Td>{f.rounds}</Td>
+                    <Td>{money(f.turnover, 'USD')}</Td>
+                    <Td>{money(f.net, 'USD')}</Td>
+                    <Td>{f.flagReason ?? '\u2014'}</Td>
+                    <Td>
+                      <button type="button" className="club-btn club-btn-ghost" onClick={() => clearFlag(f.tournament?.slug ?? '', f.accountId)}>\u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u062a\u0639\u0644\u064a\u0645</button>
+                    </Td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </Panel>
       )}
 

@@ -5,6 +5,7 @@ import { getClubAgent } from '@/lib/club/agent-auth';
 import { prisma } from '@/lib/db';
 import { money } from '@/lib/client';
 import { AgentSignOut } from '@/components/club/AgentSignOut';
+import { AgentPayoutForm } from '@/components/club/AgentPayoutForm';
 import type { Lang } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
@@ -16,7 +17,7 @@ export default async function ClubAgentPage() {
   const agent = await getClubAgent().catch(() => null);
   if (!agent) redirect('/club/agent/login');
 
-  const [accountCount, commissions, deposits, volume] = await Promise.all([
+  const [accountCount, commissions, deposits, volume, payoutRequests] = await Promise.all([
     prisma.clubAccount.count({ where: { agentId: agent.id } }),
     prisma.clubAgentCommission.findMany({
       where: { agentId: agent.id },
@@ -30,7 +31,12 @@ export default async function ClubAgentPage() {
       take: 50,
       include: { account: { select: { username: true } } }
     }),
-    prisma.clubDepositRequest.aggregate({ where: { agentId: agent.id, status: 'APPROVED' }, _sum: { amount: true }, _count: true })
+    prisma.clubDepositRequest.aggregate({ where: { agentId: agent.id, status: 'APPROVED' }, _sum: { amount: true }, _count: true }),
+    prisma.clubAgentPayoutRequest.findMany({
+      where: { agentId: agent.id },
+      orderBy: { createdAt: 'desc' },
+      take: 50
+    })
   ]);
 
   const currency = 'USD';
@@ -74,6 +80,23 @@ export default async function ClubAgentPage() {
           <div className="club-card-sub">{ar ? 'نسبة العمولة' : 'Commission rate'}</div>
           <div style={{ fontSize: 26, fontWeight: 800 }}>{(agent.commissionBps / 100).toFixed(2)}%</div>
         </div>
+      </div>
+
+      <div style={{ marginTop: 20 }}>
+        <AgentPayoutForm
+          lang={lang}
+          currency={currency}
+          balance={agent.balance}
+          requests={payoutRequests.map((r) => ({
+            id: r.id,
+            amount: r.amount,
+            method: r.method,
+            destination: r.destination,
+            status: r.status,
+            rejectionReason: r.rejectionReason,
+            createdAt: r.createdAt.toISOString()
+          }))}
+        />
       </div>
 
       <div className="club-section-head" style={{ marginTop: 26 }}>

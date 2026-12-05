@@ -257,8 +257,8 @@ describe('blackjack', () => {
 });
 
 describe('catalog integrity', () => {
-  it('ships ten original games with bilingual rules and a plausible RTP', () => {
-    expect(CLUB_GAMES.length).toBe(10);
+  it('ships sixteen original games with bilingual rules and a plausible RTP', () => {
+    expect(CLUB_GAMES.length).toBe(16);
     for (const g of CLUB_GAMES) {
       expect(g.rulesAr.length).toBeGreaterThan(0);
       expect(g.rulesEn.length).toBeGreaterThan(0);

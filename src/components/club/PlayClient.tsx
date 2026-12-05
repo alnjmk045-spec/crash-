@@ -71,6 +71,10 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
   const [side, setSide] = useState('player');
   const [dtSide, setDtSide] = useState('dragon');
   const [sicBet, setSicBet] = useState('big');
+  const [limboTarget, setLimboTarget] = useState(2);
+  const [towerDiff, setTowerDiff] = useState('medium');
+  const [towerLevels, setTowerLevels] = useState(3);
+  const [hiLoGuess, setHiLoGuess] = useState('higher');
 
   // blackjack state
   const [bj, setBj] = useState<{ id: string; player: string[]; dealer: string[]; done: boolean; value: number } | null>(null);
@@ -93,10 +97,16 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
         return { bet: dtSide };
       case 'SIC_BO':
         return { bet: sicBet };
+      case 'LIMBO':
+        return { target: limboTarget };
+      case 'TOWER':
+        return { difficulty: towerDiff, levels: towerLevels };
+      case 'HILO':
+        return { guess: hiLoGuess };
       default:
         return {};
     }
-  }, [game.game, betType, number, target, direction, autoCashout, mines, picks, rows, risk, side, dtSide, sicBet]);
+  }, [game.game, betType, number, target, direction, autoCashout, mines, picks, rows, risk, side, dtSide, sicBet, limboTarget, towerDiff, towerLevels, hiLoGuess]);
 
   const refreshBalance = useCallback(async () => {
     try {
@@ -313,7 +323,15 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
                   dtSide,
                   setDtSide,
                   sicBet,
-                  setSicBet
+                  setSicBet,
+                  limboTarget,
+                  setLimboTarget,
+                  towerDiff,
+                  setTowerDiff,
+                  towerLevels,
+                  setTowerLevels,
+                  hiLoGuess,
+                  setHiLoGuess
                 }}
               />
               <button
@@ -525,6 +543,81 @@ function ResultStage({ result, game, lang, currency }: { result: Round | null; g
         </div>
       )}
 
+      {game === 'LIMBO' && typeof o.crashPoint === 'number' && (
+        <div style={{ display: 'flex', gap: 26, alignItems: 'baseline' }}>
+          <div>
+            <div className="club-card-sub">{ar ? 'الهدف' : 'Target'}</div>
+            <div className="club-multiplier" style={{ fontSize: 26 }}>{Number(o.target).toFixed(2)}×</div>
+          </div>
+          <div>
+            <div className="club-card-sub">{ar ? 'النتيجة' : 'Drawn'}</div>
+            <div className="club-multiplier" style={{ fontSize: 26 }}>{Number(o.crashPoint).toFixed(2)}×</div>
+          </div>
+        </div>
+      )}
+
+      {game === 'TOWER' && typeof o.reached === 'number' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'center' }}>
+          <div className="club-multiplier">{Number(result.multiplier).toFixed(2)}×</div>
+          <div className="club-card-sub">
+            {ar ? 'الطوابق' : 'Floors'}: {o.reached as number}/{o.levels as number}
+            {o.busted ? (ar ? ' — سقطت' : ' — busted') : ''}
+          </div>
+        </div>
+      )}
+
+      {game === 'HILO' && typeof o.shown === 'string' && (
+        <div style={{ display: 'flex', gap: 18, alignItems: 'center' }}>
+          <div>
+            <div className="club-card-sub" style={{ marginBottom: 6 }}>{ar ? 'المعروضة' : 'Shown'}</div>
+            <CardFace card={o.shown as string} />
+          </div>
+          <div style={{ fontSize: 22, opacity: 0.6 }}>→</div>
+          <div>
+            <div className="club-card-sub" style={{ marginBottom: 6 }}>{ar ? 'التالية' : 'Next'}</div>
+            <CardFace card={o.next as string} />
+          </div>
+        </div>
+      )}
+
+      {game === 'CRAPS' && Array.isArray(o.rolls) && (
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+          {(o.rolls as number[]).map((d, i) => (
+            <div key={i} className="club-die" style={{ width: 46, height: 46, fontSize: 18 }}>
+              {d}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {game === 'POKER' && Array.isArray(o.player) && (
+        <div style={{ display: 'flex', gap: 22, flexWrap: 'wrap', justifyContent: 'center' }}>
+          <div>
+            <div className="club-card-sub" style={{ marginBottom: 6 }}>{ar ? 'أنت' : 'You'}</div>
+            <div className="club-hand">{(o.player as string[]).map((c, i) => <CardFace key={i} card={c} />)}</div>
+          </div>
+          <div>
+            <div className="club-card-sub" style={{ marginBottom: 6 }}>{ar ? 'الموزّع' : 'Dealer'}</div>
+            <div className="club-hand">{(o.dealer as string[]).map((c, i) => <CardFace key={i} card={c} />)}</div>
+          </div>
+        </div>
+      )}
+
+      {game === 'SLOTS' && Array.isArray(o.reels) && (
+        <div style={{ display: 'flex', gap: 10 }}>
+          {(o.reels as string[]).map((r, i) => (
+            <div
+              key={i}
+              className="club-die"
+              style={{ width: 78, height: 78, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+            >
+              {r}
+            </div>
+          ))}
+        </div>
+      )}
+
+
       {game === 'WHEEL' && (
         <div className="club-multiplier">{Number(result.multiplier).toFixed(2)}×</div>
       )}
@@ -568,6 +661,14 @@ type Ctl = {
   setDtSide: (v: string) => void;
   sicBet: string;
   setSicBet: (v: string) => void;
+  limboTarget: number;
+  setLimboTarget: (v: number) => void;
+  towerDiff: string;
+  setTowerDiff: (v: string) => void;
+  towerLevels: number;
+  setTowerLevels: (v: number) => void;
+  hiLoGuess: string;
+  setHiLoGuess: (v: string) => void;
 };
 
 function GameControls(c: Ctl) {
@@ -774,6 +875,113 @@ function GameControls(c: Ctl) {
                 {l}
               </button>
             ))}
+          </div>
+        </div>
+      );
+
+    case 'LIMBO':
+      return (
+        <div className="club-field">
+          <label>{ar ? 'المضاعف المستهدف' : 'Target multiplier'}</label>
+          <input
+            className="club-input"
+            type="number"
+            min={1.01}
+            max={1000}
+            step={0.01}
+            value={c.limboTarget}
+            onChange={(e) => c.setLimboTarget(Number(e.target.value))}
+          />
+          <div className="club-chip-row" style={{ marginBlockStart: 8 }}>
+            {[1.5, 2, 5, 10, 100].map((v) => (
+              <button key={v} type="button" className="club-chip" {...chip(c.limboTarget === v)} onClick={() => c.setLimboTarget(v)}>
+                {v}x
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+
+    case 'TOWER':
+      return (
+        <>
+          <div className="club-field">
+            <label>{ar ? 'الصعوبة' : 'Difficulty'}</label>
+            <div className="club-chip-row">
+              {[
+                ['easy', ar ? 'سهل 3/4' : 'Easy 3/4'],
+                ['medium', ar ? 'متوسط 2/3' : 'Medium 2/3'],
+                ['hard', ar ? 'صعب 1/2' : 'Hard 1/2']
+              ].map(([k, l]) => (
+                <button key={k} type="button" className="club-chip" {...chip(c.towerDiff === k)} onClick={() => c.setTowerDiff(k)}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="club-field">
+            <label>{ar ? 'عدد الطوابق' : 'Floors'}</label>
+            <input
+              className="club-input"
+              type="number"
+              min={1}
+              max={10}
+              value={c.towerLevels}
+              onChange={(e) => c.setTowerLevels(Number(e.target.value))}
+            />
+          </div>
+        </>
+      );
+
+    case 'HILO':
+      return (
+        <div className="club-field">
+          <label>{ar ? 'توقعك' : 'Your guess'}</label>
+          <div className="club-chip-row">
+            {[
+              ['higher', ar ? 'أعلى' : 'Higher'],
+              ['lower', ar ? 'أقل' : 'Lower']
+            ].map(([k, l]) => (
+              <button key={k} type="button" className="club-chip" {...chip(c.hiLoGuess === k)} onClick={() => c.setHiLoGuess(k)}>
+                {l}
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+
+    case 'CRAPS':
+      return (
+        <div className="club-field">
+          <label>{ar ? 'الرهان' : 'Bet'}</label>
+          <div className="club-chip-row">
+            <button type="button" className="club-chip" data-on="true">
+              {ar ? 'خط المرور 1:1' : 'Pass line 1:1'}
+            </button>
+          </div>
+        </div>
+      );
+
+    case 'POKER':
+      return (
+        <div className="club-field">
+          <label>{ar ? 'الرهان' : 'Bet'}</label>
+          <div className="club-chip-row">
+            <button type="button" className="club-chip" data-on="true">
+              {ar ? 'ضد الموزّع' : 'Against the dealer'}
+            </button>
+          </div>
+        </div>
+      );
+
+    case 'SLOTS':
+      return (
+        <div className="club-field">
+          <label>{ar ? 'خط الدفع' : 'Payline'}</label>
+          <div className="club-chip-row">
+            <button type="button" className="club-chip" data-on="true">
+              {ar ? 'خط واحد — 3 بكرات' : 'One line — 3 reels'}
+            </button>
           </div>
         </div>
       );

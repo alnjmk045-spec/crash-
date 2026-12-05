@@ -5,6 +5,7 @@ import { CLUB_MONEY } from './money';
 import { clubLiveMode, assertCanPlay } from './compliance';
 import { creditClubWallet, debitClubWallet, ensureClubWallet } from './wallet';
 import { clubAudit } from './audit';
+import { recordTournamentProgress } from './tournaments';
 import {
   blackjackAction,
   dealBlackjack,
@@ -161,6 +162,12 @@ export async function playClubRound(input: ClubPlayInput) {
           note: `${meta.titleEn} payout`
         });
       }
+      await recordTournamentProgress(tx, account.id, {
+        game,
+        stake,
+        payout,
+        multiplier: result.multiplier
+      });
       return tx.clubGameRound.create({
         data: {
           accountId: account.id,

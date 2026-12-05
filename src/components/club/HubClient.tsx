@@ -8,7 +8,7 @@ import type { Lang } from '@/lib/i18n';
 type Game = {
   slug: string;
   game: string;
-  category: 'CLASSIC' | 'CRASH' | 'TABLE';
+  category: 'CLASSIC' | 'CRASH' | 'TABLE' | 'SLOTS';
   title: string;
   tagline: string;
   icon: string;
@@ -21,8 +21,8 @@ type Recent = { slug: string; game: string; stake: number; payout: number; creat
 const FAV_KEY = 'fortress_club_favorites';
 
 const CAT_LABEL = {
-  ar: { ALL: 'الكل', CLASSIC: 'طاولة كلاسيكية', CRASH: 'كراش وسرعة', TABLE: 'طاولة' },
-  en: { ALL: 'All', CLASSIC: 'Classic', CRASH: 'Crash & speed', TABLE: 'Table' }
+  ar: { ALL: 'الكل', CLASSIC: 'طاولة كلاسيكية', CRASH: 'كراش وسرعة', TABLE: 'طاولة', SLOTS: 'سلوتس' },
+  en: { ALL: 'All', CLASSIC: 'Classic', CRASH: 'Crash & speed', TABLE: 'Table', SLOTS: 'Slots' }
 };
 
 export function HubClient({
@@ -90,7 +90,7 @@ export function HubClient({
           aria-label={ar ? 'بحث' : 'Search'}
         />
         <div className="club-chip-row">
-          {(['ALL', 'CLASSIC', 'CRASH', 'TABLE'] as const).map((c) => (
+          {(['ALL', 'CLASSIC', 'CRASH', 'TABLE', 'SLOTS'] as const).map((c) => (
             <button key={c} type="button" className="club-chip" data-on={cat === c} onClick={() => setCat(c)}>
               {CAT_LABEL[lang][c]}
             </button>

@@ -24,6 +24,7 @@ const T = {
     withdraw: 'سحب',
     account: 'حسابي',
     agent: 'الوكلاء',
+    tournaments: 'البطولات',
     signIn: 'دخول',
     signOut: 'خروج',
     register: 'حساب جديد',
@@ -40,6 +41,7 @@ const T = {
     withdraw: 'Withdraw',
     account: 'Account',
     agent: 'Agents',
+    tournaments: 'Tournaments',
     signIn: 'Sign in',
     signOut: 'Sign out',
     register: 'Create account',
@@ -63,6 +65,7 @@ export function ClubShell({ lang, account, wallet, agent, mode, children }: Prop
     { href: '/club/wallet', label: t.wallet },
     { href: '/club/deposit', label: t.deposit },
     { href: '/club/withdraw', label: t.withdraw },
+    { href: '/club/tournaments', label: t.tournaments },
     { href: '/club/account', label: t.account },
     { href: '/club/agent', label: t.agent }
   ];

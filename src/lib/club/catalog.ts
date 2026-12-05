@@ -6,7 +6,7 @@ import type { ClubGameKey } from '@prisma/client';
  * buttons. Provider-backed slots are documented as pending contracts in
  * docs/CLUB_PROVIDERS.md and are not listed here until an adapter is live.
  */
-export type ClubCategory = 'CLASSIC' | 'CRASH' | 'TABLE';
+export type ClubCategory = 'CLASSIC' | 'CRASH' | 'TABLE' | 'SLOTS';
 
 export type ClubGame = {
   slug: string;
@@ -285,6 +285,156 @@ export const CLUB_GAMES: ClubGame[] = [
       'You win stake × the multiplier of the landing segment.',
       'The theoretical return is 97.08%.'
     ]
+  },
+  {
+    slug: 'limbo',
+    game: 'LIMBO',
+    category: 'CRASH',
+    titleAr: 'ليمبو',
+    titleEn: 'Limbo',
+    taglineAr: 'اختر المضاعف — حتى 1000×',
+    taglineEn: 'Pick your multiplier — up to 1000×',
+    icon: '🚀',
+    accent: 'from-sky-500/30 via-cyan-500/20 to-teal-500/10',
+    rtp: '97.00%',
+    rtpValue: 0.97,
+    rulesAr: [
+      'تختار مضاعفًا مستهدفًا بين 1.01× و1000×.',
+      'يُسحب «نقطة انفجار» عشوائية موثّقة بنفس توزيع لعبة كراش.',
+      'تربح إذا وصلت نقطة الانفجار إلى المضاعف المستهدف أو تجاوزته.',
+      'المكافأة = الرهان × المضاعف المستهدف، والعائد النظري 97% لأي هدف.'
+    ],
+    rulesEn: [
+      'You pick a target multiplier between 1.01× and 1000×.',
+      'A provably-fair crash point is drawn from the same distribution as Crash.',
+      'You win if the crash point reaches or exceeds your target.',
+      'Payout = stake × target. The theoretical return is 97% at every target.'
+    ]
+  },
+  {
+    slug: 'tower',
+    game: 'TOWER',
+    category: 'CRASH',
+    titleAr: 'البرج',
+    titleEn: 'Tower',
+    taglineAr: 'اصعد الطوابق واختر التحدي',
+    taglineEn: 'Climb the floors, pick your difficulty',
+    icon: '🏰',
+    accent: 'from-emerald-500/30 via-green-500/20 to-lime-500/10',
+    rtp: '97.00%',
+    rtpValue: 0.97,
+    rulesAr: [
+      'اختر الصعوبة (سهل: 3 خلايا آمنة من 4، متوسط: 2 من 3، صعب: 1 من 2).',
+      'اختر عدد الطوابق من 1 إلى 10.',
+      'كل طابق تتجاوزه يضاعف رصيدك حسب 1/احتمال النجاة.',
+      'تُطبّق حافة المنزل 3% مرة واحدة عند التسوية، لا في كل طابق.'
+    ],
+    rulesEn: [
+      'Choose difficulty (easy: 3 safe of 4, medium: 2 of 3, hard: 1 of 2).',
+      'Choose between 1 and 10 floors.',
+      'Each cleared floor multiplies your balance by 1 / survival chance.',
+      'The 3% house edge is applied once at settlement, not per floor.'
+    ]
+  },
+  {
+    slug: 'hi-lo',
+    game: 'HILO',
+    category: 'TABLE',
+    titleAr: 'هاي-لو',
+    titleEn: 'Hi-Lo',
+    taglineAr: 'أعلى أم أقل؟ الاحتمال معلن',
+    taglineEn: 'Higher or lower? The odds are published',
+    icon: '🃏',
+    accent: 'from-indigo-500/30 via-blue-500/20 to-sky-500/10',
+    rtp: '97.00%',
+    rtpValue: 0.97,
+    rulesAr: [
+      'تُعرض ورقة واحدة من مجموعة واحدة (52 ورقة).',
+      'تتوقع أن تكون الورقة التالية أعلى أو أقل.',
+      'التعادل يخسر، والمضاعف = 0.97 ÷ احتمال الفوز المعلن.',
+      'إذا كان التوقع مستحيلًا (أعلى من K أو أقل من A) يُرد الرهان كاملًا.'
+    ],
+    rulesEn: [
+      'One card is shown from a single 52-card deck.',
+      'You predict whether the next card is higher or lower.',
+      'Ties lose. The multiplier is 0.97 ÷ the published win chance.',
+      'An impossible guess (higher than a King, lower than an Ace) is void and refunded.'
+    ]
+  },
+  {
+    slug: 'craps',
+    game: 'CRAPS',
+    category: 'TABLE',
+    titleAr: 'كريبس',
+    titleEn: 'Craps',
+    taglineAr: 'خط المرور — 98.6% عائد',
+    taglineEn: 'Pass line — 98.6% return',
+    icon: '🎲',
+    accent: 'from-rose-500/30 via-red-500/20 to-orange-500/10',
+    rtp: '98.60%',
+    rtpValue: 0.986,
+    rulesAr: [
+      'رمية الافتتاح: 7 أو 11 تفوز فورًا، و2 أو 3 أو 12 تخسر فورًا.',
+      'أي رقم آخر يصبح «النقطة».',
+      'يستمر الرمي حتى تتكرر النقطة (فوز) أو يظهر 7 (خسارة).',
+      'الرهان يدفع 1:1، والعائد النظري 98.6%.'
+    ],
+    rulesEn: [
+      'Come-out roll: 7 or 11 wins immediately; 2, 3 or 12 loses immediately.',
+      'Any other total becomes the point.',
+      'Rolling continues until the point repeats (win) or a 7 appears (lose).',
+      'The bet pays 1:1. Theoretical return is 98.6%.'
+    ]
+  },
+  {
+    slug: 'poker',
+    game: 'POKER',
+    category: 'TABLE',
+    titleAr: 'بوكر ثلاث أوراق',
+    titleEn: 'Three-Card Poker',
+    taglineAr: 'أنت ضد الموزّع',
+    taglineEn: 'You against the dealer',
+    icon: '♠️',
+    accent: 'from-slate-500/30 via-zinc-500/20 to-stone-500/10',
+    rtp: '95.61%',
+    rtpValue: 0.9561,
+    rulesAr: [
+      'تأخذ أنت والموزّع ثلاث أوراق لكل منهما من مجموعة واحدة.',
+      'ترتيب الأيدي: أعلى ورقة، زوج، فلاش، ستريت، ثلاث متشابهة، ستريت فلاش.',
+      'تربح إذا تفوّقت يدك على الموزّع، والتعادل يرد الرهان.',
+      'جدول الدفع: زوج 1.3×، فلاش 3.3×، ستريت 5.2×، ثلاث 21×، ستريت فلاش 27.5×.'
+    ],
+    rulesEn: [
+      'You and the dealer each get three cards from a single deck.',
+      'Hand order: high card, pair, flush, straight, three of a kind, straight flush.',
+      'You win if your hand beats the dealer; a tie returns the stake.',
+      'Paytable: pair 1.3×, flush 3.3×, straight 5.2×, trips 21×, straight flush 27.5×.'
+    ]
+  },
+  {
+    slug: 'slots',
+    game: 'SLOTS',
+    category: 'SLOTS',
+    titleAr: 'سلوتس FORTRESS',
+    titleEn: 'FORTRESS Slots',
+    taglineAr: '3 بكرات — خط دفع واحد — 95.5% عائد',
+    taglineEn: '3 reels — one payline — 95.5% return',
+    icon: '🎰',
+    accent: 'from-amber-500/30 via-yellow-500/20 to-orange-500/10',
+    rtp: '95.51%',
+    rtpValue: 0.9551,
+    rulesAr: [
+      'ثلاث بكرات، وكل بكرة مستقلة وموزونة.',
+      'ثلاثة رموز متشابهة تدفع حسب الجدول: كرزة 10.5×، ليمون 12.6×، جرس 21×، بار 42×، سبعة 115×، ألماسة 230×.',
+      'كرزتان فقط تدفعان 1×.',
+      'لا يوجد wild ولا scatter ولا جاكبوت تدريجي — العائد المعلن هو العائد الحقيقي.'
+    ],
+    rulesEn: [
+      'Three independent, weighted reels.',
+      'Three matching symbols pay per the table: cherry 10.5×, lemon 12.6×, bell 21×, bar 42×, seven 115×, diamond 230×.',
+      'Exactly two cherries pay 1×.',
+      'No wild, no scatter, no progressive jackpot — the published RTP is the real RTP.'
+    ]
   }
 ];
 
@@ -309,6 +459,13 @@ export const CLUB_CATEGORIES: { key: ClubCategory; titleAr: string; titleEn: str
     titleEn: 'More Tables',
     blurbAr: 'بلاك جاك وباكارات ضمن طاولات متعددة.',
     blurbEn: 'Blackjack and Baccarat among the table lineup.'
+  },
+  {
+    key: 'SLOTS',
+    titleAr: 'سلوتس',
+    titleEn: 'Slots',
+    blurbAr: 'سلوتس أصلية بثلاث بكرات وخط دفع واحد وعائد معلن.',
+    blurbEn: 'Original three-reel slots with one payline and a published RTP.'
   }
 ];
 
