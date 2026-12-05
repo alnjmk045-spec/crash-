@@ -52,6 +52,17 @@ export async function getVapid(): Promise<{ publicKey: string; privateKey: strin
   return cached;
 }
 
+/**
+ * Whether background push can actually run, without generating keys as a side
+ * effect. The platform self-generates VAPID keys on first use, so a console that
+ * only looks at env vars reports "not configured" for a working setup.
+ */
+export async function pushConfigured(): Promise<boolean> {
+  if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) return true;
+  const [pub, priv] = await Promise.all([readSetting(PUB_KEY), readSetting(PRIV_KEY)]);
+  return Boolean(pub && priv);
+}
+
 export type PushPayload = {
   title: string;
   body?: string;
