@@ -141,7 +141,7 @@ describe('offerwall surfaces', () => {
   it('gives admins conversions and a write-only secret field', () => {
     const route = src('app/api/admin/offerwall/route.ts');
     expect(route).toContain("requirePermission(user, 'reports.read')");
-    expect(route).toContain("requirePermission(user, 'settings.write')");
+    expect(route).toContain("requirePermission(user, 'ads.manage')");
     expect(route).toContain('secretSet');
     expect(route).not.toContain('secret: config.networks');
     expect(src('app/admin/offerwall/page.tsx')).toContain('type="password"');

@@ -22,7 +22,7 @@ describe('polls', () => {
 
   it('needs login to vote, settings.write to create', () => {
     expect(src('app/api/polls/[id]/vote/route.ts')).toContain('requireUser');
-    expect(src('app/api/admin/polls/route.ts')).toContain("requirePermission(user, 'settings.write')");
+    expect(src('app/api/admin/polls/route.ts')).toContain("requirePermission(user, 'community.moderate')");
     expect(src('components/admin/nav.ts')).toContain('/admin/polls');
     expect(src('app/polls/page.tsx')).toContain('/api/polls');
   });

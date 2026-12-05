@@ -60,7 +60,7 @@ describe('autopilot content', () => {
     const migration = 'prisma/migrations/20261239000000_autopilot_drafts/migration.sql';
     expect(existsSync(join(__dirname, '..', migration))).toBe(true);
     expect(repo(migration)).toContain('CREATE TABLE IF NOT EXISTS "AutopilotDraft"');
-    expect(src('app/api/admin/autopilot/content/route.ts')).toContain("requirePermission(user, 'settings.write')");
+    expect(src('app/api/admin/autopilot/content/route.ts')).toContain("requirePermission(user, 'videos.moderate')");
   });
 
   it('never touches money or earnings code', () => {

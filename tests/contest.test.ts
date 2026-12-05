@@ -44,7 +44,7 @@ describe('contests', () => {
 
   it('is public to read, settings.write to create, and linked in admin nav', () => {
     expect(src('app/api/contest/route.ts')).not.toContain('requireUser');
-    expect(src('app/api/admin/contest/route.ts')).toContain("requirePermission(user, 'settings.write')");
+    expect(src('app/api/admin/contest/route.ts')).toContain("requirePermission(user, 'games.manage')");
     expect(src('components/admin/nav.ts')).toContain('/admin/contest');
     expect(src('app/contest/page.tsx')).toContain('/api/contest');
   });

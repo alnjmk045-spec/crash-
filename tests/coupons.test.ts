@@ -23,7 +23,7 @@ describe('coupons', () => {
 
   it('requires login to claim, staff settings.write to create', () => {
     expect(src('app/api/coupons/[id]/claim/route.ts')).toContain('requireUser');
-    expect(src('app/api/admin/coupons/route.ts')).toContain("requirePermission(user, 'settings.write')");
+    expect(src('app/api/admin/coupons/route.ts')).toContain("requirePermission(user, 'ads.manage')");
     expect(src('components/admin/nav.ts')).toContain('/admin/coupons');
   });
 

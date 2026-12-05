@@ -91,7 +91,7 @@ describe('image posts in the feed', () => {
 
   it('publishes only through a staff-gated route, and always published', () => {
     const route = src('app/api/admin/autopilot/publish/route.ts');
-    expect(route).toContain("requirePermission(user, 'settings.write')");
+    expect(route).toContain("requirePermission(user, 'videos.moderate')");
     expect(route).toContain("mediaKind: 'IMAGE'");
     expect(route).toContain("status: 'PUBLISHED'");
     expect(route).toContain('isSafeMediaUrl');

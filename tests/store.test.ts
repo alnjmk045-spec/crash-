@@ -32,7 +32,7 @@ describe('digital-services store', () => {
 
   it('needs a signed-in member to request and settings.write to manage', () => {
     expect(src('app/api/store/orders/route.ts')).toContain('requireUser');
-    expect(src('app/api/admin/store/route.ts')).toContain("requirePermission(user, 'settings.write')");
+    expect(src('app/api/admin/store/route.ts')).toContain("requirePermission(user, 'earnings.review')");
     expect(src('components/admin/nav.ts')).toContain('/admin/store');
     expect(src('app/store/page.tsx')).toContain('/api/store/orders');
   });
