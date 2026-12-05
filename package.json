@@ -18,7 +18,7 @@
     "smoke": "tsx tests/smoke.ts",
     "postinstall": "prisma generate",
     "seed:followers": "tsx scripts/seed-owner-followers.ts",
-    "vercel-build": "prisma generate && (prisma migrate deploy || echo \"WARN: migrate deploy skipped\") && next build"
+    "vercel-build": "prisma generate && { if [ \"$VERCEL_ENV\" = \"production\" ]; then n=0; until prisma migrate deploy; do n=$((n+1)); echo \"migrate retry $n\"; [ $n -ge 6 ] && exit 1; sleep 12; done; else echo \"skip migrate: VERCEL_ENV=$VERCEL_ENV\"; fi; } && next build"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
