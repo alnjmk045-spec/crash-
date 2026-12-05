@@ -2,13 +2,15 @@ import { requireUser } from '@/lib/auth';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { handleError, ok, readJson } from '@/lib/http';
 import { prisma } from '@/lib/db';
-import { addPostComment, commentSchema } from '@/lib/community';
+import { addPostComment, commentSchema, getPostForViewer } from '@/lib/community';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
   try {
+    // Reading comments goes through the post guard: a closed group's thread is not readable by id.
+    await getPostForViewer(params.id).catch(() => null);
     const rows = await prisma.postComment.findMany({
       where: { postId: params.id, hidden: false },
       orderBy: { createdAt: 'asc' },

@@ -299,19 +299,39 @@ export async function createPost(userId: string, input: z.infer<typeof postSchem
   return post;
 }
 
+/**
+ * A post inside a RESTRICTED space is only visible to that space's members and
+ * owner. Called on every read path (page, like, comment) so a direct id cannot
+ * be used to read a closed group.
+ */
+export async function assertCanReadPost(post: { id: string; spaceId: string | null; authorId: string }, viewerId?: string | null) {
+  if (!post.spaceId) return;
+  const space = await prisma.communitySpace.findUnique({
+    where: { id: post.spaceId },
+    select: { visibility: true, ownerId: true, members: viewerId ? { where: { userId: viewerId }, select: { role: true } } : false }
+  });
+  if (!space) return;
+  const isMember = Boolean(viewerId && space.members && space.members.length > 0);
+  if (!canReadSpace({ visibility: space.visibility, ownerId: space.ownerId, viewerId, isMember })) {
+    throw new ApiError(404, 'المنشور غير موجود / Post not found', 'POST_NOT_FOUND');
+  }
+}
+
 export async function getPostForViewer(postId: string, viewerId?: string | null) {
   const post = await prisma.post.findUnique({ where: { id: postId }, include: postInclude });
   if (!post) throw new ApiError(404, 'المنشور غير موجود / Post not found', 'POST_NOT_FOUND');
   if (post.status === 'REMOVED' && post.authorId !== viewerId) {
     throw new ApiError(404, 'المنشور غير موجود / Post not found', 'POST_NOT_FOUND');
   }
+  await assertCanReadPost(post, viewerId);
   return post;
 }
 
 /** Idempotent like toggle; the counter is moved in the same transaction as the row. */
 export async function togglePostLike(postId: string, userId: string) {
-  const post = await prisma.post.findUnique({ where: { id: postId }, select: { id: true, authorId: true, status: true } });
+  const post = await prisma.post.findUnique({ where: { id: postId }, select: { id: true, authorId: true, status: true, spaceId: true } });
   if (!post || post.status !== 'PUBLISHED') throw new ApiError(404, 'المنشور غير موجود / Post not found', 'POST_NOT_FOUND');
+  await assertCanReadPost(post, userId);
 
   const existing = await prisma.postLike.findUnique({ where: { postId_userId: { postId, userId } } });
   if (existing) {
@@ -339,8 +359,9 @@ export async function togglePostLike(postId: string, userId: string) {
 }
 
 export async function addPostComment(postId: string, userId: string, input: z.infer<typeof commentSchema>) {
-  const post = await prisma.post.findUnique({ where: { id: postId }, select: { id: true, authorId: true, status: true } });
+  const post = await prisma.post.findUnique({ where: { id: postId }, select: { id: true, authorId: true, status: true, spaceId: true } });
   if (!post || post.status !== 'PUBLISHED') throw new ApiError(404, 'المنشور غير موجود / Post not found', 'POST_NOT_FOUND');
+  await assertCanReadPost(post, userId);
 
   let parentId: string | null = input.parentId || null;
   if (parentId) {
