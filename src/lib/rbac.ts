@@ -37,7 +37,9 @@ export const PERMISSIONS = {
   'balance.request': 'طلب إضافة رصيد (يحتاج موافقة الإدارة العليا)',
   'staff.daily': 'تقديم التقرير اليومي وتسجيل الحضور',
   'staff.daily.read': 'عرض تقارير وحضور كل الموظفين',
-  'hiring.manage': 'إدارة الوظائف وطلبات التوظيف'
+  'hiring.manage': 'إدارة الوظائف وطلبات التوظيف',
+  'community.moderate': 'إشراف على المجتمع (حذف منشورات وتعليقات)',
+  'help.manage': 'إدارة مركز المساعدة والمقالات'
 } as const;
 
 export type Permission = keyof typeof PERMISSIONS;
@@ -70,11 +72,11 @@ export const DEPARTMENTS: Record<string, { labelAr: string; permissions: Permiss
   },
   content_review: {
     labelAr: 'مراجعة المحتوى',
-    permissions: ['staff.daily', 'videos.read', 'videos.moderate', 'comments.moderate', 'reports.read', 'reports.resolve']
+    permissions: ['staff.daily', 'videos.read', 'videos.moderate', 'comments.moderate', 'community.moderate', 'reports.read', 'reports.resolve']
   },
   customer_support: {
     labelAr: 'خدمة العملاء',
-    permissions: ['staff.daily', 'support.read', 'support.reply', 'users.read', 'reports.read']
+    permissions: ['staff.daily', 'support.read', 'support.reply', 'help.manage', 'users.read', 'reports.read']
   },
   ads_management: {
     labelAr: 'إدارة الإعلانات',

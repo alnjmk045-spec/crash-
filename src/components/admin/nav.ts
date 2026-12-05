@@ -98,6 +98,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/admin/security', label: 'الأمان', perm: 'audit.read', icon: ICON.shield },
       { href: '/admin/audit', label: 'سجل العمليات', perm: 'audit.read', icon: ICON.list },
       { href: '/admin/app-update', label: 'تحديث التطبيق', perm: 'settings.read', icon: ICON.download },
+      { href: '/admin/help', label: 'مركز المساعدة', perm: 'help.manage', icon: ICON.list },
       { href: '/admin/settings', label: 'الإعدادات', perm: 'settings.read', icon: ICON.cog }
     ]
   }
