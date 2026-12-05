@@ -394,29 +394,49 @@ export async function GET(req: Request, { params }: Ctx) {
         }
         const dbLatencyMs = Date.now() - dbStart;
 
-        const [migrations, counts, lastAudit] = await Promise.all([
-          prisma
-            .$queryRaw<{ migration_name: string; finished_at: Date | null }[]>`
-              SELECT migration_name, finished_at
-              FROM "_prisma_migrations"
-              WHERE finished_at IS NOT NULL
-              ORDER BY finished_at DESC
-              LIMIT 5
-            `
-            .catch(() => []),
-          Promise.all([
+        // Every read below reports its own failure. A failed count must never
+        // arrive as 0: "we could not read it" and "it is zero" are different
+        // facts, and this page exists to be believed.
+        let migrations: { migration_name: string; finished_at: Date | null }[] = [];
+        let migrationsError: string | null = null;
+        try {
+          migrations = await prisma.$queryRaw<{ migration_name: string; finished_at: Date | null }[]>`
+            SELECT migration_name, finished_at
+            FROM "_prisma_migrations"
+            WHERE finished_at IS NOT NULL
+            ORDER BY finished_at DESC
+            LIMIT 5
+          `;
+        } catch (e) {
+          migrationsError = e instanceof Error ? e.message.slice(0, 200) : 'MIGRATIONS_UNREADABLE';
+        }
+
+        let counts: { users: number; videos: number; openTickets: number; pendingPayouts: number; openReports: number } | null = null;
+        let countsError: string | null = null;
+        try {
+          const [users, videos, openTickets, pendingPayouts, openReports] = await Promise.all([
             prisma.user.count(),
             prisma.video.count(),
             prisma.supportTicket.count({ where: { status: 'OPEN' } }),
             prisma.payout.count({ where: { status: 'REQUESTED' } }),
             prisma.report.count({ where: { status: 'OPEN' } })
-          ]).catch(() => [0, 0, 0, 0, 0]),
-          prisma.auditLog
-            .findMany({ orderBy: { createdAt: 'desc' }, take: 5, select: { action: true, createdAt: true, targetType: true } })
-            .catch(() => [])
-        ]);
+          ]);
+          counts = { users, videos, openTickets, pendingPayouts, openReports };
+        } catch (e) {
+          countsError = e instanceof Error ? e.message.slice(0, 200) : 'COUNTS_UNREADABLE';
+        }
 
-        const [users, videos, openTickets, pendingPayouts, openReports] = counts as number[];
+        let lastAudit: { action: string; createdAt: Date; targetType: string | null }[] = [];
+        let lastAuditError: string | null = null;
+        try {
+          lastAudit = await prisma.auditLog.findMany({
+            orderBy: { createdAt: 'desc' },
+            take: 5,
+            select: { action: true, createdAt: true, targetType: true }
+          });
+        } catch (e) {
+          lastAuditError = e instanceof Error ? e.message.slice(0, 200) : 'AUDIT_UNREADABLE';
+        }
 
         return ok({
           runtime: {
@@ -427,7 +447,7 @@ export async function GET(req: Request, { params }: Ctx) {
             branch: process.env.VERCEL_GIT_COMMIT_REF ?? null,
             uptimeSeconds: Math.round(process.uptime())
           },
-          database: { ok: dbOk, latencyMs: dbLatencyMs, error: dbError, migrations },
+          database: { ok: dbOk, latencyMs: dbLatencyMs, error: dbError, migrations, migrationsError },
           config: {
             storage: storageConfigured(),
             email: emailConfigured(),
@@ -436,8 +456,10 @@ export async function GET(req: Request, { params }: Ctx) {
             aiProvider: Boolean(process.env.OPENAI_API_KEY || process.env.ANTHROPIC_API_KEY),
             push: Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY)
           },
-          counts: { users, videos, openTickets, pendingPayouts, openReports },
-          lastAudit
+          counts,
+          countsError,
+          lastAudit,
+          lastAuditError
         });
       }
       case 'fraud': {

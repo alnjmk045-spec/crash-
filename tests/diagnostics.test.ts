@@ -32,7 +32,17 @@ describe('system diagnostics', () => {
   it('requires a permission and degrades instead of failing when a read breaks', () => {
     expect(api).toContain("case 'diagnostics': {\n        await requirePermission(actor, 'settings.read');");
     expect(api).toContain("dbError = e instanceof Error ? e.message.slice(0, 200) : 'DB_UNREACHABLE'");
-    expect(api).toContain('.catch(() => [])');
+    expect(api).toContain('migrationsError');
+    expect(api).toContain('countsError');
+    expect(api).toContain('lastAuditError');
+    // A failed read must never be flattened into an empty list or a zero.
+    expect(api).not.toContain('.catch(() => [])');
+  });
+
+  it('shows a failed probe as a failure, never as a zero', () => {
+    expect(page).toContain('لا نعرض صفرًا مكان قراءة فاشلة');
+    expect(page).toContain('تعذّرت قراءة جدول الترحيلات');
+    expect(page).toContain('تعذّرت قراءة سجل العمليات');
   });
 
   it('says that "configured" does not mean "working"', () => {

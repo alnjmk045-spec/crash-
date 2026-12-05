@@ -16,6 +16,7 @@ type Payload = {
     latencyMs: number;
     error: string | null;
     migrations: { migration_name: string; finished_at: string | null }[];
+    migrationsError: string | null;
   };
   config: {
     storage: boolean;
@@ -25,8 +26,10 @@ type Payload = {
     aiProvider: boolean;
     push: boolean;
   };
-  counts: { users: number; videos: number; openTickets: number; pendingPayouts: number; openReports: number };
+  counts: { users: number; videos: number; openTickets: number; pendingPayouts: number; openReports: number } | null;
+  countsError: string | null;
   lastAudit: { action: string; createdAt: string; targetType: string | null }[];
+  lastAuditError: string | null;
 };
 
 const CONFIG_LABEL: Record<keyof Payload['config'], string> = {
@@ -82,8 +85,10 @@ export default function DiagnosticsPage() {
               {data.database.error && <span className="text-xs text-red-300">{data.database.error}</span>}
             </div>
             <h4 className="heading mt-4 mb-2 text-xs">آخر الترحيلات المطبَّقة</h4>
-            {data.database.migrations.length === 0 ? (
-              <p className="muted text-sm">لا توجد بيانات ترحيلات مقروءة.</p>
+            {data.database.migrationsError ? (
+              <p className="text-sm text-red-300">تعذّرت قراءة جدول الترحيلات: {data.database.migrationsError}</p>
+            ) : data.database.migrations.length === 0 ? (
+              <p className="muted text-sm">جدول الترحيلات فارغ.</p>
             ) : (
               <ul className="space-y-1 text-xs">
                 {data.database.migrations.map((m) => (
@@ -113,18 +118,26 @@ export default function DiagnosticsPage() {
 
           <Panel>
             <h3 className="heading mb-3 text-sm">أرقام الآن</h3>
-            <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">
-              <div><div className="muted text-xs">المستخدمون</div><div className="text-lg font-bold">{data.counts.users}</div></div>
-              <div><div className="muted text-xs">الفيديوهات</div><div className="text-lg font-bold">{data.counts.videos}</div></div>
-              <div><div className="muted text-xs">تذاكر مفتوحة</div><div className="text-lg font-bold">{data.counts.openTickets}</div></div>
-              <div><div className="muted text-xs">سحب معلّق</div><div className="text-lg font-bold">{data.counts.pendingPayouts}</div></div>
-              <div><div className="muted text-xs">بلاغات مفتوحة</div><div className="text-lg font-bold">{data.counts.openReports}</div></div>
-            </div>
+            {data.countsError || !data.counts ? (
+              <p className="text-sm text-red-300">
+                تعذّرت قراءة الأرقام: {data.countsError ?? 'لا توجد بيانات'} — لا نعرض صفرًا مكان قراءة فاشلة.
+              </p>
+            ) : (
+              <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">
+                <div><div className="muted text-xs">المستخدمون</div><div className="text-lg font-bold">{data.counts.users}</div></div>
+                <div><div className="muted text-xs">الفيديوهات</div><div className="text-lg font-bold">{data.counts.videos}</div></div>
+                <div><div className="muted text-xs">تذاكر مفتوحة</div><div className="text-lg font-bold">{data.counts.openTickets}</div></div>
+                <div><div className="muted text-xs">سحب معلّق</div><div className="text-lg font-bold">{data.counts.pendingPayouts}</div></div>
+                <div><div className="muted text-xs">بلاغات مفتوحة</div><div className="text-lg font-bold">{data.counts.openReports}</div></div>
+              </div>
+            )}
           </Panel>
 
           <Panel>
             <h3 className="heading mb-3 text-sm">آخر العمليات</h3>
-            {data.lastAudit.length === 0 ? (
+            {data.lastAuditError ? (
+              <p className="text-sm text-red-300">تعذّرت قراءة سجل العمليات: {data.lastAuditError}</p>
+            ) : data.lastAudit.length === 0 ? (
               <p className="muted text-sm">لا توجد عمليات مسجّلة.</p>
             ) : (
               <table className="w-full text-sm">
