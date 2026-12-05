@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api, ApiClientError } from '@/lib/client';
 import { Notice, Stat } from '@/components/oracle/Panels';
 import { EmptyState, ErrorState } from '@/components/oracle/States';
@@ -56,6 +56,58 @@ export default function OracleAnalysePage() {
   const [tasks, setTasks] = useState<TaskData | null>(null);
   const [narration, setNarration] = useState<string | null>(null);
   const [lastKind, setLastKind] = useState<Kind | null>(null);
+  const [lang, setLang] = useState<'ar' | 'en'>('ar');
+  const [downloading, setDownloading] = useState<Kind | null>(null);
+  const [downloadNote, setDownloadNote] = useState<string | null>(null);
+
+  // The export is written in the language the admin is using.
+  useEffect(() => {
+    setLang(document.documentElement.lang === 'en' ? 'en' : 'ar');
+  }, []);
+
+  async function download(kind: Kind, days?: number) {
+    setDownloading(kind);
+    setDownloadNote(null);
+    try {
+      const res = await fetch('/api/oracle/analyse/export', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        cache: 'no-store',
+        body: JSON.stringify({ kind, days, lang })
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      const blob = await res.blob();
+      const named = (res.headers.get('content-disposition') || '').match(/filename="([^"]+)"/);
+      const filename = named ? named[1] : `oracle-${kind}.csv`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      setDownloadNote(`اتنزّل التقرير: ${filename}`);
+    } catch {
+      setDownloadNote('التنزيل فشل. جرّب تاني — الأرقام اللي على الشاشة زي ما هي.');
+    } finally {
+      setDownloading(null);
+    }
+  }
+
+  function downloadButton(kind: Kind, days?: number) {
+    return (
+      <button
+        type="button"
+        className="btn btn-ghost h-8 px-2.5 text-[11px]"
+        disabled={downloading !== null}
+        onClick={() => void download(kind, days)}
+      >
+        {downloading === kind ? 'بيجهّز…' : 'نزّل التقرير / Download'}
+      </button>
+    );
+  }
 
   async function run(kind: Kind) {
     setLastKind(kind);
@@ -101,6 +153,8 @@ export default function OracleAnalysePage() {
         <ErrorState copy={ERROR_STATES.analyse} detail={error} onRetry={lastKind ? () => void run(lastKind) : undefined} />
       )}
 
+      {downloadNote && <Notice tone="ok">{downloadNote}</Notice>}
+
       {!busy && !error && !reports && !performance && !technical && !tasks && (
         <EmptyState copy={EMPTY_STATES.analyse} testId="oracle-analyse-empty" />
       )}
@@ -115,7 +169,10 @@ export default function OracleAnalysePage() {
 
       {reports && (
         <section className="panel p-4">
-          <h3 className="mb-3 text-sm font-semibold text-white/80">البلاغات — آخر {reports.window} يوم</h3>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-white/80">البلاغات — آخر {reports.window} يوم</h3>
+            {downloadButton('reports', reports.window)}
+          </div>
           <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Stat label="إجمالي البلاغات" value={reports.total} />
             <Stat label="مفتوحة" value={reports.byStatus.find((s) => s.status === 'OPEN')?.count ?? 0} />
@@ -137,7 +194,10 @@ export default function OracleAnalysePage() {
 
       {performance && (
         <section className="panel p-4">
-          <h3 className="mb-3 text-sm font-semibold text-white/80">الأداء — آخر {performance.window} يوم</h3>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-white/80">الأداء — آخر {performance.window} يوم</h3>
+            {downloadButton('performance', performance.window)}
+          </div>
           <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Stat label="تذاكر مفتوحة" value={performance.totals.openTickets} />
             <Stat label="بدون مسؤول" value={performance.totals.unassigned} />
@@ -187,7 +247,10 @@ export default function OracleAnalysePage() {
 
       {technical && (
         <section className="panel p-4">
-          <h3 className="mb-3 text-sm font-semibold text-white/80">الفحص التقني</h3>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-white/80">الفحص التقني</h3>
+            {downloadButton('technical')}
+          </div>
           <ul className="space-y-2">
             {technical.findings.map((f) => (
               <li key={f.title} className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
@@ -207,7 +270,10 @@ export default function OracleAnalysePage() {
 
       {tasks && (
         <section className="panel p-4">
-          <h3 className="mb-2 text-sm font-semibold text-white/80">توزيع المهام</h3>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-white/80">توزيع المهام</h3>
+            {downloadButton('tasks')}
+          </div>
           <p className="mb-2 text-xs text-white/70">تذاكر بدون مسؤول: {tasks.unassigned}</p>
           <ul className="space-y-2 text-xs">
             {tasks.suggestions.map((s) => (

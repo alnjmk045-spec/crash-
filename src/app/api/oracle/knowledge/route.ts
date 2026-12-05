@@ -21,8 +21,15 @@ export async function GET(req: Request) {
     const url = new URL(req.url);
     const q = (url.searchParams.get('q') || '').trim();
 
+    // Writers can ask for the archived and draft entries too, so an entry can be
+    // restored. Everyone else only ever sees published ones.
+    const includeHidden =
+      url.searchParams.get('includeArchived') === '1' &&
+      (hasPermission({ ...actor.user, permissions: actor.permissions }, 'help.manage') ||
+        hasPermission({ ...actor.user, permissions: actor.permissions }, 'settings.write'));
+
     const manual = await prisma.oracleKnowledgeEntry.findMany({
-      where: { status: 'PUBLISHED' },
+      where: includeHidden ? {} : { status: 'PUBLISHED' },
       orderBy: { updatedAt: 'desc' },
       take: 200
     });
@@ -42,15 +49,22 @@ export async function GET(req: Request) {
       }))
     ];
 
+    const statusById = new Map(manual.map((row) => [row.id, row.status]));
+    const decorate = <T extends { id: string; source: string }>(r: T) => ({
+      ...r,
+      status: statusById.get(r.id) ?? 'PUBLISHED'
+    });
+
     if (q) {
-      return ok({ query: q, results: searchKnowledge({ query: q, entries, audience: actor.audience, take: 12 }) });
+      const found = searchKnowledge({ query: q, entries, audience: actor.audience, take: 12 });
+      return ok({ query: q, results: found.map(decorate) });
     }
 
     return ok({
       query: '',
       results: entries
-        .filter((e) => e.audiences.includes(actor.audience))
-        .map((e) => ({ id: e.id, title: e.titleAr, body: e.bodyAr, source: e.source, score: 0, tags: e.tags }))
+        .filter((e) => e.audiences.includes(actor.audience) || includeHidden)
+        .map((e) => decorate({ id: e.id, title: e.titleAr, body: e.bodyAr, source: e.source, score: 0, tags: e.tags, audiences: e.audiences }))
     });
   } catch (e) {
     return handleError(e);

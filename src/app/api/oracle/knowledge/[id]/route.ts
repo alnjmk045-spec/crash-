@@ -12,7 +12,9 @@ const patchSchema = z.object({
   bodyAr: z.string().trim().min(10).max(20000).optional(),
   tags: z.array(z.string().trim().min(1).max(24)).max(12).optional(),
   audiences: z.array(z.enum(['MEMBER', 'STAFF', 'SUPERVISOR', 'MANAGEMENT'])).min(1).max(4).optional(),
-  status: z.enum(['PUBLISHED', 'DRAFT']).optional()
+  // ARCHIVED is a status value, not a schema change: the column is a String.
+  // Archived entries stay in the table but leave the assistant's reach.
+  status: z.enum(['PUBLISHED', 'DRAFT', 'ARCHIVED']).optional()
 });
 
 async function assertWriter() {
