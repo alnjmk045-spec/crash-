@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { prisma } from '@/lib/db';
 import { resolveReferrer, REFERRAL_JOINEE_POINTS } from '@/lib/referral';
+import { OG_IMAGE, OG_IMAGE_URL } from '@/lib/site';
 import { Logo } from '@/components/Logo';
 
 type Params = { params: { code: string } };
@@ -18,9 +19,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     openGraph: {
       title,
       description: 'منصة الفيديو والألعاب — FORTRESS V4.0',
-      images: [{ url: '/og-banner.jpg', width: 1200, height: 675, alt: 'FORTRESS V4.0' }]
+      images: [OG_IMAGE]
     },
-    twitter: { card: 'summary_large_image', title, images: ['/og-banner.jpg'] }
+    twitter: { card: 'summary_large_image', title, images: [OG_IMAGE_URL] }
   };
 }
 

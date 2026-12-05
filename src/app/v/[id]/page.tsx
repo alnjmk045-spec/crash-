@@ -9,6 +9,7 @@ import { VideoCard, type FeedVideo } from '@/components/VideoCard';
 import { AdSlot } from '@/components/AdSlot';
 import { AdsterraNativeBanner } from '@/components/Adsterra';
 import { TrackView } from '@/components/community/TrackView';
+import { OG_IMAGE, OG_IMAGE_URL } from '@/lib/site';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,7 +35,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { video } = found;
   const title = video.title?.slice(0, 70) || video.caption?.slice(0, 70) || `فيديو @${video.author.username}`;
   const description = video.caption?.slice(0, 160) || 'شاهد الفيديو على FORTRESS V4.0';
-  const image = video.thumbnailUrl || undefined;
+  const image = video.thumbnailUrl || OG_IMAGE_URL;
 
   return {
     title,
@@ -45,7 +46,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       title,
       description,
       url: `/v/${video.id}`,
-      images: image ? [{ url: image }] : undefined
+      images: video.thumbnailUrl ? [{ url: image }] : [OG_IMAGE]
     },
     twitter: { card: 'summary_large_image', title, description, images: image ? [image] : undefined }
   };

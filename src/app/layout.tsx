@@ -11,7 +11,7 @@ import { AdSenseScript } from '@/components/AdSense';
 import { AdsterraSiteFormats } from '@/components/Adsterra';
 import { dir, type Lang } from '@/lib/i18n';
 import { getSettings } from '@/lib/settings';
-import { SITE_URL } from '@/lib/site';
+import { SITE_URL, OG_IMAGE, OG_IMAGE_URL } from '@/lib/site';
 
 
 export const metadata: Metadata = {
@@ -26,9 +26,18 @@ export const metadata: Metadata = {
     siteName: 'FORTRESS',
     url: SITE_URL,
     locale: 'ar_AR',
-    images: [{ url: '/og-banner.jpg', width: 1200, height: 675, alt: 'FORTRESS V4.0' }]
+    title: 'FORTRESS V4.0 — منصة اجتماعية وترفيهية وإعلانية',
+    description:
+      'FORTRESS V4.0 — منصة متكاملة للفيديوهات القصيرة، الألعاب، النقاط، والإعلانات. Social, entertainment and advertising platform.',
+    images: [OG_IMAGE]
   },
-  twitter: { card: 'summary_large_image', images: ['/og-banner.jpg'] },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'FORTRESS V4.0 — منصة اجتماعية وترفيهية وإعلانية',
+    description:
+      'FORTRESS V4.0 — منصة متكاملة للفيديوهات القصيرة، الألعاب، النقاط، والإعلانات. Social, entertainment and advertising platform.',
+    images: [{ url: OG_IMAGE_URL, alt: 'FORTRESS V4.0' }]
+  },
   title: {
     default: 'FORTRESS V4.0 — منصة اجتماعية وترفيهية وإعلانية',
     template: '%s · FORTRESS'
