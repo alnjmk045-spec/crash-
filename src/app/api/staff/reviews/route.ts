@@ -3,6 +3,7 @@ import { ok, fail, handleError, readJson } from '@/lib/http';
 import { staffApiContext } from '@/lib/staff/api';
 import { reviewSchema, reviewActionSchema, overallFromScores, canReviewPerson, reviewVisibleTo } from '@/lib/staff/hr';
 import { notifyStaff } from '@/lib/staff/notify';
+import { audit } from '@/lib/audit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -43,10 +44,10 @@ export async function GET(req: Request) {
         orderBy: { periodStart: 'desc' },
         take: 50
       });
-      const visible = items.filter((r) => reviewVisibleTo(ctx.userId, r, ctx.reviewer));
-      if (visible.length === 0 && !ctx.reviewer && userId !== ctx.userId) {
+      if (userId !== ctx.userId && !ctx.reviewer && !ctx.overseer) {
         return fail(403, 'لا تملك صلاحية عرض مراجعات هذا الموظف', 'FORBIDDEN');
       }
+      const visible = items.filter((r) => reviewVisibleTo(ctx.userId, r, ctx.reviewer || ctx.overseer));
       return ok({ items: visible });
     }
 
@@ -130,6 +131,14 @@ export async function PATCH(req: Request) {
         where: { id: existing.id },
         data: { status: 'shared', sharedAt: new Date() }
       });
+      await audit({
+        actorId: ctx.userId,
+        action: 'STAFF_UPDATE',
+        targetType: 'staff_review',
+        targetId: review.id,
+        metadata: { kind: 'review_share', userId: existing.userId, period: { from: existing.periodStart, to: existing.periodEnd } }
+      });
+
       await notifyStaff(existing.userId, {
         kind: 'review',
         title: 'مراجعة أداء جديدة',

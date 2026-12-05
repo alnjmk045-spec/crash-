@@ -5,6 +5,7 @@ import { promotionSchema, promotionActionSchema, canApplyPromotion } from '@/lib
 import { isStaffDepartment } from '@/lib/staff/registry';
 import { notifyStaff } from '@/lib/staff/notify';
 import { cairoDateKey } from '@/lib/staff-daily';
+import { audit } from '@/lib/audit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -142,6 +143,20 @@ export async function PATCH(req: Request) {
         where: { id: existing.id },
         data: { status: 'applied', appliedAt: new Date(today) }
       });
+    });
+
+    await audit({
+      actorId: ctx.userId,
+      action: 'STAFF_UPDATE',
+      targetType: 'staff_promotion',
+      targetId: existing.id,
+      metadata: {
+        kind: 'promotion_apply',
+        userId: existing.userId,
+        from: { department: existing.fromDepartment, title: existing.fromTitle },
+        to: { department: existing.toDepartment, title: existing.toTitle },
+        effectiveDate: existing.effectiveDate
+      }
     });
 
     await notifyStaff(existing.userId, {

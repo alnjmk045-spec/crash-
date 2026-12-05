@@ -1,10 +1,12 @@
 import { prisma } from '@/lib/db';
 import { requireStaff } from '@/lib/auth';
+import { ApiError } from '@/lib/http';
 import { permissionsFor } from '@/lib/rbac';
 import {
   canManageStaff,
   canReadWholeRoster,
   canReviewPeople,
+  staffWorkspaceState,
   type StaffActor
 } from './registry';
 
@@ -39,6 +41,13 @@ export async function staffApiContext(): Promise<StaffApiContext> {
     permissionsFor(user)
   ]);
   const isRoot = Boolean(user.isRoot || user.role === 'ROOT_ADMIN');
+
+  // The same state the page guard uses. Enforced here so all sixteen handlers
+  // inherit it, instead of each one remembering to check the flag.
+  const state = staffWorkspaceState(staff, isRoot);
+  if (state === 'no_row') throw new ApiError(403, 'هذه الميزة لحسابات الموظفين فقط', 'NOT_STAFF');
+  if (state === 'inactive') throw new ApiError(403, 'حسابك موقوف حاليًا. كلّم الإدارة.', 'STAFF_INACTIVE');
+
   const actor: StaffActor = { isRoot, department: staff?.department ?? null, permissions };
 
   return {

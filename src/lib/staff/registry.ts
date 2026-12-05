@@ -50,6 +50,22 @@ export function departmentLabel(key: string | null | undefined, lang: 'ar' | 'en
   return key || (lang === 'ar' ? 'بدون قسم' : 'No department');
 }
 
+/**
+ * Whether an account may use the staff workspace at all.
+ *
+ * One rule, used by the page guard and by every API route, so a deactivated
+ * staff row cannot keep working through a page while the API still answers.
+ * Root is exempt. A missing row is a different state from an inactive one and
+ * gets its own message.
+ */
+export type StaffWorkspaceState = 'ok' | 'no_row' | 'inactive';
+
+export function staffWorkspaceState(row: { active: boolean } | null | undefined, isRoot: boolean): StaffWorkspaceState {
+  if (isRoot) return 'ok';
+  if (!row) return 'no_row';
+  return row.active ? 'ok' : 'inactive';
+}
+
 export type StaffActor = {
   isRoot: boolean;
   department: string | null;

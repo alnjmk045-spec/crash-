@@ -4,6 +4,8 @@ import { staffApiContext, hrUserIds } from '@/lib/staff/api';
 import { leaveRequestSchema, leaveDecisionSchema, canDecideLeave, canCancelLeave, rangesOverlap } from '@/lib/staff/hr';
 import { cairoDateKey, isDateKey } from '@/lib/staff-daily';
 import { notifyStaff, notifyMany } from '@/lib/staff/notify';
+import { audit } from '@/lib/audit';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -61,6 +63,8 @@ export async function POST(req: Request) {
   try {
     const ctx = await staffApiContext();
     if (!ctx.department) return fail(403, 'هذه الميزة لحسابات الموظفين النشطة فقط', 'FORBIDDEN');
+
+    await checkRateLimit(`staff-leave:${ctx.userId}`, 10, 3600);
 
     const parsed = leaveRequestSchema.safeParse(await readJson(req));
     if (!parsed.success) return fail(422, parsed.error.issues[0]?.message ?? 'بيانات غير صالحة', 'VALIDATION');
@@ -134,6 +138,19 @@ export async function PATCH(req: Request) {
         decidedById: ctx.userId,
         decidedAt: new Date(),
         decisionNote: parsed.data.note || null
+      }
+    });
+
+    await audit({
+      actorId: ctx.userId,
+      action: 'STAFF_UPDATE',
+      targetType: 'staff_leave',
+      targetId: request.id,
+      metadata: {
+        kind: 'leave_decision',
+        decision: parsed.data.decision,
+        userId: existing.userId,
+        range: { startDate: existing.startDate, endDate: existing.endDate }
       }
     });
 

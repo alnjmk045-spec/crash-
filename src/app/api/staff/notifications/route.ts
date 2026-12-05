@@ -26,8 +26,16 @@ export async function GET() {
         select: { id: true, kind: true, department: true }
       });
       const { channelAccess } = await import('@/lib/staff/chat');
+      // Direct channels are decided by membership, not by department, so the
+      // membership rows are read first. Without this every DM notice looked
+      // unreadable and arrived with its body and link stripped.
+      const memberships = await prisma.staffChannelMember.findMany({
+        where: { userId: ctx.userId, channelId: { in: channelIds } },
+        select: { channelId: true }
+      });
+      const memberOf = new Set(memberships.map((m) => m.channelId));
       for (const c of channels) {
-        const decision = channelAccess({ ...c, key: '', titleAr: '', titleEn: '', active: true }, ctx.actor, false);
+        const decision = channelAccess({ ...c, key: '', titleAr: '', titleEn: '', active: true }, ctx.actor, memberOf.has(c.id));
         if (decision.allowed) readable.add(c.id);
       }
     }

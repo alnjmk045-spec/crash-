@@ -3,6 +3,7 @@ import { ok, fail, handleError, readJson } from '@/lib/http';
 import { staffApiContext } from '@/lib/staff/api';
 import { warningSchema, canIssueWarning } from '@/lib/staff/hr';
 import { notifyStaff } from '@/lib/staff/notify';
+import { audit } from '@/lib/audit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -76,6 +77,14 @@ export async function POST(req: Request) {
         severity: parsed.data.severity,
         reason: parsed.data.reason
       }
+    });
+
+    await audit({
+      actorId: ctx.userId,
+      action: 'STAFF_UPDATE',
+      targetType: 'staff_warning',
+      targetId: warning.id,
+      metadata: { kind: 'warning_issue', userId: parsed.data.userId, severity: parsed.data.severity, department: target.department }
     });
 
     await notifyStaff(parsed.data.userId, {

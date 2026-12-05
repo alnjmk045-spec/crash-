@@ -3,6 +3,7 @@ import { ok, fail, handleError, readJson } from '@/lib/http';
 import { staffApiContext } from '@/lib/staff/api';
 import { assertChannelAccess, channelMessages, listChannels, openDirectChannel, ChatError } from '@/lib/staff/chat';
 import { notifyMany } from '@/lib/staff/notify';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -54,6 +55,8 @@ export async function POST(req: Request) {
       const channel = await openDirectChannel(ctx.userId, body.dmWith);
       return ok({ channel });
     }
+
+    await checkRateLimit(`staff-chat:${ctx.userId}`, 30, 60);
 
     if (!body.channelId) return fail(422, 'القناة مطلوبة', 'VALIDATION');
     const text = (body.body ?? '').trim();

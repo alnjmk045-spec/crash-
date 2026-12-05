@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
 import { permissionsFor } from '@/lib/rbac';
-import type { StaffActor } from './registry';
+import { staffWorkspaceState, type StaffActor } from './registry';
 
 /**
  * FORTRESS STAFF — the server-side gate for /staff.
@@ -44,7 +44,11 @@ export async function requireStaffContext(): Promise<StaffContext> {
     permissionsFor(user).catch(() => [] as string[])
   ]);
 
-  if (!staff && !isRoot) redirect('/staff/unavailable');
+  // A deactivated staff row loses the workspace on its next request, and the
+  // page it lands on explains which state it is in instead of bouncing to login.
+  const state = staffWorkspaceState(staff, isRoot);
+  if (state === 'no_row') redirect('/staff/unavailable?reason=no_row');
+  if (state === 'inactive') redirect('/staff/unavailable?reason=inactive');
 
   return {
     user: { id: user.id, username: user.username, role: user.role, isRoot },
