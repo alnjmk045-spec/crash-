@@ -10,6 +10,7 @@ import { audit } from '@/lib/audit';
 import { attachReferral } from '@/lib/referral';
 import { followPlatformOwner } from '@/lib/follow';
 import { alertAdmins } from '@/lib/admin-alerts';
+import { checkPassword, passwordProblemMessage } from '@/lib/password-policy';
 import { normalizeCountry } from '@/lib/countries';
 import { detectCountry } from '@/lib/geo';
 import { recordLoginSession } from '@/lib/sessions';
@@ -52,6 +53,11 @@ export async function POST(req: Request) {
     }
 
     const isRoot = Boolean(process.env.ROOT_ADMIN_EMAIL) && email === process.env.ROOT_ADMIN_EMAIL!.toLowerCase();
+    // Same strength rule as the change-password route, applied to the new password.
+    const strength = checkPassword(body.password, { username, email });
+    if (!strength.ok) {
+      throw new ApiError(400, passwordProblemMessage(strength.problems[0], 'ar') + ' / ' + passwordProblemMessage(strength.problems[0], 'en'), strength.problems[0]);
+    }
     const passwordHash = await hashPassword(body.password);
 
     const user = await prisma.user.create({

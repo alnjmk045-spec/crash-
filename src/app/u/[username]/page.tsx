@@ -15,7 +15,6 @@ import { vipProgress } from '@/lib/levels';
 import { cookies } from 'next/headers';
 import type { Lang } from '@/lib/i18n';
 import { flagOf, countryName } from '@/lib/countries';
-import { isSeedAccount } from '@/lib/seed-accounts';
 import { PageHero } from '@/components/PageHero';
 
 export const dynamic = 'force-dynamic';
@@ -29,8 +28,6 @@ export default async function ProfilePage({ params }: { params: { username: stri
     include: { profile: true }
   });
   if (!user) notFound();
-  // Seeded demo accounts are fixtures, not people: they have no public page.
-  if (isSeedAccount(user)) notFound();
 
   const isMe = me?.id === user.id;
   // A member can make their profile private; only they see it then.

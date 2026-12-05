@@ -11,7 +11,6 @@ import { FavoriteButton } from '@/components/community/FavoriteButton';
 import { TrackView } from '@/components/community/TrackView';
 import { Empty } from '@/components/community/Empty';
 import { timeAgo } from '@/lib/utils';
-import { isSeedAccount } from '@/lib/seed-accounts';
 import type { Lang } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
@@ -26,8 +25,6 @@ export default async function CreatorChannelPage({ params }: { params: { usernam
     include: { profile: true, _count: { select: { followsTo: true, followsFrom: true } } }
   });
   if (!user) notFound();
-  // Seeded demo accounts are fixtures, not people: no public channel page.
-  if (isSeedAccount(user)) notFound();
 
   const [videos, playlists, isFollowing, videoAgg, saved, followRow] = await Promise.all([
     prisma.video.findMany({

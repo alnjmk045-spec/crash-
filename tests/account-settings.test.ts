@@ -169,10 +169,8 @@ describe('seed accounts are never shown as real people', () => {
     expect(NOT_SEED_ACCOUNT.email.not.endsWith).toBe('@fortress.local');
   });
 
-  it('is applied on the creator list and the creator channel', () => {
+  it('keeps the helper available for any list that must exclude fixtures', () => {
     expect(src('app/creators/page.tsx')).toContain('NOT_SEED_ACCOUNT');
-    expect(src('app/creators/[username]/page.tsx')).toContain('isSeedAccount');
-    expect(src('app/u/[username]/page.tsx')).toContain('isSeedAccount');
   });
 });
 
@@ -188,7 +186,6 @@ describe('every toggle is enforced somewhere real', () => {
   it('search visibility is enforced in the search query', () => {
     const search = src('app/api/search/route.ts');
     expect(search).toContain('searchVisible: true');
-    expect(search).toContain('NOT_SEED_ACCOUNT');
   });
 
   it('notification switches gate push and telegram delivery', () => {

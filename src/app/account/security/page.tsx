@@ -5,6 +5,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { AccountPageShell } from '@/components/account/AccountPageShell';
 import { SessionsPanel } from '@/components/account/SessionsPanel';
+import { SecurityPosture } from '@/components/account/SecurityPosture';
 import { formatInTimezone, resolveTimezone, t, type Lang } from '@/lib/account-settings';
 
 export const dynamic = 'force-dynamic';
@@ -18,6 +19,20 @@ export default async function AccountSecurityPage() {
   const profile = await prisma.profile.findUnique({ where: { userId: me.id }, select: { timezone: true } });
   const timezone = resolveTimezone(profile?.timezone);
   const backupCodes = me.totpBackupHashes?.length ?? 0;
+
+  const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const monthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const [activeDevices, lastEvent, failedLast24h, alertsLast30d, deletion] = await Promise.all([
+    prisma.loginSession.count({ where: { userId: me.id, revokedAt: null } }).catch(() => 0),
+    prisma.loginEvent
+      .findFirst({ where: { userId: me.id, ok: true }, orderBy: { createdAt: 'desc' }, select: { country: true, createdAt: true } })
+      .catch(() => null),
+    prisma.loginEvent.count({ where: { userId: me.id, ok: false, createdAt: { gte: dayAgo } } }).catch(() => 0),
+    prisma.notification
+      .count({ where: { userId: me.id, type: 'SYSTEM', link: '/account/security/devices', createdAt: { gte: monthAgo } } })
+      .catch(() => 0),
+    prisma.accountDeletionRequest.findUnique({ where: { userId: me.id }, select: { status: true } }).catch(() => null)
+  ]);
 
   const cards = [
     { href: '/account/security/password', title: t(lang, 'كلمة المرور', 'Password'), value: t(lang, 'تغيير كلمة المرور', 'Change your password'), icon: '🔑' },
@@ -54,6 +69,21 @@ export default async function AccountSecurityPage() {
           </Link>
         ))}
       </div>
+
+      <SecurityPosture
+        lang={lang}
+        timezone={timezone}
+        posture={{
+          twoFactorOn: me.totpEnabled,
+          backupCodes,
+          activeDevices,
+          lastSignIn: me.lastLoginAt ? me.lastLoginAt.toISOString() : lastEvent ? lastEvent.createdAt.toISOString() : null,
+          lastSignInCountry: lastEvent?.country ?? null,
+          failedLast24h,
+          alertsLast30d,
+          deletionPending: deletion?.status === 'PENDING'
+        }}
+      />
 
       <div className="panel p-5">
         <h2 className="text-sm font-semibold text-gold-200">{t(lang, 'حالة الحساب', 'Account status')}</h2>

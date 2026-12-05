@@ -8,6 +8,8 @@ import { bump, cairoDayKey } from '@/lib/metrics';
 import { audit } from '@/lib/audit';
 import { verifySecondFactor } from '@/lib/twofactor';
 import { recordLoginSession } from '@/lib/sessions';
+import { classifySignIn, signInAlertCopy } from '@/lib/security-alerts';
+import { notify } from '@/lib/notify';
 import { detectCountry, maskIp } from '@/lib/geo';
 
 export const runtime = 'nodejs';
@@ -77,6 +79,24 @@ export async function POST(req: Request) {
       isRoot: user.isRoot
     });
     setSessionCookie(token);
+
+    // Security alert before the new session is written, so "known device" is
+    // measured against what the account had seen before this sign-in.
+    const priorSessions = await prisma.loginSession
+      .findMany({ where: { userId: user.id }, select: { userAgent: true, country: true }, orderBy: { createdAt: 'desc' }, take: 200 })
+      .catch(() => []);
+    const signIn = classifySignIn({ priorSessions, userAgent: ua, country: detectCountry(req) });
+    if (signIn.alert) {
+      const copy = signInAlertCopy(signIn.reason, signIn.device, detectCountry(req));
+      await notify({
+        userId: user.id,
+        type: 'SYSTEM',
+        title: signIn.reason === 'new-country' ? 'دخول من دولة جديدة / Sign-in from a new country' : 'دخول من جهاز جديد / Sign-in from a new device',
+        body: copy.ar + '\n' + copy.en,
+        link: '/account/security/devices'
+      }).catch(() => null);
+    }
+
     await recordLoginSession({
       userId: user.id,
       token,
