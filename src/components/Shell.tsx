@@ -13,7 +13,7 @@ import { NotificationDrawer } from './v4/NotificationDrawer';
 import { api, fmt } from '@/lib/client';
 import { cn } from '@/lib/utils';
 import type { Lang } from '@/lib/i18n';
-import { LEADERBOARD_ENABLED, SPORTS_ENABLED } from '@/lib/feature-flags';
+import { LEADERBOARD_ENABLED, SPORTS_ENABLED, COMMUNITY_NAV_ENABLED } from '@/lib/feature-flags';
 
 type Me = {
   user: {
@@ -62,6 +62,22 @@ const MOBILE: NavItem[] = [
   { href: '/rewards', key: 'rewards', icon: 'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9L12 3Z' },
   { href: '/store', key: 'store', icon: 'M6 7h12l1 13H5L6 7Zm3 0a3 3 0 0 1 6 0' },
   { href: '/account', key: 'account', icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0' }
+];
+
+/**
+ * Community destinations (V4 §3/§4 surfaces). Written here, but only rendered
+ * when COMMUNITY_NAV_ENABLED is on — i.e. in the release that actually ships
+ * these routes. A rail link to a 404 is worse than no link.
+ */
+const COMMUNITY: NavItem[] = [
+  { href: '/community', key: 'community', icon: 'M17 20v-2a4 4 0 0 0-3-3.9M9 20v-2a4 4 0 0 1 3-3.9M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7-1a2.5 2.5 0 1 0 0-5M4 9a2.5 2.5 0 1 1 0-5' },
+  { href: '/creators', key: 'creators', icon: 'M15 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm12 10v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8' },
+  { href: '/achievements', key: 'achievements', icon: 'M8 4h8v5a4 4 0 0 1-8 0V4Zm0 1H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 3v4m-3 0h6' },
+  { href: '/activity', key: 'activity', icon: 'M3 12h4l2 6 4-14 2 8h6' },
+  { href: '/analytics', key: 'analytics', icon: 'M4 20V10m5 10V4m5 16v-7m5 7V7' },
+  { href: '/favorites', key: 'favorites', icon: 'M12 4.5 14.6 10l6 .9-4.3 4.2 1 5.9-5.3-2.8-5.3 2.8 1-5.9L3.4 10.9l6-.9L12 4.5Z' },
+  { href: '/recently-viewed', key: 'recentlyViewed', icon: 'M12 8v5l3 2M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3 4v4h4' },
+  { href: '/help', key: 'help', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-4h.01M9.5 9a2.5 2.5 0 1 1 4 2c-.9.7-1.5 1.2-1.5 2.5' }
 ];
 
 const COLLAPSE_KEY = 'fortress_sidebar_collapsed';
@@ -232,6 +248,8 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
   const nav = NAV.filter(visible);
   const quick = QUICK;
   const mobile = MOBILE.filter(visible);
+  // Community entries stay hidden until their routes exist (see feature-flags).
+  const community = COMMUNITY_NAV_ENABLED ? COMMUNITY : [];
 
   const isStaff = me && (me.role === 'STAFF' || me.role === 'ADMIN' || me.role === 'ROOT_ADMIN' || me.isRoot);
   const displayName = me?.profile?.displayName || me?.username || '';
@@ -257,6 +275,7 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
     const all: PaletteItem[] = [
       ...nav.map((n) => ({ href: n.href, label: t[n.key], group: primary, icon: n.icon })),
       ...quick.map((n) => ({ href: n.href, label: t[n.key], group: shortcuts, icon: n.icon })),
+      ...community.map((n) => ({ href: n.href, label: t[n.key], group: t.communityGroup, icon: n.icon })),
       ...extras
     ];
     const seen = new Set<string>();
@@ -298,6 +317,9 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
           <div className="v4-rail-scroll">
             <RailGroup label={t.primary} collapsed={collapsed} items={nav} t={t} isActive={isActive} unread={unread} />
             <RailGroup label={t.quick} collapsed={collapsed} items={quick} t={t} isActive={isActive} unread={unread} />
+            {community.length > 0 && (
+              <RailGroup label={t.communityGroup} collapsed={collapsed} items={community} t={t} isActive={isActive} unread={unread} />
+            )}
           </div>
 
           <div className="v4-rail-foot space-y-1.5">
@@ -537,6 +559,9 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
             <div className="flex-1 overflow-y-auto p-3">
               <RailGroup label={t.primary} collapsed={false} items={nav} t={t} isActive={isActive} unread={unread} />
               <RailGroup label={t.quick} collapsed={false} items={quick} t={t} isActive={isActive} unread={unread} />
+              {community.length > 0 && (
+                <RailGroup label={t.communityGroup} collapsed={false} items={community} t={t} isActive={isActive} unread={unread} />
+              )}
               {isStaff && (
                 <Link href="/admin" className="v4-rail-item mt-2 !border !border-gold-500/30 !bg-gold-500/[0.08] !text-gold-200">
                   <span className="v4-rail-item__icon !border-gold-500/40 !bg-gold-500/10 !text-gold-200">
@@ -776,6 +801,15 @@ const labels = {
     getApp: 'تطبيق الأندرويد',
     quick: 'وصول سريع',
     primary: 'المنصة',
+    communityGroup: 'المجتمع',
+    community: 'المجتمع',
+    creators: 'المبدعون',
+    achievements: 'الإنجازات',
+    activity: 'نشاطي',
+    analytics: 'تحليلاتي',
+    favorites: 'المفضلة',
+    recentlyViewed: 'شوهد مؤخراً',
+    help: 'مركز المساعدة',
     menu: 'القائمة',
     collapse: 'طيّ القائمة',
     expand: 'توسيع القائمة',
@@ -824,6 +858,15 @@ const labels = {
     getApp: 'Android app',
     quick: 'Shortcuts',
     primary: 'Platform',
+    communityGroup: 'Community',
+    community: 'Community',
+    creators: 'Creators',
+    achievements: 'Achievements',
+    activity: 'My activity',
+    analytics: 'My analytics',
+    favorites: 'Favourites',
+    recentlyViewed: 'Recently viewed',
+    help: 'Help centre',
     menu: 'Menu',
     collapse: 'Collapse',
     expand: 'Expand',
