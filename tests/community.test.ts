@@ -111,6 +111,14 @@ describe('community routes keep their guards', () => {
     }
   });
 
+  it('a closed group is not readable by post id', () => {
+    const lib = src('lib/community.ts');
+    expect(lib).toContain('assertCanReadPost');
+    expect(lib).toMatch(/canReadSpace\(\{ visibility: space.visibility/);
+    expect(src('app/api/community/posts/[id]/like/route.ts')).toContain('togglePostLike');
+    expect(lib).toMatch(/await assertCanReadPost\(post, userId\)/);
+  });
+
   it('moderation is permission based, not role-name based', () => {
     expect(src('lib/community.ts')).toContain("'community.moderate'");
     expect(src('lib/rbac.ts')).toContain("'community.moderate'");
