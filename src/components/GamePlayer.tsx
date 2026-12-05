@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { api, ApiClientError } from '@/lib/client';
 import { cn } from '@/lib/utils';
 
@@ -42,14 +42,15 @@ export function GamePlayer({ game }: { game: PlayableGame }) {
     }
   }
 
-  async function submit(score: number, answers?: number[]) {
+  /** The browser never sends a score: only answers, a flip log or server-signed presses. */
+  async function submit(extra: Record<string, unknown>) {
     if (!session) return;
     setBusy(true);
     setError('');
     try {
       const r = await api<SubmitRes>(`/api/games/${game.slug}/submit`, {
         method: 'POST',
-        json: { token: session.sessionToken, score, answers }
+        json: { token: session.sessionToken, ...extra }
       });
       setResult(r);
       setSession(null);
@@ -108,12 +109,30 @@ export function GamePlayer({ game }: { game: PlayableGame }) {
   }
 
   if (game.type === 'MEMORY') {
-    return <MemoryGame config={session.game.config} onDone={submit} busy={busy} error={error} />;
+    return (
+      <MemoryGame
+        config={session.game.config}
+        slug={game.slug}
+        token={session.sessionToken}
+        onDone={(flips) => submit({ flips })}
+        busy={busy}
+        error={error}
+      />
+    );
   }
   if (game.type === 'REACTION') {
-    return <ReactionGame config={session.game.config} onDone={submit} busy={busy} error={error} />;
+    return (
+      <ReactionGame
+        config={session.game.config}
+        slug={game.slug}
+        token={session.sessionToken}
+        onDone={(reactions) => submit({ reactions })}
+        busy={busy}
+        error={error}
+      />
+    );
   }
-  return <QuizGame config={session.game.config} onDone={submit} busy={busy} error={error} />;
+  return <QuizGame config={session.game.config} onDone={(_s, answers) => submit({ answers })} busy={busy} error={error} />;
 }
 
 function QuizGame({
@@ -192,49 +211,65 @@ const SYMBOLS = ['🛡️', '👑', '💎', '🔥', '⭐', '🎯', '🏆', '⚡'
 
 function MemoryGame({
   config,
+  slug,
+  token,
   onDone,
   busy,
   error
 }: {
   config: Config;
-  onDone: (score: number) => void;
+  slug: string;
+  token: string;
+  onDone: (flips: number[]) => void;
   busy: boolean;
   error: string;
 }) {
   const pairs = Math.min(8, Math.max(4, config.pairs || 6));
-  const deck = useMemo(() => {
-    const base = SYMBOLS.slice(0, pairs).flatMap((s) => [s, s]);
-    return base
-      .map((s, i) => ({ id: i, s }))
-      .sort(() => Math.random() - 0.5);
-  }, [pairs]);
-
+  const total = pairs * 2;
+  // The deck lives on the server. A card's symbol is only known once the server shows it.
+  const [seen, setSeen] = useState<Record<number, number>>({});
   const [flipped, setFlipped] = useState<number[]>([]);
   const [matched, setMatched] = useState<number[]>([]);
   const [moves, setMoves] = useState(0);
+  const [netError, setNetError] = useState('');
   const lock = useRef(false);
+  const log = useRef<number[]>([]);
 
-  function flip(i: number) {
+  async function flip(i: number) {
     if (lock.current || flipped.includes(i) || matched.includes(i)) return;
-    const next = [...flipped, i];
-    setFlipped(next);
-    if (next.length === 2) {
+    lock.current = true;
+    setNetError('');
+    try {
+      const r = await api<{ index: number; pair: number }>(`/api/games/${slug}/reveal`, {
+        method: 'POST',
+        json: { token, index: i }
+      });
+      const known = { ...seen, [i]: r.pair };
+      setSeen(known);
+      log.current.push(i);
+      const next = [...flipped, i];
+      setFlipped(next);
+      if (next.length < 2) {
+        lock.current = false;
+        return;
+      }
       setMoves((m) => m + 1);
       const [a, b] = next;
-      if (deck[a].s === deck[b].s) {
+      if (known[a] === known[b]) {
         const m = [...matched, a, b];
         setMatched(m);
         setFlipped([]);
-        if (m.length === deck.length) {
-          setTimeout(() => onDone((deck.length / 2) * 10), 500);
-        }
+        lock.current = false;
+        if (m.length === total) setTimeout(() => onDone(log.current), 500);
       } else {
-        lock.current = true;
         setTimeout(() => {
           setFlipped([]);
           lock.current = false;
         }, 750);
       }
+    } catch (e) {
+      setNetError(e instanceof ApiClientError ? e.message : 'تعذّر كشف البطاقة');
+      lock.current = false;
     }
   }
 
@@ -245,12 +280,12 @@ function MemoryGame({
         <span>محاولات: {moves}</span>
       </div>
       <div className="grid grid-cols-4 gap-2">
-        {deck.map((card, i) => {
+        {Array.from({ length: total }, (_, i) => {
           const open = flipped.includes(i) || matched.includes(i);
           return (
             <button
-              key={card.id}
-              onClick={() => flip(i)}
+              key={i}
+              onClick={() => void flip(i)}
               className={cn(
                 'grid aspect-square place-items-center rounded-xl border text-2xl transition',
                 open
@@ -258,71 +293,95 @@ function MemoryGame({
                   : 'border-white/10 bg-ink-900/70 hover:border-gold-500/30'
               )}
             >
-              {open ? card.s : '❔'}
+              {open ? SYMBOLS[seen[i]] : '❔'}
             </button>
           );
         })}
       </div>
-      {error && <p className="mt-3 text-xs text-red-300">{error}</p>}
+      {(error || netError) && <p className="mt-3 text-xs text-red-300">{error || netError}</p>}
       {busy && <p className="mt-3 text-center text-xs text-white/40">جارٍ التحقق…</p>}
     </div>
   );
 }
 
+type SignedPress = { round: number; goAt: number; ms: number; sig: string };
+
 function ReactionGame({
   config,
+  slug,
+  token,
   onDone,
   busy,
   error
 }: {
   config: Config;
-  onDone: (score: number) => void;
+  slug: string;
+  token: string;
+  onDone: (results: SignedPress[]) => void;
   busy: boolean;
   error: string;
 }) {
   const rounds = Math.min(10, Math.max(3, config.rounds || 5));
   const [round, setRound] = useState(0);
-  const [state, setState] = useState<'idle' | 'wait' | 'go' | 'done'>('idle');
-  const [times, setTimes] = useState<number[]>([]);
-  const goAt = useRef(0);
+  const [state, setState] = useState<'idle' | 'arming' | 'wait' | 'go' | 'sending' | 'done'>('idle');
+  const [results, setResults] = useState<SignedPress[]>([]);
+  const [netError, setNetError] = useState('');
+  const ticket = useRef<{ round: number; goAt: number; sig: string } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  function begin() {
-    setState('wait');
-    timer.current = setTimeout(() => {
-      goAt.current = Date.now();
-      setState('go');
-    }, 900 + Math.random() * 2200);
+  // The server picks the delay and times the press. The browser only waits and taps.
+  async function begin() {
+    setNetError('');
+    setState('arming');
+    try {
+      const t = await api<{ round: number; delayMs: number; goAt: number; sig: string }>(`/api/games/${slug}/arm`, {
+        method: 'POST',
+        json: { token, round }
+      });
+      ticket.current = { round: t.round, goAt: t.goAt, sig: t.sig };
+      setState('wait');
+      timer.current = setTimeout(() => setState('go'), t.delayMs);
+    } catch (e) {
+      setNetError(e instanceof ApiClientError ? e.message : 'تعذّر بدء الجولة');
+      setState('idle');
+    }
   }
 
-  function hit() {
+  async function hit() {
     if (state === 'wait') {
       if (timer.current) clearTimeout(timer.current);
       setState('idle');
       return;
     }
-    if (state !== 'go') return;
-    const ms = Date.now() - goAt.current;
-    const next = [...times, ms];
-    setTimes(next);
-    if (round + 1 >= rounds) {
-      const avg = next.reduce((a, b) => a + b, 0) / next.length;
-      const score = Math.max(0, Math.min(100, Math.round(100 - (avg - 200) / 12)));
-      setState('done');
-      onDone(score);
-    } else {
-      setRound(round + 1);
+    if (state !== 'go' || !ticket.current) return;
+    setState('sending');
+    try {
+      const r = await api<SignedPress>(`/api/games/${slug}/press`, {
+        method: 'POST',
+        json: { token, ...ticket.current }
+      });
+      const next = [...results, r];
+      setResults(next);
+      if (round + 1 >= rounds) {
+        setState('done');
+        onDone(next);
+      } else {
+        setRound(round + 1);
+        setState('idle');
+      }
+    } catch (e) {
+      setNetError(e instanceof ApiClientError ? e.message : 'تعذّر تسجيل الضغطة');
       setState('idle');
     }
   }
 
-  const avg = times.length ? Math.round(times.reduce((a, b) => a + b, 0) / times.length) : 0;
+  const avg = results.length ? Math.round(results.reduce((a, b) => a + b.ms, 0) / results.length) : 0;
 
   return (
     <div className="panel mx-auto max-w-md p-6 text-center">
       <p className="text-xs text-white/50">الجولة {Math.min(round + 1, rounds)} / {rounds}</p>
       <button
-        onClick={state === 'idle' ? begin : hit}
+        onClick={state === 'idle' ? () => void begin() : () => void hit()}
         className={cn(
           'mt-4 grid h-48 w-full place-items-center rounded-2xl border text-lg font-bold transition',
           state === 'go'
@@ -332,10 +391,10 @@ function ReactionGame({
               : 'border-white/10 bg-ink-900/70 text-white/70'
         )}
       >
-        {state === 'idle' ? 'اضغط للبدء' : state === 'wait' ? 'انتظر اللون الذهبي…' : 'اضغط الآن!'}
+        {state === 'idle' ? 'اضغط للبدء' : state === 'arming' || state === 'sending' ? '…' : state === 'wait' ? 'انتظر اللون الذهبي…' : 'اضغط الآن!'}
       </button>
-      {times.length > 0 && <p className="mt-3 text-xs text-white/50">متوسط الاستجابة: {avg}ms</p>}
-      {error && <p className="mt-3 text-xs text-red-300">{error}</p>}
+      {results.length > 0 && <p className="mt-3 text-xs text-white/50">متوسط الاستجابة: {avg}ms</p>}
+      {(error || netError) && <p className="mt-3 text-xs text-red-300">{error || netError}</p>}
       {busy && <p className="mt-3 text-xs text-white/40">جارٍ التحقق…</p>}
     </div>
   );

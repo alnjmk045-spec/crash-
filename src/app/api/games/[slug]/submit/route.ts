@@ -10,6 +10,8 @@ import { notify } from '@/lib/notify';
 import { isEngine } from '@/lib/arcade';
 import { playedTimeIsPlausible, verifyArcadeReplay } from '@/lib/games/replay';
 import type { GameConfig } from '@/lib/games';
+import { hasAnswerKey, memoryPairs, reactionRounds, verifyMemory, verifyReaction, MIN_MS_PER_MOVE } from '@/lib/games/server-state';
+import { gameSecret } from '../_session';
 
 export const runtime = 'nodejs';
 
@@ -45,9 +47,34 @@ export async function POST(req: Request, { params }: Params) {
       }
       serverScore = v.score;
       claimedScore = v.score;
+    } else if (session.game.type === 'MEMORY') {
+      const v = verifyMemory(gameSecret(), session.token, memoryPairs(session.game.config as { pairs?: number }), body.flips);
+      if (!v.ok) throw new ApiError(422, v.message, v.code);
+      if (v.moves * MIN_MS_PER_MOVE > elapsedMs + 3000) {
+        throw new ApiError(422, 'زمن الجلسة غير منطقي — تم رفض النتيجة', 'TOO_FAST');
+      }
+      serverScore = v.score;
+      claimedScore = v.score;
+    } else if (session.game.type === 'REACTION') {
+      const v = verifyReaction(
+        gameSecret(),
+        session.token,
+        reactionRounds(session.game.config as { rounds?: number }),
+        body.reactions,
+        { startedAtMs: session.startedAt.getTime(), nowMs: now.getTime() }
+      );
+      if (!v.ok) throw new ApiError(422, v.message, v.code);
+      serverScore = v.score;
+      claimedScore = v.score;
+    } else if (hasAnswerKey(session.game.config as { questions?: unknown[] })) {
+      // Quiz, trivia, puzzle, daily challenge: scored from answers against the key.
+      // If the answers do not fit the key the submit is refused, never scored from a client number.
+      const scored = scoreQuiz(session.game, body.answers ?? []);
+      if (scored === null) throw new ApiError(422, 'الإجابات غير صالحة', 'BAD_ANSWERS');
+      serverScore = scored;
+      claimedScore = scored;
     } else {
-      if (body.score === undefined) throw new ApiError(422, 'النتيجة مطلوبة', 'BAD_SCORE');
-      claimedScore = body.score;
+      throw new ApiError(422, 'نوع اللعبة غير مدعوم للتسجيل', 'UNSUPPORTED_TYPE');
     }
 
     const validation = validateGameSubmission({

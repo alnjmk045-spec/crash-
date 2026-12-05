@@ -114,7 +114,7 @@ describe('submit route wiring', () => {
     const arcade = route.slice(route.indexOf("session.game.type === 'ARCADE'"), route.indexOf('} else {'));
     expect(arcade).toContain('verifyArcadeReplay');
     expect(arcade).not.toContain('body.score');
-    expect(route.match(/body\.score/g)!.length).toBe(2); // the undefined check and the non-arcade assignment
+    expect(route).not.toContain('body.score'); // no game type reads a browser-supplied score
   });
 
   it('the arcade client sends a replay and no score', () => {

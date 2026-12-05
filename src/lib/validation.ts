@@ -110,7 +110,11 @@ export const gameSubmitSchema = z.object({
   score: z.number().int().min(0).optional(),
   answers: z.array(z.unknown()).max(200).optional(),
   /** Arcade rounds: the input log the server replays to compute the score. */
-  replay: z.unknown().optional()
+  replay: z.unknown().optional(),
+  /** Memory: the order the player picked cards, replayed against the server's deck. */
+  flips: z.array(z.number().int()).max(400).optional(),
+  /** Reaction: server-signed press results. */
+  reactions: z.array(z.unknown()).max(12).optional()
 });
 
 export const ticketSchema = z.object({
