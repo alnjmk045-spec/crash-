@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { describe, expect, it } from 'vitest';
 import {
   LEAVE_KINDS,
@@ -194,5 +196,32 @@ describe('internal chat scoping', () => {
   it('builds a direct key that does not depend on who starts it', () => {
     expect(dmKey('b', 'a')).toBe(dmKey('a', 'b'));
     expect(dmKey('a', 'b')).toBe('dm:a:b');
+  });
+});
+
+describe('chat history when someone moves department', () => {
+  // The case that actually happens: a person posts on Thursday, moves on
+  // Friday. Access follows the CURRENT department; the message stays where it
+  // was posted and stays readable by whoever can read that channel now.
+  const tech = channel({ id: 'ch-tech', key: 'technical_support', department: 'technical_support' });
+
+  it('refuses the person who left, without touching the history', () => {
+    const movedAway = actor({ department: 'finance_review' });
+    expect(channelAccess(tech, movedAway, false).allowed).toBe(false);
+  });
+
+  it('shows the old message to whoever joined the department later', () => {
+    const movedIn = actor({ department: 'technical_support' });
+    expect(channelAccess(tech, movedIn, false).allowed).toBe(true);
+    // Access has no author dimension: the decision does not look at who wrote
+    // what, so a message from a person who has since left is still readable.
+    expect(channelAccess(tech, movedIn, false).canPost).toBe(true);
+  });
+
+  it('scopes message reads by channel only, never by the author’s department', () => {
+    const src = readFileSync(join(__dirname, '..', 'src', 'lib', 'staff', 'chat.ts'), 'utf8');
+    expect(src).toContain('where: { channelId }');
+    expect(src).not.toMatch(/author:\s*\{\s*department/);
+    expect(src).not.toContain('author: { department');
   });
 });

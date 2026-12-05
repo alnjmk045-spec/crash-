@@ -180,67 +180,67 @@ CREATE INDEX IF NOT EXISTS "StaffNotification_userId_readAt_createdAt_idx" ON "S
 -- Added after the tables so a re-run against a partially applied state is safe.
 DO $$
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffLeaveRequest_userId_fkey') THEN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffLeaveRequest_userId_fkey' AND conrelid = '"StaffLeaveRequest"'::regclass) THEN
         ALTER TABLE "StaffLeaveRequest" ADD CONSTRAINT "StaffLeaveRequest_userId_fkey"
             FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffLeaveRequest_decidedById_fkey') THEN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffLeaveRequest_decidedById_fkey' AND conrelid = '"StaffLeaveRequest"'::regclass) THEN
         ALTER TABLE "StaffLeaveRequest" ADD CONSTRAINT "StaffLeaveRequest_decidedById_fkey"
             FOREIGN KEY ("decidedById") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffWarning_userId_fkey') THEN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffWarning_userId_fkey' AND conrelid = '"StaffWarning"'::regclass) THEN
         ALTER TABLE "StaffWarning" ADD CONSTRAINT "StaffWarning_userId_fkey"
             FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffWarning_issuedById_fkey') THEN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffWarning_issuedById_fkey' AND conrelid = '"StaffWarning"'::regclass) THEN
         ALTER TABLE "StaffWarning" ADD CONSTRAINT "StaffWarning_issuedById_fkey"
             FOREIGN KEY ("issuedById") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffPromotion_userId_fkey') THEN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffPromotion_userId_fkey' AND conrelid = '"StaffPromotion"'::regclass) THEN
         ALTER TABLE "StaffPromotion" ADD CONSTRAINT "StaffPromotion_userId_fkey"
             FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffPromotion_approvedById_fkey') THEN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffPromotion_approvedById_fkey' AND conrelid = '"StaffPromotion"'::regclass) THEN
         ALTER TABLE "StaffPromotion" ADD CONSTRAINT "StaffPromotion_approvedById_fkey"
             FOREIGN KEY ("approvedById") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffReview_userId_fkey') THEN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffReview_userId_fkey' AND conrelid = '"StaffReview"'::regclass) THEN
         ALTER TABLE "StaffReview" ADD CONSTRAINT "StaffReview_userId_fkey"
             FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffReview_reviewerId_fkey') THEN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffReview_reviewerId_fkey' AND conrelid = '"StaffReview"'::regclass) THEN
         ALTER TABLE "StaffReview" ADD CONSTRAINT "StaffReview_reviewerId_fkey"
             FOREIGN KEY ("reviewerId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffWorkHistory_userId_fkey') THEN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffWorkHistory_userId_fkey' AND conrelid = '"StaffWorkHistory"'::regclass) THEN
         ALTER TABLE "StaffWorkHistory" ADD CONSTRAINT "StaffWorkHistory_userId_fkey"
             FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffTask_assigneeId_fkey') THEN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffTask_assigneeId_fkey' AND conrelid = '"StaffTask"'::regclass) THEN
         ALTER TABLE "StaffTask" ADD CONSTRAINT "StaffTask_assigneeId_fkey"
             FOREIGN KEY ("assigneeId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffTask_createdById_fkey') THEN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffTask_createdById_fkey' AND conrelid = '"StaffTask"'::regclass) THEN
         ALTER TABLE "StaffTask" ADD CONSTRAINT "StaffTask_createdById_fkey"
             FOREIGN KEY ("createdById") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffChannelMember_channelId_fkey') THEN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffChannelMember_channelId_fkey' AND conrelid = '"StaffChannelMember"'::regclass) THEN
         ALTER TABLE "StaffChannelMember" ADD CONSTRAINT "StaffChannelMember_channelId_fkey"
             FOREIGN KEY ("channelId") REFERENCES "StaffChannel"("id") ON DELETE CASCADE ON UPDATE CASCADE;
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffChannelMember_userId_fkey') THEN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffChannelMember_userId_fkey' AND conrelid = '"StaffChannelMember"'::regclass) THEN
         ALTER TABLE "StaffChannelMember" ADD CONSTRAINT "StaffChannelMember_userId_fkey"
             FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffMessage_channelId_fkey') THEN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffMessage_channelId_fkey' AND conrelid = '"StaffMessage"'::regclass) THEN
         ALTER TABLE "StaffMessage" ADD CONSTRAINT "StaffMessage_channelId_fkey"
             FOREIGN KEY ("channelId") REFERENCES "StaffChannel"("id") ON DELETE CASCADE ON UPDATE CASCADE;
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffMessage_authorId_fkey') THEN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffMessage_authorId_fkey' AND conrelid = '"StaffMessage"'::regclass) THEN
         ALTER TABLE "StaffMessage" ADD CONSTRAINT "StaffMessage_authorId_fkey"
             FOREIGN KEY ("authorId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffNotification_userId_fkey') THEN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StaffNotification_userId_fkey' AND conrelid = '"StaffNotification"'::regclass) THEN
         ALTER TABLE "StaffNotification" ADD CONSTRAINT "StaffNotification_userId_fkey"
             FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
     END IF;
