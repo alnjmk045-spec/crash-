@@ -22,7 +22,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const user = await requireStaff();
-    await requirePermission(user, 'settings.write');
+    await requirePermission(user, 'ads.manage');
     const body = couponSchema.parse(await readJson(req));
     const coupon = await prisma.coupon.create({
       data: {
@@ -46,7 +46,7 @@ export async function POST(req: Request) {
 export async function PATCH(req: Request) {
   try {
     const user = await requireStaff();
-    await requirePermission(user, 'settings.write');
+    await requirePermission(user, 'ads.manage');
     const body = (await readJson(req)) as { id?: string; active?: boolean };
     if (!body.id || typeof body.active !== 'boolean') return ok({ ok: false });
     const coupon = await prisma.coupon.update({ where: { id: body.id }, data: { active: body.active } });

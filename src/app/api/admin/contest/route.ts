@@ -21,7 +21,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const user = await requireStaff();
-    await requirePermission(user, 'settings.write');
+    await requirePermission(user, 'games.manage');
     const body = contestSchema.parse(await readJson(req));
     const contest = await createContest(body, user.id);
     return ok({ contest: { id: contest.id } }, { status: 201 });
@@ -33,7 +33,7 @@ export async function POST(req: Request) {
 export async function PATCH(req: Request) {
   try {
     const user = await requireStaff();
-    await requirePermission(user, 'settings.write');
+    await requirePermission(user, 'games.manage');
     const body = (await readJson(req)) as { id?: string; close?: boolean } & Record<string, unknown>;
     if (!body.id) return ok({ ok: false });
     if (body.close) {

@@ -905,7 +905,7 @@ export async function POST(req: Request, { params }: Ctx) {
         return ok(res);
       }
       case 'vip': {
-        await requirePermission(actor, 'settings.write');
+        await requirePermission(actor, 'users.write');
         const tiers = z.array(z.unknown()).parse(body.tiers);
         await setSetting('vipTiers' as never, tiers as never, actor.id);
         await audit({ actorId: actor.id, action: 'VIP_UPDATE', targetType: 'setting', targetId: 'vipTiers', metadata: { count: tiers.length }, ip });

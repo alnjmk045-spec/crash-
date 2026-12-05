@@ -122,7 +122,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const user = await requireUser();
-    await requirePermission(user, 'settings.write');
+    await requirePermission(user, 'ads.manage');
 
     const body = saveSchema.parse(await readJson(req));
 

@@ -48,7 +48,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const user = await requireStaff();
-    await requirePermission(user, 'settings.write');
+    await requirePermission(user, 'earnings.review');
     const body = productSchema.parse(await readJson(req));
     const product = await prisma.storeProduct.create({
       data: {
@@ -69,7 +69,7 @@ export async function POST(req: Request) {
 export async function PATCH(req: Request) {
   try {
     const user = await requireStaff();
-    await requirePermission(user, 'settings.write');
+    await requirePermission(user, 'earnings.review');
     const body = (await readJson(req)) as { id?: string; active?: boolean } & Record<string, unknown>;
     if (!body.id) return ok({ ok: false });
     const data: Record<string, unknown> = {};
@@ -90,7 +90,7 @@ export async function PATCH(req: Request) {
 export async function PUT(req: Request) {
   try {
     const user = await requireStaff();
-    await requirePermission(user, 'settings.write');
+    await requirePermission(user, 'earnings.review');
     const body = (await readJson(req)) as { id?: string; status?: string; reference?: string };
     if (!body.id || !body.status || !ORDER_STATUSES.includes(body.status as OrderStatus)) {
       return ok({ ok: false });
