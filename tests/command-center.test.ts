@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { describe, expect, it } from 'vitest';
 import { COMMAND_SCREENS, SCREEN_KEYS, applyOrder, groupedScreens, sanitizeOrder, screenByKey, screensFor } from '@/lib/command/screens';
@@ -257,12 +257,36 @@ describe('consoles and reports', () => {
 });
 
 describe('navigation', () => {
-  it('links the command center from the admin sidebar', () => {
+  it('links the command center and its consoles from the admin sidebar', () => {
     const nav = read('src/components/admin/nav.ts');
     expect(nav).toContain("href: '/admin/command'");
-    // The consoles now have their own admin pages; the console routes still work.
+    // The consoles have their own admin pages now; the console routes still work.
     expect(nav).toContain("href: '/admin/flags'");
     expect(nav).toContain("href: '/admin/roles'");
+  });
+
+  it('points every sidebar href at a page that exists, with no route twice', () => {
+    const nav = read('src/components/admin/nav.ts');
+    const entries = [...nav.matchAll(/href: '([^']+)', label: '([^']+)', perm: '([^']+)'/g)].map((m) => ({ href: m[1], perm: m[3] })).filter((e) => e.href.startsWith('/admin'));
+
+    // The same route under the same permission twice is a sidebar bug. One route
+    // with two permissions (the support queue and the department view) is a
+    // deliberate filtered view and stays.
+    const seen = new Map<string, number>();
+    for (const e of entries) {
+      const key = `${e.href}|${e.perm}`;
+      seen.set(key, (seen.get(key) ?? 0) + 1);
+    }
+    expect([...seen.entries()].filter(([, n]) => n > 1)).toEqual([]);
+
+    const consolePage = join(__dirname, '..', 'src', 'app', 'admin', 'command', 'consoles', '[console]', 'page.tsx');
+    const missing = entries.map((e) => e.href).filter((href) => {
+      if (href.startsWith('/admin/command/consoles/')) return !existsSync(consolePage);
+      const rel = href.replace('/admin', '').replace(/^\//, '');
+      const file = rel === '' ? join(__dirname, '..', 'src', 'app', 'admin', 'page.tsx') : join(__dirname, '..', 'src', 'app', 'admin', rel, 'page.tsx');
+      return !existsSync(file);
+    });
+    expect(missing).toEqual([]);
   });
 });
 
