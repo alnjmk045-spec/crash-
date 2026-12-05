@@ -7,7 +7,7 @@ import { LiveEmptyState } from './live-states';
 
 export function LiveOverview({
   payload,
-  connection = 'connected',
+  connection,
   title = 'مركز المراقبة الحية',
   description = 'متابعة مؤشرات المنصة من البيانات الحالية'
 }: {
@@ -28,7 +28,7 @@ export function LiveOverview({
             <h2 className="mt-1 font-display text-xl font-black text-white sm:text-2xl">{title}</h2>
             <p className="mt-1 text-[11px] leading-relaxed text-white/45">{description}</p>
           </div>
-          <LiveStatusIndicator status={connection} />
+          {connection && <LiveStatusIndicator status={connection} />}
         </div>
         <div className="relative mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] pt-3">
           <span className="text-[9px] font-semibold tracking-[0.18em] text-white/35">LIVE MONITORING</span>
