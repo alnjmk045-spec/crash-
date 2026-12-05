@@ -93,8 +93,43 @@ export function invalidateAiConfig() {
   cache = null;
 }
 
+/**
+ * Values that look like a secret but are not one. Vercel shows a real secret as
+ * "[SENSITIVE]" in some views, and that placeholder once ended up in an env var
+ * here; treating it as a key would make the assistant fail with a confusing 401
+ * instead of saying it is not configured.
+ */
+function isPlaceholder(v: string): boolean {
+  if (!v) return true;
+  return /^\[.*\]$/.test(v) || /^<.*>$/.test(v) || /^(sensitive|changeme|change-me|todo|none|null|xxx+)$/i.test(v);
+}
+
 function str(v: unknown): string {
-  return typeof v === 'string' ? v.trim() : '';
+  const value = typeof v === 'string' ? v.trim() : '';
+  return isPlaceholder(value) ? '' : value;
+}
+
+/**
+ * Model ids the key can actually use, straight from the provider. Used when an
+ * admin saves a model name: a typo here otherwise shows up much later as a
+ * silent "the assistant did not answer".
+ * Returns null when the list cannot be fetched (network, unsupported provider).
+ */
+export async function providerModels(provider: AiProviderId, baseUrl: string, key: string): Promise<string[] | null> {
+  if (!key || provider !== 'gemini') return null;
+  try {
+    const res = await fetch(`${baseUrl}/models?pageSize=100`, {
+      headers: { 'x-goog-api-key': key },
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { models?: { name?: string }[] };
+    return (json.models ?? [])
+      .map((m) => (m.name || '').replace(/^models\//, ''))
+      .filter(Boolean);
+  } catch {
+    return null;
+  }
 }
 
 function normaliseProvider(raw: string): AiProviderId {

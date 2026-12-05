@@ -211,7 +211,8 @@ export async function askModel(args: {
 
     if (!text || text.length < 4) return null;
     return text.slice(0, 2000);
-  } catch {
+  } catch (e) {
+    rememberError(cfg.provider, cfg.model, e instanceof Error ? e.message : String(e));
     return null;
   }
 }
@@ -249,7 +250,11 @@ async function callOpenAiCompatible(cfg: ResolvedAiConfig, args: {
     }),
     signal: AbortSignal.timeout(20000)
   });
-  if (!res.ok) return null;
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    rememberError(cfg.provider, cfg.model, body || res.statusText, res.status);
+    return null;
+  }
 
   const json = (await res.json()) as {
     choices?: { message?: { content?: string } }[];
@@ -257,8 +262,23 @@ async function callOpenAiCompatible(cfg: ResolvedAiConfig, args: {
   return json.choices?.[0]?.message?.content?.trim() ?? null;
 }
 
-/** Models tried in order when the configured one is rejected (bad id, retired, quota). */
-const GEMINI_FALLBACK_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.7-flash'];
+/**
+ * Models tried in order when the configured one is rejected (retired id, model
+ * not enabled for this key). Every id here must exist for the account, which is
+ * why this list stays short and boring: a wrong id only burns a round trip.
+ */
+const GEMINI_FALLBACK_MODELS = ['gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-flash-lite-latest'];
+
+/** Last real failure, kept so /admin/ai can show it instead of a silent "no answer". */
+let lastError: { at: string; provider: string; model: string; status?: number; detail: string } | null = null;
+
+export function lastAiError() {
+  return lastError;
+}
+
+function rememberError(provider: string, model: string, detail: string, status?: number) {
+  lastError = { at: new Date().toISOString(), provider, model, status, detail: detail.slice(0, 300) };
+}
 
 /** Google Gemini `generateContent` — different request/response shape. */
 async function callGemini(cfg: ResolvedAiConfig, args: {
@@ -296,6 +316,8 @@ async function callGemini(cfg: ResolvedAiConfig, args: {
       continue;
     }
     if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      rememberError('gemini', model, body || res.statusText, res.status);
       console.warn(`[ai] gemini ${model} -> HTTP ${res.status}`);
       // Bad key / quota will not be fixed by another model.
       if (res.status === 401 || res.status === 403) return null;

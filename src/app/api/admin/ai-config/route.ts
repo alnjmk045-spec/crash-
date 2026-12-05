@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { requireStaff } from '@/lib/auth';
-import { ok, handleError, readJson } from '@/lib/http';
+import { ok, handleError, readJson, ApiError } from '@/lib/http';
 import { requirePermission } from '@/lib/rbac';
 import { audit } from '@/lib/audit';
 import {
@@ -9,9 +9,10 @@ import {
   loadAiConfig,
   invalidateAiConfig,
   maskKey,
+  providerModels,
   type AiProviderId
 } from '@/lib/aiConfig';
-import { askModel, loadPlatformContext } from '@/lib/ai';
+import { askModel, lastAiError, loadPlatformContext } from '@/lib/ai';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -48,6 +49,9 @@ export async function GET() {
       configured: Boolean(cfg.key),
       source: cfg.source,
       keyPreview: maskKey(cfg.key),
+      // The last real failure, so a broken provider is visible here instead of
+      // looking like an assistant that simply chose not to answer.
+      lastError: lastAiError(),
       presets: Object.entries(AI_PRESETS).map(([id, p]) => ({
         id,
         label: p.label,
@@ -73,6 +77,22 @@ export async function POST(req: Request) {
 
     const model = (body.model || preset?.model || '').trim();
     const baseUrl = (body.baseUrl || preset?.baseUrl || '').trim().replace(/\/+$/, '');
+
+    // A model id this key cannot use fails later and silently, so it is checked
+    // against the provider's own list before it is saved. Best-effort: if the
+    // list cannot be fetched, the save goes through unchanged.
+    const keyForCheck = body.apiKey?.trim() || (await loadAiConfig()).key;
+    if (provider === 'gemini' && model && keyForCheck) {
+      const available = await providerModels('gemini', baseUrl || AI_PRESETS.gemini.baseUrl, keyForCheck);
+      if (available && available.length > 0 && !available.includes(model)) {
+        const sample = available.filter((m) => /flash/.test(m)).slice(0, 3);
+        throw new ApiError(
+          422,
+          `الموديل «${model}» غير متاح للمفتاح الحالي. المتاح مثلًا: ${(sample.length ? sample : available.slice(0, 3)).join('، ')}`,
+          'AI_MODEL_UNKNOWN'
+        );
+      }
+    }
 
     const writes: { key: string; value: unknown }[] = [
       { key: KEYS.provider, value: provider }
