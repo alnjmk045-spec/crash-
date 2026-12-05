@@ -73,6 +73,20 @@ export function AdsterraNativeBanner({
 }) {
   const [mounted, setMounted] = useState(false);
   const holder = useRef<HTMLDivElement | null>(null);
+  const inner = useRef<HTMLDivElement | null>(null);
+  // Adsterra gives no "no fill" signal, so the slot counts as filled only once
+  // its script has put something inside the container. Until then it takes no space.
+  const [filled, setFilled] = useState(false);
+
+  useEffect(() => {
+    const el = inner.current;
+    if (!el) return;
+    const read = () => setFilled(el.childElementCount > 0);
+    read();
+    const observer = new MutationObserver(read);
+    observer.observe(el, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [mounted]);
 
   useEffect(() => {
     if (!nativeBannerReady()) return;
@@ -88,15 +102,15 @@ export function AdsterraNativeBanner({
 
   return (
     <div className={`w-full ${className}`}>
-      {label ? (
+      {label && filled ? (
         <div className="mb-1 text-[10px] uppercase tracking-widest text-white/30">{label}</div>
       ) : null}
       <div
         ref={holder}
-        className="overflow-hidden rounded-xl border border-white/[0.06] bg-ink-900/40"
-        style={{ minHeight }}
+        className={filled ? 'overflow-hidden rounded-xl border border-white/[0.06] bg-ink-900/40' : 'overflow-hidden'}
+        style={filled ? { minHeight } : { height: 0 }}
       >
-        <div id={ADSTERRA_NATIVE_ID || undefined} />
+        <div ref={inner} id={ADSTERRA_NATIVE_ID || undefined} />
       </div>
     </div>
   );

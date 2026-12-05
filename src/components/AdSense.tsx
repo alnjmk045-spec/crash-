@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /**
  * Google AdSense integration.
@@ -75,6 +75,20 @@ export function AdSenseUnit({
   const resolvedSlot = (slot || ADSENSE_DEFAULT_SLOT).trim();
   const ready = adsenseReady() && adsenseAllowed() && /^\d{6,20}$/.test(resolvedSlot);
   const pushed = useRef(false);
+  const insRef = useRef<HTMLModElement>(null);
+  // Google reports the result on the <ins> itself. Until it says "filled" the
+  // label stays hidden, and an "unfilled" result removes the whole slot.
+  const [status, setStatus] = useState<string | null>(null);
+
+  useEffect(() => {
+    const el = insRef.current;
+    if (!ready || !el) return;
+    const read = () => setStatus(el.getAttribute('data-ad-status'));
+    read();
+    const observer = new MutationObserver(read);
+    observer.observe(el, { attributes: true, attributeFilter: ['data-ad-status'] });
+    return () => observer.disconnect();
+  }, [ready, resolvedSlot]);
 
   useEffect(() => {
     if (!ready || pushed.current) return;
@@ -88,12 +102,15 @@ export function AdSenseUnit({
 
   if (!ready) return null;
 
+  const unfilled = status === 'unfilled';
+
   return (
-    <div className={`w-full ${className}`}>
-      {label ? (
+    <div className={`w-full ${className}`} hidden={unfilled} style={unfilled ? { display: 'none' } : undefined}>
+      {label && status === 'filled' ? (
         <div className="mb-1 text-[10px] uppercase tracking-widest text-white/30">{label}</div>
       ) : null}
       <ins
+        ref={insRef}
         className="adsbygoogle block w-full"
         style={{ display: 'block', ...(inFeed ? { minHeight: 250 } : {}), ...style }}
         data-ad-client={ADSENSE_CLIENT}
