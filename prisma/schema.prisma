@@ -2327,3 +2327,18 @@ model CommandLayout {
   order     String[] @default([])
   updatedAt DateTime @updatedAt
 }
+
+// ==================================================================
+// FORTRESS V4.0 — games library
+// ==================================================================
+
+/// A member's favourite games. Plain userId (no relation) so the table is purely additive.
+model GameFavorite {
+  id        String   @id @default(cuid())
+  userId    String
+  gameSlug  String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, gameSlug])
+  @@index([userId, createdAt])
+}
