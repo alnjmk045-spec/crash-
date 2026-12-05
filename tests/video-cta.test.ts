@@ -81,7 +81,8 @@ describe('post button plumbing', () => {
     const shorts = src('app/shorts/page.tsx');
     // The picture is contained and leaves a band at the bottom of the card;
     // the button lives in that band, inside the caption block.
-    expect(shorts).toContain('pb-56');
+    expect(shorts).toContain('bottom-60');
+    expect(shorts).not.toContain('pb-56');
     expect(shorts).toContain('max-h-full max-w-full rounded-xl object-contain');
     expect(shorts).not.toContain('absolute inset-x-4 bottom-32');
     // Feed cards show the whole poster instead of cropping it.
