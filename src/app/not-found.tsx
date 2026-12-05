@@ -1,12 +1,24 @@
 import Link from 'next/link';
+import { ErrorState } from '@/components/v4/ErrorState';
 
 export default function NotFound() {
   return (
-    <main className="container-fx flex min-h-[60vh] flex-col items-center justify-center text-center">
-      <p className="gold-text text-6xl font-black">404</p>
-      <h1 className="heading mt-3 text-2xl">الصفحة غير موجودة</h1>
-      <p className="muted mt-2 max-w-md text-sm">الرابط الذي تبحث عنه غير متاح أو تم نقله.</p>
-      <Link href="/" className="btn btn-gold mt-6">العودة إلى الرئيسية</Link>
+    <main>
+      <ErrorState
+        code="404"
+        title="الصفحة غير موجودة"
+        description="الرابط الذي تبحث عنه غير متاح أو تم نقله. · The page you are looking for is unavailable or has moved."
+        action={
+          <>
+            <Link href="/" className="v4-btn v4-btn--gold">
+              العودة إلى الرئيسية
+            </Link>
+            <Link href="/support" className="v4-btn v4-btn--ghost">
+              الدعم · Support
+            </Link>
+          </>
+        }
+      />
     </main>
   );
 }

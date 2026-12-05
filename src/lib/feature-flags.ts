@@ -19,3 +19,13 @@ export const SPORTS_ENABLED = process.env.NEXT_PUBLIC_SPORTS_ENABLED === '1';
 export function isSportsPath(pathname: string): boolean {
   return pathname === '/sports' || pathname.startsWith('/sports/');
 }
+
+/**
+ * V4 community surface (community, creators, help centre, achievements, my
+ * activity, personal analytics, favourites, recently viewed).
+ *
+ * The rail entries already exist in Shell.tsx but stay hidden until those
+ * routes ship: a nav link to a 404 is worse than no link. Flip this on (or set
+ * NEXT_PUBLIC_COMMUNITY_NAV=1) in the same release that lands the pages.
+ */
+export const COMMUNITY_NAV_ENABLED = process.env.NEXT_PUBLIC_COMMUNITY_NAV === '1';
