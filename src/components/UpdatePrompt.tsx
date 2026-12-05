@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useFloatingSlot } from './FloatingSlot';
 
 /**
  * Registers the service worker and shows "update available, tap to update"
@@ -59,7 +60,8 @@ export function UpdatePrompt() {
     };
   }, []);
 
-  if (!waiting) return null;
+  const slot = useFloatingSlot('update', 100, Boolean(waiting));
+  if (!waiting || !slot) return null;
   return (
     <div
       role="status"

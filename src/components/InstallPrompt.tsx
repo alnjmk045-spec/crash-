@@ -2,6 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { useFloatingSlot } from './FloatingSlot';
 
 const DISMISS_KEY = 'fortress_install_dismissed';
 
@@ -38,7 +39,9 @@ export function InstallPrompt() {
     return () => window.removeEventListener('beforeinstallprompt', onPrompt);
   }, []);
 
-  if (!visible || !event || path === '/download') return null;
+  const wants = Boolean(visible && event) && path !== '/download';
+  const slot = useFloatingSlot('install', 40, wants);
+  if (!wants || !slot || !event) return null;
 
   return (
     <div className="fixed inset-x-3 bottom-20 z-40 mx-auto max-w-md rounded-2xl border border-gold-500/30 bg-ink-950/95 p-3 shadow-gold backdrop-blur sm:bottom-4">

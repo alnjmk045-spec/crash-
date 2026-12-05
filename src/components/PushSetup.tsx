@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useFloatingSlot } from './FloatingSlot';
 import { api } from '@/lib/client';
 
 const DISMISS_KEY = 'fortress_push_dismissed';
@@ -132,7 +133,9 @@ export function PushSetup() {
     setShow(false);
   }
 
-  if (!show || done) return null;
+  const wants = show && !done;
+  const slot = useFloatingSlot('push', 30, wants);
+  if (!wants || !slot) return null;
 
   return (
     <div className="fixed bottom-20 left-3 z-40 w-[min(340px,calc(100vw-24px))] rounded-2xl border border-gold-500/30 bg-ink-900/95 p-4 shadow-card backdrop-blur sm:bottom-6">
