@@ -324,20 +324,20 @@ model User {
   referredBy           User?                 @relation("Referrals", fields: [referredById], references: [id], onDelete: SetNull)
   staffReports         StaffReport[]
   staffAttendance      StaffAttendance[]
-  staffLeaveRequests  StaffLeaveRequest[] @relation("staffLeaveOwner")
-  staffLeaveDecisions StaffLeaveRequest[] @relation("staffLeaveDecider")
-  staffWarnings       StaffWarning[]      @relation("staffWarningOwner")
-  staffWarningsIssued StaffWarning[]      @relation("staffWarningIssuer")
-  staffPromotions     StaffPromotion[]    @relation("staffPromotionOwner")
-  staffPromotionsMade StaffPromotion[]    @relation("staffPromotionApprover")
-  staffReviews        StaffReview[]       @relation("staffReviewSubject")
-  staffReviewsGiven   StaffReview[]       @relation("staffReviewReviewer")
-  staffHistory        StaffWorkHistory[]  @relation("staffHistoryOwner")
-  staffTasksAssigned  StaffTask[]         @relation("staffTaskAssignee")
-  staffTasksCreated   StaffTask[]         @relation("staffTaskCreator")
-  staffChannels       StaffChannelMember[]
-  staffMessages       StaffMessage[]
-  staffNotifications  StaffNotification[]
+  staffLeaveRequests   StaffLeaveRequest[]   @relation("staffLeaveOwner")
+  staffLeaveDecisions  StaffLeaveRequest[]   @relation("staffLeaveDecider")
+  staffWarnings        StaffWarning[]        @relation("staffWarningOwner")
+  staffWarningsIssued  StaffWarning[]        @relation("staffWarningIssuer")
+  staffPromotions      StaffPromotion[]      @relation("staffPromotionOwner")
+  staffPromotionsMade  StaffPromotion[]      @relation("staffPromotionApprover")
+  staffReviews         StaffReview[]         @relation("staffReviewSubject")
+  staffReviewsGiven    StaffReview[]         @relation("staffReviewReviewer")
+  staffHistory         StaffWorkHistory[]    @relation("staffHistoryOwner")
+  staffTasksAssigned   StaffTask[]           @relation("staffTaskAssignee")
+  staffTasksCreated    StaffTask[]           @relation("staffTaskCreator")
+  staffChannels        StaffChannelMember[]
+  staffMessages        StaffMessage[]
+  staffNotifications   StaffNotification[]
   referrals            User[]                @relation("Referrals")
   pointsLedger         PointsLedger[]
   taskClaims           TaskClaim[]
@@ -387,12 +387,12 @@ model User {
   playlists    Playlist[]
   helpArticles HelpArticle[]
   helpVotes    HelpArticleVote[]
+  savedFilters SavedFilter[]
+  adminNotes   AdminNote[]
 
   @@index([role, status])
   @@index([createdAt])
   @@index([referredById])
-  savedFilters         SavedFilter[]
-  adminNotes           AdminNote[]
 }
 
 model Profile {
@@ -1045,15 +1045,15 @@ enum DeletionRequestStatus {
 /// `executeAfter` (14 days after the request); cancelling sets CANCELED and the
 /// sweep skips it forever.
 model AccountDeletionRequest {
-  id          String                @id @default(cuid())
-  userId      String                @unique
-  reason      String?               @db.Text
-  status      DeletionRequestStatus @default(PENDING)
-  requestedAt DateTime              @default(now())
+  id           String                @id @default(cuid())
+  userId       String                @unique
+  reason       String?               @db.Text
+  status       DeletionRequestStatus @default(PENDING)
+  requestedAt  DateTime              @default(now())
   executeAfter DateTime
-  canceledAt  DateTime?
-  completedAt DateTime?
-  updatedAt   DateTime              @updatedAt
+  canceledAt   DateTime?
+  completedAt  DateTime?
+  updatedAt    DateTime              @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -1226,11 +1226,11 @@ model AutoPilot {
   /// Who the notice is for. A STAFF notice never resolves to a member.
   audience         AutoPilotAudience @default(EVERYONE)
   /// Minimum number of followers the account must have (0 = no requirement).
-  minFollowers     Int     @default(1000)
+  minFollowers     Int               @default(1000)
   /// Always include staff / root admins regardless of follower count.
-  includeAdmins    Boolean @default(true)
+  includeAdmins    Boolean           @default(true)
   /// Only accounts that logged in within this many days (0 = no limit).
-  activeWithinDays Int     @default(0)
+  activeWithinDays Int               @default(0)
 
   // ---- delivery channels --------------------------------------------------
   toChannel    Boolean @default(true)
@@ -1243,11 +1243,11 @@ model AutoPilot {
   /// NULL keeps the plain time-based cadence (`everyHours`).
   triggerEvent       AutoPilotEvent?
   /// How many matching events inside the window are needed to fire.
-  triggerThreshold   Int     @default(1)
+  triggerThreshold   Int             @default(1)
   /// Look-back window in hours.
-  triggerWindowHours Int     @default(24)
+  triggerWindowHours Int             @default(24)
   /// Fire once per burst and then stop, instead of on every window.
-  triggerOnce        Boolean @default(true)
+  triggerOnce        Boolean         @default(true)
   /// Set when a once-only trigger fired; cleared when the trigger is re-armed.
   triggerFiredAt     DateTime?
   /// How many matching events the last evaluation saw.
@@ -1480,16 +1480,21 @@ model WalletAccount {
 }
 
 model WalletEntry {
-  id           String     @id @default(cuid())
-  accountId    String
-  kind         WalletKind
-  delta        Int
-  balanceAfter Int
-  reason       String
-  refType      String?
-  refId        String?
-  note         String?
-  createdAt    DateTime   @default(now())
+  id             String     @id @default(cuid())
+  accountId      String
+  kind           WalletKind
+  delta          Int
+  balanceAfter   Int
+  reason         String
+  refType        String?
+  refId          String?
+  /// Set by every caller that has a natural key for the mutation. Unique, so a
+  /// retried request cannot write the same entry twice even under concurrency.
+  /// Deliberately not (refType, refId): transfer() and sports write two legs
+  /// under one ref pair, so each leg gets its own key.
+  idempotencyKey String?    @unique
+  note           String?
+  createdAt      DateTime   @default(now())
 
   account WalletAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
 
@@ -2342,7 +2347,6 @@ model HelpArticleVote {
   @@unique([articleId, userId])
 }
 
-
 // ============================ COMMAND CENTER (V4.0) ============================
 // State that the COMMAND CENTER and its consoles need to persist: feature
 // flags that are not compile-time env constants, scheduled maintenance
@@ -2537,7 +2541,7 @@ model StaffReview {
 /// One line of someone's time at the company: department, title and the dates
 /// they held it. Written by a promotion or by HR directly.
 model StaffWorkHistory {
-  id          String    @id @default(cuid())
+  id          String   @id @default(cuid())
   userId      String
   department  String
   title       String
@@ -2545,7 +2549,7 @@ model StaffWorkHistory {
   endedOn     String?
   note        String?
   createdById String?
-  createdAt   DateTime  @default(now())
+  createdAt   DateTime @default(now())
 
   user User @relation("staffHistoryOwner", fields: [userId], references: [id], onDelete: Cascade)
 
@@ -2675,22 +2679,22 @@ model Translation {
 /// FORTRESS EXPERIMENTS (directive section 9): A/B assignment and exposure.
 /// Additive models; nothing else references them.
 model Experiment {
-  id         String   @id @default(cuid())
-  key        String   @unique
+  id         String    @id @default(cuid())
+  key        String    @unique
   name       String
-  hypothesis String   @db.Text
+  hypothesis String    @db.Text
   /// DRAFT | RUNNING | STOPPED
-  status     String   @default("DRAFT")
-  variants   String[] @default(["control", "treatment"])
+  status     String    @default("DRAFT")
+  variants   String[]  @default(["control", "treatment"])
   /// Percent per variant, same length as variants, sums to 100.
-  split      Int[]    @default([50, 50])
+  split      Int[]     @default([50, 50])
   /// Whitelisted metric key, see src/lib/experiments.ts
-  metric     String   @default("signups")
+  metric     String    @default("signups")
   startsAt   DateTime?
   endsAt     DateTime?
   createdBy  String?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 
   exposures ExperimentExposure[]
 
@@ -2714,21 +2718,21 @@ model ExperimentExposure {
 /// history. `dataset` must exist in lib/command/reports DATASETS; the value is
 /// validated in code so no SQL identifier is ever read from this row.
 model ScheduledReport {
-  id         String   @id @default(cuid())
-  name       String
-  dataset    String
-  dimension  String   @default("day")
-  rangeKey   String   @default("24h")
+  id        String    @id @default(cuid())
+  name      String
+  dataset   String
+  dimension String    @default("day")
+  rangeKey  String    @default("24h")
   /// DAILY | WEEKLY | MONTHLY
-  cadence    String   @default("DAILY")
+  cadence   String    @default("DAILY")
   /// Cairo-local hour the report should run at (0-23).
-  hourLocal  Int      @default(9)
-  enabled    Boolean  @default(true)
-  createdBy  String?
-  lastRunAt  DateTime?
-  nextRunAt  DateTime?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  hourLocal Int       @default(9)
+  enabled   Boolean   @default(true)
+  createdBy String?
+  lastRunAt DateTime?
+  nextRunAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
   runs ScheduledReportRun[]
 
@@ -2831,24 +2835,24 @@ enum OracleProposalStatus {
 }
 
 model OracleConversation {
-  id             String          @id @default(cuid())
+  id            String         @id @default(cuid())
   /// Owner of the conversation. Plain id, no FK: deleting an account must not
   /// take the assistant's audit trail with it.
-  userId         String?
-  audience       OracleAudience  @default(MEMBER)
-  title          String
+  userId        String?
+  audience      OracleAudience @default(MEMBER)
+  title         String
   /// OPEN | HANDED_OFF | CLOSED
-  status         String          @default("OPEN")
+  status        String         @default("OPEN")
   /// Set when the conversation was escalated into a real support ticket.
-  ticketId       String?
-  handedOffAt    DateTime?
-  messageCount   Int             @default(0)
+  ticketId      String?
+  handedOffAt   DateTime?
+  messageCount  Int            @default(0)
   /// Answers served by the deterministic fallback instead of a live model.
-  fallbackCount  Int             @default(0)
-  lastModel      String?
-  lastMessageAt  DateTime        @default(now())
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  fallbackCount Int            @default(0)
+  lastModel     String?
+  lastMessageAt DateTime       @default(now())
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 
   messages OracleMessage[]
   feedback OracleFeedback[]
@@ -2858,16 +2862,16 @@ model OracleConversation {
 }
 
 model OracleMessage {
-  id             String           @id @default(cuid())
+  id             String            @id @default(cuid())
   conversationId String
   role           OracleMessageRole
-  content        String           @db.Text
+  content        String            @db.Text
   /// Model id that produced an ASSISTANT turn. Null on a fallback answer.
   model          String?
   latencyMs      Int?
   /// What the answer was grounded in: knowledge hits, facts used, intent.
   grounded       Json?
-  createdAt      DateTime         @default(now())
+  createdAt      DateTime          @default(now())
 
   conversation OracleConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
 
@@ -2878,22 +2882,22 @@ model OracleMessage {
 /// at read time; this table holds what staff write and what the assistant is
 /// allowed to quote back.
 model OracleKnowledgeEntry {
-  id        String    @id @default(cuid())
-  slug      String    @unique
+  id        String           @id @default(cuid())
+  slug      String           @unique
   titleAr   String
   titleEn   String?
-  bodyAr    String    @db.Text
-  bodyEn    String?   @db.Text
-  tags      String[]  @default([])
+  bodyAr    String           @db.Text
+  bodyEn    String?          @db.Text
+  tags      String[]         @default([])
   /// Comma-free list of audiences that may see this entry.
   audiences OracleAudience[] @default([MEMBER, STAFF, SUPERVISOR, MANAGEMENT])
   /// manual | help | derived
-  source    String    @default("manual")
+  source    String           @default("manual")
   /// PUBLISHED | DRAFT
-  status    String    @default("PUBLISHED")
+  status    String           @default("PUBLISHED")
   createdBy String?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
 
   @@index([status, updatedAt])
 }

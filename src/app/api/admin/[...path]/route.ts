@@ -897,8 +897,9 @@ export async function POST(req: Request, { params }: Ctx) {
           reason: 'ADMIN_ADJUSTMENT',
           refType: 'admin_credit',
           refId: `${actor.id}:${Date.now()}`,
-          note,
-          idempotencyKey: `admin-wallet:${actor.id}:${Date.now()}`
+          // No natural key: each admin adjustment is a fresh intent, so it
+          // deliberately passes none and the ref pair stays the audit trail.
+          note
         });
         await audit({ actorId: actor.id, action: 'WALLET_ADJUST', targetType: 'user', targetId: userId, metadata: { kind, amount, note }, ip });
         return ok(res);

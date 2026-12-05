@@ -74,6 +74,29 @@ export type EntryResult = {
   entryId?: string;
 };
 
+/**
+ * The entry a key already wrote, if any. Two lookups on purpose: the column is
+ * the constraint, and the refId check still finds rows written before the
+ * column existed (daily-demo grants kept their key in refId).
+ */
+async function findByKey(
+  db: Prisma.TransactionClient | typeof prisma,
+  userId: string,
+  key: string,
+  refType?: string
+) {
+  const byColumn = await db.walletEntry.findUnique({
+    where: { idempotencyKey: key },
+    select: { id: true, balanceAfter: true, account: { select: { userId: true } } }
+  });
+  if (byColumn && byColumn.account.userId === userId) return byColumn;
+  const byRef = await db.walletEntry.findFirst({
+    where: { account: { userId }, refId: key, ...(refType ? { refType } : {}) },
+    select: { id: true, balanceAfter: true }
+  });
+  return byRef;
+}
+
 /** Applies one signed entry to a single ledger, atomically and idempotently. */
 export async function applyEntry(input: EntryInput): Promise<EntryResult> {
   const { userId, kind, delta, reason, refType, refId, note, idempotencyKey } = input;
@@ -84,68 +107,80 @@ export async function applyEntry(input: EntryInput): Promise<EntryResult> {
     throw new ApiError(403, 'المحفظة النقدية غير متاحة قبل الترخيص و KYC', 'CASH_LOCKED');
   }
 
-  return prisma.$transaction(async (tx) => {
-    if (idempotencyKey) {
-      const existing = await tx.walletEntry.findFirst({
-        where: { account: { userId }, refType: refType ?? 'idem', refId: idempotencyKey },
-        select: { id: true, balanceAfter: true }
-      });
-      if (existing) return { kind, balance: existing.balanceAfter, applied: false, entryId: existing.id };
-    }
-
-    if (kind === 'PLAY') {
-      const user = await tx.user.update({
-        where: { id: userId },
-        data: { pointsBalance: { increment: delta } },
-        select: { pointsBalance: true }
-      });
-      if (user.pointsBalance < 0 && !input.allowNegative) {
-        throw new ApiError(422, 'رصيد النقاط غير كافٍ', 'INSUFFICIENT_POINTS');
+  try {
+    return await prisma.$transaction(async (tx) => {
+      if (idempotencyKey) {
+        const existing = await findByKey(tx, userId, idempotencyKey, refType);
+        if (existing) return { kind, balance: existing.balanceAfter, applied: false, entryId: existing.id };
       }
-      const entry = await tx.pointsLedger.create({
+
+      if (kind === 'PLAY') {
+        const user = await tx.user.update({
+          where: { id: userId },
+          data: { pointsBalance: { increment: delta } },
+          select: { pointsBalance: true }
+        });
+        if (user.pointsBalance < 0 && !input.allowNegative) {
+          throw new ApiError(422, 'رصيد النقاط غير كافٍ', 'INSUFFICIENT_POINTS');
+        }
+        const entry = await tx.pointsLedger.create({
+          data: {
+            userId,
+            amount: delta,
+            reason: 'ADMIN_ADJUSTMENT',
+            refType: refType ?? 'wallet',
+            refId: refId ?? idempotencyKey ?? null,
+            note: note ?? reason,
+            balanceAfter: user.pointsBalance
+          },
+          select: { id: true }
+        });
+        return { kind, balance: user.pointsBalance, applied: true, entryId: entry.id };
+      }
+
+      const account = await tx.walletAccount.upsert({
+        where: { userId_kind: { userId, kind } },
+        create: { userId, kind, balance: 0 },
+        update: {}
+      });
+      const next = account.balance + delta;
+      if (next < 0 && !input.allowNegative) {
+        throw new ApiError(422, 'الرصيد غير كافٍ في هذه المحفظة', 'INSUFFICIENT_FUNDS');
+      }
+      const updated = await tx.walletAccount.update({
+        where: { id: account.id },
+        data: { balance: next },
+        select: { balance: true }
+      });
+      const entry = await tx.walletEntry.create({
         data: {
-          userId,
-          amount: delta,
-          reason: 'ADMIN_ADJUSTMENT',
-          refType: refType ?? 'wallet',
-          refId,
-          note: note ?? reason,
-          balanceAfter: user.pointsBalance
+          accountId: account.id,
+          kind,
+          delta,
+          balanceAfter: updated.balance,
+          reason,
+          refType: refType ?? null,
+          refId: refId ?? null,
+          idempotencyKey: idempotencyKey ?? null,
+          note: note ?? null
         },
         select: { id: true }
       });
-      return { kind, balance: user.pointsBalance, applied: true, entryId: entry.id };
+      return { kind, balance: updated.balance, applied: true, entryId: entry.id };
+    });
+  } catch (e) {
+    // A concurrent request won the race on the same key: the unique index
+    // refused our insert, so nothing was written twice. Report the stored entry.
+    if (idempotencyKey && isUniqueViolation(e)) {
+      const existing = await findByKey(prisma, userId, idempotencyKey, refType);
+      if (existing) return { kind, balance: existing.balanceAfter, applied: false, entryId: existing.id };
     }
+    throw e;
+  }
+}
 
-    const account = await tx.walletAccount.upsert({
-      where: { userId_kind: { userId, kind } },
-      create: { userId, kind, balance: 0 },
-      update: {}
-    });
-    const next = account.balance + delta;
-    if (next < 0 && !input.allowNegative) {
-      throw new ApiError(422, 'الرصيد غير كافٍ في هذه المحفظة', 'INSUFFICIENT_FUNDS');
-    }
-    const updated = await tx.walletAccount.update({
-      where: { id: account.id },
-      data: { balance: next },
-      select: { balance: true }
-    });
-    const entry = await tx.walletEntry.create({
-      data: {
-        accountId: account.id,
-        kind,
-        delta,
-        balanceAfter: updated.balance,
-        reason,
-        refType: refType ?? null,
-        refId: idempotencyKey ?? refId ?? null,
-        note: note ?? null
-      },
-      select: { id: true }
-    });
-    return { kind, balance: updated.balance, applied: true, entryId: entry.id };
-  });
+function isUniqueViolation(e: unknown): boolean {
+  return typeof e === 'object' && e !== null && (e as { code?: string }).code === 'P2002';
 }
 
 export type TransferInput = {
@@ -193,6 +228,8 @@ export async function transfer(input: TransferInput) {
       if (seen) return { applied: false };
     }
 
+    // Both legs share refType/refId (one transfer, one ref), so each leg gets
+    // its own idempotency key: the unique column must never see a duplicate.
     const debit = await applyEntryTx(tx, {
       userId,
       kind: from,
@@ -200,6 +237,7 @@ export async function transfer(input: TransferInput) {
       reason: 'TRANSFER_OUT',
       refType: 'transfer',
       refId: idempotencyKey,
+      idempotencyKey: idempotencyKey ? `${idempotencyKey}:out` : undefined,
       note
     });
     const credit = await applyEntryTx(tx, {
@@ -209,6 +247,7 @@ export async function transfer(input: TransferInput) {
       reason: 'TRANSFER_IN',
       refType: 'transfer',
       refId: idempotencyKey,
+      idempotencyKey: idempotencyKey ? `${idempotencyKey}:in` : undefined,
       note
     });
     return { applied: true, debit, credit };
@@ -218,9 +257,21 @@ export async function transfer(input: TransferInput) {
   return { ...result, balances };
 }
 
-/** Same logic as applyEntry but participates in an existing transaction. */
+/**
+ * Same logic as applyEntry but participates in an existing transaction.
+ *
+ * Idempotency here is a pre-check plus the unique index. A duplicate key in a
+ * concurrent transaction makes our insert fail, which aborts the whole outer
+ * transaction — that is the desired outcome: the second writer rolls back
+ * instead of writing twice. Callers that need a graceful "already applied"
+ * answer should use applyEntry, which catches the violation.
+ */
 async function applyEntryTx(tx: Prisma.TransactionClient, input: EntryInput): Promise<EntryResult> {
-  const { userId, kind, delta, reason, refType, refId, note } = input;
+  const { userId, kind, delta, reason, refType, refId, note, idempotencyKey } = input;
+  if (idempotencyKey) {
+    const existing = await findByKey(tx, userId, idempotencyKey, refType);
+    if (existing) return { kind, balance: existing.balanceAfter, applied: false, entryId: existing.id };
+  }
   if (kind === 'PLAY') {
     const user = await tx.user.update({
       where: { id: userId },
@@ -264,6 +315,7 @@ async function applyEntryTx(tx: Prisma.TransactionClient, input: EntryInput): Pr
       reason,
       refType: refType ?? null,
       refId: refId ?? null,
+      idempotencyKey: idempotencyKey ?? null,
       note: note ?? null
     },
     select: { id: true }

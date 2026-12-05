@@ -216,6 +216,8 @@ export async function creditConversion(input: ConversionInput, creditsPerUnit: n
     reason: 'OFFERWALL_CREDIT',
     refType: 'offerwall',
     refId: `${input.network}:${input.transactionId}`,
+    // The network transaction id is the natural key: one credit per conversion.
+    idempotencyKey: `offerwall:${input.network}:${input.transactionId}`,
     note: input.network
   });
 
@@ -253,6 +255,7 @@ export async function reverseConversion(
       reason: 'OFFERWALL_REVERSAL',
       refType: 'offerwall',
       refId: `${network}:${transactionId}:reversal`,
+      idempotencyKey: `offerwall-reversal:${network}:${transactionId}`,
       note: take < row.credits ? 'reversal clamped to available balance' : network
     });
   }
@@ -344,7 +347,8 @@ export async function debitOfferCreditsTx(tx: Prisma.TransactionClient, input: D
       balanceAfter: updated.balance,
       reason: applied ? 'OFFERWALL_STORE_DISCOUNT' : 'OFFERWALL_VIP',
       refType: 'offerwall-redemption',
-      refId: redemption.id
+      refId: redemption.id,
+      idempotencyKey: `redemption:${redemption.id}`
     }
   });
 
@@ -396,7 +400,8 @@ export async function settleRedemption(id: string, action: 'APPLIED' | 'CANCELED
         balanceAfter: updated.balance,
         reason: 'OFFERWALL_REFUND',
         refType: 'offerwall-redemption',
-        refId: row.id
+        refId: row.id,
+        idempotencyKey: `redemption-refund:${row.id}`
       }
     });
     return tx.offerwallRedemption.update({

@@ -93,6 +93,8 @@ export async function placePrediction(userId: string, eventId: string, pick: Pic
       reason: 'SPORTS_STAKE',
       refType: 'sports',
       refId: prediction.id,
+      // One stake per prediction, ever — even if placement is retried.
+      idempotencyKey: `sports-stake:${prediction.id}`,
       note: `توقع ${pick} على ${event.homeTeam} × ${event.awayTeam}`
     });
   } catch (e) {
@@ -157,6 +159,8 @@ export async function settleEvent(eventId: string, homeScore: number, awayScore:
       reason: 'SPORTS_WIN',
       refType: 'sports',
       refId: p.id,
+      // A settlement run must never pay the same winning prediction twice.
+      idempotencyKey: `sports-win:${p.id}`,
       note: `فوز توقع على ${event.homeTeam} × ${event.awayTeam}`
     });
   }
