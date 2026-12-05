@@ -41,7 +41,7 @@ export default function DesignPage() {
           <div className="font-display text-3xl font-bold">عنوان قسم بخط كوفي</div>
           <p className="text-base">نص أساسي بخط Cairo، مريح للقراءة على الموبايل، يدعم العربية أولاً مع اللاتيني.</p>
           <p className="muted">نص ثانوي خافت للتفاصيل والتعليقات.</p>
-          <div className="keep-tracking font-display text-xl tracking-[0.3em] text-gold-300">FORTRESS V3.0</div>
+          <div className="keep-tracking font-display text-xl tracking-[0.3em] text-gold-300">FORTRESS V4.0</div>
         </div>
       </section>
 

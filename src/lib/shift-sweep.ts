@@ -65,7 +65,7 @@ export async function runShiftBoundarySweep(now: Date = new Date()): Promise<{ s
       body:
         boundary === 'start'
           ? [
-              'مرحبًا بك في شفت جديد ضمن فريق FORTRESS V3.0.',
+              'مرحبًا بك في شفت جديد ضمن فريق FORTRESS V4.0.',
               '',
               'بدأت الآن ساعات عملك الرسمية:',
               `🕒 ${fmtT(shift.startMin)} – ${fmtT(shift.endMin)} بتوقيت القاهرة`,

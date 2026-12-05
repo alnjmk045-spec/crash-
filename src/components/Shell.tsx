@@ -503,7 +503,7 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
             </div>
           </header>
 
-          <main className="container-fx py-6 pb-28 lg:pb-12">
+          <main className="container-fx fx-main py-6 pb-28 lg:pb-12">
             {me && (
               <ChannelPrompt
                 lang={lang}

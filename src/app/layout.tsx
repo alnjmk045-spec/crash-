@@ -26,15 +26,15 @@ export const metadata: Metadata = {
     siteName: 'FORTRESS',
     url: SITE_URL,
     locale: 'ar_AR',
-    images: [{ url: '/og-banner.jpg', width: 1200, height: 675, alt: 'FORTRESS V3.0' }]
+    images: [{ url: '/og-banner.jpg', width: 1200, height: 675, alt: 'FORTRESS V4.0' }]
   },
   twitter: { card: 'summary_large_image', images: ['/og-banner.jpg'] },
   title: {
-    default: 'FORTRESS V3.0 — منصة اجتماعية وترفيهية وإعلانية',
+    default: 'FORTRESS V4.0 — منصة اجتماعية وترفيهية وإعلانية',
     template: '%s · FORTRESS'
   },
   description:
-    'FORTRESS V3.0 — منصة متكاملة للفيديوهات القصيرة، الألعاب، النقاط، والإعلانات. Social, entertainment and advertising platform.',
+    'FORTRESS V4.0 — منصة متكاملة للفيديوهات القصيرة، الألعاب، النقاط، والإعلانات. Social, entertainment and advertising platform.',
   applicationName: 'FORTRESS',
   icons: {
     icon: [

@@ -1387,3 +1387,8 @@ html[data-a11y-taps='large'] a.btn,
 html[data-a11y-taps='large'] [role='switch'] {
   min-height: 44px;
 }
+
+/* A floating prompt reserves room at the bottom of the page, so it can never
+   sit on top of the last row of content (see FloatingSlot). */
+.fx-main { padding-bottom: calc(7rem + var(--float-space, 0px)); }
+@media (min-width: 1024px) { .fx-main { padding-bottom: calc(3rem + var(--float-space, 0px)); } }

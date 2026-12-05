@@ -1,5 +1,5 @@
 /**
- * FORTRESS V3.0 — single source of truth for the game catalogue.
+ * FORTRESS V4.0 — single source of truth for the game catalogue.
  *
  * Every entry is either:
  *  - `casino`: a chance game whose outcome is produced on the server from the

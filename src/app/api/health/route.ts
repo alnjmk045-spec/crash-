@@ -16,7 +16,7 @@ export async function GET() {
       latencyMs: Date.now() - started,
       storage: storageConfigured() ? 'configured' : 'not_configured',
       payouts: isPayoutsEnabled() ? 'enabled' : 'disabled',
-      version: '3.0.0',
+      version: '4.0.0',
       time: new Date().toISOString()
     });
   } catch (e) {

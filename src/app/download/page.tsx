@@ -58,7 +58,7 @@ export default function DownloadPage() {
   async function share() {
     const url = pageUrl || window.location.href;
     const data = {
-      title: 'FORTRESS V3.0',
+      title: 'FORTRESS V4.0',
       text: 'حمّل تطبيق فورترس — فيديو، ألعاب، نقاط ومكافآت.',
       url
     };
@@ -121,7 +121,7 @@ export default function DownloadPage() {
         <div className="grid-veil pointer-events-none absolute inset-0" />
         <div className="spotlight pointer-events-none absolute inset-x-0 top-0 h-56" />
         <div className="relative">
-          <span className="eyebrow justify-center">FORTRESS V3.0 · ANDROID</span>
+          <span className="eyebrow justify-center">FORTRESS V4.0 · ANDROID</span>
           <h1 className="display-lg mt-3">
             حمّل <span className="gold-text">تطبيق فورترس</span>
           </h1>
@@ -232,8 +232,8 @@ export default function DownloadPage() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/fortress-icon.png" alt="" className="h-14 w-14 rounded-2xl object-cover" />
               <div className="min-w-0">
-                <h3 className="font-display text-lg font-black text-white">FORTRESS V3.0</h3>
-                <p className="text-[11px] text-white/45">الإصدار 3.0.0 · Android · ~25MB</p>
+                <h3 className="font-display text-lg font-black text-white">FORTRESS V4.0</h3>
+                <p className="text-[11px] text-white/45">الإصدار 4.0.0 · Android · ~25MB</p>
               </div>
             </div>
 

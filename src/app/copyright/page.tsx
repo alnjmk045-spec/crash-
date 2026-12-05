@@ -5,7 +5,7 @@ import type { Lang } from '@/lib/i18n';
 
 export const metadata: Metadata = {
   title: 'حقوق النشر · Copyright',
-  description: 'إشعار حقوق النشر والملكية الفكرية لمنصة FORTRESS V3.0.'
+  description: 'إشعار حقوق النشر والملكية الفكرية لمنصة FORTRESS V4.0.'
 };
 
 const YEAR = new Date().getFullYear();
@@ -18,7 +18,7 @@ export default function CopyrightPage() {
     ? [
         {
           t: 'ملكية المنصة',
-          b: `منصة FORTRESS V3.0 — بما تشمله من اسم تجاري، وشعار، وهوية بصرية، وتصميم واجهات، وكود مصدري، وقواعد بيانات، ونصوص، ورسومات — مملوكة بالكامل لمالك المنصة. جميع الحقوق محفوظة © ${YEAR}.`
+          b: `منصة FORTRESS V4.0 — بما تشمله من اسم تجاري، وشعار، وهوية بصرية، وتصميم واجهات، وكود مصدري، وقواعد بيانات، ونصوص، ورسومات — مملوكة بالكامل لمالك المنصة. جميع الحقوق محفوظة © ${YEAR}.`
         },
         {
           t: 'ما يُمنع',
@@ -44,7 +44,7 @@ export default function CopyrightPage() {
     : [
         {
           t: 'Platform ownership',
-          b: `FORTRESS V3.0 — including its trade name, logo, visual identity, interface design, source code, databases, copy and artwork — is wholly owned by the platform owner. All rights reserved © ${YEAR}.`
+          b: `FORTRESS V4.0 — including its trade name, logo, visual identity, interface design, source code, databases, copy and artwork — is wholly owned by the platform owner. All rights reserved © ${YEAR}.`
         },
         {
           t: 'Prohibited',

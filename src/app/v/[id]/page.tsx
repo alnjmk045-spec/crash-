@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
   const { video } = found;
   const title = video.title?.slice(0, 70) || video.caption?.slice(0, 70) || `فيديو @${video.author.username}`;
-  const description = video.caption?.slice(0, 160) || 'شاهد الفيديو على FORTRESS V3.0';
+  const description = video.caption?.slice(0, 160) || 'شاهد الفيديو على FORTRESS V4.0';
   const image = video.thumbnailUrl || undefined;
 
   return {

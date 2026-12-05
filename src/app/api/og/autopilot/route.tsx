@@ -239,7 +239,7 @@ export async function GET(req: Request) {
                   fontWeight: 700
                 }}
               >
-                V3.0
+                V4.0
               </div>
             </div>
             <div
