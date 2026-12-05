@@ -18,7 +18,7 @@ export async function GET() {
     const perms = await permissionsFor(actor);
 
     return ok({
-      canWrite: hasPermission({ ...actor, permissions: perms }, 'settings.write'),
+      canWrite: hasPermission({ ...actor, permissions: perms }, 'help.manage'),
       langs: LANGS,
       rows: dictionaryKeys().map((key) => ({
         key,
@@ -55,7 +55,7 @@ const schema = z.object({
 export async function POST(req: Request) {
   try {
     const actor = await requireStaff();
-    await requirePermission(actor, 'settings.write');
+    await requirePermission(actor, 'help.manage');
     const input = schema.parse(await readJson(req));
     const ip = clientIp(req);
 

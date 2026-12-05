@@ -22,7 +22,7 @@ export async function GET() {
     const tokens = await getDesignTokens();
     const perms = await permissionsFor(actor);
     return ok({
-      canWrite: hasPermission({ ...actor, permissions: perms }, 'settings.write'),
+      canWrite: hasPermission({ ...actor, permissions: perms }, 'videos.moderate'),
       tokens,
       defaults: DEFAULT_TOKENS
     });
@@ -34,7 +34,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const actor = await requireStaff();
-    await requirePermission(actor, 'settings.write');
+    await requirePermission(actor, 'videos.moderate');
     const body = await readJson<Record<string, unknown>>(req);
     const ip = clientIp(req);
 

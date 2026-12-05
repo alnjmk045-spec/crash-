@@ -21,7 +21,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const user = await requireStaff();
-    await requirePermission(user, 'settings.write');
+    await requirePermission(user, 'community.moderate');
     const body = pollSchema.parse(await readJson(req));
     const poll = await prisma.poll.create({
       data: { question: body.question, options: body.options, endsAt: body.endsAt ? new Date(body.endsAt) : null }
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
 export async function PATCH(req: Request) {
   try {
     const user = await requireStaff();
-    await requirePermission(user, 'settings.write');
+    await requirePermission(user, 'community.moderate');
     const body = (await readJson(req)) as { id?: string; active?: boolean };
     if (!body.id || typeof body.active !== 'boolean') return ok({ ok: false });
     await prisma.poll.update({ where: { id: body.id }, data: { active: body.active } });

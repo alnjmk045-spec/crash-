@@ -45,7 +45,7 @@ const schema = z.object({ action: z.literal('generate'), count: z.coerce.number(
 export async function POST(req: Request) {
   try {
     const user = await requireUser();
-    await requirePermission(user, 'settings.write');
+    await requirePermission(user, 'videos.moderate');
     const body = schema.parse(await readJson(req));
     const results = await runContentAutopilot({ max: body.count ?? 1 });
     return ok({ results });

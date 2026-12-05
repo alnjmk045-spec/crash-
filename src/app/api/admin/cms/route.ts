@@ -23,7 +23,7 @@ export async function GET() {
     const blocks = await getContentBlocks();
     const perms = await permissionsFor(actor);
     return ok({
-      canWrite: hasPermission({ ...actor, permissions: perms }, 'settings.write'),
+      canWrite: hasPermission({ ...actor, permissions: perms }, 'videos.moderate'),
       blocks: DEFAULT_BLOCKS.map((b) => ({
         key: b.key,
         note: b.note ?? null,
@@ -53,7 +53,7 @@ const bodySchema = z.object({
 export async function POST(req: Request) {
   try {
     const actor = await requireStaff();
-    await requirePermission(actor, 'settings.write');
+    await requirePermission(actor, 'videos.moderate');
     const input = bodySchema.parse(await readJson(req));
     const ip = clientIp(req);
 

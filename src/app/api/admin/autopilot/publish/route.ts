@@ -24,7 +24,7 @@ const schema = z.object({
 export async function POST(req: Request) {
   try {
     const user = await requireUser();
-    await requirePermission(user, 'settings.write');
+    await requirePermission(user, 'videos.moderate');
 
     const body = schema.parse(await readJson(req));
 
