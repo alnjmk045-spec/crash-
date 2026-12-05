@@ -17,6 +17,8 @@ import { applyEntry, ensureAccounts } from '@/lib/wallet';
 import { demoProvider } from '@/lib/providers/demo';
 import { syncProvider, logProvider } from '@/lib/providers/adapter';
 import { VIP_TIERS } from '@/lib/levels';
+import { overallStatus, describeProviderErrors, maskKey } from '@/lib/health';
+import { lastAiError } from '@/lib/ai';
 import {
   FRAUD_THRESHOLDS,
   rankSignals,
@@ -291,6 +293,68 @@ export async function GET(req: Request, { params }: Ctx) {
           }
         });
         return ok({ sessions, revoked, failedLogins, recentAudit, devices });
+      }
+      case 'health': {
+        await requirePermission(actor, 'settings.read');
+        const since24 = new Date(Date.now() - 24 * 3600 * 1000);
+        const [
+          providerErrors,
+          providerErrorRows,
+          telegramTotal,
+          telegramFailures,
+          telegramFailureRows,
+          rateLimitedKeys,
+          rateLimitRows,
+          pushSubs,
+          fcmTokens
+        ] = await Promise.all([
+          prisma.providerLog.count({ where: { level: 'error', createdAt: { gte: since24 } } }),
+          prisma.providerLog.findMany({
+            where: { level: 'error' },
+            orderBy: { createdAt: 'desc' },
+            take: 10,
+            include: { provider: { select: { name: true } } }
+          }),
+          prisma.telegramSendLog.count({ where: { createdAt: { gte: since24 } } }),
+          prisma.telegramSendLog.count({ where: { ok: false, createdAt: { gte: since24 } } }),
+          prisma.telegramSendLog.findMany({
+            where: { ok: false },
+            orderBy: { createdAt: 'desc' },
+            take: 10
+          }),
+          prisma.rateLimit.count({ where: { expiresAt: { gt: new Date() } } }),
+          prisma.rateLimit.findMany({ where: { expiresAt: { gt: new Date() } }, orderBy: { count: 'desc' }, take: 10 }),
+          prisma.pushSubscription.count(),
+          prisma.fcmToken.count()
+        ]);
+
+        const aiError = lastAiError();
+        const status = overallStatus({
+          providerErrors,
+          telegramFailures,
+          aiError: Boolean(aiError),
+          rateLimitedKeys
+        });
+
+        return ok({
+          status,
+          generatedAt: new Date().toISOString(),
+          providerErrors,
+          providerErrorMessage: describeProviderErrors(providerErrors),
+          providerErrorRows: providerErrorRows.map((r) => ({
+            id: r.id,
+            provider: r.provider?.name ?? r.providerId,
+            action: r.action,
+            message: r.message,
+            createdAt: r.createdAt
+          })),
+          telegram: { total: telegramTotal, failures: telegramFailures, failuresRows: telegramFailureRows },
+          rateLimitedKeys,
+          rateLimitRows: rateLimitRows.map((r) => ({ key: maskKey(r.key), count: r.count, expiresAt: r.expiresAt })),
+          pushSubs,
+          fcmTokens,
+          aiError
+        });
       }
       case 'fraud': {
         await requirePermission(actor, 'audit.read');
