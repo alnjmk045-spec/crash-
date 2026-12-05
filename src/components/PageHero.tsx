@@ -21,7 +21,6 @@ export function PageHero({
 }) {
   return (
     <header className={`fx-page-hero fx-rise ${compact ? 'fx-page-hero-compact' : ''}`}>
-      <div className="fx-page-hero-crest" aria-hidden="true" />
       <div className="relative z-10 min-w-0">
         {kicker ? (
           <p className="fx-kicker">

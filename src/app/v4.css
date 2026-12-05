@@ -811,11 +811,6 @@
   }
 }
 
-.fx-page-hero-crest {
-  opacity: 0.28;
-  filter: drop-shadow(0 0 60px rgba(212, 175, 55, 0.5));
-}
-
 .fx-title {
   font-family: var(--font-display), var(--font-body), serif;
   font-weight: 800;

@@ -50,8 +50,7 @@ export default async function AccountPage() {
   return (
     <div className="space-y-6">
       <header className="fx-page-hero fx-rise">
-        <div className="fx-page-hero-crest" aria-hidden="true" />
-        <div className="pointer-events-none absolute -end-16 -top-20 h-56 w-56 rounded-full bg-gold-500/15 blur-3xl" />
+          <div className="pointer-events-none absolute -end-16 -top-20 h-56 w-56 rounded-full bg-gold-500/15 blur-3xl" />
         <div className="relative flex flex-wrap items-center gap-5">
           <div className="grid h-20 w-20 place-items-center rounded-2xl border border-gold-400/60 bg-gold-500/15 text-3xl font-black text-gold-300 shadow-[0_0_28px_rgba(212,175,55,.3)]">
             {(profile?.displayName || me.username).slice(0, 1).toUpperCase()}

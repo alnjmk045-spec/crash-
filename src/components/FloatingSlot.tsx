@@ -27,7 +27,7 @@ function topKey(): string | null {
 function publish() {
   for (const l of listeners) l();
   if (typeof document !== 'undefined') {
-    if (active.size > 0) document.documentElement.style.setProperty('--float-space', '5.5rem');
+    if (active.size > 0) document.documentElement.style.setProperty('--float-space', '9.5rem');
     else document.documentElement.style.removeProperty('--float-space');
   }
 }

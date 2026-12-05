@@ -40,11 +40,11 @@ export default function LoginPage() {
       <Logo />
       <div className="panel mt-6 w-full p-6 sm:p-8">
         <h1 className="heading text-center">تسجيل الدخول</h1>
-        <p className="muted mt-1 text-center">Sign in to your FORTRESS account</p>
+        <p className="muted mt-1 text-center">سجّل الدخول لحسابك في فورترس</p>
 
         <form onSubmit={submit} className="mt-6 space-y-4">
           <div>
-            <label className="label">البريد الإلكتروني / Email</label>
+            <label className="label">البريد الإلكتروني</label>
             <input
               type="email"
               required
@@ -56,7 +56,7 @@ export default function LoginPage() {
             />
           </div>
           <div>
-            <label className="label">كلمة المرور / Password</label>
+            <label className="label">كلمة المرور</label>
             <input
               type="password"
               required
@@ -109,7 +109,7 @@ export default function LoginPage() {
         </p>
       </div>
       <p className="mt-4 max-w-sm text-center text-[11px] leading-relaxed text-white/30">
-        جلسات محمية بكوكيز httpOnly وتوقيع JWT. لا تُشارك كلمة المرور مع أي شخص.
+        الجلسات محمية بكوكيز <bdi>httpOnly</bdi> وتوقيع <bdi>JWT</bdi>. متشاركش كلمة المرور مع أي حد.
       </p>
     </div>
   );

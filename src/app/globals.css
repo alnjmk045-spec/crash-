@@ -1188,30 +1188,26 @@ h1, h2, h3, .font-display {
     pointer-events: none;
     z-index: 0;
   }
-  .fx-page-hero-crest {
-    position: absolute;
-    inset-inline-end: -14%;
-    top: 4%;
-    width: min(38%, 220px);
-    aspect-ratio: 1;
-    background: var(--crest) center / contain no-repeat;
-    opacity: 0.14;
-    mask-image: radial-gradient(circle, #000 42%, transparent 72%);
-    -webkit-mask-image: radial-gradient(circle, #000 42%, transparent 72%);
-    animation: fx-float 7s ease-in-out infinite;
-    z-index: 0;
-  }
-  /* On phones the crest sits behind the kicker pill; shrink it and push it fully
-     past the card edge so no wordmark letters can show beside the text. */
-  @media (max-width: 640px) {
-    .fx-page-hero-crest {
-      inset-inline-end: -20%;
-      top: 1%;
-      width: min(30%, 150px);
-      opacity: 0.12;
-    }
-  }
-  .fx-kicker {
+  
+/* Type floor — nothing in the product renders below 12px. Small labels are
+   raised here in one place instead of hunting every utility class. */
+[class*="text-[9px]"],
+[class*="text-[9.5px]"],
+[class*="text-[10px]"],
+[class*="text-[10.5px]"],
+[class*="text-[11px]"],
+[class*="text-[11.5px]"],
+[class*="text-[0.6rem]"],
+[class*="text-[0.62rem]"],
+[class*="text-[0.65rem]"],
+[class*="text-[0.68rem]"],
+[class*="text-[0.7rem]"],
+[class*="text-[0.72rem]"],
+[class*="text-[0.74rem]"] {
+  font-size: 12px;
+}
+
+.fx-kicker {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
@@ -1376,7 +1372,7 @@ h1, h2, h3, .font-display {
   animation: fx-glint 3.2s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .fx-rise, .fx-glint, .fx-page-hero::after, .fx-page-hero-crest { animation: none !important; }
+  .fx-rise, .fx-glint, .fx-page-hero::after { animation: none !important; }
   * { scroll-behavior: auto !important; }
 }
 
