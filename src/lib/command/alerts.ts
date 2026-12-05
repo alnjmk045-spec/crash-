@@ -37,7 +37,8 @@ export const ALERT_THRESHOLDS = {
   drafts: 10,
   failedLoginsHour: 25,
   dbLatencyMs: 800,
-  backupAgeHours: 24 * 7,
+  // The offsite dump runs daily, so a day and a half means one run was missed.
+  backupAgeHours: 36,
   pendingVerifications: 10,
   pendingCampaigns: 5
 } as const;
@@ -86,8 +87,8 @@ export function deriveAlerts(s: AlertSnapshot): SystemAlert[] {
     out.push({
       id: 'backup-none',
       severity: 'warning',
-      title: 'لا يوجد نسخ احتياطي مسجّل',
-      detail: 'المنصة فيها مستخدمون وأرصدة، ومفيش نسخة محفوظة. محتاج توكن GitHub بصلاحية workflow',
+      title: 'لا يوجد نسخة احتياطية كاملة مسجّلة',
+      detail: 'مفيش نسخة كاملة مسجّلة للقاعدة. اللقطة الوصفية من مركز النسخ مش نسخة، ومش بتعدّي هنا',
       href: '/admin/command/consoles/backup'
     });
   } else if (s.backupAgeHours >= t.backupAgeHours) {

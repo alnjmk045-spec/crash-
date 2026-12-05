@@ -880,7 +880,11 @@ async function health(ctx: CollectorContext): Promise<ScreenPayload> {
   const latency = await dbLatency();
   const settings = await getSettings().catch(() => null);
   const cfg = await loadAiConfig().catch(() => null);
-  const lastBackup = await prisma.backupRun.findFirst({ orderBy: { createdAt: 'desc' } }).catch(() => null);
+  // Only a full dump counts as a backup. The console's metadata snapshot writes
+  // a BackupRun row too, and it must never make a missing dump look present.
+  const lastBackup = await prisma.backupRun
+    .findFirst({ where: { kind: 'full' }, orderBy: { createdAt: 'desc' } })
+    .catch(() => null);
   const staffNo2fa = await prisma.user.count({ where: { role: 'STAFF', totpEnabled: false } });
   const activeWindow = await prisma.maintenanceWindow
     .findFirst({ where: { startsAt: { lte: now }, endsAt: { gte: now } } })
@@ -894,7 +898,7 @@ async function health(ctx: CollectorContext): Promise<ScreenPayload> {
     { check: 'Telegram', state: process.env.TELEGRAM_BOT_TOKEN ? 'مُعد' : 'ناقص إعداد', evidence: process.env.TELEGRAM_BOT_TOKEN ? 'توكن البوت موجود' : 'مفيش توكن', tone: process.env.TELEGRAM_BOT_TOKEN ? 'جيد' : 'تحذير' },
     { check: 'Web Push', state: process.env.VAPID_PUBLIC_KEY || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ? 'مُعد' : 'ناقص إعداد', evidence: 'مفاتيح VAPID', tone: process.env.VAPID_PUBLIC_KEY || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ? 'جيد' : 'تحذير' },
     { check: 'المصادقة الثنائية للموظفين', state: staffNo2fa === 0 ? 'سليمة' : `${staffNo2fa} حساب ناقص`, evidence: 'كل حساب موظف لازم 2FA', tone: staffNo2fa === 0 ? 'جيد' : 'خطر' },
-    { check: 'النسخ الاحتياطي', state: lastBackup ? 'مسجّل' : 'غير موجود', evidence: lastBackup ? `آخر نسخة ${ago(lastBackup.createdAt, now)}` : 'مفيش نسخة — محتاج توكن GitHub بصلاحية workflow', tone: lastBackup ? 'جيد' : 'تحذير' },
+    { check: 'النسخ الاحتياطي', state: lastBackup ? 'مسجّل' : 'غير موجود', evidence: lastBackup ? `آخر نسخة كاملة ${ago(lastBackup.createdAt, now)} · ${Math.round((lastBackup.sizeBytes || 0) / 1024)}KB` : 'مفيش نسخة كاملة مسجّلة — اللقطة الوصفية مش نسخة', tone: lastBackup ? 'جيد' : 'تحذير' },
     { check: 'وضع الصيانة', state: settings?.maintenanceMode || activeWindow ? 'مفعّل' : 'مغلق', evidence: activeWindow ? `نافذة لحد ${cairoTime(activeWindow.endsAt)}` : 'مفيش نافذة نشطة', tone: settings?.maintenanceMode || activeWindow ? 'تحذير' : 'جيد' },
     { check: 'السحب', state: settings?.payoutsEnabled ? 'مفعّل' : 'معطّل', evidence: 'السحب يدوي بالكامل', tone: 'جيد' }
   ];
@@ -1037,7 +1041,9 @@ async function alerts(ctx: CollectorContext): Promise<ScreenPayload> {
     prisma.video.count({ where: { status: 'DRAFT' } }),
     prisma.loginEvent.count({ where: { ok: false, createdAt: { gte: hourAgo } } }),
     prisma.user.count({ where: { role: 'STAFF', totpEnabled: false } }),
-    prisma.backupRun.findFirst({ orderBy: { createdAt: 'desc' } }).catch(() => null),
+    prisma.backupRun
+      .findFirst({ where: { kind: 'full' }, orderBy: { createdAt: 'desc' } })
+      .catch(() => null),
     dbLatency(),
     loadAiConfig().catch(() => null),
     getSettings().catch(() => null),
