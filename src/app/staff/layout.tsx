@@ -2,6 +2,8 @@ import { cookies } from 'next/headers';
 import { requireStaffContext } from '@/lib/staff/guard';
 import { departmentLabel, staffNav } from '@/lib/staff/registry';
 import { StaffNav } from '@/components/staff/StaffNav';
+import { unreadCount } from '@/lib/staff/notify';
+import Link from 'next/link';
 import type { Lang } from '@/lib/i18n';
 
 /**
@@ -16,6 +18,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   const ctx = await requireStaffContext();
   const lang: Lang = cookies().get('fortress_lang')?.value === 'en' ? 'en' : 'ar';
   const nav = staffNav(ctx.actor);
+  const unread = await unreadCount(ctx.user.id).catch(() => 0);
   const department = departmentLabel(ctx.actor.department, lang);
   const ar = lang === 'ar';
 
@@ -32,6 +35,10 @@ export default async function StaffLayout({ children }: { children: React.ReactN
               <span className="chip-gold chip">{department}</span>
               {ctx.staff?.title ? <span className="chip">{ctx.staff.title}</span> : null}
               {ctx.actor.isRoot ? <span className="chip">{ar ? 'صلاحية كاملة' : 'Full access'}</span> : null}
+              <Link href="/staff/notifications" className="chip chip-gold">
+                {ar ? 'تنبيهات' : 'Notices'}
+                {unread > 0 ? <span className="v4-num ms-1">{unread}</span> : null}
+              </Link>
             </div>
           </div>
         </div>

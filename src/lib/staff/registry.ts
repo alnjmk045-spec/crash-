@@ -121,6 +121,10 @@ export function staffNav(actor: StaffActor): StaffNavItem[] {
     { href: '/staff/attendance', ar: 'الحضور', en: 'Attendance', icon: ICONS.clock },
     { href: '/staff/schedule', ar: 'مواعيد العمل', en: 'Schedule', icon: ICONS.calendar },
     { href: '/staff/reports', ar: 'التقارير اليومية', en: 'Daily reports', icon: ICONS.report },
+    { href: '/staff/leave', ar: 'الإجازات', en: 'Leave', icon: ICONS.calendar },
+    { href: '/staff/tasks', ar: 'مهامي', en: 'My tasks', icon: ICONS.tasks },
+    { href: '/staff/chat', ar: 'الدردشة', en: 'Chat', icon: ICONS.people },
+    { href: '/staff/notifications', ar: 'التنبيهات', en: 'Notices', icon: ICONS.bell },
     { href: '/staff/departments', ar: 'أقسام العمل', en: 'Departments', icon: ICONS.people },
     {
       href: '/staff/supervisor',

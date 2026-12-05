@@ -311,6 +311,20 @@ model User {
   referredBy           User?                 @relation("Referrals", fields: [referredById], references: [id], onDelete: SetNull)
   staffReports         StaffReport[]
   staffAttendance      StaffAttendance[]
+  staffLeaveRequests  StaffLeaveRequest[] @relation("staffLeaveOwner")
+  staffLeaveDecisions StaffLeaveRequest[] @relation("staffLeaveDecider")
+  staffWarnings       StaffWarning[]      @relation("staffWarningOwner")
+  staffWarningsIssued StaffWarning[]      @relation("staffWarningIssuer")
+  staffPromotions     StaffPromotion[]    @relation("staffPromotionOwner")
+  staffPromotionsMade StaffPromotion[]    @relation("staffPromotionApprover")
+  staffReviews        StaffReview[]       @relation("staffReviewSubject")
+  staffReviewsGiven   StaffReview[]       @relation("staffReviewReviewer")
+  staffHistory        StaffWorkHistory[]  @relation("staffHistoryOwner")
+  staffTasksAssigned  StaffTask[]         @relation("staffTaskAssignee")
+  staffTasksCreated   StaffTask[]         @relation("staffTaskCreator")
+  staffChannels       StaffChannelMember[]
+  staffMessages       StaffMessage[]
+  staffNotifications  StaffNotification[]
   referrals            User[]                @relation("Referrals")
   pointsLedger         PointsLedger[]
   taskClaims           TaskClaim[]
@@ -2017,4 +2031,243 @@ model AutopilotDraft {
   publishedAt DateTime?
 
   @@index([status, createdAt])
+}
+
+// ============================ FORTRESS STAFF — PEOPLE & WORK ============================
+//
+// Stage 2 of the staff workspace. Every table here is additive: nothing above
+// changes, and prisma/migrations/20261260000000_staff_stage2/rollback.sql drops
+// exactly these tables in reverse order.
+//
+// Status columns are strings on purpose. A Postgres enum cannot lose a value
+// without a table rewrite, and these vocabularies are young; the allowed values
+// are pinned in src/lib/staff/hr.ts and tested.
+
+/// A leave request. `department` is copied from the StaffMember row at request
+/// time so a later move does not rewrite history.
+model StaffLeaveRequest {
+  id           String    @id @default(cuid())
+  userId       String
+  department   String
+  /// annual | sick | unpaid | emergency
+  kind         String
+  /// YYYY-MM-DD in Africa/Cairo, inclusive on both ends.
+  startDate    String
+  endDate      String
+  reason       String
+  /// pending | approved | rejected | cancelled
+  status       String    @default("pending")
+  decidedById  String?
+  decidedAt    DateTime?
+  decisionNote String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  user      User  @relation("staffLeaveOwner", fields: [userId], references: [id], onDelete: Cascade)
+  decidedBy User? @relation("staffLeaveDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([department, status])
+}
+
+/// A recorded warning. Issuing one never changes the person's permissions; it
+/// is a record that HR and the person can both read.
+model StaffWarning {
+  id             String    @id @default(cuid())
+  userId         String
+  department     String
+  issuedById     String
+  /// notice | warning | final
+  severity       String    @default("warning")
+  reason         String
+  /// When the person opened and read it. Null until they do.
+  acknowledgedAt DateTime?
+  createdAt      DateTime  @default(now())
+
+  user     User @relation("staffWarningOwner", fields: [userId], references: [id], onDelete: Cascade)
+  issuedBy User @relation("staffWarningIssuer", fields: [issuedById], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([department, createdAt])
+}
+
+/// A promotion proposal and its outcome. Applying one writes a StaffWorkHistory
+/// row and updates StaffMember in the same transaction.
+model StaffPromotion {
+  id             String    @id @default(cuid())
+  userId         String
+  fromTitle      String
+  toTitle        String
+  fromDepartment String
+  toDepartment   String
+  /// YYYY-MM-DD the change takes effect.
+  effectiveDate  String
+  /// proposed | approved | applied | cancelled
+  status         String    @default("proposed")
+  note           String?
+  approvedById   String?
+  approvedAt     DateTime?
+  appliedAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  user       User  @relation("staffPromotionOwner", fields: [userId], references: [id], onDelete: Cascade)
+  approvedBy User? @relation("staffPromotionApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+/// A performance review for one period. Scores are 1-5 and nullable: an
+/// unfinished review is a draft, not a row of zeroes.
+model StaffReview {
+  id             String    @id @default(cuid())
+  userId         String
+  reviewerId     String
+  periodStart    String
+  periodEnd      String
+  quality        Int?
+  punctuality    Int?
+  teamwork       Int?
+  initiative     Int?
+  overall        Int?
+  strengths      String?
+  improvements   String?
+  goals          String?
+  /// draft | shared | acknowledged
+  status         String    @default("draft")
+  sharedAt       DateTime?
+  acknowledgedAt DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  user     User @relation("staffReviewSubject", fields: [userId], references: [id], onDelete: Cascade)
+  reviewer User @relation("staffReviewReviewer", fields: [reviewerId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, periodStart, periodEnd])
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+/// One line of someone's time at the company: department, title and the dates
+/// they held it. Written by a promotion or by HR directly.
+model StaffWorkHistory {
+  id          String    @id @default(cuid())
+  userId      String
+  department  String
+  title       String
+  startedOn   String
+  endedOn     String?
+  note        String?
+  createdById String?
+  createdAt   DateTime  @default(now())
+
+  user User @relation("staffHistoryOwner", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startedOn])
+}
+
+/// A staff task. Deliberately separate from the member-facing Task model: these
+/// are internal work items with a department, an assignee and no points.
+model StaffTask {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  department  String
+  assigneeId  String
+  createdById String
+  /// low | normal | high | urgent
+  priority    String    @default("normal")
+  /// open | in_progress | blocked | done | cancelled
+  status      String    @default("open")
+  dueDate     String?
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  assignee  User @relation("staffTaskAssignee", fields: [assigneeId], references: [id], onDelete: Cascade)
+  createdBy User @relation("staffTaskCreator", fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([assigneeId, status])
+  @@index([department, status])
+  @@index([dueDate])
+}
+
+// ============================ FORTRESS STAFF — INTERNAL CHAT ============================
+//
+// Scoping rule, enforced in src/lib/staff/chat.ts on the server:
+//   department -> exactly one channel per department key. Access is DERIVED from
+//                 StaffMember.department at request time (plus oversight), so a
+//                 move ends the old channel immediately.
+//   direct     -> exactly two participants, rows in StaffChannelMember.
+//                 Participant-only; oversight cannot read it.
+//   announce   -> one channel, everyone reads, only staff.manage posts.
+
+model StaffChannel {
+  id         String   @id @default(cuid())
+  /// Unique handle: the department key, "announcements", or "dm:<idA>:<idB>".
+  key        String   @unique
+  /// department | direct | announce
+  kind       String
+  department String?
+  titleAr    String
+  titleEn    String
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  members  StaffChannelMember[]
+  messages StaffMessage[]
+
+  @@index([kind])
+  @@index([department])
+}
+
+model StaffChannelMember {
+  id        String   @id @default(cuid())
+  channelId String
+  userId    String
+  createdAt DateTime @default(now())
+
+  channel StaffChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([channelId, userId])
+  @@index([userId])
+}
+
+model StaffMessage {
+  id        String    @id @default(cuid())
+  channelId String
+  authorId  String
+  body      String
+  /// Soft delete: the row stays so a thread keeps its shape, the body is hidden.
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  channel StaffChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  author  User         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([channelId, createdAt])
+  @@index([authorId])
+}
+
+/// A staff-side notification. Separate from the member Notification table so a
+/// staff notice never lands in a member's app drawer.
+model StaffNotification {
+  id        String    @id @default(cuid())
+  userId    String
+  /// leave | task | warning | review | chat | system
+  kind      String
+  title     String
+  body      String?
+  /// In-app destination, e.g. /staff/leave.
+  href      String?
+  /// Set when the notice is about a chat channel; the reader re-checks access.
+  channelId String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
 }

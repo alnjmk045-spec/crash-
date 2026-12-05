@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { prisma } from '@/lib/db';
 import { requireStaffContext } from '@/lib/staff/guard';
 import { canReviewPeople, departmentLabel } from '@/lib/staff/registry';
+import { SEVERITY_LABEL, LEAVE_KIND_LABEL, LEAVE_STATUS_LABEL, TASK_STATUS_LABEL } from '@/lib/staff/hr';
 import { EmptyState } from '@/components/v4/EmptyState';
 import type { Lang } from '@/lib/i18n';
 
@@ -11,11 +12,11 @@ export const dynamic = 'force-dynamic';
 /**
  * /staff/hr — the HR board.
  *
- * Stage 1 shows what the database already holds: the staff directory, each
- * person's department and status, their 30-day rating average and their
- * attendance count. The people-process modules (leave, warnings, promotions,
- * reviews) need their own tables, so they are named here as not-yet-shipped
- * instead of being faked with sample rows.
+ * Everything on this page is read from the database and belongs to a module
+ * that ships with it: the staff directory, the pending leave queue, recent
+ * warnings, promotions in flight and reviews awaiting a share or an
+ * acknowledgement. Actions happen on the module pages, so this page never
+ * offers a button whose rule lives somewhere else.
  */
 export default async function HrBoard() {
   const ctx = await requireStaffContext();
@@ -41,7 +42,7 @@ export default async function HrBoard() {
   }
 
   const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-  const [staff, ratings, attendance] = await Promise.all([
+  const [staff, pendingLeave, warnings, promotions, reviews, openTasks] = await Promise.all([
     prisma.staffMember
       .findMany({
         orderBy: [{ department: 'asc' }, { createdAt: 'asc' }],
@@ -51,37 +52,148 @@ export default async function HrBoard() {
           department: true,
           title: true,
           active: true,
-          createdAt: true,
-          user: { select: { username: true, createdAt: true, profile: { select: { displayName: true } } } }
+          user: { select: { username: true, profile: { select: { displayName: true } } } }
         }
       })
       .catch(() => []),
-    prisma.staffRating
-      .groupBy({ by: ['staffId'], where: { createdAt: { gte: since } }, _avg: { rating: true }, _count: { _all: true } })
-      .catch(() => [] as { staffId: string; _avg: { rating: number | null }; _count: { _all: number } }[]),
-    prisma.staffAttendance
-      .groupBy({ by: ['userId'], where: { checkInAt: { gte: since } }, _count: { _all: true } })
-      .catch(() => [] as { userId: string; _count: { _all: number } }[])
+    prisma.staffLeaveRequest
+      .findMany({
+        where: { status: 'pending' },
+        orderBy: { createdAt: 'asc' },
+        take: 20,
+        include: { user: { select: { username: true, profile: { select: { displayName: true } } } } }
+      })
+      .catch(() => []),
+    prisma.staffWarning
+      .findMany({
+        where: { createdAt: { gte: since } },
+        orderBy: { createdAt: 'desc' },
+        take: 10,
+        include: { user: { select: { username: true, profile: { select: { displayName: true } } } } }
+      })
+      .catch(() => []),
+    prisma.staffPromotion
+      .findMany({
+        where: { status: { in: ['proposed', 'approved'] } },
+        orderBy: { createdAt: 'desc' },
+        take: 10,
+        include: { user: { select: { username: true, profile: { select: { displayName: true } } } } }
+      })
+      .catch(() => []),
+    prisma.staffReview
+      .findMany({ where: { status: { in: ['draft', 'shared'] } }, orderBy: { createdAt: 'desc' }, take: 10 })
+      .catch(() => []),
+    prisma.staffTask.count({ where: { status: { in: ['open', 'in_progress', 'blocked'] } } }).catch(() => 0)
   ]);
 
-  const ratingByUser = new Map(ratings.map((r) => [r.staffId, r]));
-  const attendanceByUser = new Map(attendance.map((a) => [a.userId, a._count._all]));
   const active = staff.filter((s) => s.active).length;
+  const drafts = reviews.filter((r) => r.status === 'draft').length;
 
   return (
     <div className="space-y-5">
-      <div className="v4-stagger grid grid-cols-3 gap-3">
+      <div className="v4-stagger grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { ar: 'كل الموظفين', en: 'Staff records', value: staff.length },
-          { ar: 'نشطون', en: 'Active', value: active },
-          { ar: 'موقوفون', en: 'Inactive', value: staff.length - active }
-        ].map((s) => (
-          <div key={s.en} className="panel p-4">
-            <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-white/35">{ar ? s.ar : s.en}</p>
-            <p className="v4-num mt-2 text-2xl font-bold text-gold-100">{s.value}</p>
-          </div>
-        ))}
+          { ar: 'موظفون نشطون', en: 'Active staff', value: active, href: '' },
+          { ar: 'طلبات إجازة معلّقة', en: 'Leave pending', value: pendingLeave.length, href: '/staff/leave' },
+          { ar: 'ترقيات قيد التنفيذ', en: 'Promotions in flight', value: promotions.length, href: '/staff/hr' },
+          { ar: 'مهام مفتوحة', en: 'Open tasks', value: openTasks, href: '/staff/tasks' }
+        ].map((s) =>
+          s.href ? (
+            <Link key={s.en} href={s.href} className="panel block p-4 transition hover:border-gold-500/40">
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-white/35">{ar ? s.ar : s.en}</p>
+              <p className="v4-num mt-2 text-2xl font-bold text-gold-100">{s.value}</p>
+            </Link>
+          ) : (
+            <div key={s.en} className="panel p-4">
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-white/35">{ar ? s.ar : s.en}</p>
+              <p className="v4-num mt-2 text-2xl font-bold text-gold-100">{s.value}</p>
+            </div>
+          )
+        )}
       </div>
+
+      <section className="panel p-5">
+        <div className="flex items-center justify-between gap-2">
+          <p className="v4-eyebrow">{ar ? 'طلبات الإجازة المعلّقة' : 'Pending leave'}</p>
+          <Link href="/staff/leave" className="text-[11.5px] text-gold-200/80 hover:text-gold-100">
+            {ar ? 'فتح الطابور' : 'Open the queue'}
+          </Link>
+        </div>
+        {pendingLeave.length === 0 ? (
+          <p className="mt-2 text-[13px] text-jade-400">{ar ? 'لا طلبات معلّقة.' : 'Nothing pending.'}</p>
+        ) : (
+          <ul className="mt-3 divide-y divide-white/[0.05]">
+            {pendingLeave.map((l) => (
+              <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span className="text-[12.5px] text-white/75">{l.user.profile?.displayName || l.user.username}</span>
+                <span className="v4-num text-[11px] text-white/40" dir="ltr">
+                  {LEAVE_KIND_LABEL[l.kind as keyof typeof LEAVE_KIND_LABEL]?.[ar ? 'ar' : 'en'] ?? l.kind} · {l.startDate} → {l.endDate}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <div className="grid gap-3 lg:grid-cols-2">
+        <section className="panel p-5">
+          <p className="v4-eyebrow">{ar ? 'إنذارات آخر ٣٠ يوم' : 'Warnings, last 30 days'}</p>
+          {warnings.length === 0 ? (
+            <p className="mt-2 text-[13px] text-jade-400">{ar ? 'لا إنذارات.' : 'None.'}</p>
+          ) : (
+            <ul className="mt-3 space-y-2">
+              {warnings.map((w) => (
+                <li key={w.id} className="rounded-xl border border-amber-500/20 bg-amber-500/[0.05] px-3 py-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <Link href={`/staff/people/${w.userId}`} className="text-[12.5px] text-white/80 hover:text-gold-200">
+                      {w.user.profile?.displayName || w.user.username}
+                    </Link>
+                    <span className="chip">{SEVERITY_LABEL[w.severity as keyof typeof SEVERITY_LABEL]?.[ar ? 'ar' : 'en'] ?? w.severity}</span>
+                  </div>
+                  <p className="mt-1 line-clamp-2 text-[11.5px] text-white/45">{w.reason}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="panel p-5">
+          <p className="v4-eyebrow">{ar ? 'الترقيات' : 'Promotions'}</p>
+          {promotions.length === 0 ? (
+            <p className="mt-2 text-[13px] text-white/40">{ar ? 'لا ترقيات قيد التنفيذ.' : 'Nothing in flight.'}</p>
+          ) : (
+            <ul className="mt-3 space-y-2">
+              {promotions.map((p) => (
+                <li key={p.id} className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Link href={`/staff/people/${p.userId}`} className="text-[12.5px] text-white/80 hover:text-gold-200">
+                      {p.user.profile?.displayName || p.user.username}
+                    </Link>
+                    <span className="chip">{p.status === 'approved' ? (ar ? 'معتمدة' : 'approved') : ar ? 'مقترحة' : 'proposed'}</span>
+                  </div>
+                  <p className="mt-1 text-[11.5px] text-white/45">
+                    {p.fromTitle} → {p.toTitle} · {departmentLabel(p.toDepartment, lang)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-3 text-[10.5px] text-white/25">
+            {ar
+              ? 'التطبيق بيغيّر سجل الموظف ويفتح بندًا جديدًا في سجل العمل — في معاملة واحدة.'
+              : 'Applying changes the staff record and opens a new work-history line, in one transaction.'}
+          </p>
+        </section>
+      </div>
+
+      <section className="panel p-5">
+        <p className="v4-eyebrow">{ar ? 'مراجعات الأداء' : 'Performance reviews'}</p>
+        <p className="mt-1 text-[12.5px] text-white/55">
+          {ar
+            ? `${drafts} مسودة لم تُشارك بعد. المسودة تبقى للمراجع حتى يشاركها.`
+            : `${drafts} draft${drafts === 1 ? '' : 's'} not shared yet. A draft stays with its reviewer until shared.`}
+        </p>
+      </section>
 
       <section className="panel overflow-hidden">
         <div className="border-b border-white/[0.06] p-4">
@@ -98,32 +210,23 @@ export default async function HrBoard() {
                   <th className="p-3 text-start font-bold">{ar ? 'القسم' : 'Department'}</th>
                   <th className="p-3 text-start font-bold">{ar ? 'المسمى' : 'Title'}</th>
                   <th className="p-3 text-start font-bold">{ar ? 'الحالة' : 'Status'}</th>
-                  <th className="p-3 text-start font-bold">{ar ? 'تقييم ٣٠ يوم' : 'Rating 30d'}</th>
-                  <th className="p-3 text-start font-bold">{ar ? 'حضور ٣٠ يوم' : 'Days 30d'}</th>
                 </tr>
               </thead>
               <tbody>
-                {staff.map((s) => {
-                  const r = ratingByUser.get(s.userId);
-                  return (
-                    <tr key={s.id} className="border-t border-white/[0.05]">
-                      <td className="p-3">
-                        <Link href={`/staff/departments/${s.department}`} className="text-[12.5px] text-white/80 hover:text-gold-200">
-                          {s.user.profile?.displayName || s.user.username}
-                        </Link>
-                      </td>
-                      <td className="p-3 text-[11.5px] text-white/50">{departmentLabel(s.department, lang)}</td>
-                      <td className="p-3 text-[11.5px] text-white/50">{s.title || '—'}</td>
-                      <td className="p-3">
-                        <span className={s.active ? 'chip chip-gold' : 'chip'}>{s.active ? (ar ? 'نشط' : 'active') : ar ? 'موقوف' : 'inactive'}</span>
-                      </td>
-                      <td className="v4-num p-3 text-[11.5px] text-white/55" dir="ltr">
-                        {r && r._count._all > 0 ? `${(r._avg.rating ?? 0).toFixed(1)} (${r._count._all})` : '—'}
-                      </td>
-                      <td className="v4-num p-3 text-[11.5px] text-white/55">{attendanceByUser.get(s.userId) ?? 0}</td>
-                    </tr>
-                  );
-                })}
+                {staff.map((s) => (
+                  <tr key={s.id} className="border-t border-white/[0.05]">
+                    <td className="p-3">
+                      <Link href={`/staff/people/${s.userId}`} className="text-[12.5px] text-white/80 hover:text-gold-200">
+                        {s.user.profile?.displayName || s.user.username}
+                      </Link>
+                    </td>
+                    <td className="p-3 text-[11.5px] text-white/50">{departmentLabel(s.department, lang)}</td>
+                    <td className="p-3 text-[11.5px] text-white/50">{s.title || '—'}</td>
+                    <td className="p-3">
+                      <span className={s.active ? 'chip chip-gold' : 'chip'}>{s.active ? (ar ? 'نشط' : 'active') : ar ? 'موقوف' : 'inactive'}</span>
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
@@ -131,27 +234,28 @@ export default async function HrBoard() {
       </section>
 
       <section className="panel p-5">
-        <p className="v4-eyebrow">{ar ? 'المرحلة الجاية' : 'Next stage'}</p>
-        <p className="mt-2 text-[13px] leading-relaxed text-white/60">
+        <p className="v4-eyebrow">{ar ? 'مفاتيح الوصول' : 'Module links'}</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Link href="/staff/leave" className="btn-outline !py-1.5 text-xs">
+            {ar ? 'الإجازات' : 'Leave'}
+          </Link>
+          <Link href="/staff/tasks" className="btn-outline !py-1.5 text-xs">
+            {ar ? 'المهام' : 'Tasks'}
+          </Link>
+          <Link href="/staff/chat" className="btn-outline !py-1.5 text-xs">
+            {ar ? 'الدردشة الداخلية' : 'Internal chat'}
+          </Link>
+          <Link href="/staff/supervisor" className="btn-outline !py-1.5 text-xs">
+            {ar ? 'لوحة الإشراف' : 'Supervisor board'}
+          </Link>
+        </div>
+        <p className="mt-3 text-[10.5px] text-white/25">
           {ar
-            ? 'طلبات الإجازة، الإنذارات، الترقيات، ومراجعات الأداء محتاجة جداول خاصة بها. هتنزل في المرحلة الثانية مع migration إضافي وملف rollback، مش ببيانات وهمية.'
-            : 'Leave requests, warnings, promotions and performance reviews need their own tables. They land in stage two with an additive migration and an executable rollback, not with sample rows.'}
+            ? 'الإنذارات والترقيات والمراجعات تُدار من هنا ومن ملف الموظف؛ الحالة النهائية دايمًا من قاعدة البيانات.'
+            : 'Warnings, promotions and reviews are handled from here and the employee profile; the final state always comes from the database.'}
+          {' '}
+          {TASK_STATUS_LABEL.done[ar ? 'ar' : 'en']}
         </p>
-        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-          {[
-            { ar: 'طلبات الإجازة', en: 'Leave requests' },
-            { ar: 'الإنذارات', en: 'Warnings' },
-            { ar: 'الترقيات', en: 'Promotions' },
-            { ar: 'مراجعات الأداء', en: 'Performance reviews' },
-            { ar: 'سجل العمل', en: 'Work history' },
-            { ar: 'الدردشة الداخلية', en: 'Internal chat' }
-          ].map((m) => (
-            <li key={m.en} className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2">
-              <span className="text-[12.5px] text-white/70">{ar ? m.ar : m.en}</span>
-              <span className="chip">{ar ? 'المرحلة ٢' : 'stage 2'}</span>
-            </li>
-          ))}
-        </ul>
       </section>
     </div>
   );
