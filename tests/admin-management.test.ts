@@ -181,6 +181,34 @@ describe('section six management pages', () => {
     expect(existsSync(join(root, 'src', 'app', 'admin', 'status', 'page.tsx'))).toBe(false);
   });
 
+  it('stores CMS blocks and design tokens without a new table', () => {
+    const cms = read('src/lib/cms.ts');
+    expect(cms).toContain("CONTENT_KEY = 'cms.blocks'");
+    expect(cms).toContain('prisma.setting.findUnique');
+    const design = read('src/lib/design.ts');
+    expect(design).toContain("DESIGN_KEY = 'design.tokens'");
+    // A bad colour must never reach the layout.
+    expect(design).toContain('isHex');
+    expect(design).toContain('sanitizeTokens');
+    expect(read('src/app/api/admin/design/route.ts')).toContain('sanitizeTokens(body.tokens ?? body)');
+  });
+
+  it('refuses CMS keys that are not real blocks', () => {
+    const route = read('src/app/api/admin/cms/route.ts');
+    expect(route).toContain('UNKNOWN_BLOCK');
+    expect(route).toContain('allowed.has(b.key)');
+  });
+
+  it('adds live probes to the existing health page instead of a second status page', () => {
+    const route = read('src/app/api/admin/[...path]/route.ts');
+    expect(route).toContain('SELECT 1');
+    expect(route).toContain('probes');
+    expect(route).toContain('storageConfigured()');
+    expect(route).toContain('emailConfigured()');
+    expect(read('src/app/admin/health/page.tsx')).toContain('data.probes');
+    expect(existsSync(join(root, 'src', 'app', 'admin', 'status'))).toBe(false);
+  });
+
   it('never offers to delete an achievement', () => {
     expect(read('src/app/api/admin/legends/route.ts')).not.toContain('achievement.delete');
     expect(read('src/app/admin/legends/page.tsx')).not.toContain('حذف الوسام');

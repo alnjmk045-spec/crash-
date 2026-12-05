@@ -10,6 +10,7 @@ type LimitRow = { key: string; count: number; expiresAt: string };
 
 type Payload = {
   status: HealthLevel;
+  probes?: { database: { ok: boolean; latencyMs: number }; storage: { ok: boolean }; email: { ok: boolean } };
   generatedAt: string;
   providerErrors: number;
   providerErrorMessage: string;
@@ -56,6 +57,26 @@ export default function AdminHealthPage() {
 
       {data ? (
         <>
+          {data.probes && (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <Stat
+                label="قاعدة البيانات (استعلام مباشر)"
+                value={data.probes.database.ok ? `${data.probes.database.latencyMs}ms` : 'فشل'}
+                hint={data.probes.database.ok ? 'زمن استعلام SELECT 1 على الاتصال الحالي' : 'الاستعلام الاختباري فشل — راجع الاتصال'}
+              />
+              <Stat
+                label="تخزين الوسائط"
+                value={data.probes.storage.ok ? 'متظبط' : 'ناقص'}
+                hint={data.probes.storage.ok ? 'مفاتيح التخزين موجودة' : 'مفيش مفاتيح تخزين — الرفع متوقف'}
+              />
+              <Stat
+                label="البريد"
+                value={data.probes.email.ok ? 'متظبط' : 'ناقص'}
+                hint={data.probes.email.ok ? 'مزوّد البريد متظبط' : 'مفيش مزوّد بريد — رسائل الاستعادة مش هتتبعت'}
+              />
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Stat label="أخطاء المزودين (24 ساعة)" value={data.providerErrors} hint={data.providerErrorMessage} />
             <Stat

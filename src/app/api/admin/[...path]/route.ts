@@ -19,6 +19,8 @@ import { syncProvider, logProvider } from '@/lib/providers/adapter';
 import { VIP_TIERS } from '@/lib/levels';
 import { overallStatus, describeProviderErrors, maskKey } from '@/lib/health';
 import { lastAiError } from '@/lib/ai';
+import { storageConfigured } from '@/lib/storage';
+import { emailConfigured } from '@/lib/email';
 import {
   FRAUD_THRESHOLDS,
   rankSignals,
@@ -328,6 +330,23 @@ export async function GET(req: Request, { params }: Ctx) {
           prisma.fcmToken.count()
         ]);
 
+        // Live configuration probes: the page must not claim a service is fine
+        // because a log happens to be quiet.
+        let dbLatencyMs = 0;
+        let dbOk = true;
+        try {
+          const t0 = Date.now();
+          await prisma.$queryRaw`SELECT 1`;
+          dbLatencyMs = Date.now() - t0;
+        } catch {
+          dbOk = false;
+        }
+        const probes = {
+          database: { ok: dbOk, latencyMs: dbLatencyMs },
+          storage: { ok: storageConfigured() },
+          email: { ok: emailConfigured() }
+        };
+
         const aiError = lastAiError();
         const status = overallStatus({
           providerErrors,
@@ -353,7 +372,8 @@ export async function GET(req: Request, { params }: Ctx) {
           rateLimitRows: rateLimitRows.map((r) => ({ key: maskKey(r.key), count: r.count, expiresAt: r.expiresAt })),
           pushSubs,
           fcmTokens,
-          aiError
+          aiError,
+          probes
         });
       }
       case 'fraud': {
