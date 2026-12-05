@@ -1054,3 +1054,19 @@ html[data-a11y-taps='large'] .v4-mobilebar__item {
   font-weight: 800;
   letter-spacing: -0.01em;
 }
+
+/* ── Readable secondary text ─────────────────────────────────────────────────
+   Captions and muted copy on the near-black background sat around 3:1.
+   Anything dimmer than #A8A8A8 is raised to #A8A8A8, and nothing is smaller
+   than 12px. Hover and active states keep their own colours. */
+:root { --muted: #a8a8a8; }
+html .text-white\/20, html .text-white\/25, html .text-white\/30, html .text-white\/35,
+html .text-white\/40, html .text-white\/45, html .text-white\/50, html .text-white\/55,
+html .text-white\/60, html .text-white\/65,
+html .text-gray-400, html .text-gray-500, html .text-zinc-400, html .text-zinc-500 {
+  color: #a8a8a8;
+}
+html .text-\[9px\], html .text-\[9\.5px\], html .text-\[10px\], html .text-\[10\.5px\],
+html .text-\[11px\], html .text-\[11\.5px\] {
+  font-size: 12px;
+}
