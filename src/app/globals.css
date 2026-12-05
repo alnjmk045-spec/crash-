@@ -1190,15 +1190,14 @@ h1, h2, h3, .font-display {
   }
   .fx-page-hero-crest {
     position: absolute;
-    inset-inline-end: -4%;
-    top: 50%;
-    width: min(44%, 280px);
+    inset-inline-end: -14%;
+    top: 4%;
+    width: min(38%, 220px);
     aspect-ratio: 1;
-    transform: translateY(-50%);
     background: var(--crest) center / contain no-repeat;
-    opacity: 0.2;
-    mask-image: radial-gradient(circle, #000 45%, transparent 74%);
-    -webkit-mask-image: radial-gradient(circle, #000 45%, transparent 74%);
+    opacity: 0.14;
+    mask-image: radial-gradient(circle, #000 42%, transparent 72%);
+    -webkit-mask-image: radial-gradient(circle, #000 42%, transparent 72%);
     animation: fx-float 7s ease-in-out infinite;
     z-index: 0;
   }

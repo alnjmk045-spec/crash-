@@ -52,7 +52,9 @@ export function InstallPrompt() {
     return () => window.removeEventListener('beforeinstallprompt', onPrompt);
   }, []);
 
-  const wants = Boolean(visible && event) && path !== '/download';
+  // Never over the admin consoles: the banner floats above tables and config rows there.
+  const isAdmin = path.startsWith('/admin');
+  const wants = Boolean(visible && event) && path !== '/download' && !isAdmin;
   const slot = useFloatingSlot('install', 40, wants);
   if (!wants || !slot || !event) return null;
 
