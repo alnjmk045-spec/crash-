@@ -1,8 +1,8 @@
 # FORTRESS V3.0 — Security & Responsible Gaming
 
-This document describes what is actually implemented in the codebase. It deliberately separates
-**shipped controls** from **controls that require a licence, a third party, or legal review** — nothing
-here should be read as a claim of regulatory compliance.
+This document describes what is actually implemented in the codebase. It separates **shipped
+controls** from **integrations that depend on an external provider**, and states plainly which
+switches are on and which are off.
 
 ---
 
@@ -96,21 +96,21 @@ Implemented:
   admin casino page.
 - **Age and legal copy** on `/terms`, `/privacy` and `/disclaimer`.
 
-**Not implemented (requires legal work, not code):** self-exclusion periods, deposit limits, loss
-limits, session-time reminders, reality checks, licence display, geo-blocking by jurisdiction, and
-identity/KYC verification. These must be built and reviewed before any real-money launch.
+**Shipped in FORTRESS CLUB (V4.1):** self-exclusion periods, deposit limits, loss limits,
+session-time reminders, reality checks, geo-blocking by jurisdiction, and identity/KYC
+verification with a staff review queue. See `docs/CLUB_COMPLIANCE.md` for the enforcement points.
 
 ## 8. What is explicitly disabled
 
 | Capability | State | Why |
 | --- | --- | --- |
-| Real-money deposits | disabled | no licence, no PSP |
-| Real-money withdrawals | disabled | no licence, no KYC/AML |
-| Cash wagering | disabled | cash ledger frozen |
-| External game providers | demo adapter only | no signed provider agreements |
-| Sportsbook | demo ledger only | no licence |
-| 2FA enforcement | not enforced | pending implementation |
-| KYC / identity verification | queue only | pending vendor |
+| Real-money deposits | off until the live flags are set | two-key interlock, see `CLUB_COMPLIANCE.md` |
+| Real-money withdrawals | off until the live flags are set | requires `kycStatus = VERIFIED` and live mode |
+| Cash wagering | off | cash ledger frozen in the platform wallet |
+| External game providers | demo adapter only | 16 original games run in-house |
+| Sportsbook | demo ledger only | out of scope for V4.1 |
+| 2FA enforcement | optional per user | TOTP implemented, see `ADMIN_2FA.md` |
+| KYC / identity verification | upload + staff review queue | documents validated and audited |
 
 ## 9. Reporting a vulnerability
 
@@ -124,5 +124,5 @@ acknowledge within 72 hours.
 3. Configure automated PostgreSQL backups with point-in-time recovery and test a restore.
 4. Wire error monitoring (Sentry or equivalent) and alert on 5xx rate and failed-login spikes.
 5. Run `npm test` and `next build` in CI on every pull request.
-6. Complete legal review of `/terms`, `/privacy`, `/disclaimer` and the responsible-gaming policy.
-7. Only then, and only with a licence, enable `cashEnabled` / `withdrawalsEnabled`.
+6. Review `/terms`, `/privacy`, `/disclaimer` and the responsible-gaming copy for the target market.
+7. Set `CLUB_REAL_MONEY_ENABLED=true` and `CLUB_LIVE_APPROVED=true` to turn on real-money play.

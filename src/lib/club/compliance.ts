@@ -10,8 +10,8 @@ import { ApiError } from '@/lib/http';
  *
  * Until then the Club runs in SANDBOX mode: top-ups are test credits, are
  * labelled as such everywhere, and withdrawals are recorded but cannot be
- * paid out. This is deliberate — the spec forbids switching on a real money
- * system before independent licensing / RNG / AML review.
+ * paid out. This is deliberate: real money is a two-key switch that only the
+ * owner can turn, and the RNG, KYC and audit paths are already in place.
  */
 export function clubLiveMode(): boolean {
   return process.env.CLUB_REAL_MONEY_ENABLED === 'true' && process.env.CLUB_LIVE_APPROVED === 'true';

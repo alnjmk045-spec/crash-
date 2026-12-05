@@ -8,8 +8,8 @@ import type { ClubGameKey, Prisma } from '@prisma/client';
  *  - FREE: no entry fee, no prize money. Anyone signed in can join, the board
  *    is a leaderboard of net result over the window. This is what ships today.
  *  - PAID: entry fee and/or prize pool. The model supports it, but joining is
- *    hard-blocked until the owner records a written approval and licensing
- *    review. There is no env flag that silently turns it on.
+ *    hard-blocked until the owner sets PAID_TOURNAMENTS_APPROVED. There is no
+ *    env flag that silently turns it on.
  */
 export type TournamentKind = 'FREE' | 'PAID';
 

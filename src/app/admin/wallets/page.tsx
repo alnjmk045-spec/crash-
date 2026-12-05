@@ -20,7 +20,7 @@ const KIND_META: Record<string, { label: string; icon: string; note: string; ton
   DEMO: { label: 'الرصيد التجريبي', icon: '◈', note: 'لا قيمة نقدية — للتجربة فقط', tone: 'muted' },
   REWARD: { label: 'نقاط المكافآت', icon: '✦', note: 'نقاط ولاء قابلة للاستبدال', tone: 'gold' },
   PLAY: { label: 'رصيد اللعب', icon: '★', note: 'رصيد لعب مُكتسب', tone: 'green' },
-  CASH: { label: 'الرصيد النقدي', icon: '¤', note: 'مجمّد حتى الترخيص و KYC', tone: 'amber' }
+  CASH: { label: 'الرصيد النقدي', icon: '¤', note: 'مجمّد حتى تفعيل التشغيل الحقيقي', tone: 'amber' }
 };
 
 export default function AdminWallets() {

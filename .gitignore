@@ -22,5 +22,3 @@ mobile/android/app/build/
 mobile/android/build/
 *.iml
 
-# Android build outputs stay out of git; they are rebuilt locally.
-mobile/android/app/build/

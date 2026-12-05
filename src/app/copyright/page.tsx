@@ -38,7 +38,7 @@ export default function CopyrightPage() {
         },
         {
           t: 'إخلاء المسؤولية',
-          b: 'المنصة تُقدَّم «كما هي». النقاط مكافآت داخلية وليست أموالًا. الألعاب الترفيهية افتراضية وغير قابلة للتحويل. أي محتوى كازينو حقيقي يتطلب ترخيصًا وتحققًا من العمر والهوية والموقع.'
+          b: 'المنصة تُقدَّم «كما هي». النقاط مكافآت داخلية وليست أموالًا. الألعاب الترفيهية افتراضية وغير قابلة للتحويل. أي محتوى كازينو حقيقي يتطلب تحققًا من العمر والهوية والموقع، وتفعيل وضع التشغيل من بيئة الإنتاج.'
         }
       ]
     : [
@@ -64,7 +64,7 @@ export default function CopyrightPage() {
         },
         {
           t: 'Disclaimer',
-          b: 'The platform is provided "as is". Points are in-app rewards, not money. Play games are virtual and non-convertible. Any real-money casino content requires licensing plus age, identity and location verification.'
+          b: 'The platform is provided "as is". Points are in-app rewards, not money. Play games are virtual and non-convertible. Any real-money casino content requires age, identity and location verification, plus live mode enabled from the environment.'
         }
       ];
 

@@ -29,7 +29,7 @@ export async function GET(req: Request) {
       dailyDemo: { amount: DAILY_DEMO_GRANT, cap: MAX_DEMO_BALANCE },
       cashEnabled: false,
       payoutsEnabled: Boolean(settings.payoutsEnabled) && false,
-      note: 'المحفظة النقدية والسحب معطّلان حتى استكمال الترخيص و KYC/AML.'
+      note: 'المحفظة النقدية والسحب معطّلان حتى تفعيل وضع التشغيل الحقيقي من بيئة الإنتاج.'
     });
   } catch (e) {
     return handleError(e);

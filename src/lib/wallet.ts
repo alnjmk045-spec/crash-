@@ -16,7 +16,7 @@ import type { Prisma } from '@prisma/client';
  *   2. Every mutation writes an append-only entry with balanceAfter, so the
  *      ledger can be replayed and audited.
  *   3. CASH cannot be created, transferred or withdrawn by players. Only an
- *      admin action (with licensing + KYC in place) may touch it.
+ *      admin action (with live mode and KYC in place) may touch it.
  *   4. Nothing here is reachable from the client without a server session.
  */
 
@@ -104,7 +104,7 @@ export async function applyEntry(input: EntryInput): Promise<EntryResult> {
     throw new ApiError(422, 'قيمة الحركة غير صالحة', 'BAD_DELTA');
   }
   if (kind === 'CASH') {
-    throw new ApiError(403, 'المحفظة النقدية غير متاحة قبل الترخيص و KYC', 'CASH_LOCKED');
+    throw new ApiError(403, 'المحفظة النقدية غير متاحة قبل تفعيل وضع التشغيل الحقيقي و KYC', 'CASH_LOCKED');
   }
 
   try {
