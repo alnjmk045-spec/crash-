@@ -684,7 +684,7 @@ const FOOTER_LINKS = [
 function Footer({ lang }: { lang: Lang }) {
   const year = new Date().getFullYear();
   return (
-    <footer className="relative mt-14 overflow-hidden border-t border-gold-500/15 pb-24 lg:pb-8">
+    <footer className="fx-footer relative mt-14 overflow-hidden border-t border-gold-500/15">
       <div className="pointer-events-none absolute -top-24 start-1/4 h-56 w-56 rounded-full bg-gold-500/[0.07] blur-3xl" />
       <div className="container-fx relative py-10">
         <div className="grid gap-8 md:grid-cols-[1.4fr_1fr_1fr]">
