@@ -12,6 +12,7 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) }
   },
   test: {
+    include: ['tests/**/*.test.ts'],
     environment: 'node',
     env: {
       DATABASE_URL: 'postgresql://test:test@127.0.0.1:5432/fortress_test',

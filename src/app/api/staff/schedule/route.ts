@@ -15,8 +15,13 @@ export async function GET() {
   try {
     const user = await requireUser();
     const staff = await prisma.staffMember.findUnique({ where: { userId: user.id } });
-    if (!staff && user.role !== 'ROOT_ADMIN' && !user.isRoot) {
+    const isRoot = Boolean(user.isRoot || user.role === 'ROOT_ADMIN');
+    // Same rule as the rest of the workspace: a deactivated staff row loses it.
+    if (!isRoot && !staff) {
       return fail(403, 'غير مصرح', 'FORBIDDEN');
+    }
+    if (!isRoot && staff && !staff.active) {
+      return fail(403, 'حسابك موقوف حاليًا. كلّم الإدارة.', 'STAFF_INACTIVE');
     }
     const shift = await prisma.staffShift.findUnique({ where: { userId: user.id } });
     return ok({
