@@ -208,3 +208,14 @@ credentials, not code work.
 - [ ] Set `CLUB_REAL_MONEY_ENABLED=true` in the production environment.
 - [ ] Set `CLUB_LIVE_APPROVED=true` in the production environment.
 - [ ] Point the payment adapter at the live provider credentials.
+
+---
+
+# 16. Publish-ready tidy pass (PR #132)
+
+- [x] Root setup docs moved into `docs/` + `docs/README.md` index
+- [x] `mobile/README.md` build/signing guide + Gradle wrapper descriptor + opt-in release signing
+- [x] Live mode documented as a two-key operational switch (no licensing hedging) across docs, README, UI copy
+- [x] `SECURITY.md` refreshed to match shipped Club controls
+- [x] `tsc --noEmit` clean, `vitest` 894/894, `next build` exit 0
+- [x] Merged as `b7e33ab`, Vercel deployment success, all key routes 200
