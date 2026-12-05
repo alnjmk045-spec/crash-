@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api, ApiClientError } from '@/lib/client';
 import { cn } from '@/lib/utils';
 import { wantsHuman } from '@/lib/handoff-intent';
+import { useFloatingActive } from './FloatingSlot';
 
 type Tick = 'sent' | 'delivered' | 'read' | 'failed';
 type Turn = { role: 'user' | 'assistant' | 'system'; content: string; at?: number; tick?: Tick; name?: string | null; cta?: 'handoff' };
@@ -41,6 +42,7 @@ const GREETING =
 
 export function Assistant() {
   const [open, setOpen] = useState(false);
+  const promptActive = useFloatingActive();
   const [live, setLive] = useState(false);
   const [provider, setProvider] = useState<string>('');
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -241,7 +243,8 @@ export function Assistant() {
         }}
         aria-label="مساعد فورتريس"
         className={cn(
-          'group fixed bottom-20 end-4 z-50 flex items-center gap-2 rounded-full border border-gold-500/40 bg-gold-sheen px-4 py-3 text-ink-950 shadow-gold transition hover:scale-[1.03] lg:bottom-6',
+          'group fixed bottom-20 end-4 z-50 flex items-center gap-2 rounded-full border border-gold-500/40 bg-gold-sheen p-3 text-ink-950 shadow-gold transition hover:scale-[1.03] sm:px-4 lg:bottom-6',
+          promptActive && 'max-sm:hidden',
           open && 'pointer-events-none opacity-0'
         )}
       >
@@ -253,7 +256,7 @@ export function Assistant() {
             <span className="absolute -end-1 -top-1 h-2 w-2 animate-pulse rounded-full bg-ruby-500 ring-2 ring-gold-300" />
           )}
         </span>
-        <span className="text-sm font-bold">مساعد فورتريس</span>
+        <span className="hidden text-sm font-bold sm:inline">مساعد فورتريس</span>
       </button>
 
       {/* Panel ------------------------------------------------------------ */}

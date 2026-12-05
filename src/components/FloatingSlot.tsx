@@ -56,3 +56,17 @@ export function useFloatingSlot(key: string, priority: number, wants: boolean): 
 
   return granted && wants;
 }
+
+/** True while any floating prompt holds a slot (used to keep the assistant out of its way on phones). */
+export function useFloatingActive(): boolean {
+  const [any, setAny] = useState(false);
+  useEffect(() => {
+    const check = () => setAny(active.size > 0);
+    check();
+    listeners.add(check);
+    return () => {
+      listeners.delete(check);
+    };
+  }, []);
+  return any;
+}

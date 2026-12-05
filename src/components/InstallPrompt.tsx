@@ -5,6 +5,19 @@ import { useEffect, useState } from 'react';
 import { useFloatingSlot } from './FloatingSlot';
 
 const DISMISS_KEY = 'fortress_install_dismissed';
+const DISMISS_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** The stored value is the dismissal time. The old permanent flag ('1') counts as dismissed now. */
+function recentlyDismissed(): boolean {
+  const raw = localStorage.getItem(DISMISS_KEY);
+  if (!raw) return false;
+  let at = Number(raw);
+  if (!Number.isFinite(at) || at < 1e12) {
+    at = Date.now();
+    localStorage.setItem(DISMISS_KEY, String(at));
+  }
+  return Date.now() - at < DISMISS_MS;
+}
 
 type PromptEvent = Event & { prompt: () => Promise<void>; userChoice?: Promise<{ outcome: string }> };
 
@@ -28,7 +41,7 @@ export function InstallPrompt() {
       window.matchMedia?.('(display-mode: standalone)').matches ||
       (window.navigator as unknown as { standalone?: boolean }).standalone === true;
     if (standalone) return;
-    if (localStorage.getItem(DISMISS_KEY) === '1') return;
+    if (recentlyDismissed()) return;
 
     function onPrompt(e: Event) {
       e.preventDefault();
@@ -56,7 +69,7 @@ export function InstallPrompt() {
           <button
             type="button"
             onClick={() => {
-              localStorage.setItem(DISMISS_KEY, '1');
+              localStorage.setItem(DISMISS_KEY, String(Date.now()));
               setVisible(false);
             }}
             className="btn btn-ghost h-8 px-2 text-[11px]"
@@ -69,7 +82,7 @@ export function InstallPrompt() {
               try {
                 await event.prompt();
                 const choice = await event.userChoice;
-                if (choice?.outcome === 'accepted') localStorage.setItem(DISMISS_KEY, '1');
+                if (choice?.outcome === 'accepted') localStorage.setItem(DISMISS_KEY, String(Date.now()));
               } catch {
                 /* the browser withdrew the prompt; nothing to do */
               }
