@@ -10,8 +10,8 @@
  * on purpose: the owner wants a platform that looks alive, and a demo creator on
  * a directory page harms nobody. Money and reporting are the opposite: a demo
  * account must never hold withdrawable value, appear in a payout, or land in a
- * financial total or an export that leaves the building. Use this helper for the
- * second case only.
+ * financial total or an export that leaves the building. Use the money filters
+ * for the second case only.
  */
 
 /** Any address under this domain belongs to a seed script, never a member. */
@@ -22,5 +22,17 @@ export function isSeedEmail(email: string | null | undefined): boolean {
   return email.trim().toLowerCase().endsWith(SEED_EMAIL_DOMAIN);
 }
 
+export function isSeedAccount(user: { email?: string | null } | null | undefined): boolean {
+  return isSeedEmail(user?.email);
+}
+
 /** Prisma filter for `User.email`: keeps real members, drops seed accounts. */
 export const REAL_MEMBER_EMAIL = { not: { endsWith: SEED_EMAIL_DOMAIN } } as const;
+
+/**
+ * Prisma filter fragment for "a real account". Spread it into a `where`:
+ * `prisma.user.findMany({ where: { ...NOT_SEED_ACCOUNT } })`.
+ */
+export const NOT_SEED_ACCOUNT = {
+  email: { not: { endsWith: `@${SEED_EMAIL_DOMAIN}` } }
+} as const;

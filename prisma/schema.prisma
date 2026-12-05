@@ -300,6 +300,13 @@ model User {
   // Daily return reminder (one evening nudge at most). Users can switch it off in settings.
   dailyReminder Boolean @default(true)
 
+  // Notification channels and categories the member controls on /account/notifications.
+  // SYSTEM and SUPPORT notifications are account-critical and are never gated.
+  notifyPush      Boolean @default(true)
+  notifyTelegram  Boolean @default(true)
+  notifyCommunity Boolean @default(true)
+  notifyRewards   Boolean @default(true)
+
   profile              Profile?
   verificationRequests VerificationRequest[]
   videos               Video[]
@@ -347,6 +354,8 @@ model User {
   offerwallConversions OfferwallConversion[]
   offerwallRedemptions OfferwallRedemption[]
 
+  deletionRequest AccountDeletionRequest?
+
   // V4.0 community + creator surface (branch v4-community).
   spacesOwned  CommunitySpace[]  @relation("spaceOwner")
   spaceMembers SpaceMember[]
@@ -380,6 +389,13 @@ model Profile {
   showOnLeaderboard Boolean   @default(true)
   // Lets other users start a chat with this person. Off = nobody can message them.
   dmEnabled         Boolean   @default(true)
+  // Account & settings surface (V4.0 section four). Timezone drives every
+  // timestamp the member sees on their own account pages.
+  timezone          String    @default("Africa/Cairo")
+  // Off = /u/<handle> answers "this profile is private" to everyone but the owner.
+  profileVisible    Boolean   @default(true)
+  // Off = the member never appears in search results.
+  searchVisible     Boolean   @default(true)
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
@@ -993,6 +1009,31 @@ model TicketMessage {
 }
 
 // ============================ SYSTEM ============================
+
+enum DeletionRequestStatus {
+  PENDING
+  CANCELED
+  COMPLETED
+}
+
+/// A member's request to close their account. Nothing is deleted before
+/// `executeAfter` (14 days after the request); cancelling sets CANCELED and the
+/// sweep skips it forever.
+model AccountDeletionRequest {
+  id          String                @id @default(cuid())
+  userId      String                @unique
+  reason      String?               @db.Text
+  status      DeletionRequestStatus @default(PENDING)
+  requestedAt DateTime              @default(now())
+  executeAfter DateTime
+  canceledAt  DateTime?
+  completedAt DateTime?
+  updatedAt   DateTime              @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, executeAfter])
+}
 
 model AuditLog {
   id         String      @id @default(cuid())
