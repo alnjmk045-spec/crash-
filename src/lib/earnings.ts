@@ -44,6 +44,52 @@ export async function addEarning(input: EarningInput) {
   return { entry, duplicate: false };
 }
 
+export const WITHDRAW_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+export type WithdrawalWindow = {
+  /** Requested in the last 24h, rejected ones excluded: they never left. */
+  usedCents: number;
+  remainingCents: number;
+  /** When enough of the window frees up for `amountCents`, or null if it fits now. */
+  resetsAt: Date | null;
+};
+
+/**
+ * What a member has already asked to withdraw in the rolling 24 hours, and when
+ * room frees up. The window is rolling, not calendar: the oldest request in it
+ * ages out 24 hours after it was made.
+ */
+export async function withdrawalWindow(
+  userId: string,
+  capCents: number,
+  amountCents = 0
+): Promise<WithdrawalWindow> {
+  const since = new Date(Date.now() - WITHDRAW_WINDOW_MS);
+  const rows = await prisma.payout.findMany({
+    where: { userId, requestedAt: { gte: since }, status: { not: 'REJECTED' } },
+    select: { amountCents: true, requestedAt: true },
+    orderBy: { requestedAt: 'asc' }
+  });
+  const usedCents = rows.reduce((sum, r) => sum + r.amountCents, 0);
+  const remainingCents = Math.max(0, capCents - usedCents);
+  if (capCents <= 0 || usedCents + amountCents <= capCents) {
+    return { usedCents, remainingCents, resetsAt: null };
+  }
+  let freed = 0;
+  for (const row of rows) {
+    freed += row.amountCents;
+    if (usedCents - freed + amountCents <= capCents) {
+      return { usedCents, remainingCents, resetsAt: new Date(row.requestedAt.getTime() + WITHDRAW_WINDOW_MS) };
+    }
+  }
+  const oldest = rows[0];
+  return {
+    usedCents,
+    remainingCents,
+    resetsAt: oldest ? new Date(oldest.requestedAt.getTime() + WITHDRAW_WINDOW_MS) : null
+  };
+}
+
 /** Allowed state machine: PENDING -> VERIFIED -> APPROVED -> PAYABLE -> PAID. */
 export const EARNINGS_TRANSITIONS: Record<EarningsStatus, EarningsStatus[]> = {
   PENDING: ['VERIFIED', 'REJECTED'],

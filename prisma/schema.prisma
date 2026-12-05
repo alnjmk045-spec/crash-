@@ -804,6 +804,7 @@ model Payout {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, status])
+  @@index([userId, requestedAt])
 }
 
 // ============================ ADS ============================

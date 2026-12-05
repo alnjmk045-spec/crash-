@@ -7,7 +7,7 @@ import { api, ApiClientError } from '@/lib/client';
 type Row = { key: string; value: unknown };
 
 const BOOLEAN_KEYS = ['maintenanceMode', 'registrationOpen', 'adsEnabled', 'gamesEnabled', 'casinoEnabled', 'uploadsEnabled', 'payoutsEnabled'];
-const NUMBER_KEYS = ['minPayoutCents', 'revenueSharePercent'];
+const NUMBER_KEYS = ['minPayoutCents', 'dailyWithdrawCapCents', 'revenueSharePercent'];
 const TEXT_KEYS = ['supportEmail', 'vodafoneCashNumber', 'instapayHandle', 'bankDetails', 'paypalEmail'];
 
 const LABELS: Record<string, string> = {
@@ -19,6 +19,7 @@ const LABELS: Record<string, string> = {
   uploadsEnabled: 'تفعيل رفع الفيديوهات',
   payoutsEnabled: 'تفعيل الصرف النقدي',
   minPayoutCents: 'الحد الأدنى للصرف (سنت)',
+  dailyWithdrawCapCents: 'الحد الأقصى للسحب كل 24 ساعة (سنت) — صفر يلغي الحد',
   revenueSharePercent: 'نسبة حصة المبدع %',
   supportEmail: 'بريد الدعم',
   vodafoneCashNumber: 'رقم فودافون كاش للاشتراكات',

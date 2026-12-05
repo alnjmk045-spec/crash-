@@ -14,6 +14,8 @@ export type PlatformSettings = {
   uploadsEnabled: boolean;
   payoutsEnabled: boolean;
   minPayoutCents: number;
+  /** Rolling 24h withdrawal ceiling per member, in cents. 0 disables the cap. */
+  dailyWithdrawCapCents: number;
   revenueSharePercent: number;
   supportEmail: string;
   // Where buyers actually send money for a paid membership.
@@ -32,6 +34,7 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
   uploadsEnabled: true,
   payoutsEnabled: true,
   minPayoutCents: 5000,
+  dailyWithdrawCapCents: 50000,
   revenueSharePercent: 55,
   supportEmail: 'support@fortress.example',
   vodafoneCashNumber: '',

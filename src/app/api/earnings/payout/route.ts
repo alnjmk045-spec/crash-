@@ -2,7 +2,7 @@ import { prisma } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
 import { ok, handleError, readJson, ApiError } from '@/lib/http';
 import { payoutSchema } from '@/lib/validation';
-import { earningsSummary, availableCents, isPayoutsEnabled } from '@/lib/earnings';
+import { earningsSummary, availableCents, isPayoutsEnabled, withdrawalWindow } from '@/lib/earnings';
 import { getSettings } from '@/lib/settings';
 import { alertAdmins, egp } from '@/lib/admin-alerts';
 
@@ -22,6 +22,32 @@ export async function POST(req: Request) {
     if (body.amountCents < settings.minPayoutCents) {
       throw new ApiError(422, `الحد الأدنى للسحب ${settings.minPayoutCents / 100} جنيه`, 'BELOW_MINIMUM');
     }
+    // Rolling 24h ceiling, configurable in settings. One pending payout is still
+    // the rule below; this only stops a member from draining the pot in a day.
+    const cap = settings.dailyWithdrawCapCents;
+    if (cap > 0) {
+      const window = await withdrawalWindow(user.id, cap, body.amountCents);
+      if (window.usedCents + body.amountCents > cap) {
+        const capEgp = cap / 100;
+        const when = window.resetsAt
+          ? new Intl.DateTimeFormat('ar-EG', {
+              timeZone: 'Africa/Cairo',
+              day: 'numeric',
+              month: 'short',
+              hour: '2-digit',
+              minute: '2-digit'
+            }).format(window.resetsAt)
+          : '';
+        throw new ApiError(
+          429,
+          when
+            ? `الحد الأقصى للسحب ${capEgp} جنيه كل 24 ساعة. سحبت ${window.usedCents / 100} جنيه خلال آخر 24 ساعة، وتقدر تسحب تاني بعد ${when}.`
+            : `الحد الأقصى للسحب ${capEgp} جنيه كل 24 ساعة.`,
+          'DAILY_WITHDRAW_CAP'
+        );
+      }
+    }
+
     const summary = await earningsSummary(user.id);
     const available = await availableCents(user.id);
     if (body.amountCents > available) {

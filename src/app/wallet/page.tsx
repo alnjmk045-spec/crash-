@@ -32,6 +32,8 @@ type Earnings = {
   availableCents: number;
   payoutsEnabled: boolean;
   minPayoutCents: number;
+  dailyWithdrawCapCents: number;
+  withdrawn24hCents: number;
 };
 
 const REASON_AR: Record<string, string> = {
@@ -301,7 +303,11 @@ export default function WalletPage() {
                     <input
                       type="number"
                       min={earnings.minPayoutCents / 100}
-                      max={earnings.availableCents / 100}
+                      max={
+                        (earnings.dailyWithdrawCapCents > 0
+                          ? Math.min(earnings.availableCents, Math.max(0, earnings.dailyWithdrawCapCents - earnings.withdrawn24hCents))
+                          : earnings.availableCents) / 100
+                      }
                       step="0.01"
                       value={amount}
                       onChange={(e) => setAmount(e.target.value)}
@@ -316,6 +322,14 @@ export default function WalletPage() {
                     </button>
                   </div>
                   {payoutMsg && <p className="text-[11px] text-emerald-300">{payoutMsg}</p>}
+                  {earnings.dailyWithdrawCapCents > 0 && (
+                    <p className="text-[11px] text-white/40">
+                      الحد الأقصى للسحب {money(earnings.dailyWithdrawCapCents, 'EGP', 'ar-EG')} كل 24 ساعة.
+                      {earnings.withdrawn24hCents > 0
+                        ? ` سحبت ${money(earnings.withdrawn24hCents, 'EGP', 'ar-EG')} خلال آخر 24 ساعة.`
+                        : ''}
+                    </p>
+                  )}
                 </form>
                 {earnings.availableCents < earnings.minPayoutCents && (
                   <p className="mt-2 text-[11px] text-white/40">

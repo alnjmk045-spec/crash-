@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
 import { ok, handleError } from '@/lib/http';
-import { earningsSummary, availableCents, isPayoutsEnabled } from '@/lib/earnings';
+import { earningsSummary, availableCents, isPayoutsEnabled, withdrawalWindow } from '@/lib/earnings';
 import { getSettings } from '@/lib/settings';
 
 export const runtime = 'nodejs';
@@ -28,7 +28,9 @@ export async function GET() {
       ledger,
       payouts,
       payoutsEnabled: isPayoutsEnabled() && settings.payoutsEnabled,
-      minPayoutCents: settings.minPayoutCents
+      minPayoutCents: settings.minPayoutCents,
+      dailyWithdrawCapCents: settings.dailyWithdrawCapCents,
+      withdrawn24hCents: (await withdrawalWindow(user.id, settings.dailyWithdrawCapCents)).usedCents
     });
   } catch (e) {
     return handleError(e);
