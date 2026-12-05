@@ -6,8 +6,12 @@
  * fixtures), and that domain cannot receive mail. They exist to fill a
  * development database, never to be shown to members as real people.
  *
- * Anything that lists members to the public filters them out. An empty list
- * plus an honest empty state is better than a board of people who do not exist.
+ * Display and money are different questions. Public surfaces show demo accounts
+ * on purpose: the owner wants a platform that looks alive, and a demo creator on
+ * a directory page harms nobody. Money and reporting are the opposite: a demo
+ * account must never hold withdrawable value, appear in a payout, or land in a
+ * financial total or an export that leaves the building. Use this helper for the
+ * second case only.
  */
 
 /** Any address under this domain belongs to a seed script, never a member. */

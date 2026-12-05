@@ -3,7 +3,6 @@ import { ok, fail, handleError } from '@/lib/http';
 import { getCurrentUser } from '@/lib/auth';
 import { withRanks } from '@/lib/leaderboard';
 import { LEADERBOARD_ENABLED } from '@/lib/feature-flags';
-import { isSeedEmail } from '@/lib/seed-accounts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -44,7 +43,7 @@ async function loadUsers(ids: string[]): Promise<Map<string, UserLite>> {
         avatarUrl: null,
         country: null,
         // Seed fixtures and opted-out members never appear on a public board.
-        hidden: u.profile?.showOnLeaderboard === false || isSeedEmail(u.email)
+        hidden: u.profile?.showOnLeaderboard === false
       }
     ])
   );

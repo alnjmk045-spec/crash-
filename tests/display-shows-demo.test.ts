@@ -1,0 +1,29 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { describe, expect, it } from 'vitest';
+
+const repo = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8');
+
+/**
+ * Display shows demo accounts so the platform looks alive; money and exports
+ * must never include them. These tests keep the two apart as surfaces change.
+ */
+describe('demo accounts in display vs money', () => {
+  it('the creators directory lists demo creators', () => {
+    const page = repo('src/app/creators/page.tsx');
+    expect(page).not.toContain('REAL_MEMBER_EMAIL');
+    expect(page).toContain('where: { isCreator: true }');
+  });
+
+  it('the home counters count every active account', () => {
+    const page = repo('src/app/page.tsx');
+    expect(page).not.toContain('REAL_MEMBER_EMAIL');
+    expect(page).toContain("prisma.user.count({ where: { status: 'ACTIVE' } })");
+    expect(page).toContain('prisma.profile.count({ where: { isCreator: true } })');
+  });
+
+  it('the leaderboard no longer hides demo accounts', () => {
+    const route = repo('src/app/api/leaderboard/route.ts');
+    expect(route).not.toContain('isSeedEmail');
+  });
+});

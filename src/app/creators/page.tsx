@@ -6,7 +6,6 @@ import { PageHero } from '@/components/PageHero';
 import { Avatar } from '@/components/Avatar';
 import { Empty } from '@/components/community/Empty';
 import type { Lang } from '@/lib/i18n';
-import { REAL_MEMBER_EMAIL } from '@/lib/seed-accounts';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,8 +14,9 @@ export default async function CreatorsPage() {
   const me = await getCurrentUser().catch(() => null);
 
   const profiles = await prisma.profile.findMany({
-    // Seed fixtures are not people: a live directory must not list them.
-    where: { isCreator: true, user: { email: REAL_MEMBER_EMAIL } },
+    // Demo creators are shown on purpose: the directory should look alive.
+    // Money and exports are where demo accounts are excluded, not display.
+    where: { isCreator: true },
     take: 60,
     include: { user: { select: { id: true, username: true, verified: true, equippedFrame: true, _count: { select: { videos: true } } } } }
   });

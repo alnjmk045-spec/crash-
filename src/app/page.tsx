@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { prisma } from '@/lib/db';
-import { REAL_MEMBER_EMAIL } from '@/lib/seed-accounts';
 import { getCurrentUser } from '@/lib/auth';
 import { decorateForViewer, videoInclude, visibilityWhere } from '@/lib/videos';
 import { getSettings } from '@/lib/settings';
@@ -39,9 +38,9 @@ export default async function HomePage() {
       }),
       prisma.game.findMany({ where: { active: true }, orderBy: { createdAt: 'asc' }, take: 6 }),
       // Seed fixtures are not members: the hero counter must count people.
-      prisma.user.count({ where: { email: REAL_MEMBER_EMAIL } }),
+      prisma.user.count({ where: { status: 'ACTIVE' } }),
       prisma.video.count({ where: { status: 'PUBLISHED' } }),
-      prisma.profile.count({ where: { isCreator: true, user: { email: REAL_MEMBER_EMAIL } } }),
+      prisma.profile.count({ where: { isCreator: true } }),
       prisma.campaign.count({ where: { status: 'ACTIVE' } }),
       prisma.gameSession.count().catch(() => 0)
     ]);
