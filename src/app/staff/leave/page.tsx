@@ -184,7 +184,7 @@ export default function LeavePage() {
                   <div className="flex items-center gap-2">
                     <span className={r.status === 'approved' ? 'chip chip-gold' : 'chip'}>{STATUS_AR[r.status] ?? r.status}</span>
                     {r.status === 'pending' ? (
-                      <button onClick={() => cancel(r.id)} className="text-[11px] text-white/40 underline hover:text-white/70">
+                      <button onClick={() => cancel(r.id)} className="staff-tap text-[11px] text-white/50 underline hover:text-white/80">
                         إلغاء
                       </button>
                     ) : null}
@@ -211,10 +211,10 @@ export default function LeavePage() {
                 </div>
                 <p className="mt-1 text-[11.5px] text-white/45">{KIND_AR[r.kind] ?? r.kind} · {r.reason}</p>
                 <div className="mt-2 flex gap-2">
-                  <button onClick={() => decide(r.id, 'approved')} className="btn-gold !px-3 !py-1.5 text-xs">
+                  <button onClick={() => decide(r.id, 'approved')} className="btn-gold staff-tap !px-3 !py-1.5 text-xs">
                     موافقة
                   </button>
-                  <button onClick={() => decide(r.id, 'rejected')} className="btn-outline !px-3 !py-1.5 text-xs">
+                  <button onClick={() => decide(r.id, 'rejected')} className="btn-outline staff-tap !px-3 !py-1.5 text-xs">
                     رفض
                   </button>
                 </div>

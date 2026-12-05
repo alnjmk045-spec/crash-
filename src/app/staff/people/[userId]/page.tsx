@@ -107,7 +107,7 @@ export default async function EmployeeProfile({ params }: { params: { userId: st
                 <span className="text-[12.5px] text-white/80">
                   {h.title} · {departmentLabel(h.department, lang)}
                 </span>
-                <span className="v4-num text-[11px] text-white/35" dir="ltr">
+                <span className="v4-num text-[11px] text-white/55" dir="ltr">
                   {h.startedOn} → {h.endedOn ?? (ar ? 'الآن' : 'now')}
                 </span>
               </li>
@@ -128,12 +128,12 @@ export default async function EmployeeProfile({ params }: { params: { userId: st
                   <span className="text-[12.5px] font-semibold text-amber-200/90">
                     {SEVERITY_LABEL[w.severity as keyof typeof SEVERITY_LABEL]?.[ar ? 'ar' : 'en'] ?? w.severity}
                   </span>
-                  <span className="v4-num text-[10.5px] text-white/30" dir="ltr">
+                  <span className="v4-num text-[10.5px] text-white/50" dir="ltr">
                     {new Date(w.createdAt).toLocaleDateString('en-GB')}
                   </span>
                 </div>
                 <p className="mt-1 text-[12.5px] text-white/70">{w.reason}</p>
-                <p className="mt-1 text-[10.5px] text-white/30">
+                <p className="mt-1 text-[10.5px] text-white/50">
                   {ar ? 'من ' : 'by '}
                   {w.issuedBy.username}
                 </p>
@@ -180,7 +180,7 @@ export default async function EmployeeProfile({ params }: { params: { userId: st
           <div>
             <p className="label">{ar ? 'آخر طلبات الإجازة' : 'Recent leave'}</p>
             {leave.length === 0 ? (
-              <p className="mt-1 text-[12px] text-white/35">{ar ? 'لا طلبات.' : 'None.'}</p>
+              <p className="mt-1 text-[12px] text-white/55">{ar ? 'لا طلبات.' : 'None.'}</p>
             ) : (
               <ul className="mt-1 space-y-1">
                 {leave.slice(0, 5).map((l) => (
@@ -199,7 +199,7 @@ export default async function EmployeeProfile({ params }: { params: { userId: st
           <div>
             <p className="label">{ar ? 'مهام مفتوحة' : 'Open tasks'}</p>
             {tasks.length === 0 ? (
-              <p className="mt-1 text-[12px] text-white/35">{ar ? 'لا مهام مفتوحة.' : 'None open.'}</p>
+              <p className="mt-1 text-[12px] text-white/55">{ar ? 'لا مهام مفتوحة.' : 'None open.'}</p>
             ) : (
               <ul className="mt-1 space-y-1">
                 {tasks.slice(0, 5).map((t) => (

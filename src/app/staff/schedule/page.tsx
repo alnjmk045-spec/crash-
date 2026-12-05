@@ -60,7 +60,7 @@ export default async function SchedulePage() {
 
       <section className="panel p-5">
         <p className="v4-eyebrow">{ar ? 'الأسبوع' : 'The week'}</p>
-        <div className="mt-3 grid grid-cols-7 gap-1.5">
+        <div className="mt-3 grid grid-cols-4 gap-1.5 sm:grid-cols-7">
           {DAYS_AR.map((label, idx) => {
             const on = Boolean(shift?.active && shift.days.includes(idx));
             return (
@@ -70,7 +70,7 @@ export default async function SchedulePage() {
                   on ? 'border-gold-500/40 bg-gold-500/[0.08]' : 'border-white/[0.06] bg-white/[0.02]'
                 }`}
               >
-                <p className={`text-[10.5px] font-bold ${on ? 'text-gold-100' : 'text-white/35'}`}>{label}</p>
+                <p className={`text-[10.5px] font-bold ${on ? 'text-gold-100' : 'text-white/55'}`}>{label}</p>
                 <p className="v4-num mt-1 text-[10px] text-white/40" dir="ltr">
                   {on && shift ? `${fmt(shift.startMin)}` : '—'}
                 </p>
@@ -81,7 +81,7 @@ export default async function SchedulePage() {
             );
           })}
         </div>
-        <p className="mt-3 text-[10.5px] leading-relaxed text-white/30">
+        <p className="mt-3 text-[10.5px] leading-relaxed text-white/50">
           {ar
             ? `«متصل» تعني نشاطًا داخل آخر ${ONLINE_WINDOW_MIN} دقائق.`
             : `"Online" means activity within the last ${ONLINE_WINDOW_MIN} minutes.`}
@@ -101,7 +101,7 @@ export default async function SchedulePage() {
           </Link>
         ) : null}
         {ctx.actor.department ? (
-          <p className="mt-3 text-[11px] text-white/30">
+          <p className="mt-3 text-[11px] text-white/50">
             {ar ? 'قسمك: ' : 'Your department: '}
             {departmentLabel(ctx.actor.department, lang)}
           </p>

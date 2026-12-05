@@ -100,12 +100,12 @@ export default async function HrBoard() {
         ].map((s) =>
           s.href ? (
             <Link key={s.en} href={s.href} className="panel block p-4 transition hover:border-gold-500/40">
-              <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-white/35">{ar ? s.ar : s.en}</p>
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-white/55">{ar ? s.ar : s.en}</p>
               <p className="v4-num mt-2 text-2xl font-bold text-gold-100">{s.value}</p>
             </Link>
           ) : (
             <div key={s.en} className="panel p-4">
-              <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-white/35">{ar ? s.ar : s.en}</p>
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-white/55">{ar ? s.ar : s.en}</p>
               <p className="v4-num mt-2 text-2xl font-bold text-gold-100">{s.value}</p>
             </div>
           )
@@ -178,7 +178,7 @@ export default async function HrBoard() {
               ))}
             </ul>
           )}
-          <p className="mt-3 text-[10.5px] text-white/25">
+          <p className="mt-3 text-[10.5px] text-white/45">
             {ar
               ? 'التطبيق بيغيّر سجل الموظف ويفتح بندًا جديدًا في سجل العمل — في معاملة واحدة.'
               : 'Applying changes the staff record and opens a new work-history line, in one transaction.'}
@@ -202,14 +202,14 @@ export default async function HrBoard() {
         {staff.length === 0 ? (
           <EmptyState compact title={ar ? 'لا يوجد سجل موظفين' : 'No staff records'} />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="staff-scroll overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-[10px] uppercase tracking-[0.18em] text-white/30">
-                  <th className="p-3 text-start font-bold">{ar ? 'الموظف' : 'Staff'}</th>
-                  <th className="p-3 text-start font-bold">{ar ? 'القسم' : 'Department'}</th>
-                  <th className="p-3 text-start font-bold">{ar ? 'المسمى' : 'Title'}</th>
-                  <th className="p-3 text-start font-bold">{ar ? 'الحالة' : 'Status'}</th>
+                <tr className="text-[10px] uppercase tracking-[0.18em] text-white/50">
+                  <th scope="col" className="p-3 text-start font-bold">{ar ? 'الموظف' : 'Staff'}</th>
+                  <th scope="col" className="p-3 text-start font-bold">{ar ? 'القسم' : 'Department'}</th>
+                  <th scope="col" className="p-3 text-start font-bold">{ar ? 'المسمى' : 'Title'}</th>
+                  <th scope="col" className="p-3 text-start font-bold">{ar ? 'الحالة' : 'Status'}</th>
                 </tr>
               </thead>
               <tbody>
@@ -236,20 +236,20 @@ export default async function HrBoard() {
       <section className="panel p-5">
         <p className="v4-eyebrow">{ar ? 'مفاتيح الوصول' : 'Module links'}</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Link href="/staff/leave" className="btn-outline !py-1.5 text-xs">
+          <Link href="/staff/leave" className="btn-outline staff-tap !py-1.5 text-xs">
             {ar ? 'الإجازات' : 'Leave'}
           </Link>
-          <Link href="/staff/tasks" className="btn-outline !py-1.5 text-xs">
+          <Link href="/staff/tasks" className="btn-outline staff-tap !py-1.5 text-xs">
             {ar ? 'المهام' : 'Tasks'}
           </Link>
-          <Link href="/staff/chat" className="btn-outline !py-1.5 text-xs">
+          <Link href="/staff/chat" className="btn-outline staff-tap !py-1.5 text-xs">
             {ar ? 'الدردشة الداخلية' : 'Internal chat'}
           </Link>
-          <Link href="/staff/supervisor" className="btn-outline !py-1.5 text-xs">
+          <Link href="/staff/supervisor" className="btn-outline staff-tap !py-1.5 text-xs">
             {ar ? 'لوحة الإشراف' : 'Supervisor board'}
           </Link>
         </div>
-        <p className="mt-3 text-[10.5px] text-white/25">
+        <p className="mt-3 text-[10.5px] text-white/45">
           {ar
             ? 'الإنذارات والترقيات والمراجعات تُدار من هنا ومن ملف الموظف؛ الحالة النهائية دايمًا من قاعدة البيانات.'
             : 'Warnings, promotions and reviews are handled from here and the employee profile; the final state always comes from the database.'}

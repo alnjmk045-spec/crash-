@@ -64,7 +64,7 @@ export default function StaffNotificationsPage() {
           </p>
         </div>
         {unread > 0 ? (
-          <button onClick={markAll} className="btn-outline !py-1.5 text-xs">
+          <button onClick={markAll} className="btn-outline staff-tap !py-1.5 text-xs">
             تعليم الكل كمقروء
           </button>
         ) : null}
@@ -85,7 +85,7 @@ export default function StaffNotificationsPage() {
                 <span className="text-[13px] font-semibold text-white/85">{n.title}</span>
                 <span className="flex items-center gap-2">
                   <span className="chip">{KIND_AR[n.kind] ?? n.kind}</span>
-                  <span className="v4-num text-[10.5px] text-white/25" dir="ltr">
+                  <span className="v4-num text-[10.5px] text-white/45" dir="ltr">
                     {new Date(n.createdAt).toLocaleDateString('en-GB')}
                   </span>
                 </span>

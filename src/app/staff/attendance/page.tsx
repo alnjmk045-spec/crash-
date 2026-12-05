@@ -149,12 +149,13 @@ export default function AttendancePage() {
           ) : mine.items.length === 0 ? (
             <EmptyState compact title="لا يوجد سجل بعد" description="سيظهر هنا سجل الحضور من أول يوم تسجّل فيه." />
           ) : (
+            <div className="staff-scroll">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-[10px] uppercase tracking-[0.2em] text-white/30">
-                  <th className="p-3 text-start font-bold">التاريخ</th>
-                  <th className="p-3 text-start font-bold">الحضور</th>
-                  <th className="p-3 text-start font-bold">الانصراف</th>
+                <tr className="text-[10px] uppercase tracking-[0.2em] text-white/50">
+                  <th scope="col" className="p-3 text-start font-bold">التاريخ</th>
+                  <th scope="col" className="p-3 text-start font-bold">الحضور</th>
+                  <th scope="col" className="p-3 text-start font-bold">الانصراف</th>
                 </tr>
               </thead>
               <tbody>
@@ -173,6 +174,7 @@ export default function AttendancePage() {
                 ))}
               </tbody>
             </table>
+            </div>
           )
         ) : roster === null ? (
           <div className="p-4">
@@ -186,7 +188,7 @@ export default function AttendancePage() {
               <li key={r.id} className="flex items-center justify-between gap-3 p-3">
                 <div className="min-w-0">
                   <p className="truncate text-[13px] text-white/80">{r.user.profile?.displayName || r.user.username}</p>
-                  <p className="truncate text-[11px] text-white/35">
+                  <p className="truncate text-[11px] text-white/55">
                     {r.departmentLabel || '—'}
                     {r.title ? ` · ${r.title}` : ''}
                   </p>

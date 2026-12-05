@@ -119,18 +119,18 @@ export default function ChatPage() {
         {channels === null ? (
           <div className="skeleton m-2 h-24" />
         ) : (
-          <ul className="space-y-0.5">
+          <ul className="flex gap-1 overflow-x-auto pb-1 sm:block sm:space-y-0.5 sm:overflow-visible sm:pb-0">
             {channels.map((c) => (
               <li key={c.id}>
                 <button
                   onClick={() => setActive(c.id)}
-                  aria-current={active === c.id ? 'true' : undefined}
-                  className={`w-full rounded-lg px-2.5 py-2 text-start text-[12.5px] transition ${
+                  aria-pressed={active === c.id}
+                  className={`w-auto shrink-0 whitespace-nowrap rounded-lg px-2.5 py-2 text-start text-[12.5px] transition sm:w-full sm:shrink ${
                     active === c.id ? 'bg-gold-500/[0.14] font-semibold text-gold-100' : 'text-white/60 hover:bg-white/[0.04]'
                   }`}
                 >
                   {c.kind === 'direct' ? c.titleAr : c.titleAr}
-                  {c.kind === 'announce' ? <span className="ms-2 text-[10px] text-white/30">تعميم</span> : null}
+                  {c.kind === 'announce' ? <span className="ms-2 text-[10px] text-white/50">تعميم</span> : null}
                 </button>
               </li>
             ))}
@@ -139,7 +139,12 @@ export default function ChatPage() {
         {team.length > 0 ? (
           <div className="mt-3 border-t border-white/[0.06] p-2">
             <p className="label">محادثة مباشرة</p>
-            <select value={dmWith} onChange={(e) => setDmWith(e.target.value)} className="input mt-1 w-full text-xs">
+            <select
+              value={dmWith}
+              onChange={(e) => setDmWith(e.target.value)}
+              aria-label="اختيار موظف لمحادثة مباشرة"
+              className="input mt-1 w-full text-xs"
+            >
               <option value="">اختر موظفًا</option>
               {team.map((m) => (
                 <option key={m.userId} value={m.userId}>
@@ -147,20 +152,20 @@ export default function ChatPage() {
                 </option>
               ))}
             </select>
-            <button onClick={openDm} disabled={!dmWith} className="btn-outline mt-2 w-full !py-1.5 text-xs disabled:opacity-40">
+            <button onClick={openDm} disabled={!dmWith} className="btn-outline staff-tap mt-2 w-full !py-1.5 text-xs disabled:opacity-40">
               فتح
             </button>
           </div>
         ) : null}
       </aside>
 
-      <section className="panel flex min-h-[60vh] flex-col overflow-hidden">
+      <section className="panel staff-chat flex min-h-[60vh] flex-col overflow-hidden">
         <header className="border-b border-white/[0.06] p-3">
           <p className="text-[13px] font-semibold text-white/85">{activeChannel?.titleAr ?? 'اختر قناة'}</p>
-          <p className="mt-1 text-[10.5px] text-white/35">{AUDIENCE_AR[audience] ?? ''}</p>
+          <p className="mt-1 text-[10.5px] text-white/55">{AUDIENCE_AR[audience] ?? ''}</p>
         </header>
 
-        <div className="flex-1 space-y-2 overflow-y-auto p-3">
+        <div className="staff-chat__log flex-1 space-y-2 overflow-y-auto p-3">
           {messages === null ? (
             <div className="skeleton h-24 w-full" />
           ) : error ? (
@@ -174,7 +179,7 @@ export default function ChatPage() {
                   <span className="text-[11.5px] font-semibold text-gold-100/80">
                     {m.author.profile?.displayName || m.author.username}
                   </span>
-                  <span className="v4-num text-[10px] text-white/25" dir="ltr">
+                  <span className="v4-num text-[10px] text-white/45" dir="ltr">
                     {new Date(m.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
                   </span>
                 </div>
@@ -197,6 +202,7 @@ export default function ChatPage() {
                 maxLength={4000}
                 className="input flex-1 resize-y text-sm"
                 placeholder="اكتب رسالة…"
+                aria-label="نص الرسالة"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
@@ -204,12 +210,12 @@ export default function ChatPage() {
                   }
                 }}
               />
-              <button onClick={send} disabled={body.trim().length === 0} className="btn-gold disabled:opacity-40">
+              <button onClick={send} disabled={body.trim().length === 0} className="btn-gold staff-tap disabled:opacity-40">
                 إرسال
               </button>
             </div>
           ) : (
-            <p className="text-[11.5px] text-white/35">قناة للقراءة فقط بالنسبة لك.</p>
+            <p className="text-[11.5px] text-white/55">قناة للقراءة فقط بالنسبة لك.</p>
           )}
         </footer>
       </section>

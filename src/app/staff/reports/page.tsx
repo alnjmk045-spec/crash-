@@ -111,7 +111,7 @@ export default function ReportsPage() {
               className="input mt-1 w-full resize-y text-sm"
               placeholder="ما أنجزته اليوم، وما تحرّك في قسمك."
             />
-            <span className={`mt-1 block text-[10.5px] ${tooShort ? 'text-white/30' : 'text-jade-400'}`}>
+            <span className={`mt-1 block text-[10.5px] ${tooShort ? 'text-white/50' : 'text-jade-400'}`}>
               {summary.trim().length}/2000 — 10 أحرف على الأقل
             </span>
           </label>
@@ -187,7 +187,7 @@ export default function ReportsPage() {
               {mine.items.map((r) => (
                 <li key={r.id} className="p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="v4-num text-[11px] text-white/35" dir="ltr">
+                    <span className="v4-num text-[11px] text-white/55" dir="ltr">
                       {r.dateKey}
                     </span>
                     <span className="chip">{r.departmentLabel || r.department}</span>
@@ -211,7 +211,7 @@ export default function ReportsPage() {
               <li key={r.id} className="p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[12.5px] text-white/75">{r.author?.profile?.displayName || r.author?.username || '—'}</span>
-                  <span className="v4-num text-[11px] text-white/35" dir="ltr">
+                  <span className="v4-num text-[11px] text-white/55" dir="ltr">
                     {r.dateKey} · {r.departmentLabel || r.department}
                   </span>
                 </div>

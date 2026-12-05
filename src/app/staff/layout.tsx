@@ -1,3 +1,4 @@
+import './staff.css';
 import { cookies } from 'next/headers';
 import { requireStaffContext } from '@/lib/staff/guard';
 import { departmentLabel, staffNav } from '@/lib/staff/registry';
@@ -23,7 +24,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   const ar = lang === 'ar';
 
   return (
-    <div className="container-fx py-6">
+    <div className="container-fx staff-shell py-6">
       <header className="fx-page-hero fx-page-hero-compact fx-rise mb-4">
         <div className="relative z-10 flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">

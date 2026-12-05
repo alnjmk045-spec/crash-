@@ -192,7 +192,7 @@ export default function TasksPage() {
                   </div>
                 </div>
                 {t.description ? <p className="mt-1 whitespace-pre-wrap text-[11.5px] text-white/45">{t.description}</p> : null}
-                <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-white/30">
+                <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-white/50">
                   {t.assignee ? <span>{t.assignee.profile?.displayName || t.assignee.username}</span> : null}
                   {t.dueDate ? (
                     <span dir="ltr" className="v4-num">
@@ -204,11 +204,11 @@ export default function TasksPage() {
                 {t.status !== 'done' && t.status !== 'cancelled' ? (
                   <div className="mt-2 flex gap-2">
                     {t.status !== 'in_progress' ? (
-                      <button onClick={() => move(t.id, 'in_progress')} className="btn-ghost !px-3 !py-1 text-[11px]">
+                      <button onClick={() => move(t.id, 'in_progress')} className="btn-ghost staff-tap !px-3 !py-1 text-[11px]">
                         بدء
                       </button>
                     ) : null}
-                    <button onClick={() => move(t.id, 'done')} className="btn-outline !px-3 !py-1 text-[11px]">
+                    <button onClick={() => move(t.id, 'done')} className="btn-outline staff-tap !px-3 !py-1 text-[11px]">
                       إنهاء
                     </button>
                   </div>

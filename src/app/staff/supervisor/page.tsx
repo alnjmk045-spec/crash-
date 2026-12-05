@@ -96,7 +96,7 @@ export default async function SupervisorBoard() {
           { ar: 'سجّلوا حضورهم', en: 'Checked in today', value: attended.size }
         ].map((s) => (
           <div key={s.en} className="panel p-4">
-            <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-white/35">{ar ? s.ar : s.en}</p>
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-white/55">{ar ? s.ar : s.en}</p>
             <p className="v4-num mt-2 text-2xl font-bold text-gold-100">{s.value}</p>
           </div>
         ))}
@@ -110,13 +110,14 @@ export default async function SupervisorBoard() {
         {staff.length === 0 ? (
           <EmptyState compact title={ar ? 'لا يوجد موظفون نشطون' : 'No active staff'} />
         ) : (
+          <div className="staff-scroll">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-[10px] uppercase tracking-[0.18em] text-white/30">
-                <th className="p-3 text-start font-bold">{ar ? 'الموظف' : 'Staff'}</th>
-                <th className="p-3 text-start font-bold">{ar ? 'القسم' : 'Department'}</th>
-                <th className="p-3 text-start font-bold">{ar ? 'الحضور' : 'In'}</th>
-                <th className="p-3 text-start font-bold">{ar ? 'التقرير' : 'Report'}</th>
+              <tr className="text-[10px] uppercase tracking-[0.18em] text-white/50">
+                <th scope="col" className="p-3 text-start font-bold">{ar ? 'الموظف' : 'Staff'}</th>
+                <th scope="col" className="p-3 text-start font-bold">{ar ? 'القسم' : 'Department'}</th>
+                <th scope="col" className="p-3 text-start font-bold">{ar ? 'الحضور' : 'In'}</th>
+                <th scope="col" className="p-3 text-start font-bold">{ar ? 'التقرير' : 'Report'}</th>
               </tr>
             </thead>
             <tbody>
@@ -126,7 +127,7 @@ export default async function SupervisorBoard() {
                   <tr key={s.id} className="border-t border-white/[0.05]">
                     <td className="p-3">
                       <span className="block text-[12.5px] text-white/80">{s.user.profile?.displayName || s.user.username}</span>
-                      <span className="block text-[10.5px] text-white/30">{s.title || '—'}</span>
+                      <span className="block text-[10.5px] text-white/50">{s.title || '—'}</span>
                     </td>
                     <td className="p-3 text-[11.5px] text-white/50">{departmentLabel(s.department, lang)}</td>
                     <td className="v4-num p-3 text-[11.5px] text-white/55" dir="ltr">
@@ -148,6 +149,7 @@ export default async function SupervisorBoard() {
               })}
             </tbody>
           </table>
+          </div>
         )}
       </section>
 
@@ -184,7 +186,7 @@ export default async function SupervisorBoard() {
             {leaderboard.map((row, i) => (
               <li key={row.s.id} className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-2 text-[13px] text-white/75">
-                  <span className="v4-num w-5 text-white/30">{i + 1}</span>
+                  <span className="v4-num w-5 text-white/50">{i + 1}</span>
                   {row.s.user.profile?.displayName || row.s.user.username}
                 </span>
                 <span className="v4-num text-[12px] text-gold-100" dir="ltr">
@@ -209,7 +211,7 @@ export default async function SupervisorBoard() {
             ))}
           </ul>
         )}
-        <p className="mt-3 text-[10.5px] text-white/25">
+        <p className="mt-3 text-[10.5px] text-white/45">
           {ar ? 'مواعيد العمل: ' : 'Working hours: '}
           {staff.length > 0 ? shiftSummaryAr(staff[0].user.shift) : '—'}
         </p>

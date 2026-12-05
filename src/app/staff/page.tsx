@@ -104,7 +104,7 @@ export default async function StaffDashboard() {
         {tiles.map((tile) => {
           const body = (
             <>
-              <p className="text-[10px] font-extrabold uppercase tracking-[0.24em] text-white/35">
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.24em] text-white/55">
                 {ar ? tile.labelAr : tile.labelEn}
               </p>
               <p className="v4-num mt-2 text-xl font-bold text-gold-100">{tile.value}</p>
@@ -156,7 +156,7 @@ export default async function StaffDashboard() {
             {roster.slice(0, 8).map((member) => (
               <li key={member.userId} className="flex items-center justify-between py-2.5">
                 <span className="text-[13px] text-white/70">{member.title || departmentLabel(ctx.actor.department, lang)}</span>
-                <span className={member.user.lastActiveAt && isOnlineAt(member.user.lastActiveAt) ? 'text-[11px] font-bold text-jade-400' : 'text-[11px] text-white/30'}>
+                <span className={member.user.lastActiveAt && isOnlineAt(member.user.lastActiveAt) ? 'text-[11px] font-bold text-jade-400' : 'text-[11px] text-white/50'}>
                   {member.user.lastActiveAt && isOnlineAt(member.user.lastActiveAt)
                     ? ar
                       ? 'متصل'
@@ -169,7 +169,7 @@ export default async function StaffDashboard() {
             ))}
           </ul>
         )}
-        <p className="mt-3 text-[10.5px] text-white/25">
+        <p className="mt-3 text-[10.5px] text-white/45">
           {ar
             ? `«متصل» تعني نشاطًا داخل آخر ${ONLINE_WINDOW_MIN} دقائق.`
             : `"Online" means activity within the last ${ONLINE_WINDOW_MIN} minutes.`}

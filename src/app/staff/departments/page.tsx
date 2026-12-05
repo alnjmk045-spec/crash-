@@ -65,7 +65,7 @@ export default async function DepartmentsPage() {
           ) : (
             <div key={d.key} className="panel block p-4 opacity-55" aria-disabled="true">
               {head}
-              <p className="mt-2 text-[10.5px] text-white/30">{ar ? 'لوحة قسم آخر' : 'Another department’s board'}</p>
+              <p className="mt-2 text-[10.5px] text-white/50">{ar ? 'لوحة قسم آخر' : 'Another department’s board'}</p>
             </div>
           );
         })}

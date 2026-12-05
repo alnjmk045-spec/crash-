@@ -123,14 +123,14 @@ export default async function DepartmentBoard({ params }: { params: { key: strin
         </Link>
       </div>
 
-      <div className="v4-stagger grid grid-cols-3 gap-3">
+      <div className="v4-stagger grid grid-cols-1 gap-3 sm:grid-cols-3">
         {[
           { ar: 'أعضاء نشطون', en: 'Active staff', value: members.length },
           { ar: 'متصل الآن', en: 'Online now', value: onlineCount },
           { ar: 'سجّلوا حضورهم', en: 'Checked in', value: attendedIds.size }
         ].map((s) => (
           <div key={s.en} className="panel p-4">
-            <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-white/35">{ar ? s.ar : s.en}</p>
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-white/55">{ar ? s.ar : s.en}</p>
             <p className="v4-num mt-2 text-2xl font-bold text-gold-100">{s.value}</p>
           </div>
         ))}
@@ -148,11 +148,11 @@ export default async function DepartmentBoard({ params }: { params: { key: strin
                 <li key={m.id} className="flex items-center justify-between gap-3 py-2.5">
                   <div className="min-w-0">
                     <p className="truncate text-[13px] text-white/80">{m.user.profile?.displayName || m.user.username}</p>
-                    <p className="truncate text-[11px] text-white/35">{m.title || '—'}</p>
+                    <p className="truncate text-[11px] text-white/55">{m.title || '—'}</p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     {attendedIds.has(m.userId) ? <span className="chip">{ar ? 'حاضر' : 'in'}</span> : null}
-                    <span className={online ? 'text-[11px] font-bold text-jade-400' : 'text-[11px] text-white/25'}>
+                    <span className={online ? 'text-[11px] font-bold text-jade-400' : 'text-[11px] text-white/45'}>
                       {online ? (ar ? 'متصل' : 'online') : ar ? 'غير متصل' : 'offline'}
                     </span>
                   </div>

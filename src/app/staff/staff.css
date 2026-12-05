@@ -1,0 +1,80 @@
+/* FORTRESS STAFF — phone and accessibility fixes.
+ *
+ * Scoped to .staff-shell (the staff layout wrapper) so nothing outside the staff
+ * workspace changes. Everything here is a repair for the 390px case and for
+ * everyday use of a work tool: tap targets, horizontal tables, iOS zoom on
+ * focus, and a focus ring that survives a future refactor of the global rules.
+ *
+ * Desktop layout is untouched: every rule below is either a media query or a
+ * class the staff pages opt into.
+ */
+
+/* Focus: state the ring here rather than depending on the global rule. */
+.staff-shell :focus-visible {
+  outline: 2px solid #f0cd5c;
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+/* A dense action button (approve, start, finish) is ~28px tall by default. On a
+ * phone it has to be tappable, so the pages mark those with .staff-tap. */
+.staff-tap {
+  min-height: 36px;
+}
+
+@media (max-width: 640px) {
+  .staff-tap {
+    min-height: 44px;
+    min-width: 44px;
+    padding-top: 0.6rem;
+    padding-bottom: 0.6rem;
+  }
+
+  /* Every filled or outlined button reaches the 44px tap floor on a phone. */
+  .staff-shell .btn,
+  .staff-shell .btn-gold,
+  .staff-shell .btn-outline,
+  .staff-shell .btn-ghost {
+    min-height: 44px;
+  }
+
+  /* Tabs and chips are targets too. */
+  .staff-shell .tab {
+    min-height: 44px;
+    padding-left: 0.85rem;
+    padding-right: 0.85rem;
+  }
+
+  .staff-shell .chip {
+    min-height: 32px;
+  }
+
+  /* Wide tables scroll inside their card instead of pushing the page sideways. */
+  .staff-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .staff-scroll table {
+    min-width: 100%;
+    white-space: nowrap;
+  }
+
+  /* iOS zooms the page when a focused field is under 16px. */
+  .staff-shell input[type='date'],
+  .staff-shell input[type='text'],
+  .staff-shell input[type='number'],
+  .staff-shell select,
+  .staff-shell textarea {
+    font-size: 16px;
+  }
+
+  /* The chat composer must stay reachable while the keyboard is open. */
+  .staff-chat {
+    min-height: auto;
+  }
+
+  .staff-chat__log {
+    max-height: 55vh;
+  }
+}
