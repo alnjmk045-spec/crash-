@@ -5,6 +5,8 @@ import { permissionsFor, requirePermission, hasPermission, DEPARTMENTS, PERMISSI
 import { createBalanceRequest } from '@/lib/balance-requests';
 import { audit } from '@/lib/audit';
 import { notify } from '@/lib/notify';
+import { loadAiConfig } from '@/lib/aiConfig';
+import { pushConfigured } from '@/lib/push';
 import { transitionEarning, canTransition, isPayoutsEnabled, consumePayable } from '@/lib/earnings';
 import { awardPoints, POINTS_RULES } from '@/lib/points';
 import { moderateVideo, resolveReport, setUserStatus, setUserVerified } from '@/lib/admin-ops';
@@ -463,8 +465,11 @@ export async function GET(req: Request, { params }: Ctx) {
             email: emailConfigured(),
             cronSecret: Boolean(process.env.CRON_SECRET),
             payoutsEnabled: await isPayoutsEnabled(),
-            aiProvider: Boolean(process.env.OPENAI_API_KEY || process.env.ANTHROPIC_API_KEY),
-            push: Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY)
+            // Both read the same source the feature itself reads: the AI key can
+            // live in the Setting table, and push generates its own VAPID keys,
+            // so an env-only check reports a working setup as "not configured".
+            aiProvider: (await loadAiConfig()).source !== 'none',
+            push: await pushConfigured()
           },
           counts,
           countsError,
