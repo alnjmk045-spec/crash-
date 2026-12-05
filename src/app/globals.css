@@ -1397,3 +1397,8 @@ html[data-a11y-taps='large'] [role='switch'] {
    sit on top of the last row of content (see FloatingSlot). */
 .fx-main { padding-bottom: calc(2.5rem + var(--float-space, 0px)); }
 @media (min-width: 1024px) { .fx-main { padding-bottom: calc(3rem + var(--float-space, 0px)); } }
+
+/* The footer reserves the same space, so a floating prompt never lands on the
+   last lines of the page when it is scrolled all the way down. */
+.fx-footer { padding-bottom: calc(6rem + var(--float-space, 0px)); }
+@media (min-width: 1024px) { .fx-footer { padding-bottom: calc(2rem + var(--float-space, 0px)); } }
