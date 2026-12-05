@@ -2327,3 +2327,56 @@ model CommandLayout {
   order     String[] @default([])
   updatedAt DateTime @updatedAt
 }
+
+/// FORTRESS TRANSLATOR (directive section 9): runtime overrides for the
+/// compiled dictionary in src/lib/i18n.ts. Additive; nothing else references it.
+model Translation {
+  id        String   @id @default(cuid())
+  key       String
+  lang      String
+  value     String   @db.Text
+  updatedBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([key, lang])
+  @@index([lang])
+}
+
+/// FORTRESS EXPERIMENTS (directive section 9): A/B assignment and exposure.
+/// Additive models; nothing else references them.
+model Experiment {
+  id         String   @id @default(cuid())
+  key        String   @unique
+  name       String
+  hypothesis String   @db.Text
+  /// DRAFT | RUNNING | STOPPED
+  status     String   @default("DRAFT")
+  variants   String[] @default(["control", "treatment"])
+  /// Percent per variant, same length as variants, sums to 100.
+  split      Int[]    @default([50, 50])
+  /// Whitelisted metric key, see src/lib/experiments.ts
+  metric     String   @default("signups")
+  startsAt   DateTime?
+  endsAt     DateTime?
+  createdBy  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  exposures ExperimentExposure[]
+
+  @@index([status])
+}
+
+model ExperimentExposure {
+  id           String   @id @default(cuid())
+  experimentId String
+  userId       String
+  variant      String
+  createdAt    DateTime @default(now())
+
+  experiment Experiment @relation(fields: [experimentId], references: [id], onDelete: Cascade)
+
+  @@unique([experimentId, userId])
+  @@index([experimentId, variant])
+}

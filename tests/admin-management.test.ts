@@ -156,7 +156,7 @@ describe('section six management pages', () => {
   it('has the section nine pages that read existing models', () => {
     // Status is /admin/health and Knowledge is /admin/help on main; neither is
     // rebuilt here, so only the three that had nothing are new.
-    for (const route of ['legends', 'media', 'workflows']) {
+    for (const route of ['legends', 'media', 'workflows', 'cms', 'design', 'translations', 'experiments', 'intelligence']) {
       expect(existsSync(join(root, 'src', 'app', 'admin', route, 'page.tsx'))).toBe(true);
       expect(existsSync(join(root, 'src', 'app', 'api', 'admin', route, 'route.ts'))).toBe(true);
     }
@@ -207,6 +207,33 @@ describe('section six management pages', () => {
     expect(route).toContain('emailConfigured()');
     expect(read('src/app/admin/health/page.tsx')).toContain('data.probes');
     expect(existsSync(join(root, 'src', 'app', 'admin', 'status'))).toBe(false);
+  });
+
+  it('keeps translator overrides from blanking a string', () => {
+    const lib = read('src/lib/translations.ts');
+    expect(lib).toContain('getTranslations');
+    // Overrides win only when non-empty; the dictionary is the fallback.
+    expect(lib).toContain('value.length > 0');
+    expect(read('src/app/api/admin/translations/route.ts')).toContain('UNKNOWN_KEY');
+  });
+
+  it('assigns experiment variants deterministically and records exposure once', () => {
+    const lib = read('src/lib/experiments.ts');
+    expect(lib).toContain('bucketFor');
+    expect(lib).toContain('upsert');
+    expect(lib).toContain('pickVariant');
+    const route = read('src/app/api/admin/experiments/route.ts');
+    expect(route).toContain('BAD_SPLIT');
+    expect(route).toContain('مجموع النسب لازم يكون 100');
+  });
+
+  it('states the rule behind every intelligence insight', () => {
+    const route = read('src/app/api/admin/intelligence/route.ts');
+    expect(route).toContain('rule:');
+    expect(route).toContain('لو ');
+    // No model call, no scoring black box: the rules are arithmetic on counts.
+    expect(route.includes('openai')).toBe(false);
+    expect(route.includes('Math.random')).toBe(false);
   });
 
   it('never offers to delete an achievement', () => {
