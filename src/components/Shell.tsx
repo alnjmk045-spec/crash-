@@ -264,6 +264,7 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
     const primary = lang === 'ar' ? 'المنصة' : 'Platform';
     const shortcuts = lang === 'ar' ? 'وصول سريع' : 'Shortcuts';
     const extras: PaletteItem[] = [
+      { href: '/search', label: lang === 'ar' ? 'بحث في المستخدمين والفيديوهات' : 'Search people and videos', group: shortcuts, icon: ICON.history },
       { href: '/wallet', label: t.wallet, group: primary, icon: ICON.wallet },
       { href: '/notifications', label: t.notifications, group: shortcuts, icon: ICON.bell },
       { href: '/account/security', label: t.security, group: shortcuts, icon: ICON.shield },

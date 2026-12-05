@@ -135,7 +135,7 @@ export default function Splash() {
         </div>
       </div>
 
-      <p className="fortress-splash__foot">V3.0 · GLOBAL GAMING &amp; REWARDS</p>
+      <p className="fortress-splash__foot">V4.0 · GLOBAL GAMING &amp; REWARDS</p>
     </div>
   );
 }

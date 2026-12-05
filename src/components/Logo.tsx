@@ -30,7 +30,7 @@ export function Logo({ compact = false, className }: { compact?: boolean; classN
           </span>
           <span className="mt-1 flex items-center gap-1.5">
             <span className="h-px w-4 bg-gradient-to-r from-transparent to-gold-500/80" />
-            <span className="block text-[9.5px] font-semibold tracking-[0.34em] text-gold-500">V3.0</span>
+            <span className="block text-[9.5px] font-semibold tracking-[0.34em] text-gold-500">V4.0</span>
             <span className="h-px w-4 bg-gradient-to-l from-transparent to-gold-500/80" />
           </span>
         </span>

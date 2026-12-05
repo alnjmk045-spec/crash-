@@ -1,11 +1,11 @@
 import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { prisma } from '@/lib/db';
+import { REAL_MEMBER_EMAIL } from '@/lib/seed-accounts';
 import { getCurrentUser } from '@/lib/auth';
 import { decorateForViewer, videoInclude, visibilityWhere } from '@/lib/videos';
 import { getSettings } from '@/lib/settings';
 import { VideoCard, type FeedVideo } from '@/components/VideoCard';
-import { HomeSearch } from '@/components/HomeSearch';
 import StartHere from '@/components/StartHere';
 import { bump } from '@/lib/metrics';
 import { AdSlot } from '@/components/AdSlot';
@@ -38,9 +38,10 @@ export default async function HomePage() {
         take: 8
       }),
       prisma.game.findMany({ where: { active: true }, orderBy: { createdAt: 'asc' }, take: 6 }),
-      prisma.user.count(),
+      // Seed fixtures are not members: the hero counter must count people.
+      prisma.user.count({ where: { email: REAL_MEMBER_EMAIL } }),
       prisma.video.count({ where: { status: 'PUBLISHED' } }),
-      prisma.profile.count({ where: { isCreator: true } }),
+      prisma.profile.count({ where: { isCreator: true, user: { email: REAL_MEMBER_EMAIL } } }),
       prisma.campaign.count({ where: { status: 'ACTIVE' } }),
       prisma.gameSession.count().catch(() => 0)
     ]);
@@ -74,7 +75,6 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-12">
-      <HomeSearch lang={lang} />
       {/* ── Hero ──────────────────────────────────────────────────────── */}
       <section className="fx-hero bracket fx-rise">
         <div className="grid-veil pointer-events-none absolute inset-0" />
@@ -418,7 +418,7 @@ function GameIcon({ type }: { type: string }) {
 
 const copy = {
   ar: {
-    badge: 'FORTRESS V3.0 — ادخل عالمًا جديدًا',
+    badge: 'FORTRESS V4.0 — ادخل عالمًا جديدًا',
     titleLead: 'قلعتك الرقمية',
     titleGold: 'للترفيه والمكافآت',
     sub: 'فيديو، ألعاب، نقاط، ومحفظة بأربعة أرصدة منفصلة — كل ذلك في منصة واحدة سريعة وآمنة بتصميم أسود وذهبي فخم.',
@@ -476,7 +476,7 @@ const copy = {
     appTitle: 'تطبيق الأندرويد',
     appBody: 'حمّل تطبيق فورتريس مباشرة، أو شارك رابط التحميل مع أصدقائك.',
     appCta: 'صفحة التحميل',
-    finalEyebrow: 'FORTRESS V3.0',
+    finalEyebrow: 'FORTRESS V4.0',
     finalLead: 'ادخل',
     finalGold: 'عالمًا جديدًا',
     finalSub: 'سجّل مجانًا وابدأ في جمع النقاط، مشاهدة الفيديو، ولعب التحديات اليوم.',
@@ -494,7 +494,7 @@ const copy = {
     aSettings: 'الإعدادات'
   },
   en: {
-    badge: 'FORTRESS V3.0 — ENTER A NEW WORLD',
+    badge: 'FORTRESS V4.0 — ENTER A NEW WORLD',
     titleLead: 'Your digital fortress',
     titleGold: 'for entertainment & rewards',
     sub: 'Video, games, points, and a wallet with four separate balances — all in one fast, secure platform with a black-and-gold luxe design.',
@@ -552,7 +552,7 @@ const copy = {
     appTitle: 'Android app',
     appBody: 'Download the FORTRESS app directly, or share the download link with friends.',
     appCta: 'Download page',
-    finalEyebrow: 'FORTRESS V3.0',
+    finalEyebrow: 'FORTRESS V4.0',
     finalLead: 'Enter',
     finalGold: 'a new world',
     finalSub: 'Sign up free and start earning points, watching video, and playing daily challenges.',
