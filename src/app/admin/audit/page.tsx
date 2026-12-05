@@ -2,6 +2,7 @@
 
 import { useAdminData, AdminHeading, Panel, State, Th, Td, usePaged, TableTools, Pager } from '@/components/admin/AdminUI';
 import { ago } from '@/lib/client';
+import { SavedViews } from '@/components/admin/SavedViews';
 
 type Row = {
   id: string;
@@ -25,6 +26,7 @@ export default function AdminAudit() {
       {data && data.items.length > 0 && (
         <>
         <TableTools q={pg.q} setQ={pg.setQ} total={pg.total} all={pg.all} placeholder="بحث بالإجراء أو المنفّذ أو الهدف" />
+        <SavedViews scope="audit" current={{ q: pg.q }} onApply={(params) => pg.setQ(String(params.q ?? ''))} />
         <Panel>
           <table className="w-full">
             <thead><tr className="border-b border-[color:var(--line)]">

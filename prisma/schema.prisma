@@ -254,6 +254,8 @@ enum AuditAction {
   SCHEDULED_REPORT_UPDATE
   SCHEDULED_REPORT_DELETE
   SCHEDULED_REPORT_RUN
+  ADMIN_NOTE_CREATE
+  ADMIN_NOTE_DELETE
 }
 
 // ============================ USERS ============================
@@ -366,6 +368,8 @@ model User {
   @@index([role, status])
   @@index([createdAt])
   @@index([referredById])
+  savedFilters         SavedFilter[]
+  adminNotes           AdminNote[]
 }
 
 model Profile {
@@ -2448,3 +2452,38 @@ model ScheduledReportRun {
   @@index([reportId, ranAt])
 }
 
+/// A named list view an admin saved for themselves: the filter state a page
+/// already understands, stored as-is. Scoped per admin and per page, so two
+/// people can both have a view called "المعلّقون" without colliding.
+model SavedFilter {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Page key: users | tickets | audit | moderation | complaints
+  scope     String
+  name      String
+  params    Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, scope, name])
+  @@index([scope])
+}
+
+/// An internal note an admin leaves on another admin-visible object: a member,
+/// a payout, a ticket, a video, a report. Staff only — never shown to the member
+/// it is about, and never used by any automated decision.
+model AdminNote {
+  id         String   @id @default(cuid())
+  /// user | payout | ticket | video | report
+  targetType String
+  targetId   String
+  authorId   String
+  author     User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body       String   @db.Text
+  pinned     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([targetType, targetId, createdAt])
+}

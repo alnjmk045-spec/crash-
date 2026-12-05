@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useAdminData, AdminHeading, Panel, State, Badge, Th, Td, usePaged, Pager } from '@/components/admin/AdminUI';
 import { api, ago, ApiClientError } from '@/lib/client';
+import { SavedViews } from '@/components/admin/SavedViews';
 import { UserBadges } from '@/components/UserBadges';
 import { flagOf, countryName, isCountryMismatch } from '@/lib/countries';
 
@@ -26,7 +27,8 @@ type Row = {
 export default function AdminUsers() {
   const [q, setQ] = useState('');
   const { data, loading, error, reload } = useAdminData<{ items: Row[] }>(`/api/admin/users?q=${encodeURIComponent(q)}`);
-  const pg = usePaged(data?.items, () => true, 20);
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'SUSPENDED' | 'BANNED'>('ALL');
+  const pg = usePaged(data?.items, (u) => statusFilter === 'ALL' || u.status === statusFilter, 20);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [resetLink, setResetLink] = useState<{ username: string; link: string; emailed: boolean } | null>(null);
@@ -120,6 +122,28 @@ export default function AdminUsers() {
         }
       />
       {msg && <p className="mb-2 text-sm text-gold-300">{msg}</p>}
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <select
+          className="input h-8 w-auto text-xs"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
+          aria-label="تصفية بالحالة"
+        >
+          <option value="ALL">كل الحالات</option>
+          <option value="ACTIVE">نشط</option>
+          <option value="SUSPENDED">موقوف مؤقتًا</option>
+          <option value="BANNED">محظور</option>
+        </select>
+        <SavedViews
+          scope="users"
+          current={{ q, status: statusFilter }}
+          onApply={(params) => {
+            setQ(String(params.q ?? ''));
+            const st = String(params.status ?? 'ALL');
+            setStatusFilter((['ALL', 'ACTIVE', 'SUSPENDED', 'BANNED'].includes(st) ? st : 'ALL') as typeof statusFilter);
+          }}
+        />
+      </div>
       <State loading={loading} error={error} empty={!data?.items.length} />
       {data && data.items.length > 0 && (
         <>
