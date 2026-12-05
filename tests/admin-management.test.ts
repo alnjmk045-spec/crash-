@@ -153,6 +153,38 @@ describe('section six management pages', () => {
     expect(broken).toEqual([]);
   });
 
+  it('has the section nine pages that read existing models', () => {
+    for (const route of ['legends', 'media', 'status', 'workflows']) {
+      expect(existsSync(join(root, 'src', 'app', 'admin', route, 'page.tsx'))).toBe(true);
+      expect(existsSync(join(root, 'src', 'app', 'api', 'admin', route, 'route.ts'))).toBe(true);
+    }
+  });
+
+  it('states the consequence of every approval in the workflow inbox', () => {
+    const source = read('src/app/api/admin/workflows/route.ts');
+    expect(source).toContain('consequence');
+    expect(source).toContain('لو اتوافق');
+    // Every approval type that exists today must be in the queue.
+    for (const model of ['balanceRequest', 'payout', 'verificationRequest', 'campaign', 'video']) {
+      expect(source).toContain(`prisma.${model}.findMany`);
+    }
+  });
+
+  it('takes every status light from a real check', () => {
+    const source = read('src/app/api/admin/status/route.ts');
+    expect(source).toContain('SELECT 1');
+    expect(source).toContain('storageConfigured()');
+    expect(source).toContain('emailConfigured()');
+    expect(source).toContain('loadAiConfig()');
+    // No hardcoded green: the status values must be computed, not literal.
+    expect(source.includes("status: 'ok', detail: 'متاح'")).toBe(false);
+  });
+
+  it('never offers to delete an achievement', () => {
+    expect(read('src/app/api/admin/legends/route.ts')).not.toContain('achievement.delete');
+    expect(read('src/app/admin/legends/page.tsx')).not.toContain('حذف الوسام');
+  });
+
   it('shows a permission answer instead of a dead control', () => {
     // Pages that can act must ask the API whether the viewer holds the write
     // permission, so a read-only viewer sees an explanation, not a button.

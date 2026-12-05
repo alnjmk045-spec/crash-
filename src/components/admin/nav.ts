@@ -55,6 +55,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: '/admin/videos', label: 'الفيديوهات', perm: 'videos.read', icon: ICON.video },
       { href: '/admin/moderation', label: 'مراجعة المحتوى', perm: 'videos.read', icon: ICON.shield },
+      { href: '/admin/media', label: 'الوسائط والتخزين', perm: 'settings.read', icon: ICON.video },
       { href: '/admin/creators', label: 'صناع المحتوى', perm: 'creators.read', icon: ICON.users },
       { href: '/admin/offers', label: 'العروض', perm: 'games.read', icon: ICON.flag },
       { href: '/admin/polls', label: 'الاستطلاعات', perm: 'settings.read', icon: ICON.chart },
@@ -86,7 +87,8 @@ export const NAV_GROUPS: NavGroup[] = [
       ...(SPORTS_ENABLED
         ? [{ href: '/admin/sports', label: 'الرياضة', perm: 'games.read', icon: ICON.flag }]
         : []),
-      { href: '/admin/vip', label: 'عضوية VIP', perm: 'users.read', icon: ICON.badge }
+      { href: '/admin/vip', label: 'عضوية VIP', perm: 'users.read', icon: ICON.badge },
+      { href: '/admin/legends', label: 'الإنجازات (Legends)', perm: 'games.read', icon: ICON.badge }
     ]
   },
   {
@@ -105,6 +107,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/admin/fraud', label: 'مختبر الاحتيال', perm: 'audit.read', icon: ICON.flag },
       { href: '/admin/health', label: 'صحة النظام والتكاملات', perm: 'settings.read', icon: ICON.chart },
       { href: '/admin/audit', label: 'سجل العمليات', perm: 'audit.read', icon: ICON.list },
+      { href: '/admin/workflows', label: 'صندوق الموافقات', perm: 'settings.read', icon: ICON.list },
+      { href: '/admin/status', label: 'حالة الخدمات', perm: 'settings.read', icon: ICON.pulse },
       { href: '/admin/app-update', label: 'تحديث التطبيق', perm: 'settings.read', icon: ICON.download },
       { href: '/admin/help', label: 'مركز المساعدة', perm: 'help.manage', icon: ICON.list },
       { href: '/admin/notifications', label: 'الإشعارات', perm: 'settings.read', icon: ICON.send },
