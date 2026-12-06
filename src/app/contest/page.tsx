@@ -17,6 +17,8 @@ type Contest = {
   entries: Entry[];
   myPoints: number | null;
   myRank: number | null;
+  sponsors?: { brandName: string; brandUrl: string | null }[];
+  sponsorPool?: number;
 };
 
 const fmt = (d: string) =>
@@ -69,6 +71,38 @@ export default function ContestPage() {
             <p className="mt-3 text-xs text-white/50">
               من {fmt(contest.startsAt)} إلى {fmt(contest.endsAt)}
             </p>
+            {contest.sponsors && contest.sponsors.length > 0 && (
+              <div className="mt-4 border-t border-white/10 pt-3">
+                <p className="text-[11px] font-semibold text-white/50">برعاية</p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {contest.sponsors.map((s) =>
+                    s.brandUrl ? (
+                      <a
+                        key={s.brandName}
+                        href={s.brandUrl}
+                        target="_blank"
+                        rel="noopener noreferrer nofollow sponsored"
+                        className="rounded-full border border-gold-500/30 bg-white/[0.03] px-3 py-1 text-xs font-bold text-gold-300"
+                      >
+                        {s.brandName}
+                      </a>
+                    ) : (
+                      <span
+                        key={s.brandName}
+                        className="rounded-full border border-gold-500/30 bg-white/[0.03] px-3 py-1 text-xs font-bold text-gold-300"
+                      >
+                        {s.brandName}
+                      </span>
+                    )
+                  )}
+                </div>
+                {(contest.sponsorPool ?? 0) > 0 && (
+                  <p className="mt-2 text-[11px] text-white/50">
+                    الرعاة ضافوا {contest.sponsorPool!.toLocaleString('ar-EG')} نقطة للجايزة.
+                  </p>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="luxe-flat p-5">
@@ -106,6 +140,8 @@ export default function ContestPage() {
 
           <p className="text-center text-xs text-white/40">
             النقاط بتتحسب من نشاطك في المنصة خلال فترة المسابقة فقط. <Link href="/rewards" className="text-gold-300">اعرف إزاي تكسب نقاط</Link>
+            {' · '}
+            <Link href="/advertise" className="text-gold-300">ارعى المسابقة</Link>
           </p>
         </>
       )}
