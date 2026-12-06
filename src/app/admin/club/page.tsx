@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AdminHeading, Badge, Panel, State, Td, Th } from '@/components/admin/AdminUI';
 import { api, money } from '@/lib/client';
+import './admin-club.css';
 
 type Tab = 'overview' | 'accounts' | 'deposits' | 'withdrawals' | 'agents' | 'payouts' | 'kyc' | 'tournaments' | 'games' | 'audit';
 
@@ -189,8 +190,11 @@ export default function AdminClubPage() {
   const [kyc, setKyc] = useState<KycRow[]>([]);
   const [tournaments, setTournaments] = useState<TournamentRow[]>([]);
   const [flagged, setFlagged] = useState<FlaggedRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  // Each tab loads its own data, so one denied or failing call blanks only that tab.
+  const [tabLoad, setTabLoad] = useState<Record<string, { loading: boolean; error: string | null }>>({});
+  const curLoad = tabLoad[tab] ?? { loading: tab !== 'accounts', error: null };
+  const loading = curLoad.loading;
+  const error = curLoad.error;
   const [flash, setFlash] = useState<{ tone: 'good' | 'bad'; text: string } | null>(null);
   // Club accounts: search, the create form, and one credit draft per account.
   const [accounts, setAccounts] = useState<ClubAccountRow[]>([]);
@@ -208,35 +212,39 @@ export default function AdminClubPage() {
   const [membersBusy, setMembersBusy] = useState(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [s, d, w, a, g, l, po, ky, to] = await Promise.all([
-        api<Stats>('/api/admin/club/stats'),
-        api<{ requests: DepositRow[] }>('/api/admin/club/deposits'),
-        api<{ requests: WithdrawalRow[] }>('/api/admin/club/withdrawals'),
-        api<{ agents: AgentRow[] }>('/api/admin/club/agents'),
-        api<{ games: GameRow[] }>('/api/admin/club/games'),
-        api<{ entries: AuditRow[] }>('/api/admin/club/audit'),
-        api<{ requests: PayoutRow[] }>('/api/admin/club/agent-payouts'),
-        api<{ documents: KycRow[] }>('/api/admin/club/kyc'),
-        api<{ tournaments: TournamentRow[]; flagged: FlaggedRow[] }>('/api/admin/club/tournaments')
-      ]);
-      setStats(s);
-      setDeposits(d.requests ?? []);
-      setWithdrawals(w.requests ?? []);
-      setAgents(a.agents ?? []);
-      setGames(g.games ?? []);
-      setAudit((l as unknown as { entries?: AuditRow[]; logs?: AuditRow[] }).entries ?? (l as unknown as { logs?: AuditRow[] }).logs ?? []);
-      setPayouts(po.requests ?? []);
-      setKyc(ky.documents ?? []);
-      setTournaments(to.tournaments ?? []);
-      setFlagged(to.flagged ?? []);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'فشل تحميل بيانات الكازينو');
-    } finally {
-      setLoading(false);
-    }
+    const run = async (key: string, fn: () => Promise<void>) => {
+      setTabLoad((m) => ({ ...m, [key]: { loading: true, error: null } }));
+      try {
+        await fn();
+        setTabLoad((m) => ({ ...m, [key]: { loading: false, error: null } }));
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : 'فشل تحميل بيانات الكازينو';
+        setTabLoad((m) => ({ ...m, [key]: { loading: false, error: msg } }));
+      }
+    };
+    await Promise.all([
+      run('overview', async () => setStats(await api<Stats>('/api/admin/club/stats'))),
+      run('deposits', async () => setDeposits((await api<{ requests: DepositRow[] }>('/api/admin/club/deposits')).requests ?? [])),
+      run('withdrawals', async () =>
+        setWithdrawals((await api<{ requests: WithdrawalRow[] }>('/api/admin/club/withdrawals')).requests ?? [])
+      ),
+      run('agents', async () => setAgents((await api<{ agents: AgentRow[] }>('/api/admin/club/agents')).agents ?? [])),
+      run('games', async () => setGames((await api<{ games: GameRow[] }>('/api/admin/club/games')).games ?? [])),
+      run('audit', async () => {
+        const l = await api<unknown>('/api/admin/club/audit');
+        const x = l as { entries?: AuditRow[]; logs?: AuditRow[] };
+        setAudit(x.entries ?? x.logs ?? []);
+      }),
+      run('payouts', async () =>
+        setPayouts((await api<{ requests: PayoutRow[] }>('/api/admin/club/agent-payouts')).requests ?? [])
+      ),
+      run('kyc', async () => setKyc((await api<{ documents: KycRow[] }>('/api/admin/club/kyc')).documents ?? [])),
+      run('tournaments', async () => {
+        const to = await api<{ tournaments: TournamentRow[]; flagged: FlaggedRow[] }>('/api/admin/club/tournaments');
+        setTournaments(to.tournaments ?? []);
+        setFlagged(to.flagged ?? []);
+      })
+    ]);
   }, []);
 
   useEffect(() => {
@@ -468,17 +476,19 @@ export default function AdminClubPage() {
       />
 
       {flash && (
-        <div className="club-alert" data-tone={flash.tone} style={{ marginBottom: 14 }}>
+        <div className="ac-alert" data-tone={flash.tone} style={{ marginBottom: 14 }}>
           {flash.text}
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 18 }}>
+      <div className="ac-tabs" role="tablist" aria-label="أقسام الكازينو">
         {TABS.map((t) => (
           <button
             key={t.key}
             type="button"
-            className={tab === t.key ? 'club-btn club-btn-gold' : 'club-btn club-btn-line'}
+            role="tab"
+            aria-selected={tab === t.key}
+            className="ac-tab"
             onClick={() => setTab(t.key)}
           >
             {t.label}
@@ -504,12 +514,12 @@ export default function AdminClubPage() {
                   placeholder="username أو email"
                 />
               </div>
-              <button type="button" className="club-btn club-btn-line" onClick={() => void loadAccounts(accountQuery)}>
+              <button type="button" className="ac-btn ac-btn-line" onClick={() => void loadAccounts(accountQuery)}>
                 بحث
               </button>
               <button
                 type="button"
-                className="club-btn club-btn-line"
+                className="ac-btn ac-btn-line"
                 onClick={() => {
                   setAccountQuery('');
                   void loadAccounts('');
@@ -554,7 +564,7 @@ export default function AdminClubPage() {
             <div style={{ marginTop: 10, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
               <button
                 type="button"
-                className="club-btn club-btn-gold"
+                className="ac-btn ac-btn-gold"
                 disabled={accountBusy || !newAccount.username.trim() || !newAccount.email.trim()}
                 onClick={() => void createClubAccount()}
               >
@@ -618,7 +628,7 @@ export default function AdminClubPage() {
                               />
                               <button
                                 type="button"
-                                className="club-btn club-btn-gold"
+                                className="ac-btn ac-btn-gold"
                                 disabled={accountBusy}
                                 onClick={() => void creditAccount(row)}
                               >
@@ -718,10 +728,10 @@ export default function AdminClubPage() {
                   <Td>
                     {r.status === 'PENDING' && (
                       <div style={{ display: 'flex', gap: 6 }}>
-                        <button type="button" className="club-btn club-btn-gold" onClick={() => review('deposits', r.id, 'APPROVE')}>
+                        <button type="button" className="ac-btn ac-btn-gold" onClick={() => review('deposits', r.id, 'APPROVE')}>
                           اعتماد
                         </button>
-                        <button type="button" className="club-btn club-btn-ghost" onClick={() => review('deposits', r.id, 'REJECT')}>
+                        <button type="button" className="ac-btn ac-btn-ghost" onClick={() => review('deposits', r.id, 'REJECT')}>
                           رفض
                         </button>
                       </div>
@@ -762,10 +772,10 @@ export default function AdminClubPage() {
                   <Td>
                     {r.status === 'PENDING' && (
                       <div style={{ display: 'flex', gap: 6 }}>
-                        <button type="button" className="club-btn club-btn-gold" onClick={() => review('withdrawals', r.id, 'APPROVE')}>
+                        <button type="button" className="ac-btn ac-btn-gold" onClick={() => review('withdrawals', r.id, 'APPROVE')}>
                           اعتماد
                         </button>
-                        <button type="button" className="club-btn club-btn-ghost" onClick={() => review('withdrawals', r.id, 'REJECT')}>
+                        <button type="button" className="ac-btn ac-btn-ghost" onClick={() => review('withdrawals', r.id, 'REJECT')}>
                           رفض
                         </button>
                       </div>
@@ -830,7 +840,7 @@ export default function AdminClubPage() {
             <div style={{ marginTop: 10, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
               <button
                 type="button"
-                className="club-btn club-btn-gold"
+                className="ac-btn ac-btn-gold"
                 disabled={agentBusy || newAgent.code.trim().length < 2 || newAgent.name.trim().length < 2}
                 onClick={() => void createAgent()}
               >
@@ -862,7 +872,7 @@ export default function AdminClubPage() {
                         <span style={{ fontFamily: 'monospace', fontWeight: 800 }}>{a.code}</span>
                         <button
                           type="button"
-                          className="club-btn club-btn-ghost"
+                          className="ac-btn ac-btn-ghost"
                           onClick={() => void copyAgentCode(a.code)}
                           aria-label={`نسخ كود ${a.code}`}
                         >
@@ -877,7 +887,7 @@ export default function AdminClubPage() {
                     <Td>
                       <button
                         type="button"
-                        className="club-btn club-btn-line"
+                        className="ac-btn ac-btn-line"
                         disabled={membersBusy}
                         onClick={() => void loadMembers(a)}
                       >
@@ -887,10 +897,10 @@ export default function AdminClubPage() {
                     <Td>{a.hasLogin ? 'مفعّل' : 'معطّل'}</Td>
                     <Td>
                       <div style={{ display: 'flex', gap: 6 }}>
-                        <button type="button" className="club-btn club-btn-line" onClick={() => toggleAgent(a)}>
+                        <button type="button" className="ac-btn ac-btn-line" onClick={() => toggleAgent(a)}>
                           {a.status === 'ACTIVE' ? 'إيقاف' : 'تفعيل'}
                         </button>
-                        <button type="button" className="club-btn club-btn-ghost" onClick={() => resetAgentPassword(a)}>
+                        <button type="button" className="ac-btn ac-btn-ghost" onClick={() => resetAgentPassword(a)}>
                           كلمة مرور
                         </button>
                       </div>
@@ -909,7 +919,7 @@ export default function AdminClubPage() {
                 <span style={{ fontSize: 12, opacity: 0.7 }}>
                   {membersFor.members.length} لاعب سجّل بهذا الكود
                 </span>
-                <button type="button" className="club-btn club-btn-ghost" onClick={() => setMembersFor(null)}>
+                <button type="button" className="ac-btn ac-btn-ghost" onClick={() => setMembersFor(null)}>
                   إغلاق
                 </button>
               </div>
@@ -970,8 +980,8 @@ export default function AdminClubPage() {
                   <Td>
                     {r.status === 'PENDING' ? (
                       <div style={{ display: 'flex', gap: 6 }}>
-                        <button type="button" className="club-btn club-btn-gold" onClick={() => reviewPayout(r.id, 'APPROVE')}>\u0627\u0639\u062a\u0645\u0627\u062f</button>
-                        <button type="button" className="club-btn club-btn-line" onClick={() => reviewPayout(r.id, 'REJECT')}>\u0631\u0641\u0636</button>
+                        <button type="button" className="ac-btn ac-btn-gold" onClick={() => reviewPayout(r.id, 'APPROVE')}>\u0627\u0639\u062a\u0645\u0627\u062f</button>
+                        <button type="button" className="ac-btn ac-btn-line" onClick={() => reviewPayout(r.id, 'REJECT')}>\u0631\u0641\u0636</button>
                       </div>
                     ) : (
                       <span style={{ opacity: 0.6 }}>{r.rejectionReason ?? '\u2014'}</span>
@@ -1011,8 +1021,8 @@ export default function AdminClubPage() {
                   <Td>
                     {d.status === 'PENDING' ? (
                       <div style={{ display: 'flex', gap: 6 }}>
-                        <button type="button" className="club-btn club-btn-gold" onClick={() => reviewKyc(d.id, 'APPROVE')}>\u0627\u0639\u062a\u0645\u0627\u062f</button>
-                        <button type="button" className="club-btn club-btn-line" onClick={() => reviewKyc(d.id, 'REJECT')}>\u0631\u0641\u0636</button>
+                        <button type="button" className="ac-btn ac-btn-gold" onClick={() => reviewKyc(d.id, 'APPROVE')}>\u0627\u0639\u062a\u0645\u0627\u062f</button>
+                        <button type="button" className="ac-btn ac-btn-line" onClick={() => reviewKyc(d.id, 'REJECT')}>\u0631\u0641\u0636</button>
                       </div>
                     ) : (
                       <span style={{ opacity: 0.6 }}>{d.note ?? '\u2014'}</span>
@@ -1051,7 +1061,7 @@ export default function AdminClubPage() {
                   <Td>{money(t.prizePool, 'USD')}</Td>
                   <Td>
                     {t.status !== 'CANCELLED' && (
-                      <button type="button" className="club-btn club-btn-line" onClick={() => cancelTournament(t.slug)}>\u0625\u0644\u063a\u0627\u0621</button>
+                      <button type="button" className="ac-btn ac-btn-line" onClick={() => cancelTournament(t.slug)}>\u0625\u0644\u063a\u0627\u0621</button>
                     )}
                   </Td>
                 </tr>
@@ -1086,7 +1096,7 @@ export default function AdminClubPage() {
                     <Td>{money(f.net, 'USD')}</Td>
                     <Td>{f.flagReason ?? '\u2014'}</Td>
                     <Td>
-                      <button type="button" className="club-btn club-btn-ghost" onClick={() => clearFlag(f.tournament?.slug ?? '', f.accountId)}>\u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u062a\u0639\u0644\u064a\u0645</button>
+                      <button type="button" className="ac-btn ac-btn-ghost" onClick={() => clearFlag(f.tournament?.slug ?? '', f.accountId)}>\u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u062a\u0639\u0644\u064a\u0645</button>
                     </Td>
                   </tr>
                 ))}
@@ -1117,12 +1127,12 @@ export default function AdminClubPage() {
                   <Td>{g.category}</Td>
                   <Td>{g.rtp}</Td>
                   <Td>
-                    <button type="button" className="club-btn club-btn-line" onClick={() => toggleGame(g, 'enabled')}>
+                    <button type="button" className="ac-btn ac-btn-line" onClick={() => toggleGame(g, 'enabled')}>
                       {g.enabled ? 'مفعّلة' : 'معطّلة'}
                     </button>
                   </Td>
                   <Td>
-                    <button type="button" className="club-btn club-btn-line" onClick={() => toggleGame(g, 'demoEnabled')}>
+                    <button type="button" className="ac-btn ac-btn-line" onClick={() => toggleGame(g, 'demoEnabled')}>
                       {g.demoEnabled ? 'متاح' : 'مغلق'}
                     </button>
                   </Td>

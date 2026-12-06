@@ -8,6 +8,7 @@ import { defineConfig } from 'vitest/config';
  * database, and no test in this repo opens a connection.
  */
 export default defineConfig({
+  esbuild: { jsx: 'automatic' },
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) }
   },
