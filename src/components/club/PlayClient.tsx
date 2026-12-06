@@ -86,6 +86,10 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
   const [log, setLog] = useState<Round[]>(history);
   const [bal, setBal] = useState(balance);
   const [sound, setSound] = useState(true);
+  // A click before hydration reaches no handler at all: the button looked live
+  // and did nothing. Until the client is live it says so instead.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
 
   useEffect(() => {
     setSound(sfxEnabled());
@@ -464,7 +468,7 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
           <h1 style={{ fontSize: 20, margin: 0, fontWeight: 800 }}>
             {game.title}
           </h1>
-          <span className="club-tag">RTP {game.rtp}</span>
+          <span className="club-tag">عائد اللاعب {game.rtp}</span>
           <button
             type="button"
             className="club-ghost-btn"
@@ -620,15 +624,27 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
             </div>
             {/* The stake and the play action sit together, under the board, so the
                 player never presses Play before they have set a stake. */}
-            {!isCrash && !isPlinko && (
+            {/* Blackjack has its own deal button in its own panel: this generic
+                Play posted game=BLACKJACK to the one-shot route and got a 422. */}
+            {!isCrash && !isPlinko && !isBlackjack && (
               <button
                 type="button"
                 className="club-btn club-btn-gold"
                 style={{ width: '100%', marginBlockStart: 12 }}
                 onClick={play}
-                disabled={busy || !game.enabled}
+                disabled={!ready || busy || !game.enabled}
               >
-                {busy ? (ar ? 'جارٍ اللعب…' : 'Playing…') : ar ? 'العب' : 'Play'}
+                {!ready
+                  ? ar
+                    ? 'جارٍ التحميل…'
+                    : 'Loading…'
+                  : busy
+                    ? ar
+                      ? 'جارٍ اللعب…'
+                      : 'Playing…'
+                    : ar
+                      ? 'العب'
+                      : 'Play'}
               </button>
             )}
             {signedIn && (

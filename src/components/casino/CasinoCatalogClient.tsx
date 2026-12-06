@@ -233,7 +233,7 @@ export function CasinoCatalogClient({
             <h2 className="text-xs font-bold uppercase tracking-widest text-white/45">قواعد مهمة</h2>
             <ul className="mt-2 space-y-1.5 text-[11px] leading-relaxed text-white/50">
               <li>• الرهان بالنقاط فقط — النقاط مش فلوس ومش بتُشترى.</li>
-              <li>• كل نتيجة بتتحسب على الخادم ببذرة عادلة (Provably Fair).</li>
+              <li>• كل نتيجة بتتحسب على الخادم ببذرة عادلة (عادل وقابل للتحقق).</li>
               <li>• حد أقصى للرهان {fmt(limits.maxBet)} نقطة، وحد خسارة يومي {fmt(limits.maxDailyLoss)} نقطة.</li>
               <li>• أي فوز بيتحوّل لنقاط فورًا في محفظتك.</li>
             </ul>

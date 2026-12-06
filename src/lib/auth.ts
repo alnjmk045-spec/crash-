@@ -105,7 +105,7 @@ export async function getCurrentUser(): Promise<User | null> {
 /** Throws 401 when not authenticated. */
 export async function requireUser(): Promise<User> {
   const user = await getCurrentUser();
-  if (!user) throw new ApiError(401, 'يجب تسجيل الدخول / Authentication required', 'UNAUTHENTICATED');
+  if (!user) throw new ApiError(401, 'يجب تسجيل الدخول أولًا', 'UNAUTHENTICATED');
   return user;
 }
 

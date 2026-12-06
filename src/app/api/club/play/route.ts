@@ -34,7 +34,10 @@ const schema = z.object({
     'HILO',
     'CRAPS',
     'POKER',
-    'SLOTS'
+    'SLOTS',
+    // Accepted only so the answer is the specific "use the blackjack endpoint"
+    // rather than a generic enum error.
+    'BLACKJACK'
   ]),
   stake: z.number().int().positive(),
   params: z.record(z.unknown()).optional(),

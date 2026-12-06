@@ -54,11 +54,32 @@ export default function RegisterPage() {
     setForm((f) => ({ ...f, [k]: v }));
   }
 
+  const [fields, setFields] = useState<Record<string, string>>({});
+
+  /**
+   * A visitor who presses the button with something missing gets nothing at all
+   * from the browser when validation is suppressed or the field is off-screen.
+   * Every requirement is checked here and named, in Arabic, next to the button
+   * and under the field that needs it.
+   */
+  function validate() {
+    const next: Record<string, string> = {};
+    if (!form.username.trim()) next.username = 'اسم المستخدم مطلوب.';
+    else if (form.username.trim().length < 3) next.username = 'اسم المستخدم 3 أحرف على الأقل.';
+    if (!form.email.trim()) next.email = 'البريد الإلكتروني مطلوب.';
+    else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())) next.email = 'صيغة البريد غير صحيحة.';
+    if (!form.password) next.password = 'كلمة المرور مطلوبة.';
+    else if (form.password.length < 8) next.password = 'كلمة المرور 8 أحرف على الأقل.';
+    if (!accept) next.accept = 'يجب الموافقة على الشروط وسياسة المحتوى أولًا.';
+    setFields(next);
+    return Object.keys(next).length === 0;
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
-    if (!accept) {
-      setError('يجب الموافقة على الشروط وسياسة المحتوى أولًا.');
+    if (!validate()) {
+      setError('راجع الحقول المطلوبة بالأسفل.');
       return;
     }
     setBusy(true);
@@ -125,6 +146,7 @@ export default function RegisterPage() {
               dir="ltr"
             />
             <p className="mt-1 text-[10px] text-white/30">3–24 حرفًا إنجليزيًا أو رقمًا أو _</p>
+            {fields.username && <p className="mt-1 text-[11px] text-red-300">{fields.username}</p>}
           </div>
           <div>
             <label className="label">البريد الإلكتروني</label>
@@ -137,6 +159,7 @@ export default function RegisterPage() {
               placeholder="you@example.com"
               dir="ltr"
             />
+            {fields.email && <p className="mt-1 text-[11px] text-red-300">{fields.email}</p>}
           </div>
           <div>
             <label className="label">كلمة المرور</label>
@@ -149,6 +172,7 @@ export default function RegisterPage() {
               className="input"
               placeholder="8 أحرف على الأقل"
             />
+            {fields.password && <p className="mt-1 text-[11px] text-red-300">{fields.password}</p>}
           </div>
 
           <div>
@@ -180,6 +204,7 @@ export default function RegisterPage() {
               مكافآت داخلية وليست أموالًا.
             </span>
           </label>
+          {fields.accept && <p className="-mt-2 text-[11px] text-red-300">{fields.accept}</p>}
 
           {error && (
             <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">

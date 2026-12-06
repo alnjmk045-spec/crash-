@@ -1,3 +1,6 @@
+'use client';
+
+import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { frameByCode } from '@/lib/frames';
 
@@ -15,6 +18,10 @@ export function Avatar({
   /** Equipped avatar-frame code (see lib/frames.ts). */
   frame?: string | null;
 }) {
+  // An external avatar that fails to load (the seeded demo creators point at a
+  // third-party avatar service) must not leave a broken image: the initials are
+  // the fallback, and they are ours.
+  const [broken, setBroken] = useState(false);
   const frameDef = frameByCode(frame);
   if (frameDef) {
     const ring = Math.max(2, Math.round(size * 0.06));
@@ -43,9 +50,9 @@ export function Avatar({
       style={{ width: size, height: size, fontSize: Math.max(11, size * 0.36) }}
       aria-hidden
     >
-      {src ? (
+      {src && !broken ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt={name} className="h-full w-full object-cover" />
+        <img src={src} alt={name} className="h-full w-full object-cover" onError={() => setBroken(true)} />
       ) : (
         initials || 'F'
       )}

@@ -1473,7 +1473,7 @@ html[data-a11y-taps='large'] [role='switch'] {
 
 /* The footer reserves the same space, so a floating prompt never lands on the
    last lines of the page when it is scrolled all the way down. */
-.fx-footer { padding-bottom: calc(7rem + var(--float-space, 0px)); }
+.fx-footer { padding-bottom: calc(9rem + env(safe-area-inset-bottom) + var(--float-space, 0px)); }
 @media (min-width: 1024px) { .fx-footer { padding-bottom: calc(2rem + var(--float-space, 0px)); } }
 
 /* ── gradient titles must not slice their own glyphs ────────────────────────
@@ -1493,4 +1493,15 @@ html[data-a11y-taps='large'] [role='switch'] {
 .gold-text,
 .fx-casino-tile h3 {
   display: inline-block;
+}
+
+/* Any element painted with a clipped gradient — the Tailwind bg-clip-text
+   utility, the V4 gold display class, the club multiplier — needs vertical room
+   or its ascenders and Arabic tails are sliced at the line box. One rule, so a
+   new heading cannot miss it. */
+.bg-clip-text,
+.v4-display--gold,
+.v4-title,
+.club-multiplier {
+  padding-block: 0.12em;
 }

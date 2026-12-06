@@ -760,8 +760,8 @@ function Footer({ lang }: { lang: Lang }) {
         </div>
         <p className="mt-3 text-[10px] leading-relaxed text-white/20">
           {lang === 'ar'
-            ? 'الرياضة والكازينو والألعاب تعمل بأرصدة تجريبية ونقاط فقط — لا راهن بمال حقيقي ولا شراء للنقاط. السحب النقدي معطّل حتى تفعيل وضع التشغيل الحقيقي وKYC. اللعب متاح لمن بلغ 18 سنة فقط.'
-            : 'Sports, casino and games run on demo balances and points only — no real-money wagering and no buying points. Cash withdrawals are disabled until live mode is enabled and KYC is complete. Play is for users aged 18+ only.'}
+            ? 'الرياضة والكازينو والألعاب تعمل بأرصدة تجريبية ونقاط فقط — لا راهن بمال حقيقي ولا شراء للنقاط. السحب النقدي معطّل حتى تفعيل وضع التشغيل الحقيقي والتحقق من الهوية. اللعب متاح لمن بلغ 18 سنة فقط.'
+            : 'Sports, casino and games run on demo balances and points only — no real-money wagering and no buying points. Cash withdrawals are disabled until live mode is enabled and identity verification is complete. Play is for users aged 18+ only.'}
         </p>
       </div>
     </footer>

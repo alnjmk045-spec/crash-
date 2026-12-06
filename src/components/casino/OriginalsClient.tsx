@@ -930,7 +930,7 @@ export function OriginalsClient({
           </div>
 
           <div className="casino-card p-4">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-white/45">Provably Fair</h2>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-white/45">عادل وقابل للتحقق</h2>
             <p className="mt-2 break-all font-mono text-[10px] text-white/40">{seedHash.slice(0, 32)}…</p>
             <p className="mt-1 break-all font-mono text-[10px] text-white/40">{clientSeed}</p>
             <p className="mt-2 text-[11px] leading-relaxed text-white/45">{t.fair}</p>

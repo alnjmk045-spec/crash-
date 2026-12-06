@@ -17,8 +17,11 @@ describe('every game the engine settles is accepted by the play API', () => {
     }
   });
 
-  it('still routes blackjack through its own endpoints', () => {
-    expect(enumBlock).not.toContain("'BLACKJACK'");
+  it('routes blackjack through its own endpoints and says so when asked here', () => {
+    // Accepted in the enum only so the answer is the specific guard below,
+    // never a generic "invalid input".
+    expect(enumBlock).toContain("'BLACKJACK'");
+    expect(read('src/lib/club/play.ts')).toContain('USE_BLACKJACK');
     expect(read('src/app/api/club/play/blackjack/route.ts')).toContain('dealClubBlackjack');
   });
 });
@@ -137,8 +140,11 @@ describe('the club play surface is a game, not a settings page', () => {
 
   it('keeps the stake and the play action in the same card under the board', () => {
     const main = client.slice(0, client.indexOf('<aside'));
-    expect(main).toContain("ar ? 'العب' : 'Play'");
+    expect(main).toContain("'العب'");
+    expect(main).toContain("'Play'");
     expect(main).toContain('club-chip-row');
+    // Blackjack must not use this button: it posted BLACKJACK to the one-shot route.
+    expect(main).toMatch(/!isCrash && !isPlinko && !isBlackjack &&/);
   });
 
   it('styles the dice range input instead of leaving the browser default', () => {

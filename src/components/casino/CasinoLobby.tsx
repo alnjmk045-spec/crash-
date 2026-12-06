@@ -95,7 +95,7 @@ export default function CasinoLobby({
         title={ar ? 'قاعة الألعاب الملكية' : 'The Royal Game Floor'}
         sub={
           ar
-            ? `${CASINO_CATALOG.length} لعبة من أشهر المزوّدين العالميين — ماكينات حظ، لايف كازينو، طاولات، كراش، وأركيد. كل جولة عادلة وقابلة للتحقق (Provably Fair) وتُحسب على الخادم.`
+            ? `${CASINO_CATALOG.length} لعبة من أشهر المزوّدين العالميين — ماكينات حظ، لايف كازينو، طاولات، كراش، وأركيد. كل جولة عادلة وقابلة للتحقق (عادل وقابل للتحقق) وتُحسب على الخادم.`
             : `${CASINO_CATALOG.length} titles from the world's leading studios — slots, live casino, tables, crash and arcade. Every round is provably fair and settled server-side.`
         }
       >

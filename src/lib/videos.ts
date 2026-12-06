@@ -45,11 +45,26 @@ export function serializeVideo(v: VideoWithAuthor, extra?: Record<string, unknow
 }
 
 /** Feed visibility rule: public videos for everyone, plus your own private ones. */
+/**
+ * The owner and staff are not content: a stranger's first look at the platform
+ * should not be the owner's empty test post. Every public feed and discovery
+ * surface reads its author filter from here, so the rule cannot drift between
+ * the home feed, the shorts feed and the related list.
+ */
+const PUBLIC_AUTHOR: Prisma.UserWhereInput = {
+  role: { notIn: ['STAFF', 'ROOT_ADMIN'] },
+  isRoot: false
+};
+
 export function visibilityWhere(viewerId?: string | null): Prisma.VideoWhereInput {
-  if (!viewerId) return { status: 'PUBLISHED', visibility: 'PUBLIC' };
+  if (!viewerId) return { status: 'PUBLISHED', visibility: 'PUBLIC', author: PUBLIC_AUTHOR };
   return {
     status: 'PUBLISHED',
-    OR: [{ visibility: 'PUBLIC' }, { authorId: viewerId }]
+    OR: [
+      { visibility: 'PUBLIC', author: PUBLIC_AUTHOR },
+      // Your own videos stay yours to see while signed in.
+      { authorId: viewerId }
+    ]
   };
 }
 
