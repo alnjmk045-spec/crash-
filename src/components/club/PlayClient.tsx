@@ -446,6 +446,7 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
               }
               multiplier={result?.multiplier ?? 0}
               payout={result?.payout ?? 0}
+              currency={currency}
               busy={busy}
               lang={lang}
               onPick={setPicks}
@@ -1060,7 +1061,9 @@ function GameControls(c: Ctl) {
             {/* The board is where cells are chosen, so this only reports what
                 the board holds; it is not a second way to set the same thing. */}
             <div className="club-input" aria-live="polite">
-              {c.picks} / {Math.max(1, 25 - c.mines)}
+              <bdi dir="ltr">
+                {c.picks} / {Math.max(1, 25 - c.mines)}
+              </bdi>
             </div>
           </div>
         </div>

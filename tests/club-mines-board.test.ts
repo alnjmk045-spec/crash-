@@ -31,6 +31,13 @@ describe('the mines board', () => {
     expect(client).toMatch(/canPlay=\{game\.enabled && picks >= 1 && picks <= 25 - mines\}/);
   });
 
+  it('tells the client the selection is empty before a cell is tapped', () => {
+    // A default picks count that the player never chose would be sent as their
+    // choice, and the server would reveal cells they did not pick.
+    expect(board).toMatch(/useEffect\(\(\) => \{\s*onPick\(0\);/);
+    expect(client).not.toMatch(/عدد الاختيارات/);
+  });
+
   it('pays what the engine pays for the same choice', () => {
     const f = Array.from({ length: 64 }, (_, i) => ((i * 37) % 100) / 100);
     const r = playMines(f, 1000, { mines: 5, picks: 3 });

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { money } from '@/lib/client';
 
 /**
  * The club mines board.
@@ -21,6 +22,7 @@ type Props = {
   result: { chosen: number[]; minePositions: number[]; hitMine: boolean } | null;
   multiplier: number;
   payout: number;
+  currency: string;
   busy: boolean;
   lang: 'ar' | 'en';
   onPick: (count: number) => void;
@@ -30,10 +32,18 @@ type Props = {
 
 const CELLS = 25;
 
-export function ClubMinesBoard({ mines, picks, result, multiplier, payout, busy, lang, onPick, onPlay, canPlay }: Props) {
+export function ClubMinesBoard({ mines, picks, result, multiplier, payout, currency, busy, lang, onPick, onPlay, canPlay }: Props) {
   const ar = lang === 'ar';
   const [selected, setSelected] = useState<number[]>([]);
   const maxPicks = Math.max(1, CELLS - mines);
+
+  // The board owns the selection, so it is the one that tells the client how
+  // many cells are in play. On mount that is none: the client's default picks
+  // must never be sent as a choice the player did not make.
+  useEffect(() => {
+    onPick(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // A settled round opens the board; the next round starts from an empty
   // selection, and a selection the new mine count cannot settle is trimmed
@@ -120,7 +130,7 @@ export function ClubMinesBoard({ mines, picks, result, multiplier, payout, busy,
             : ar
               ? `كشفت ${result.chosen.length} خلية بلا لغم.`
               : `You opened ${result.chosen.length} cells without a mine.`}
-          {!result.hitMine && payout > 0 ? ` · ${payout}` : ''}
+          {!result.hitMine && payout > 0 ? ` · ${money(payout, currency, ar ? 'ar-EG' : 'en-US')}` : ''}
         </div>
       )}
 
