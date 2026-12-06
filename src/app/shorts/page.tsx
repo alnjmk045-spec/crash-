@@ -424,7 +424,7 @@ export default function ShortsPage() {
             )}
             </Fragment>
           ))}
-          <div className="grid h-40 place-items-center bg-ink-950">
+          <div className="grid min-h-40 place-items-center bg-ink-950 py-3">
             <div className="w-64">
               <AdSlot placement="SHORTS" compact />
               <AdSenseUnit format="horizontal" className="mt-3" />

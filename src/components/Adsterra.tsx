@@ -59,9 +59,19 @@ export function AdsterraSiteFormats() {
 }
 
 /**
- * Native Banner — an in-feed rectangle that blends with the surrounding cards.
- * Adsterra fills the `<div id="container-…">` element referenced by its script.
+ * Native Banner, rendered inside a sandboxed iframe.
+ *
+ * The network's script runs in an opaque origin (no allow-same-origin), so it
+ * cannot read or change our page, cookies or storage, and without
+ * allow-top-navigation it cannot send the page anywhere. Anything it draws,
+ * including a full-viewport layer, is clipped to this box. A tap outside the box
+ * never reaches it, so it cannot open a tab from a tap on a real control. The
+ * box has a fixed height and takes no space until the unit reports it has filled.
  */
+export function buildNativeSrcDoc(src: string, id: string): string {
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;padding:0;background:transparent;overflow:hidden}</style></head><body><div id="${id}"></div><script async data-cfasync="false" src="${src}"></script><script>(function(){var c=document.getElementById(${JSON.stringify(id)});function r(){try{parent.postMessage({fortressAd:${JSON.stringify(id)},filled:c.childElementCount>0},"*")}catch(e){}}new MutationObserver(r).observe(c,{childList:true,subtree:true});setTimeout(r,3000);})();</script></body></html>`;
+}
+
 export function AdsterraNativeBanner({
   className = '',
   label = 'إعلان',
@@ -71,34 +81,22 @@ export function AdsterraNativeBanner({
   label?: string;
   minHeight?: number;
 }) {
-  const [mounted, setMounted] = useState(false);
-  const holder = useRef<HTMLDivElement | null>(null);
-  const inner = useRef<HTMLDivElement | null>(null);
-  // Adsterra gives no "no fill" signal, so the slot counts as filled only once
-  // its script has put something inside the container. Until then it takes no space.
+  const frame = useRef<HTMLIFrameElement | null>(null);
   const [filled, setFilled] = useState(false);
+  const ready = nativeBannerReady();
 
   useEffect(() => {
-    const el = inner.current;
-    if (!el) return;
-    const read = () => setFilled(el.childElementCount > 0);
-    read();
-    const observer = new MutationObserver(read);
-    observer.observe(el, { childList: true, subtree: true });
-    return () => observer.disconnect();
-  }, [mounted]);
+    if (!ready) return;
+    const onMessage = (e: MessageEvent) => {
+      if (e.source !== frame.current?.contentWindow) return;
+      const d = e.data as { fortressAd?: string; filled?: boolean } | null;
+      if (d && d.fortressAd === ADSTERRA_NATIVE_ID) setFilled(Boolean(d.filled));
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [ready]);
 
-  useEffect(() => {
-    if (!nativeBannerReady()) return;
-    setMounted(true);
-    // Wait one frame so the container exists before the script looks for it.
-    const t = window.setTimeout(() => {
-      injectScript(ADSTERRA_NATIVE_SRC, 'adsterra-native');
-    }, 0);
-    return () => window.clearTimeout(t);
-  }, []);
-
-  if (!nativeBannerReady()) return null;
+  if (!ready) return null;
 
   return (
     <div className={`w-full ${className}`}>
@@ -106,11 +104,18 @@ export function AdsterraNativeBanner({
         <div className="mb-1 text-[10px] uppercase tracking-widest text-white/30">{label}</div>
       ) : null}
       <div
-        ref={holder}
         className={filled ? 'overflow-hidden rounded-xl border border-white/[0.06] bg-ink-900/40' : 'overflow-hidden'}
-        style={filled ? { minHeight } : { height: 0 }}
+        style={filled ? { height: minHeight } : { height: 0 }}
       >
-        <div ref={inner} id={ADSTERRA_NATIVE_ID || undefined} />
+        <iframe
+          ref={frame}
+          title="إعلان"
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
+          srcDoc={buildNativeSrcDoc(normalizeAdsterraSrc(ADSTERRA_NATIVE_SRC), ADSTERRA_NATIVE_ID)}
+          style={{ width: '100%', height: minHeight, border: 0, display: 'block', background: 'transparent' }}
+        />
       </div>
     </div>
   );

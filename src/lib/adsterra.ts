@@ -72,8 +72,25 @@ export function socialBarReady(): boolean {
   return adsterraReady() && Boolean(normalizeAdsterraSrc(ADSTERRA_SOCIALBAR_SRC));
 }
 
+/**
+ * The Native Banner is the one Adsterra format allowed back, and only inside a
+ * sandboxed iframe (see AdsterraNativeBanner): the unit can draw and handle taps
+ * on itself and nothing else. It cannot reach the page, cover a control, or open
+ * a tab from a tap outside its own box. The kill switch above still blocks the
+ * popunder, the social bar and the smartlink.
+ */
+export const ADSTERRA_NATIVE_IN_SLOT = true;
+
+const NATIVE_HOST_OK = /^https:\/\/[a-z0-9.-]+\/[A-Za-z0-9/_-]+$/i;
+const NATIVE_ID_OK = /^container-[a-f0-9]{16,64}$/i;
+
 export function nativeBannerReady(): boolean {
-  return adsterraReady() && Boolean(normalizeAdsterraSrc(ADSTERRA_NATIVE_SRC));
+  return (
+    ADSTERRA_NATIVE_IN_SLOT &&
+    adsterraAllowed() &&
+    NATIVE_HOST_OK.test(normalizeAdsterraSrc(ADSTERRA_NATIVE_SRC)) &&
+    NATIVE_ID_OK.test(ADSTERRA_NATIVE_ID)
+  );
 }
 
 export function smartlinkReady(): boolean {
