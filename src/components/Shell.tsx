@@ -454,7 +454,10 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
 
                 {ready && !me && (
                   <div className="flex items-center gap-2">
-                    <Link href="/login" className="hidden text-xs font-semibold text-white/60 transition hover:text-gold-200 sm:block">
+                    <Link
+                      href="/login"
+                      className="whitespace-nowrap text-xs font-semibold text-white/60 transition hover:text-gold-200"
+                    >
                       {t.login}
                     </Link>
                     <Link href="/register" className="v4-btn v4-btn--gold !px-3.5 !py-2 !text-xs">
