@@ -61,7 +61,7 @@ export async function rotateClubSeed(accountId: string) {
 
 export async function setClubClientSeed(accountId: string, clientSeed: string) {
   const clean = clientSeed.trim().slice(0, 64);
-  if (clean.length < 4) throw new ApiError(422, 'البذرة قصيرة جدًا / Client seed too short', 'BAD_SEED');
+  if (clean.length < 4) throw new ApiError(422, 'البذرة قصيرة جدًا', 'BAD_SEED');
   return prisma.clubSeed.update({ where: { accountId }, data: { clientSeed: clean } });
 }
 
@@ -76,9 +76,9 @@ async function nextNonce(accountId: string) {
 
 async function gameSetting(game: ClubGameKey) {
   const meta = findClubGameByKey(game);
-  if (!meta) throw new ApiError(404, 'اللعبة غير موجودة / Game not found', 'GAME_NOT_FOUND');
+  if (!meta) throw new ApiError(404, 'اللعبة غير موجودة', 'GAME_NOT_FOUND');
   const setting = await prisma.clubGameSetting.findUnique({ where: { slug: meta.slug } });
-  if (setting && !setting.enabled) throw new ApiError(403, 'اللعبة معطّلة حاليًا / Game disabled', 'GAME_DISABLED');
+  if (setting && !setting.enabled) throw new ApiError(403, 'اللعبة معطّلة حاليًا', 'GAME_DISABLED');
   return {
     meta,
     minBet: setting?.minBet ?? CLUB_MONEY.MIN_BET,
@@ -107,7 +107,7 @@ async function assertDailyLoss(accountId: string, limit: number | null) {
   });
   const loss = (agg._sum.stake ?? 0) - (agg._sum.payout ?? 0);
   if (loss >= limit) {
-    throw new ApiError(403, 'تجاوزت حد الخسارة اليومي / Daily loss limit reached', 'LOSS_LIMIT', { loss, limit });
+    throw new ApiError(403, 'تجاوزت حد الخسارة اليومي', 'LOSS_LIMIT', { loss, limit });
   }
 }
 
@@ -126,15 +126,15 @@ export type ClubPlayInput = {
 
 export async function playClubRound(input: ClubPlayInput) {
   const { account, game, stake, params = {}, requestId } = input;
-  if (!requestId || requestId.length < 8) throw new ApiError(422, 'مطلوب معرف طلب / requestId required', 'BAD_REQUEST_ID');
+  if (!requestId || requestId.length < 8) throw new ApiError(422, 'مطلوب معرف طلب', 'BAD_REQUEST_ID');
 
   const existing = await prisma.clubGameRound.findUnique({ where: { idempotencyKey: requestId } });
   if (existing) {
-    if (existing.accountId !== account.id) throw new ApiError(403, 'طلب غير صالح / Invalid request', 'IDEMPOTENCY_MISMATCH');
+    if (existing.accountId !== account.id) throw new ApiError(403, 'طلب غير صالح', 'IDEMPOTENCY_MISMATCH');
     return { round: existing, replay: true };
   }
 
-  if (game === 'BLACKJACK') throw new ApiError(422, 'استخدم مسار البلاك جاك / Use the blackjack endpoint', 'USE_BLACKJACK');
+  if (game === 'BLACKJACK') throw new ApiError(422, 'استخدم مسار البلاك جاك', 'USE_BLACKJACK');
 
   const { minBet, maxBet, maxPayout, meta } = await gameSetting(game);
   validateStake(stake, minBet, maxBet);
@@ -270,13 +270,13 @@ export async function actClubBlackjack(input: {
 }) {
   const round = await prisma.clubGameRound.findUnique({ where: { id: input.roundId } });
   if (!round || round.accountId !== input.account.id || round.game !== 'BLACKJACK') {
-    throw new ApiError(404, 'الجولة غير موجودة / Round not found', 'ROUND_NOT_FOUND');
+    throw new ApiError(404, 'الجولة غير موجودة', 'ROUND_NOT_FOUND');
   }
   if (round.status !== 'PENDING') return { round, replay: true };
 
   const stored = round.outcome as unknown as { state: BlackjackState; result: unknown };
   const state = stored.state;
-  if (!state || state.done) throw new ApiError(422, 'الجولة منتهية / Round already settled', 'ROUND_DONE');
+  if (!state || state.done) throw new ApiError(422, 'الجولة منتهية', 'ROUND_DONE');
 
   const { maxPayout } = await gameSetting('BLACKJACK');
   const { state: nextState, result } = blackjackAction(state, input.action);
@@ -363,11 +363,11 @@ export function crashPublicRound(round: {
 
 export async function startClubCrash(input: { account: ClubAccount; stake: number; requestId: string }) {
   const { account, stake, requestId } = input;
-  if (!requestId || requestId.length < 8) throw new ApiError(422, 'مطلوب معرف طلب / requestId required', 'BAD_REQUEST_ID');
+  if (!requestId || requestId.length < 8) throw new ApiError(422, 'مطلوب معرف طلب', 'BAD_REQUEST_ID');
 
   const existing = await prisma.clubGameRound.findUnique({ where: { idempotencyKey: requestId } });
   if (existing) {
-    if (existing.accountId !== account.id) throw new ApiError(403, 'طلب غير صالح / Invalid request', 'IDEMPOTENCY_MISMATCH');
+    if (existing.accountId !== account.id) throw new ApiError(403, 'طلب غير صالح', 'IDEMPOTENCY_MISMATCH');
     return { round: crashPublicRound(existing), replay: true };
   }
 
@@ -428,7 +428,7 @@ export async function startClubCrash(input: { account: ClubAccount; stake: numbe
 export async function cashOutClubCrash(input: { account: ClubAccount; roundId: string }) {
   const round = await prisma.clubGameRound.findUnique({ where: { id: input.roundId } });
   if (!round || round.accountId !== input.account.id || round.game !== 'CRASH') {
-    throw new ApiError(404, 'الجولة غير موجودة / Round not found', 'ROUND_NOT_FOUND');
+    throw new ApiError(404, 'الجولة غير موجودة', 'ROUND_NOT_FOUND');
   }
   if (round.status !== 'PENDING') return { round: crashPublicRound(round), replay: true };
 
@@ -544,7 +544,7 @@ export async function getClubCrashRound(accountId: string, roundId: string) {
   await settleExpiredCrashRounds(accountId);
   const round = await prisma.clubGameRound.findUnique({ where: { id: roundId } });
   if (!round || round.accountId !== accountId || round.game !== 'CRASH') {
-    throw new ApiError(404, 'الجولة غير موجودة / Round not found', 'ROUND_NOT_FOUND');
+    throw new ApiError(404, 'الجولة غير موجودة', 'ROUND_NOT_FOUND');
   }
   return crashPublicRound(round);
 }
@@ -695,11 +695,11 @@ export async function startClubMines(input: {
 }) {
   const { account, stake, requestId } = input;
   const mines = Math.min(MINES_MAX, Math.max(1, Math.floor(Number(input.mines) || 3)));
-  if (!requestId || requestId.length < 8) throw new ApiError(422, 'مطلوب معرف طلب / requestId required', 'BAD_REQUEST_ID');
+  if (!requestId || requestId.length < 8) throw new ApiError(422, 'مطلوب معرف طلب', 'BAD_REQUEST_ID');
 
   const existing = await prisma.clubGameRound.findUnique({ where: { idempotencyKey: requestId } });
   if (existing) {
-    if (existing.accountId !== account.id) throw new ApiError(403, 'طلب غير صالح / Invalid request', 'IDEMPOTENCY_MISMATCH');
+    if (existing.accountId !== account.id) throw new ApiError(403, 'طلب غير صالح', 'IDEMPOTENCY_MISMATCH');
     return { round: minesPublicRound(existing), replay: true };
   }
 
@@ -768,7 +768,7 @@ export async function startClubMines(input: {
 
 export async function revealClubMinesCell(input: { account: ClubAccount; roundId: string; cell: number }) {
   const cell = Math.floor(Number(input.cell));
-  if (!(cell >= 0 && cell < MINES_CELLS)) throw new ApiError(422, 'خلية غير صالحة / Invalid cell', 'BAD_CELL');
+  if (!(cell >= 0 && cell < MINES_CELLS)) throw new ApiError(422, 'خلية غير صالحة', 'BAD_CELL');
   const { maxPayout } = await gameSetting('MINES');
 
   const step = await prisma.$transaction(async (tx) => {
@@ -779,7 +779,7 @@ export async function revealClubMinesCell(input: { account: ClubAccount; roundId
       FROM "ClubGameRound" WHERE "id" = ${input.roundId} FOR UPDATE`;
     const locked = rows[0];
     if (!locked || locked.accountId !== input.account.id || locked.game !== 'MINES') {
-      throw new ApiError(404, 'الجولة غير موجودة / Round not found', 'ROUND_NOT_FOUND');
+      throw new ApiError(404, 'الجولة غير موجودة', 'ROUND_NOT_FOUND');
     }
     const stored = (locked.outcome ?? {}) as MinesStored;
     const revealed = Array.isArray(stored.revealed) ? stored.revealed : [];
@@ -883,7 +883,7 @@ export async function cashOutClubMines(input: { account: ClubAccount; roundId: s
       FROM "ClubGameRound" WHERE "id" = ${input.roundId} FOR UPDATE`;
     const locked = rows[0];
     if (!locked || locked.accountId !== input.account.id || locked.game !== 'MINES') {
-      throw new ApiError(404, 'الجولة غير موجودة / Round not found', 'ROUND_NOT_FOUND');
+      throw new ApiError(404, 'الجولة غير موجودة', 'ROUND_NOT_FOUND');
     }
     if (locked.status !== 'PENDING') return { settled: false as const, multiplier: 0 };
     const stored = (locked.outcome ?? {}) as MinesStored;
@@ -941,7 +941,7 @@ export async function getClubMinesRound(accountId: string, roundId: string) {
   await closeMinesRounds(accountId, { idledOnly: true });
   const round = await prisma.clubGameRound.findUnique({ where: { id: roundId } });
   if (!round || round.accountId !== accountId || round.game !== 'MINES') {
-    throw new ApiError(404, 'الجولة غير موجودة / Round not found', 'ROUND_NOT_FOUND');
+    throw new ApiError(404, 'الجولة غير موجودة', 'ROUND_NOT_FOUND');
   }
   return minesPublicRound(round);
 }

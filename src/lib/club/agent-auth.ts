@@ -96,7 +96,7 @@ export async function getClubAgent(): Promise<ClubAgent | null> {
 export async function requireClubAgent(): Promise<ClubAgent> {
   const agent = await getClubAgent();
   if (!agent) {
-    throw new ApiError(401, 'دخول الوكلاء مطلوب / Agent sign-in required', 'CLUB_AGENT_UNAUTHENTICATED');
+    throw new ApiError(401, 'دخول الوكلاء مطلوب', 'CLUB_AGENT_UNAUTHENTICATED');
   }
   return agent;
 }

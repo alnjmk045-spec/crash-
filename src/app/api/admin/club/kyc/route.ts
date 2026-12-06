@@ -51,7 +51,7 @@ export async function POST(req: Request) {
     const body = schema.parse(await readJson(req));
 
     const doc = await prisma.clubKycDocument.findUnique({ where: { id: body.id } });
-    if (!doc) throw new ApiError(404, 'المستند غير موجود / Document not found', 'NOT_FOUND');
+    if (!doc) throw new ApiError(404, 'المستند غير موجود', 'NOT_FOUND');
     if (doc.status !== 'PENDING') return ok({ document: doc, alreadyReviewed: true });
 
     const updated = await prisma.$transaction(async (tx) => {

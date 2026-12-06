@@ -22,14 +22,14 @@ export async function POST(req: Request) {
 
     const agent = await prisma.clubAgent.findUnique({ where: { code } });
     if (!agent || !agent.passwordHash) {
-      throw new ApiError(401, 'بيانات الدخول غير صحيحة / Invalid agent credentials', 'CLUB_AGENT_BAD_CREDENTIALS');
+      throw new ApiError(401, 'بيانات الدخول غير صحيحة', 'CLUB_AGENT_BAD_CREDENTIALS');
     }
     const valid = await verifyAgentPassword(body.password, agent.passwordHash);
     if (!valid) {
-      throw new ApiError(401, 'بيانات الدخول غير صحيحة / Invalid agent credentials', 'CLUB_AGENT_BAD_CREDENTIALS');
+      throw new ApiError(401, 'بيانات الدخول غير صحيحة', 'CLUB_AGENT_BAD_CREDENTIALS');
     }
     if (agent.status !== 'ACTIVE') {
-      throw new ApiError(403, 'حساب الوكيل موقوف / Agent account suspended', 'CLUB_AGENT_SUSPENDED');
+      throw new ApiError(403, 'حساب الوكيل موقوف', 'CLUB_AGENT_SUSPENDED');
     }
 
     await prisma.clubAgent.update({ where: { id: agent.id }, data: { lastLoginAt: new Date() } });

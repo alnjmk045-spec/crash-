@@ -24,10 +24,10 @@ export async function POST(req: Request) {
       where: { OR: [{ username: id }, { email: id }] }
     });
     if (!account || !(await verifyClubPassword(body.password, account.passwordHash))) {
-      throw new ApiError(401, 'بيانات الدخول غير صحيحة / Invalid credentials', 'CLUB_BAD_LOGIN');
+      throw new ApiError(401, 'بيانات الدخول غير صحيحة', 'CLUB_BAD_LOGIN');
     }
     if (account.status !== 'ACTIVE') {
-      throw new ApiError(403, 'الحساب موقوف / Account suspended', 'CLUB_SUSPENDED');
+      throw new ApiError(403, 'الحساب موقوف', 'CLUB_SUSPENDED');
     }
     await ensureClubWallet(account.id);
     await prisma.clubAccount.update({ where: { id: account.id }, data: { lastLoginAt: new Date() } });

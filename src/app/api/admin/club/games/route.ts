@@ -59,12 +59,12 @@ export async function PATCH(req: Request) {
     await requirePermission(actor, 'games.manage');
     const body = patchSchema.parse(await readJson(req));
     const catalogGame = CLUB_GAMES.find((g) => g.slug === body.slug);
-    if (!catalogGame) throw new ApiError(404, 'اللعبة غير موجودة / Game not found', 'NOT_FOUND');
+    if (!catalogGame) throw new ApiError(404, 'اللعبة غير موجودة', 'NOT_FOUND');
 
     const minBet = body.minBet;
     const maxBet = body.maxBet;
     if (minBet !== undefined && maxBet !== undefined && minBet > maxBet) {
-      throw new ApiError(422, 'الحد الأدنى أكبر من الأعلى / minBet greater than maxBet', 'BAD_LIMITS');
+      throw new ApiError(422, 'الحد الأدنى أكبر من الأعلى', 'BAD_LIMITS');
     }
 
     const setting = await prisma.clubGameSetting.upsert({

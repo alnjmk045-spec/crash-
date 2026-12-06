@@ -36,10 +36,10 @@ export async function POST(req: Request) {
     const username = body.username.toLowerCase();
     const email = body.email.toLowerCase();
     const exists = await prisma.clubAccount.findFirst({ where: { OR: [{ username }, { email }] } });
-    if (exists) throw new ApiError(409, 'اسم المستخدم أو البريد مستخدم بالفعل / Already registered', 'CLUB_EXISTS');
+    if (exists) throw new ApiError(409, 'اسم المستخدم أو البريد مستخدم بالفعل', 'CLUB_EXISTS');
 
     const agent = body.agentCode ? await findActiveAgent(body.agentCode) : null;
-    if (body.agentCode && !agent) throw new ApiError(422, 'كود الوكيل غير صالح / Invalid agent code', 'BAD_AGENT');
+    if (body.agentCode && !agent) throw new ApiError(422, 'كود الوكيل غير صالح', 'BAD_AGENT');
 
     const account = await prisma.clubAccount.create({
       data: {

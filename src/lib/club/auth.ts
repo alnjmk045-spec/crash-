@@ -94,8 +94,8 @@ export async function getClubAccount(): Promise<ClubAccount | null> {
 
 export async function requireClubAccount(): Promise<ClubAccount> {
   const account = await getClubAccount();
-  if (!account) throw new ApiError(401, 'سجّل الدخول إلى الكازينو / Sign in to the Club', 'CLUB_UNAUTHENTICATED');
-  if (account.status === 'SUSPENDED') throw new ApiError(403, 'الحساب موقوف / Account suspended', 'CLUB_SUSPENDED');
+  if (!account) throw new ApiError(401, 'سجّل الدخول إلى الكازينو', 'CLUB_UNAUTHENTICATED');
+  if (account.status === 'SUSPENDED') throw new ApiError(403, 'الحساب موقوف', 'CLUB_SUSPENDED');
   return account;
 }
 

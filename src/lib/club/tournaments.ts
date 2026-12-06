@@ -127,22 +127,22 @@ export async function listTournaments(accountId?: string): Promise<TournamentSum
 
 export async function joinTournament(accountId: string, slug: string) {
   const t = await prisma.clubTournament.findUnique({ where: { slug } });
-  if (!t) throw new ApiError(404, 'البطولة غير موجودة / Tournament not found', 'NOT_FOUND');
+  if (!t) throw new ApiError(404, 'البطولة غير موجودة', 'NOT_FOUND');
   if (t.kind === 'PAID' && !PAID_TOURNAMENTS_APPROVED) {
     throw new ApiError(
       403,
-      'البطولات المدفوعة غير مفعّلة / Paid tournaments are not enabled',
+      'البطولات المدفوعة غير مفعّلة',
       'PAID_TOURNAMENTS_BLOCKED'
     );
   }
   const state = windowState(t);
   if (state !== 'RUNNING') {
-    throw new ApiError(422, 'البطولة ليست مفتوحة الآن / Tournament is not open', 'NOT_OPEN', { state });
+    throw new ApiError(422, 'البطولة ليست مفتوحة الآن', 'NOT_OPEN', { state });
   }
   if (t.entryFee > 0) {
     // Even if a paid tournament is ever approved, the entry fee must go through
     // the same idempotent wallet path as a stake — never a direct balance write.
-    throw new ApiError(422, 'رسوم الدخول غير مدعومة بعد / Entry fees not supported yet', 'ENTRY_FEE_UNSUPPORTED');
+    throw new ApiError(422, 'رسوم الدخول غير مدعومة بعد', 'ENTRY_FEE_UNSUPPORTED');
   }
 
   return prisma.clubTournamentEntry.upsert({
@@ -154,7 +154,7 @@ export async function joinTournament(accountId: string, slug: string) {
 
 export async function tournamentStandings(slug: string) {
   const t = await prisma.clubTournament.findUnique({ where: { slug } });
-  if (!t) throw new ApiError(404, 'البطولة غير موجودة / Tournament not found', 'NOT_FOUND');
+  if (!t) throw new ApiError(404, 'البطولة غير موجودة', 'NOT_FOUND');
 
   const entries = await prisma.clubTournamentEntry.findMany({
     where: { tournamentId: t.id },

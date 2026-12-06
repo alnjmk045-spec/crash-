@@ -108,7 +108,7 @@ export async function POST(req: Request) {
     const username = body.username.toLowerCase();
     const email = body.email.toLowerCase();
     const exists = await prisma.clubAccount.findFirst({ where: { OR: [{ username }, { email }] } });
-    if (exists) throw new ApiError(409, 'اسم المستخدم أو البريد مستخدم بالفعل / Already registered', 'CLUB_EXISTS');
+    if (exists) throw new ApiError(409, 'اسم المستخدم أو البريد مستخدم بالفعل', 'CLUB_EXISTS');
 
     const generated = body.password ? null : randomBytes(9).toString('base64url');
     const password = body.password ?? (generated as string);

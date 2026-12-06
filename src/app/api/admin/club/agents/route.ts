@@ -68,10 +68,10 @@ export async function POST(req: Request) {
     await requirePermission(actor, 'staff.manage');
     const body = createSchema.parse(await readJson(req));
     const code = normalizeAgentCode(body.code);
-    if (!code) throw new ApiError(422, 'كود الوكيل غير صالح / Invalid agent code', 'BAD_AGENT_CODE');
+    if (!code) throw new ApiError(422, 'كود الوكيل غير صالح', 'BAD_AGENT_CODE');
 
     const exists = await prisma.clubAgent.findUnique({ where: { code } });
-    if (exists) throw new ApiError(409, 'كود الوكيل مستخدم بالفعل / Agent code already exists', 'AGENT_CODE_TAKEN');
+    if (exists) throw new ApiError(409, 'كود الوكيل مستخدم بالفعل', 'AGENT_CODE_TAKEN');
 
     const plain = body.password || generateAgentPassword();
     const agent = await prisma.clubAgent.create({

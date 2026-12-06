@@ -42,9 +42,9 @@ export async function POST(req: Request) {
       where: { id: body.accountId },
       select: { id: true, username: true, status: true }
     });
-    if (!account) throw new ApiError(404, 'حساب النادي غير موجود / Club account not found', 'ACCOUNT_NOT_FOUND');
+    if (!account) throw new ApiError(404, 'حساب النادي غير موجود', 'ACCOUNT_NOT_FOUND');
     if (account.status === 'CLOSED') {
-      throw new ApiError(422, 'الحساب مغلق / Account is closed', 'ACCOUNT_CLOSED');
+      throw new ApiError(422, 'الحساب مغلق', 'ACCOUNT_CLOSED');
     }
 
     await ensureClubWallet(account.id);

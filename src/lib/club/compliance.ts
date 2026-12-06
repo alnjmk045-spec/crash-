@@ -35,10 +35,10 @@ export function blockedCountries(): string[] {
 export function assertCountryAllowed(country: string | null | undefined) {
   const cc = (country || 'ZZ').toUpperCase();
   if (cc === 'ZZ') {
-    throw new ApiError(422, 'اختر الدولة أولاً / Select your country first', 'COUNTRY_REQUIRED');
+    throw new ApiError(422, 'اختر الدولة أولاً', 'COUNTRY_REQUIRED');
   }
   if (blockedCountries().includes(cc)) {
-    throw new ApiError(403, 'الخدمة غير متاحة في دولتك / Not available in your country', 'COUNTRY_BLOCKED');
+    throw new ApiError(403, 'الخدمة غير متاحة في دولتك', 'COUNTRY_BLOCKED');
   }
 }
 
@@ -54,7 +54,7 @@ export function ageFromDob(dob: Date | null | undefined): number | null {
 export function assertAdult(dob: Date | null | undefined) {
   const age = ageFromDob(dob);
   if (age === null || age < 18) {
-    throw new ApiError(403, 'يجب أن يكون عمرك 18 عامًا على الأقل / You must be 18+', 'UNDERAGE');
+    throw new ApiError(403, 'يجب أن يكون عمرك 18 عامًا على الأقل', 'UNDERAGE');
   }
 }
 
@@ -62,7 +62,7 @@ export function assertNotSelfExcluded(account: Pick<ClubAccount, 'selfExcludedUn
   if (account.selfExcludedUntil && account.selfExcludedUntil > new Date()) {
     throw new ApiError(
       403,
-      'الحساب في فترة استبعاد ذاتي / Account is in a self-exclusion period',
+      'الحساب في فترة استبعاد ذاتي',
       'SELF_EXCLUDED',
       { until: account.selfExcludedUntil }
     );
@@ -71,7 +71,7 @@ export function assertNotSelfExcluded(account: Pick<ClubAccount, 'selfExcludedUn
 
 export function assertActive(account: Pick<ClubAccount, 'status'>) {
   if (account.status !== 'ACTIVE') {
-    throw new ApiError(403, 'الحساب غير نشط / Account is not active', 'ACCOUNT_INACTIVE');
+    throw new ApiError(403, 'الحساب غير نشط', 'ACCOUNT_INACTIVE');
   }
 }
 
@@ -85,7 +85,7 @@ export function assertCanPlay(
   if (opts.live) {
     assertAdult(account.dateOfBirth);
     if (!account.ageVerified) {
-      throw new ApiError(403, 'يجب توثيق العمر قبل اللعب / Verify your age before playing', 'AGE_UNVERIFIED');
+      throw new ApiError(403, 'يجب توثيق العمر قبل اللعب', 'AGE_UNVERIFIED');
     }
   }
 }
@@ -100,7 +100,7 @@ export function assertCanDeposit(
   assertActive(account);
   assertNotSelfExcluded(account);
   if (recentApprovedTotal + amount > dailyLimit) {
-    throw new ApiError(422, 'تجاوزت حد الإيداع اليومي / Daily deposit limit exceeded', 'DEPOSIT_LIMIT');
+    throw new ApiError(422, 'تجاوزت حد الإيداع اليومي', 'DEPOSIT_LIMIT');
   }
 }
 
@@ -109,12 +109,12 @@ export function assertCanWithdraw(account: Pick<ClubAccount, 'status' | 'selfExc
   assertActive(account);
   assertNotSelfExcluded(account);
   if (account.kycStatus !== 'VERIFIED') {
-    throw new ApiError(403, 'يجب إكمال التحقق من الهوية للسحب / Complete KYC to withdraw', 'KYC_REQUIRED');
+    throw new ApiError(403, 'يجب إكمال التحقق من الهوية للسحب', 'KYC_REQUIRED');
   }
   if (!clubLiveMode()) {
     throw new ApiError(
       403,
-      'السحب المالي معطّل حتى اعتماد التشغيل الرسمي / Cash withdrawals are disabled until live mode is approved',
+      'السحب المالي معطّل حتى اعتماد التشغيل الرسمي',
       'LIVE_MODE_REQUIRED'
     );
   }

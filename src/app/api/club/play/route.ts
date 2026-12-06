@@ -50,26 +50,26 @@ export async function POST(req: Request) {
     const body = schema.parse(await readJson(req));
     const game = body.game as ClubGameKey;
     const meta = findClubGameByKey(game);
-    if (!meta) throw new ApiError(404, 'اللعبة غير موجودة / Game not found', 'GAME_NOT_FOUND');
+    if (!meta) throw new ApiError(404, 'اللعبة غير موجودة', 'GAME_NOT_FOUND');
 
     const setting = await prisma.clubGameSetting.findUnique({ where: { slug: meta.slug } });
-    if (setting && !setting.enabled) throw new ApiError(403, 'اللعبة معطّلة حاليًا / Game disabled', 'GAME_DISABLED');
+    if (setting && !setting.enabled) throw new ApiError(403, 'اللعبة معطّلة حاليًا', 'GAME_DISABLED');
     const minBet = setting?.minBet ?? CLUB_MONEY.MIN_BET;
     const maxBet = setting?.maxBet ?? CLUB_MONEY.MAX_BET;
     if (body.stake < minBet || body.stake > maxBet) {
-      throw new ApiError(422, 'الرهان خارج الحدود / Stake outside limits', 'BAD_STAKE', { minBet, maxBet });
+      throw new ApiError(422, 'الرهان خارج الحدود', 'BAD_STAKE', { minBet, maxBet });
     }
 
     // The engine pays nothing for a bet type it does not recognise instead of
     // failing, so a typo would quietly cost the player a stake. Refuse it here,
     // before a round exists, against the same table the betting cloth renders.
     if (game === 'ROULETTE' && !parseRouletteBet(body.params ?? {})) {
-      throw new ApiError(400, 'نوع الرهان غير صالح / Invalid roulette bet', 'INVALID_ROULETTE_BET');
+      throw new ApiError(400, 'نوع الرهان غير صالح', 'INVALID_ROULETTE_BET');
     }
 
     // Demo is deliberately a separate code path: no wallet, no ledger, no round row.
     if (body.demo) {
-      if (setting && !setting.demoEnabled) throw new ApiError(403, 'الوضع التجريبي معطّل / Demo disabled', 'DEMO_DISABLED');
+      if (setting && !setting.demoEnabled) throw new ApiError(403, 'الوضع التجريبي معطّل', 'DEMO_DISABLED');
       await checkRateLimit(`club-demo:${req.headers.get('x-forwarded-for') || 'local'}`, 120, 3600);
       const serverSeed = newServerSeed();
       const clientSeed = newClientSeed();

@@ -18,13 +18,13 @@ export async function GET(req: Request) {
     const actor = await requireStaff();
     await requirePermission(actor, 'users.read');
     const agentId = new URL(req.url).searchParams.get('agentId') ?? '';
-    if (agentId.length < 8) throw new ApiError(422, 'معرّف الوكيل مطلوب / agentId required', 'BAD_AGENT_ID');
+    if (agentId.length < 8) throw new ApiError(422, 'معرّف الوكيل مطلوب', 'BAD_AGENT_ID');
 
     const agent = await prisma.clubAgent.findUnique({
       where: { id: agentId },
       select: { id: true, code: true, name: true }
     });
-    if (!agent) throw new ApiError(404, 'الوكيل غير موجود / Agent not found', 'AGENT_NOT_FOUND');
+    if (!agent) throw new ApiError(404, 'الوكيل غير موجود', 'AGENT_NOT_FOUND');
 
     const members = await prisma.clubAccount.findMany({
       where: { agentId: agent.id },
