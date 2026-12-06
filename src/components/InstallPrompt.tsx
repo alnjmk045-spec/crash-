@@ -70,8 +70,14 @@ export function InstallPrompt() {
   if (!wants || !slot || !event) return null;
 
   return (
-    <div className="fixed inset-x-3 bottom-20 z-40 mx-auto max-w-md rounded-2xl border border-gold-500/30 bg-ink-950/95 p-3 shadow-gold backdrop-blur sm:bottom-4">
-      <div className="flex items-start gap-3">
+    // In the flow. A floating install card sat over the club table, the register
+    // country row and the rules panel; a bar at the top of the page covers
+    // nothing.
+    <div
+      role="status"
+      className="mb-4 flex w-full flex-wrap items-center gap-3 rounded-xl border border-gold-500/30 bg-gold-500/[0.06] px-3 py-2"
+    >
+      <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-white">ثبّت FORTRESS على جهازك</p>
           <p className="mt-0.5 text-[11px] leading-relaxed text-white/50">

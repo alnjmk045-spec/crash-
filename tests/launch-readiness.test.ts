@@ -154,3 +154,20 @@ describe('empty destinations stay out of the navigation', () => {
     expect(shell).not.toContain("href: '/coupons'");
   });
 });
+
+describe('no prompt floats over a control', () => {
+  it('renders the install and notification asks as in-flow bars', () => {
+    for (const p of ['src/components/InstallPrompt.tsx', 'src/components/PushSetup.tsx']) {
+      const src = read(p);
+      expect(src, p).not.toMatch(/className="fixed /);
+      expect(src, p).toContain('role="status"');
+    }
+  });
+
+  it('mounts them at the top of the page, not after the content', () => {
+    const layout = read('src/app/layout.tsx');
+    expect(layout.indexOf('<InstallPrompt />')).toBeLessThan(layout.indexOf('<Shell lang={lang}>'));
+    const shell = read('src/components/Shell.tsx');
+    expect(shell).toMatch(/<main className="container-fx fx-main py-6">\s*\{me && <PushSetup \/>\}/);
+  });
+});

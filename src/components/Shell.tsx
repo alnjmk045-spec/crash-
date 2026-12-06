@@ -511,6 +511,7 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
           </header>
 
           <main className="container-fx fx-main py-6">
+            {me && <PushSetup />}
             {me && (
               <ChannelPrompt
                 lang={lang}
@@ -526,8 +527,6 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
       </div>
 
       {!pathname.startsWith('/shorts') && <Assistant />}
-
-      {me && <PushSetup />}
 
       {/* ── Mobile bottom bar ───────────────────────────────────────────── */}
       <nav className="fixed inset-x-3 bottom-3 z-40 lg:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>

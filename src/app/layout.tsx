@@ -94,9 +94,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
         <Splash />
         <UpdatePrompt />
+        <InstallPrompt />
         <Shell lang={lang}>{children}</Shell>
         <A11yBoot />
-        <InstallPrompt />
         <AdSenseScript />
         <AdsterraSiteFormats />
       </body>
