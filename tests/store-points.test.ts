@@ -54,6 +54,22 @@ describe('points store purchase rules', () => {
     expect(verdict.ok).toBe(true);
   });
 
+  it('refuses a rare item once its stock is gone', () => {
+    const verdict = canBuyItem({ item: { ...item(), stock: 25, soldCount: 25 }, entitlements: ent('FREE'), owned: false, balance: 99999 });
+    expect(verdict.ok).toBe(false);
+    if (!verdict.ok) expect(verdict.code).toBe('SOLD_OUT');
+  });
+
+  it('sells the last unit but not one more', () => {
+    const last = canBuyItem({ item: { ...item(), stock: 25, soldCount: 24 }, entitlements: ent('FREE'), owned: false, balance: 99999 });
+    expect(last.ok).toBe(true);
+  });
+
+  it('treats an item with no stock cap as always available', () => {
+    const verdict = canBuyItem({ item: { ...item(), stock: null, soldCount: 0 }, entitlements: ent('FREE'), owned: false, balance: 99999 });
+    expect(verdict.ok).toBe(true);
+  });
+
   it('maps an avatar item to its bundled image', () => {
     expect(avatarPathFor('avatar-pharaoh')).toBe('/avatars/avatar-pharaoh.svg');
   });
@@ -61,7 +77,7 @@ describe('points store purchase rules', () => {
 
 describe('purchasable frames', () => {
   it('ships three frames that only the store can unlock', () => {
-    expect(purchasableFrameCodes()).toEqual(['obsidian', 'aurora', 'royal']);
+    expect(purchasableFrameCodes()).toEqual(['obsidian', 'aurora', 'relic', 'royal']);
   });
 
   it('keeps a bought frame locked until the purchase is passed in', () => {

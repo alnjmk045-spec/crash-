@@ -3465,6 +3465,10 @@ model StoreItem {
   vipTier     MembershipTier?
   emoji       String?
   gradient    String?
+  /// Limited stock for rare items. Null = unlimited (normal catalog items).
+  stock       Int?
+  /// Units sold so far; a purchase is refused once it reaches `stock`.
+  soldCount   Int             @default(0)
   active      Boolean         @default(true)
   sortOrder   Int             @default(0)
   createdAt   DateTime        @default(now())

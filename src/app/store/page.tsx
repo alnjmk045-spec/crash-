@@ -22,6 +22,9 @@ type CatalogItem = {
   emoji: string | null;
   gradient: string | null;
   owned: boolean;
+  soldOut: boolean;
+  stock: number | null;
+  remaining: number | null;
   tierLocked: boolean;
 };
 
@@ -219,6 +222,11 @@ export default function StorePage() {
                 </div>
                 <p className="text-[13px] font-bold leading-tight text-white">{item.nameAr}</p>
                 <p className="mt-1 text-[11px] text-white/50">{KIND_LABEL[item.kind] ?? item.kind}{item.vipDays ? ` · ${item.vipDays} يوم` : ''}</p>
+                {item.remaining !== null && !item.owned && (
+                  <p className={`mt-1 text-[10px] font-bold ${item.remaining <= 5 ? 'text-rose-300' : 'text-white/45'}`}>
+                    {item.remaining === 0 ? 'خلص' : `آخر ${item.remaining} قطعة`}
+                  </p>
+                )}
                 <div className="mt-2 flex items-baseline gap-1">
                   <span className="text-sm font-black text-gold-300">{pts(item.price)}</span>
                   <span className="text-[10px] text-white/50">نقطة</span>
@@ -228,6 +236,8 @@ export default function StorePage() {
                 </div>
                 {item.owned ? (
                   <span className="mt-2 block rounded-lg bg-white/5 py-2 text-center text-[11px] text-emerald-300">عندك ✓</span>
+                ) : item.soldOut ? (
+                  <span className="mt-2 block rounded-lg bg-white/5 py-2 text-center text-[11px] text-white/40">خلص</span>
                 ) : item.tierLocked ? (
                   <Link href="/premium" className="mt-2 block rounded-lg border border-gold-400/30 py-2 text-center text-[11px] text-gold-300">
                     لأعضاء {item.minTier}

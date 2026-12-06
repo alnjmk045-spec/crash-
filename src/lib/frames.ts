@@ -84,6 +84,14 @@ export const FRAMES: FrameDef[] = [
     unlockHintAr: 'متاح في متجر النقاط'
   },
   {
+    code: 'relic',
+    nameAr: 'إطار الأثر',
+    nameEn: 'Relic frame',
+    ring: 'from-amber-200 via-orange-500 to-rose-700',
+    unlock: { kind: 'purchase' },
+    unlockHintAr: 'إصدار محدود في متجر النقاط'
+  },
+  {
     code: 'royal',
     nameAr: 'إطار رويال',
     nameEn: 'Royal frame',
