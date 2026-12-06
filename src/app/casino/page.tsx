@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { PageHero } from '@/components/PageHero';
 import { SlugArt } from '@/components/casino/SlugArt';
-import { TILE_ART } from '@/lib/casino/art';
+import { LOBBY_ART, TILE_ART } from '@/lib/casino/art';
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { getCurrentUser } from '@/lib/auth';
@@ -90,6 +90,8 @@ export default async function CasinoLobby() {
             </div>
           )}
       </PageHero>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={LOBBY_ART.mobile} alt="" className="casino-lobby-art" loading="lazy" decoding="async" />
       </div>
 
       {!enabled && (
