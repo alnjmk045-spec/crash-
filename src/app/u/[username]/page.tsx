@@ -31,6 +31,9 @@ export default async function ProfilePage({ params }: { params: { username: stri
   if (!user) notFound();
   // Seeded demo accounts are fixtures, not people: they have no public page.
   if (isSeedAccount(user)) notFound();
+  // Neither does a deactivated account. A test sign-up we retired is gone for
+  // everyone holding the link, not just missing from the sitemap.
+  if (user.status !== 'ACTIVE') notFound();
 
   const isMe = me?.id === user.id;
   // A member can make their profile private; only they see it then.

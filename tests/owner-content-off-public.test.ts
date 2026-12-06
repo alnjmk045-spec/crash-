@@ -61,3 +61,23 @@ describe('a direct link does not open the owner\'s posts', () => {
     expect(load).toContain('return null');
   });
 });
+
+describe('a deactivated account has no public page', () => {
+  it('the profile page answers not-found for anything but an active account', () => {
+    const page = read('src/app/u/[username]/page.tsx');
+    expect(page).toContain("if (user.status !== 'ACTIVE') notFound();");
+  });
+
+  it('the profile API does too', () => {
+    const route = read('src/app/api/users/[username]/route.ts');
+    expect(route).toContain("user.status !== 'ACTIVE'");
+  });
+
+  it('and the shared author rule drops it from every feed', () => {
+    const lib = read('src/lib/videos.ts');
+    const block = lib.slice(lib.indexOf('export const PUBLIC_AUTHOR'), lib.indexOf('export function visibilityWhere'));
+    expect(block).toContain("status: 'ACTIVE'");
+    const fn = lib.slice(lib.indexOf('export function isPublicAuthor'));
+    expect(fn).toContain("user.status !== 'ACTIVE'");
+  });
+});

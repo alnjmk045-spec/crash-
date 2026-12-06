@@ -64,6 +64,11 @@ export default function RegisterPage() {
    */
   function validate() {
     const next: Record<string, string> = {};
+    // The display name is optional — a blank one becomes the username — but a
+    // one-letter one is rejected by the server, so catch it here.
+    if (form.displayName.trim() && form.displayName.trim().length < 2) {
+      next.displayName = 'الاسم الظاهر حرفان على الأقل.';
+    }
     if (!form.username.trim()) next.username = 'اسم المستخدم مطلوب.';
     else if (form.username.trim().length < 3) next.username = 'اسم المستخدم 3 أحرف على الأقل.';
     if (!form.email.trim()) next.email = 'البريد الإلكتروني مطلوب.';
@@ -124,7 +129,9 @@ export default function RegisterPage() {
 
         <form onSubmit={submit} noValidate className="mt-6 space-y-4">
           <div>
-            <label className="label">الاسم الظاهر</label>
+            <label className="label">
+              الاسم الظاهر <span className="text-white/35">(اختياري)</span>
+            </label>
             <input
               value={form.displayName}
               onChange={(e) => set('displayName', e.target.value)}
@@ -132,6 +139,10 @@ export default function RegisterPage() {
               placeholder="اسمك"
               maxLength={40}
             />
+            <p className="mt-1 text-[11px] text-white/40">
+              لو سيبتها فاضية، هنستخدم اسم المستخدم زي ما هو.
+            </p>
+            {fields.displayName && <p className="mt-1 text-[11px] font-semibold text-red-300">{fields.displayName}</p>}
           </div>
           <div>
             <label className="label">اسم المستخدم</label>

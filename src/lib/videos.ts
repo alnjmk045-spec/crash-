@@ -2,7 +2,9 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from './db';
 
 export const videoInclude = {
-  author: { select: { id: true, username: true, role: true, equippedFrame: true, profile: true } }
+  author: {
+    select: { id: true, username: true, role: true, isRoot: true, status: true, equippedFrame: true, profile: true }
+  }
 } satisfies Prisma.VideoInclude;
 
 export type VideoWithAuthor = Prisma.VideoGetPayload<{ include: typeof videoInclude }>;
@@ -60,14 +62,21 @@ export const OWNER_SELF_USERNAMES = ['zoz'];
 export const PUBLIC_AUTHOR: Prisma.UserWhereInput = {
   role: { notIn: ['STAFF', 'ROOT_ADMIN'] },
   isRoot: false,
-  username: { notIn: OWNER_SELF_USERNAMES }
+  username: { notIn: OWNER_SELF_USERNAMES },
+  // A deactivated account — a test sign-up we retired, a suspended member — has
+  // no public content anywhere: feed, profile, channel, search or sitemap.
+  status: 'ACTIVE'
 };
 
 /** Same rule as PUBLIC_AUTHOR, for a user row already in hand. */
 export function isPublicAuthor(
-  user: { role?: string | null; isRoot?: boolean | null; username?: string | null } | null | undefined
+  user:
+    | { role?: string | null; isRoot?: boolean | null; username?: string | null; status?: string | null }
+    | null
+    | undefined
 ): boolean {
   if (!user) return false;
+  if (user.status && user.status !== 'ACTIVE') return false;
   if (user.isRoot) return false;
   if (user.role === 'STAFF' || user.role === 'ROOT_ADMIN') return false;
   if (user.username && OWNER_SELF_USERNAMES.includes(user.username)) return false;

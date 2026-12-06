@@ -16,7 +16,7 @@ export async function GET(_req: Request, { params }: Params) {
       where: { username: params.username },
       include: { profile: true, _count: { select: { videos: true, followsTo: true, followsFrom: true } } }
     });
-    if (!user || user.status === 'DELETED') throw new ApiError(404, 'المستخدم غير موجود', 'NOT_FOUND');
+    if (!user || user.status !== 'ACTIVE') throw new ApiError(404, 'المستخدم غير موجود', 'NOT_FOUND');
 
     const isMe = viewer?.id === user.id;
     const [videos, isFollowing, totalLikes] = await Promise.all([
