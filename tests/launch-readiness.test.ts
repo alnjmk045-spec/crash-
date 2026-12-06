@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 
 /**
  * The launch-readiness pass at 390 as a brand-new visitor. Each block here is
@@ -157,9 +157,17 @@ describe('the club play surface is a game, not a settings page', () => {
 
 describe('empty destinations stay out of the navigation', () => {
   const shell = read('src/components/Shell.tsx');
-  it('has no store or coupons entry', () => {
-    expect(shell).not.toContain("href: '/store'");
+  it('has no coupons entry', () => {
     expect(shell).not.toContain("href: '/coupons'");
+  });
+  // The store, clubs, partners and verification are real pages now, so they may
+  // sit in the shell — but only while the page behind them exists.
+  it('links only destinations that have a page', () => {
+    for (const href of ['/store', '/clubs', '/partner', '/verify']) {
+      if (shell.includes(`href: '${href}'`)) {
+        expect(existsSync(`src/app${href}/page.tsx`)).toBe(true);
+      }
+    }
   });
 });
 

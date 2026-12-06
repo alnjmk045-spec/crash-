@@ -274,6 +274,10 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
       { href: '/account/transactions', label: t.transactions, group: shortcuts, icon: ICON.history },
       { href: '/premium', label: t.premium, group: shortcuts, icon: ICON.crown },
       { href: '/advertise', label: lang === 'ar' ? 'أعلن معانا' : 'Advertise with us', group: shortcuts, icon: ICON.crown },
+      { href: '/store', label: lang === 'ar' ? 'المتجر' : 'Store', group: shortcuts, icon: ICON.crown },
+      { href: '/partner', label: lang === 'ar' ? 'برنامج الشركاء' : 'Partner program', group: shortcuts, icon: ICON.crown },
+      { href: '/clubs', label: lang === 'ar' ? 'النوادي' : 'Clubs', group: shortcuts, icon: ICON.crown },
+      { href: '/verify', label: lang === 'ar' ? 'التوثيق' : 'Get verified', group: shortcuts, icon: ICON.crown },
       { href: '/contest', label: t.contest, group: shortcuts, icon: ICON.crown },
       ...(isStaff ? [{ href: '/admin', label: t.admin, group: shortcuts, icon: ICON.gear }] : [])
     ];
@@ -697,6 +701,9 @@ const FOOTER_LINKS = [
   { href: '/wallet', ar: 'المحفظة', en: 'Wallet' },
   { href: '/vip', ar: 'VIP', en: 'VIP' },
   { href: '/premium', ar: 'الباقات', en: 'Plans' },
+  { href: '/store', ar: 'المتجر', en: 'Store' },
+  { href: '/partner', ar: 'الشركاء', en: 'Partners' },
+  { href: '/clubs', ar: 'النوادي', en: 'Clubs' },
   { href: '/advertise', ar: 'أعلن معانا', en: 'Advertise' },
   { href: '/invite', ar: 'ادعُ أصدقاءك', en: 'Invite' },
   { href: '/support', ar: 'الدعم', en: 'Support' }

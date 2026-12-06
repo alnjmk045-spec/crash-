@@ -11,6 +11,7 @@ import { AdSlot } from '@/components/AdSlot';
 import SponsoredAd from '@/components/SponsoredAd';
 import { AdSenseUnit } from '@/components/AdSense';
 import { AdsterraNativeBanner } from '@/components/Adsterra';
+import { rankTrending } from '@/lib/trending';
 import { getChipBalance } from '@/lib/chips';
 import { fmt } from '@/lib/utils';
 import { NOT_DEMO_ACCOUNT } from '@/lib/seed-accounts';
@@ -29,7 +30,7 @@ export default async function HomePage() {
         where: visibilityWhere(me?.id),
         include: videoInclude,
         orderBy: [{ viewCount: 'desc' }, { likeCount: 'desc' }],
-        take: 8
+        take: 24
       }),
       prisma.video.findMany({
         where: visibilityWhere(me?.id),
@@ -58,7 +59,7 @@ export default async function HomePage() {
     : [usersCount, videosCount, creatorsCount];
 
   const [trendingView, latestView] = await Promise.all([
-    decorateForViewer(trending, me?.id),
+    rankTrending(trending, 8).then((t) => decorateForViewer(t, me?.id)),
     decorateForViewer(latest, me?.id)
   ]);
 
@@ -78,6 +79,10 @@ export default async function HomePage() {
     { href: '/premium', label: c.aPlans, icon: ICON.plans },
     { href: '/invite', label: c.aInvite, icon: ICON.invite },
     { href: '/ads', label: c.aAds, icon: ICON.ads },
+    { href: '/store', label: lang === 'ar' ? 'المتجر' : 'Store', icon: ICON.plans, hot: true },
+    { href: '/partner', label: lang === 'ar' ? 'الشركاء' : 'Partners', icon: ICON.invite },
+    { href: '/clubs', label: lang === 'ar' ? 'النوادي' : 'Clubs', icon: ICON.vip },
+    { href: '/verify', label: lang === 'ar' ? 'التوثيق' : 'Verified', icon: ICON.support },
     { href: '/advertise', label: lang === 'ar' ? 'أعلن معانا' : 'Advertise', icon: ICON.ads },
     { href: '/studio', label: c.aStudio, icon: ICON.studio },
     { href: '/support', label: c.aSupport, icon: ICON.support },
