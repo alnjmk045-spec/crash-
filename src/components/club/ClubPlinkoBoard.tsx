@@ -100,6 +100,11 @@ export function ClubPlinkoBoard({ rows, risk, result, busy, lang, onDrop, canDro
           {ball && <circle cx={ball.x} cy={ball.y} r="1.9" className="club-plinko-ball" />}
         </svg>
 
+        {/* Seventeen buckets across a 390 screen leave about nineteen pixels
+            each, so the row carries the numbers alone and the sign is named
+            once: a cell that clipped its own "x" made the two biggest payouts
+            read as flat numbers. */}
+        <div className="club-plinko-legend">{ar ? 'المضاعف ×' : 'Multiplier ×'}</div>
         <div className="club-plinko-buckets">
           {table.map((m, i) => (
             <span
@@ -107,19 +112,10 @@ export function ClubPlinkoBoard({ rows, risk, result, busy, lang, onDrop, canDro
               className="club-plinko-bucket"
               data-hot={m >= 5 ? '1' : m >= 1 ? '2' : '0'}
               data-landed={landed === i ? '1' : '0'}
-              // A long payout keeps its whole label, multiplication sign
-              // included, by taking one step down in type on the cells that
-              // need it instead of clipping the two end buckets.
-              style={m >= 100 ? { fontSize: '0.86em' } : m >= 10 ? { fontSize: '0.94em' } : undefined}
+              // A wide table takes one step down in type so no cell clips.
+              style={table.length >= 17 ? { fontSize: '10px' } : undefined}
             >
-              {m ? (
-                <>
-                  {m}
-                  <span className="club-plinko-x">×</span>
-                </>
-              ) : (
-                '—'
-              )}
+              {m ? m : '—'}
             </span>
           ))}
         </div>
