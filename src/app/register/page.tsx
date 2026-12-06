@@ -88,7 +88,7 @@ export default function RegisterPage() {
       <Logo />
       <div className="panel mt-6 w-full p-6 sm:p-8">
         <h1 className="heading text-center">إنشاء حساب</h1>
-        <p className="muted mt-1 text-center">Create your FORTRESS account</p>
+        <p className="muted mt-1 text-center">أنشئ حسابك على FORTRESS</p>
 
         <p className="mt-3 rounded-xl border border-gold-500/30 bg-gold-500/10 px-4 py-3 text-center text-xs leading-relaxed text-gold-200">
           🎁 <span className="font-bold">{POINTS_RULES.SIGNUP_BONUS} نقطة ترحيبية</span> بتتضاف لرصيدك بمجرد إنشاء الحساب
@@ -103,7 +103,7 @@ export default function RegisterPage() {
 
         <form onSubmit={submit} className="mt-6 space-y-4">
           <div>
-            <label className="label">الاسم الظاهر / Display name</label>
+            <label className="label">الاسم الظاهر</label>
             <input
               value={form.displayName}
               onChange={(e) => set('displayName', e.target.value)}
@@ -113,7 +113,7 @@ export default function RegisterPage() {
             />
           </div>
           <div>
-            <label className="label">اسم المستخدم / Username</label>
+            <label className="label">اسم المستخدم</label>
             <input
               required
               value={form.username}
@@ -127,7 +127,7 @@ export default function RegisterPage() {
             <p className="mt-1 text-[10px] text-white/30">3–24 حرفًا إنجليزيًا أو رقمًا أو _</p>
           </div>
           <div>
-            <label className="label">البريد الإلكتروني / Email</label>
+            <label className="label">البريد الإلكتروني</label>
             <input
               type="email"
               required
@@ -139,7 +139,7 @@ export default function RegisterPage() {
             />
           </div>
           <div>
-            <label className="label">كلمة المرور / Password</label>
+            <label className="label">كلمة المرور</label>
             <input
               type="password"
               required
@@ -152,7 +152,7 @@ export default function RegisterPage() {
           </div>
 
           <div>
-            <label className="label">الدولة / Country</label>
+            <label className="label">الدولة</label>
             <CountrySelect value={country} onChange={setCountry} detected={geo.detected} />
             <p className="mt-1 text-[10px] leading-relaxed text-white/30">
               تظهر علامة دولتك بجانب اسمك في كل مكان. تغييرها لا يخفي الدولة الحقيقية لاتصالك.

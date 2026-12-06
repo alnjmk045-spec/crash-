@@ -15,7 +15,8 @@ const createSchema = z.object({
   name: z.string().trim().min(2).max(120),
   email: z.string().email().max(200).optional(),
   phone: z.string().trim().max(40).optional(),
-  commissionBps: z.number().int().min(0).max(3000).default(500),
+  // Commission is not part of agent creation: a new agent is created at zero,
+  // and the commission maths is left exactly as it is.
   password: z.string().min(8).max(200).optional()
 });
 
@@ -79,7 +80,7 @@ export async function POST(req: Request) {
         name: body.name,
         email: body.email ?? null,
         phone: body.phone ?? null,
-        commissionBps: body.commissionBps,
+        commissionBps: 0,
         passwordHash: await hashAgentPassword(plain)
       }
     });
@@ -89,7 +90,7 @@ export async function POST(req: Request) {
       action: 'CLUB_AGENT_CREATED',
       targetType: 'ClubAgent',
       targetId: agent.id,
-      meta: { code: agent.code, commissionBps: agent.commissionBps }
+      meta: { code: agent.code }
     });
     // The generated password is returned exactly once so the owner can hand it
     // to the agent. It is never stored in plain text or written to the audit log.

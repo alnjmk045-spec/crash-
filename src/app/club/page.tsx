@@ -101,9 +101,6 @@ export default async function ClubHome() {
               </Link>
             </>
           )}
-          <Link href="/club/agent" className="club-btn club-btn-ghost">
-            {ar ? 'دخول الوكلاء' : 'Agent sign-in'}
-          </Link>
         </div>
         <p style={{ marginBlockStart: 18, fontSize: 11.5, color: 'var(--c-faint)' }}>
           {clubMode() === 'LIVE'

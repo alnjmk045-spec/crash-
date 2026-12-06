@@ -66,8 +66,9 @@ export function ClubShell({ lang, account, wallet, agent, mode, children }: Prop
     { href: '/club/deposit', label: t.deposit },
     { href: '/club/withdraw', label: t.withdraw },
     { href: '/club/tournaments', label: t.tournaments },
-    { href: '/club/account', label: t.account },
-    { href: '/club/agent', label: t.agent }
+    { href: '/club/account', label: t.account }
+    // The public agent entry stays out until the marketing agent is built: it
+    // pointed at the cash-agent login, which is not a visitor's door.
   ];
 
   async function signOut() {

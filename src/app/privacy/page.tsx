@@ -1,3 +1,4 @@
+import { cookies } from 'next/headers';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -11,6 +12,9 @@ import { LEADERBOARD_ENABLED } from '@/lib/feature-flags';
 const updated = '2026-01-01';
 
 export default function PrivacyPage() {
+  // The English copy is for the English site: an Arabic reader should not
+  // meet an English section in the middle of an Arabic legal page.
+  const ar = cookies().get('fortress_lang')?.value !== 'en';
   return (
     <div className="container-fx py-10">
       <article className="panel mx-auto max-w-3xl p-6 sm:p-10">
@@ -181,33 +185,37 @@ export default function PrivacyPage() {
             </p>
           </section>
 
-          <hr className="border-white/10" />
+          {!ar && (
+            <>
+  <hr className="border-white/10" />
 
-          <section dir="ltr" className="text-left">
-            <h2 className="text-lg font-bold text-white">Privacy Policy (English)</h2>
-            <p>
-              FORTRESS is a bilingual social and entertainment platform. We collect the account
-              data you provide (username, email, hashed password, display name, avatar, and the
-              content you post), technical data collected automatically (truncated IP address,
-              browser and device type, pages visited, cookie identifiers), and in-platform usage
-              data (points ledger, watch and like history, game sessions). We use this data to
-              operate the service, secure accounts, prevent fraud and abuse, measure performance,
-              and comply with law.
-            </p>
-            <p>
-              We use strictly necessary cookies for authentication and language preference.
-              Third-party vendors, including Google, use cookies to serve ads based on your prior
-              visits to this website or other websites. Google&apos;s use of advertising cookies
-              enables it and its partners to serve ads to you based on your visit to our site
-              and/or other sites on the Internet. You may opt out of personalised advertising by
-              visiting Google Ads Settings or www.aboutads.info. We do not sell personal data; we
-              share it only with service providers (hosting, database, video storage, email, push
-              notifications) and where legally required. You may request access, correction,
-              deletion, restriction, portability, or withdraw consent at any time via our contact
-              page. The platform is not intended for children under 13. We may update this policy
-              and will post the revised version on this page.
-            </p>
-          </section>
+            <section dir="ltr" className="text-left">
+              <h2 className="text-lg font-bold text-white">Privacy Policy (English)</h2>
+              <p>
+                FORTRESS is a bilingual social and entertainment platform. We collect the account
+                data you provide (username, email, hashed password, display name, avatar, and the
+                content you post), technical data collected automatically (truncated IP address,
+                browser and device type, pages visited, cookie identifiers), and in-platform usage
+                data (points ledger, watch and like history, game sessions). We use this data to
+                operate the service, secure accounts, prevent fraud and abuse, measure performance,
+                and comply with law.
+              </p>
+              <p>
+                We use strictly necessary cookies for authentication and language preference.
+                Third-party vendors, including Google, use cookies to serve ads based on your prior
+                visits to this website or other websites. Google&apos;s use of advertising cookies
+                enables it and its partners to serve ads to you based on your visit to our site
+                and/or other sites on the Internet. You may opt out of personalised advertising by
+                visiting Google Ads Settings or www.aboutads.info. We do not sell personal data; we
+                share it only with service providers (hosting, database, video storage, email, push
+                notifications) and where legally required. You may request access, correction,
+                deletion, restriction, portability, or withdraw consent at any time via our contact
+                page. The platform is not intended for children under 13. We may update this policy
+                and will post the revised version on this page.
+              </p>
+            </section>
+            </>
+          )}
         </div>
       </article>
     </div>

@@ -15,7 +15,27 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const schema = z.object({
-  game: z.enum(['ROULETTE', 'BACCARAT', 'CRASH', 'DICE', 'MINES', 'PLINKO', 'WHEEL', 'DRAGON_TIGER', 'SIC_BO']),
+  // Every one-shot game the engine settles. Blackjack is not here on purpose:
+  // it has its own multi-step routes. This list drifting out of step with the
+  // engine is what made slots, limbo, tower, hi-lo, craps and poker answer
+  // "Invalid input" on a valid stake.
+  game: z.enum([
+    'ROULETTE',
+    'BACCARAT',
+    'CRASH',
+    'DICE',
+    'MINES',
+    'PLINKO',
+    'WHEEL',
+    'DRAGON_TIGER',
+    'SIC_BO',
+    'LIMBO',
+    'TOWER',
+    'HILO',
+    'CRAPS',
+    'POKER',
+    'SLOTS'
+  ]),
   stake: z.number().int().positive(),
   params: z.record(z.unknown()).optional(),
   requestId: z.string().min(8).max(64),

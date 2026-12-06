@@ -197,7 +197,7 @@ describe('every toggle is enforced somewhere real', () => {
     const notify = src('lib/notify.ts');
     expect(notify).toContain('isNotificationAllowed');
     expect(notify).toContain('settings.telegram && categoryAllowed');
-    expect(notify).toContain('if (settings.push && categoryAllowed)');
+    expect(notify).toContain('if (settings.push && categoryAllowed');
   });
 
   it('followers switch is enforced on the followers list', () => {

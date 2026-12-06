@@ -12,6 +12,13 @@ import { ClubPlinkoBoard } from '@/components/club/ClubPlinkoBoard';
 import { ClubMinesBoard } from '@/components/club/ClubMinesBoard';
 import { pickOneShotRound } from '@/lib/club/round-payload';
 import { demoPress, msToReach, multiplierAt, startDemoRound, toCents, type DemoRound } from '@/lib/club/crash-demo';
+import {
+  blackjackAction,
+  blackjackValue,
+  cardLabel,
+  dealBlackjack,
+  type BlackjackState
+} from '@/lib/club/games';
 
 type Game = {
   slug: string;
@@ -116,6 +123,10 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
   // before the round is over.
   const demoRound = useRef<DemoRound | null>(null);
   const demoTimer = useRef<number | null>(null);
+  // A demo blackjack hand is dealt and played in the browser with the same
+  // engine the server uses: no round row, no wallet, no request. Signed-in
+  // players who leave demo off still play the real, server-settled hand.
+  const bjDemoState = useRef<BlackjackState | null>(null);
 
   const params = useMemo(() => {
     switch (game.game) {
@@ -333,8 +344,35 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
 
   async function bjDeal() {
     setError(null);
-    setBusy(true);
     sfxTick();
+    if (!signedIn || demo) {
+      // Browser-side demo: the visitor never hits the sign-in gate.
+      const floats = Array.from({ length: 96 }, () => Math.random());
+      const { state, result } = dealBlackjack(floats, stake);
+      bjDemoState.current = state.done ? null : state;
+      setBj({
+        id: 'demo',
+        player: state.player.map(cardLabel),
+        dealer: state.dealer.map(cardLabel),
+        done: state.done,
+        value: blackjackValue(state.player).total
+      });
+      setResult(
+        result
+          ? {
+              payout: result.payout,
+              multiplier: result.multiplier,
+              outcome: { ...result.outcome, demo: true }
+            }
+          : null
+      );
+      if (result) {
+        if (result.payout > 0) sfxWin();
+        else sfxLose();
+      }
+      return;
+    }
+    setBusy(true);
     try {
       const res = await api<{ round: { id: string; outcome: Record<string, unknown> } }>('/api/club/play/blackjack', {
         method: 'POST',
@@ -359,6 +397,27 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
   async function bjAct(action: 'hit' | 'stand' | 'double') {
     if (!bj) return;
     setError(null);
+    if (bjDemoState.current) {
+      const { state, result } = blackjackAction(bjDemoState.current, action);
+      bjDemoState.current = state.done ? null : state;
+      setBj({
+        id: 'demo',
+        player: state.player.map(cardLabel),
+        dealer: state.dealer.map(cardLabel),
+        done: state.done,
+        value: blackjackValue(state.player).total
+      });
+      if (result) {
+        setResult({
+          payout: result.payout,
+          multiplier: result.multiplier,
+          outcome: { ...result.outcome, demo: true }
+        });
+        if (result.payout > 0) sfxWin();
+        else sfxLose();
+      }
+      return;
+    }
     setBusy(true);
     try {
       const res = await api<{ round: { payout: number; multiplier: number; outcome: Record<string, unknown> } }>(
@@ -433,6 +492,7 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
           className="club-board"
           data-game={game.game}
           data-busy={busy ? '1' : undefined}
+          data-idle={!result && !isMines && !isPlinko && !isCrash && !isBlackjack ? '1' : undefined}
           data-tone={result ? (result.payout > 0 ? 'win' : 'lose') : undefined}
         >
           {isMines ? (
@@ -516,9 +576,84 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
               )}
             </>
           ) : (
-            <ResultStage result={result} game={game.game} lang={lang} currency={currency} busy={busy} />
+            <ResultStage
+              result={result}
+              game={game.game}
+              lang={lang}
+              currency={currency}
+              busy={busy}
+              recent={log.map((r) => r.multiplier).slice(0, 8)}
+            />
           )}
         </div>
+
+          <div className="club-panel" style={{ marginBlockStart: 14 }} hidden={isCrash && !signedIn}>
+            <h3>{ar ? 'الرهان' : 'Stake'}</h3>
+            <p className="club-hint">
+              {ar ? 'الحد ' : 'Limits '}
+              {/* One left-to-right run for the pair, in the club's own unit, so the
+                  two amounts keep their order and the currency reads once. */}
+              <span dir="ltr" style={{ display: 'inline-flex', gap: 4, alignItems: 'baseline', unicodeBidi: 'isolate' }}>
+                <Amt cents={game.minBet} currency={currency} ar={ar} />
+                <span aria-hidden>–</span>
+                <Amt cents={game.maxBet} currency={currency} ar={ar} />
+              </span>
+            </p>
+            <input
+              className="club-input"
+              type="number"
+              dir="ltr"
+              inputMode="decimal"
+              min={game.minBet / 100}
+              max={game.maxBet / 100}
+              step={1}
+              value={stake / 100}
+              onChange={(e) => setStake(Math.max(0, Math.round((Number(e.target.value) || 0) * 100)))}
+              aria-label={ar ? 'قيمة الرهان' : 'Stake amount'}
+            />
+            <div className="club-chip-row" style={{ marginBlockStart: 10 }}>
+              {CHIPS.map((c) => (
+                <button key={c} type="button" className="club-chip" onClick={() => setStake(c)}>
+                  {c / 100}
+                </button>
+              ))}
+            </div>
+            {/* The stake and the play action sit together, under the board, so the
+                player never presses Play before they have set a stake. */}
+            {!isCrash && !isPlinko && (
+              <button
+                type="button"
+                className="club-btn club-btn-gold"
+                style={{ width: '100%', marginBlockStart: 12 }}
+                onClick={play}
+                disabled={busy || !game.enabled}
+              >
+                {busy ? (ar ? 'جارٍ اللعب…' : 'Playing…') : ar ? 'العب' : 'Play'}
+              </button>
+            )}
+            {signedIn && (
+              <div style={{ marginBlockStart: 14, fontSize: 12, color: 'var(--c-dim)' }}>
+                {ar ? 'رصيد المحفظة' : 'Wallet balance'}:{' '}
+                <b style={{ color: 'var(--c-gold-hi)' }}>
+                  <Amt cents={bal} currency={currency} ar={ar} />
+                </b>
+              </div>
+            )}
+            {signedIn && game.demoEnabled && (
+              <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginBlockStart: 12, fontSize: 12 }}>
+                <input type="checkbox" checked={demo} onChange={(e) => setDemo(e.target.checked)} />
+                {ar ? 'وضع تجريبي (بدون رصيد)' : 'Demo mode (no balance used)'}
+              </label>
+            )}
+            {!signedIn && (
+              <div className="club-alert" style={{ marginBlockStart: 12 }}>
+                {ar ? 'أنت تلعب تجريبيًا. ' : 'You are playing demo. '}
+                <Link href="/club/register" style={{ color: 'var(--c-gold)' }}>
+                  {ar ? 'افتح حسابًا' : 'Open an account'}
+                </Link>
+              </div>
+            )}
+          </div>
 
         <div className="club-panel" style={{ marginBlockStart: 14 }} hidden={isCrash}>
           {isBlackjack ? (
@@ -595,74 +730,6 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
 
       <aside style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div className="club-panel">
-          <h3>{ar ? 'الرهان' : 'Stake'}</h3>
-          <p className="club-hint">
-            {ar ? 'الحد ' : 'Limits '}
-            {/* One left-to-right run for the pair, in the club's own unit, so the
-                two amounts keep their order and the currency reads once. */}
-            <span dir="ltr" style={{ display: 'inline-flex', gap: 4, alignItems: 'baseline', unicodeBidi: 'isolate' }}>
-              <Amt cents={game.minBet} currency={currency} ar={ar} />
-              <span aria-hidden>–</span>
-              <Amt cents={game.maxBet} currency={currency} ar={ar} />
-            </span>
-          </p>
-          <input
-            className="club-input"
-            type="number"
-            dir="ltr"
-            inputMode="decimal"
-            min={game.minBet / 100}
-            max={game.maxBet / 100}
-            step={1}
-            value={stake / 100}
-            onChange={(e) => setStake(Math.max(0, Math.round((Number(e.target.value) || 0) * 100)))}
-            aria-label={ar ? 'قيمة الرهان' : 'Stake amount'}
-          />
-          <div className="club-chip-row" style={{ marginBlockStart: 10 }}>
-            {CHIPS.map((c) => (
-              <button key={c} type="button" className="club-chip" onClick={() => setStake(c)}>
-                {c / 100}
-              </button>
-            ))}
-          </div>
-          {/* The stake and the play action sit together, under the board, so the
-              player never presses Play before they have set a stake. */}
-          {!isCrash && !isPlinko && (
-            <button
-              type="button"
-              className="club-btn club-btn-gold"
-              style={{ width: '100%', marginBlockStart: 12 }}
-              onClick={play}
-              disabled={busy || !game.enabled}
-            >
-              {busy ? (ar ? 'جارٍ اللعب…' : 'Playing…') : ar ? 'العب' : 'Play'}
-            </button>
-          )}
-          {signedIn && (
-            <div style={{ marginBlockStart: 14, fontSize: 12, color: 'var(--c-dim)' }}>
-              {ar ? 'رصيد المحفظة' : 'Wallet balance'}:{' '}
-              <b style={{ color: 'var(--c-gold-hi)' }}>
-                <Amt cents={bal} currency={currency} ar={ar} />
-              </b>
-            </div>
-          )}
-          {signedIn && game.demoEnabled && (
-            <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginBlockStart: 12, fontSize: 12 }}>
-              <input type="checkbox" checked={demo} onChange={(e) => setDemo(e.target.checked)} />
-              {ar ? 'وضع تجريبي (بدون رصيد)' : 'Demo mode (no balance used)'}
-            </label>
-          )}
-          {!signedIn && (
-            <div className="club-alert" style={{ marginBlockStart: 12 }}>
-              {ar ? 'أنت تلعب تجريبيًا. ' : 'You are playing demo. '}
-              <Link href="/club/register" style={{ color: 'var(--c-gold)' }}>
-                {ar ? 'افتح حسابًا' : 'Open an account'}
-              </Link>
-            </div>
-          )}
-        </div>
-
-        <div className="club-panel">
           <h3>{ar ? 'سجل الجولات' : 'Round history'}</h3>
           <div className="club-log" style={{ marginBlockStart: 10 }}>
             {log.length === 0 ? (
@@ -724,13 +791,15 @@ function ResultStage({
   game,
   lang,
   currency,
-  busy
+  busy,
+  recent
 }: {
   result: Round | null;
   game: string;
   lang: Lang;
   currency: string;
   busy: boolean;
+  recent: number[];
 }) {
   const ar = lang === 'ar';
   if (!result) {
@@ -743,12 +812,26 @@ function ResultStage({
         </div>
       );
     }
+    // No round yet: carry this game's own last results, not a decorative box
+    // with an instruction in it.
     return (
-      <div style={{ textAlign: 'center' }}>
-        <div style={{ fontSize: 52, opacity: 0.35 }}>◇</div>
-        <p className="club-card-sub" style={{ marginTop: 10 }}>
-          {ar ? 'اضبط الرهان ثم اضغط العب' : 'Set your stake, then press Play'}
-        </p>
+      <div className="club-idle">
+        <div className="club-card-sub">{ar ? 'آخر الجولات' : 'Recent rounds'}</div>
+        {recent.length > 0 ? (
+          <div className="club-idle-chips">
+            {recent.map((m, i) => (
+              <span key={i} className="club-chip" data-on={m > 0 ? 'true' : 'false'}>
+                {m > 0 ? `${m.toFixed(2)}×` : '—'}
+              </span>
+            ))}
+          </div>
+        ) : (
+          <p className="club-idle-line">
+            {ar
+              ? 'أول جولة لك في هذه اللعبة. الرهان والزر تحته مباشرة.'
+              : 'Your first round here. Stake and Play sit right below.'}
+          </p>
+        )}
       </div>
     );
   }

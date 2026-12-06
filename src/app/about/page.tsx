@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { cookies } from 'next/headers';
 
 export const metadata: Metadata = {
   title: 'من نحن · About',
@@ -8,6 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function AboutPage() {
+  // The English copy is for the English site only: an Arabic reader should not
+  // meet an English block in the middle of an Arabic page.
+  const ar = cookies().get('fortress_lang')?.value !== 'en';
   return (
     <div className="container-fx py-10">
       <article className="panel mx-auto max-w-3xl p-6 sm:p-10">
@@ -65,10 +69,12 @@ export default function AboutPage() {
             . نقرأ كل رسالة ونحاول الرد خلال يومين عمل.
           </p>
 
-          <hr className="border-white/10" />
+          {!ar && (
+            <>
+              <hr className="border-white/10" />
 
-          <div dir="ltr" className="text-left">
-            <h2 className="text-lg font-bold text-white">About FORTRESS (English)</h2>
+              <div dir="ltr" className="text-left">
+                <h2 className="text-lg font-bold text-white">About FORTRESS (English)</h2>
             <p>
               FORTRESS is a bilingual Arabic/English platform that combines short-form video,
               light entertainment games played with points, and a community of creators and
@@ -78,9 +84,11 @@ export default function AboutPage() {
               a transparent points and rewards system; creator analytics; an advertising space;
               and a ticketing support system. We value transparency, security, respect, and
               simplicity, and we build with modern web technology on reliable cloud
-              infrastructure.
-            </p>
-          </div>
+                  infrastructure.
+                </p>
+              </div>
+            </>
+          )}
         </div>
       </article>
     </div>

@@ -12,10 +12,12 @@ const block = (name: string) => {
 };
 
 describe('navigation groups', () => {
-  it('keeps the mobile bar to five clear destinations', () => {
+  it('keeps the mobile bar to real destinations only', () => {
     const mobile = block('MOBILE');
     const hrefs = [...mobile.matchAll(/href: '([^']+)'/g)].map((m) => m[1]);
-    expect(hrefs).toEqual(['/', '/earn', '/rewards', '/store', '/account']);
+    // /store left the bar: it is reachable but empty for a new visitor, and a
+    // bar slot is too expensive for a page with nothing on it.
+    expect(hrefs).toEqual(['/', '/earn', '/rewards', '/account']);
   });
 
   it('has an earn hub and no duplicate quick-rail entries', () => {

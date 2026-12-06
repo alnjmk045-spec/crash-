@@ -1475,3 +1475,22 @@ html[data-a11y-taps='large'] [role='switch'] {
    last lines of the page when it is scrolled all the way down. */
 .fx-footer { padding-bottom: calc(7rem + var(--float-space, 0px)); }
 @media (min-width: 1024px) { .fx-footer { padding-bottom: calc(2rem + var(--float-space, 0px)); } }
+
+/* ── gradient titles must not slice their own glyphs ────────────────────────
+   background-clip: text clips the glyph to the line box, so with a tight
+   line-height the top of a tall glyph and the tail of an Arabic letter get cut
+   flat ("قاعة الألعاب" on /casino, the blackjack and wheel titles, the club
+   hero). The box measured fine; the paint was clipped. Give every gradient
+   title vertical room and let it paint outside the text box. */
+.gold-text,
+.fx-title,
+.fx-casino-tile h3,
+.fx-stat b,
+.fortress-splash__word {
+  padding-block: 0.12em;
+  line-height: 1.3;
+}
+.gold-text,
+.fx-casino-tile h3 {
+  display: inline-block;
+}

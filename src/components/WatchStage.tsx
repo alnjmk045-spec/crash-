@@ -250,7 +250,7 @@ export function WatchStage({ video }: { video: WatchVideo }) {
             <span className="min-w-0">
               <span className="flex items-center gap-1.5">
                 <span className="truncate text-sm font-semibold text-white">{video.author.displayName}</span>
-                {video.author.isCreator && <span className="chip-gold text-[10px]">Creator</span>}
+                {video.author.isCreator && <span className="chip-gold text-[10px]">منشئ</span>}
               </span>
               <span className="block truncate text-[11px] text-white/40">@{video.author.username}</span>
             </span>

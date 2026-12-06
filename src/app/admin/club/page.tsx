@@ -54,6 +54,14 @@ type AgentRow = {
   _count?: { accounts: number; commissions: number };
 };
 
+type AgentMemberRow = {
+  id: string;
+  username: string;
+  country: string;
+  status: string;
+  createdAt: string;
+};
+
 type GameRow = {
   slug: string;
   titleEn: string;
@@ -190,6 +198,14 @@ export default function AdminClubPage() {
   const [accountBusy, setAccountBusy] = useState(false);
   const [newAccount, setNewAccount] = useState({ username: '', email: '', password: '' });
   const [credits, setCredits] = useState<Record<string, { amount: string; reason: string }>>({});
+  // Agents: the create form, the code copy button, and one member list opened at a time.
+  const [newAgent, setNewAgent] = useState({ code: '', name: '', email: '', phone: '' });
+  const [agentBusy, setAgentBusy] = useState(false);
+  const [membersFor, setMembersFor] = useState<{
+    agent: { id: string; code: string; name: string };
+    members: AgentMemberRow[];
+  } | null>(null);
+  const [membersBusy, setMembersBusy] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -387,6 +403,59 @@ export default function AdminClubPage() {
       await load();
     } catch (e) {
       setFlash({ tone: 'bad', text: e instanceof Error ? e.message : 'فشل إعادة التعيين' });
+    }
+  }
+
+  async function createAgent() {
+    setAgentBusy(true);
+    setFlash(null);
+    try {
+      const res = await api<{ agent: { id: string; code: string; name: string }; password?: string }>(
+        '/api/admin/club/agents',
+        {
+          method: 'POST',
+          json: {
+            code: newAgent.code.trim(),
+            name: newAgent.name.trim(),
+            email: newAgent.email.trim() || undefined,
+            phone: newAgent.phone.trim() || undefined
+          }
+        }
+      );
+      setFlash({
+        tone: 'good',
+        text: `تم إنشاء الوكيل ${res.agent.code}. كلمة المرور: ${res.password ?? '—'} (تُعرض مرة واحدة فقط)`
+      });
+      setNewAgent({ code: '', name: '', email: '', phone: '' });
+      await load();
+    } catch (e) {
+      setFlash({ tone: 'bad', text: e instanceof Error ? e.message : 'فشل إنشاء الوكيل' });
+    } finally {
+      setAgentBusy(false);
+    }
+  }
+
+  async function copyAgentCode(code: string) {
+    try {
+      await navigator.clipboard.writeText(code);
+      setFlash({ tone: 'good', text: `تم نسخ الكود ${code}` });
+    } catch {
+      setFlash({ tone: 'bad', text: `تعذّر النسخ التلقائي. الكود: ${code}` });
+    }
+  }
+
+  async function loadMembers(a: AgentRow) {
+    setMembersBusy(true);
+    setFlash(null);
+    try {
+      const res = await api<{ agent: { id: string; code: string; name: string }; members: AgentMemberRow[] }>(
+        `/api/admin/club/agents/members?agentId=${encodeURIComponent(a.id)}`
+      );
+      setMembersFor(res);
+    } catch (e) {
+      setFlash({ tone: 'bad', text: e instanceof Error ? e.message : 'فشل تحميل أعضاء الوكيل' });
+    } finally {
+      setMembersBusy(false);
     }
   }
 
@@ -710,47 +779,171 @@ export default function AdminClubPage() {
       )}
 
       {!loading && !error && tab === 'agents' && (
-        <Panel>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead>
-              <tr>
-                <Th>الكود</Th>
-                <Th>الاسم</Th>
-                <Th>الحالة</Th>
-                <Th>العمولة</Th>
-                <Th>الرصيد</Th>
-                <Th>اللاعبون</Th>
-                <Th>دخول اللوحة</Th>
-                <Th>إجراء</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {agents.map((a) => (
-                <tr key={a.id}>
-                  <Td>{a.code}</Td>
-                  <Td>{a.name}</Td>
-                  <Td>
-                    <Badge tone={tone(a.status)}>{a.status}</Badge>
-                  </Td>
-                  <Td>{(a.commissionBps / 100).toFixed(2)}%</Td>
-                  <Td>{money(a.balance, 'USD')}</Td>
-                  <Td>{a._count?.accounts ?? 0}</Td>
-                  <Td>{a.hasLogin ? 'مفعّل' : 'معطّل'}</Td>
-                  <Td>
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      <button type="button" className="club-btn club-btn-line" onClick={() => toggleAgent(a)}>
-                        {a.status === 'ACTIVE' ? 'إيقاف' : 'تفعيل'}
-                      </button>
-                      <button type="button" className="club-btn club-btn-ghost" onClick={() => resetAgentPassword(a)}>
-                        كلمة مرور
-                      </button>
-                    </div>
-                  </Td>
+        <>
+          <Panel>
+            <div style={{ fontSize: 14, fontWeight: 800, marginBottom: 4 }}>إنشاء وكيل</div>
+            <div style={{ fontSize: 12, opacity: 0.7, marginBottom: 10 }}>
+              وكيل تسويق: كود يدعو به اللاعبين، وترى تحت كل وكيل من سجّل بكوده. لا عمولات ولا أرصدة في هذه الشاشة.
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
+              <div>
+                <div style={{ fontSize: 12, opacity: 0.7, marginBottom: 6 }}>الكود</div>
+                <input
+                  style={inputStyle}
+                  value={newAgent.code}
+                  onChange={(e) => setNewAgent((a) => ({ ...a, code: e.target.value }))}
+                  placeholder="MARKET01"
+                  aria-label="كود الوكيل"
+                />
+              </div>
+              <div>
+                <div style={{ fontSize: 12, opacity: 0.7, marginBottom: 6 }}>الاسم</div>
+                <input
+                  style={inputStyle}
+                  value={newAgent.name}
+                  onChange={(e) => setNewAgent((a) => ({ ...a, name: e.target.value }))}
+                  placeholder="اسم الوكيل"
+                  aria-label="اسم الوكيل"
+                />
+              </div>
+              <div>
+                <div style={{ fontSize: 12, opacity: 0.7, marginBottom: 6 }}>البريد (اختياري)</div>
+                <input
+                  style={inputStyle}
+                  value={newAgent.email}
+                  onChange={(e) => setNewAgent((a) => ({ ...a, email: e.target.value }))}
+                  placeholder="agent@example.com"
+                  aria-label="بريد الوكيل"
+                />
+              </div>
+              <div>
+                <div style={{ fontSize: 12, opacity: 0.7, marginBottom: 6 }}>الهاتف (اختياري)</div>
+                <input
+                  style={inputStyle}
+                  value={newAgent.phone}
+                  onChange={(e) => setNewAgent((a) => ({ ...a, phone: e.target.value }))}
+                  placeholder="01xxxxxxxxx"
+                  aria-label="هاتف الوكيل"
+                />
+              </div>
+            </div>
+            <div style={{ marginTop: 10, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="club-btn club-btn-gold"
+                disabled={agentBusy || newAgent.code.trim().length < 2 || newAgent.name.trim().length < 2}
+                onClick={() => void createAgent()}
+              >
+                إنشاء الوكيل
+              </button>
+              <span style={{ fontSize: 12, opacity: 0.7 }}>
+                تُولَّد كلمة مرور لوحة الوكيل وتُعرض مرة واحدة بعد الإنشاء.
+              </span>
+            </div>
+          </Panel>
+
+          <Panel>
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead>
+                <tr>
+                  <Th>الكود</Th>
+                  <Th>الاسم</Th>
+                  <Th>الحالة</Th>
+                  <Th>اللاعبون</Th>
+                  <Th>دخول اللوحة</Th>
+                  <Th>إجراء</Th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </Panel>
+              </thead>
+              <tbody>
+                {agents.map((a) => (
+                  <tr key={a.id}>
+                    <Td>
+                      <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                        <span style={{ fontFamily: 'monospace', fontWeight: 800 }}>{a.code}</span>
+                        <button
+                          type="button"
+                          className="club-btn club-btn-ghost"
+                          onClick={() => void copyAgentCode(a.code)}
+                          aria-label={`نسخ كود ${a.code}`}
+                        >
+                          نسخ
+                        </button>
+                      </div>
+                    </Td>
+                    <Td>{a.name}</Td>
+                    <Td>
+                      <Badge tone={tone(a.status)}>{a.status}</Badge>
+                    </Td>
+                    <Td>
+                      <button
+                        type="button"
+                        className="club-btn club-btn-line"
+                        disabled={membersBusy}
+                        onClick={() => void loadMembers(a)}
+                      >
+                        {a._count?.accounts ?? 0} لاعب
+                      </button>
+                    </Td>
+                    <Td>{a.hasLogin ? 'مفعّل' : 'معطّل'}</Td>
+                    <Td>
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <button type="button" className="club-btn club-btn-line" onClick={() => toggleAgent(a)}>
+                          {a.status === 'ACTIVE' ? 'إيقاف' : 'تفعيل'}
+                        </button>
+                        <button type="button" className="club-btn club-btn-ghost" onClick={() => resetAgentPassword(a)}>
+                          كلمة مرور
+                        </button>
+                      </div>
+                    </Td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {agents.length === 0 && <div style={{ fontSize: 13, opacity: 0.7, marginTop: 10 }}>لا وكلاء بعد.</div>}
+          </Panel>
+
+          {membersFor && (
+            <Panel>
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginBottom: 10 }}>
+                <div style={{ fontSize: 14, fontWeight: 800 }}>لاعبو الوكيل {membersFor.agent.code}</div>
+                <span style={{ fontSize: 12, opacity: 0.7 }}>
+                  {membersFor.members.length} لاعب سجّل بهذا الكود
+                </span>
+                <button type="button" className="club-btn club-btn-ghost" onClick={() => setMembersFor(null)}>
+                  إغلاق
+                </button>
+              </div>
+              {membersFor.members.length === 0 ? (
+                <div style={{ fontSize: 13, opacity: 0.7 }}>لا أحد سجّل بهذا الكود بعد.</div>
+              ) : (
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                    <thead>
+                      <tr>
+                        <Th>الحساب</Th>
+                        <Th>الدولة</Th>
+                        <Th>الحالة</Th>
+                        <Th>تاريخ التسجيل</Th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {membersFor.members.map((m) => (
+                        <tr key={m.id}>
+                          <Td>{m.username}</Td>
+                          <Td>{m.country}</Td>
+                          <Td>
+                            <Badge tone={tone(m.status)}>{m.status}</Badge>
+                          </Td>
+                          <Td>{new Date(m.createdAt).toLocaleDateString('ar-EG')}</Td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Panel>
+          )}
+        </>
       )}
 
       {!loading && !error && tab === 'payouts' && (

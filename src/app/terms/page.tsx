@@ -1,3 +1,4 @@
+import { cookies } from 'next/headers';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -9,6 +10,9 @@ export const metadata: Metadata = {
 const updated = '2026-01-01';
 
 export default function TermsPage() {
+  // The English copy is for the English site: an Arabic reader should not
+  // meet an English section in the middle of an Arabic legal page.
+  const ar = cookies().get('fortress_lang')?.value !== 'en';
   return (
     <div className="container-fx py-10">
       <article className="panel mx-auto max-w-3xl p-6 sm:p-10">
@@ -115,26 +119,30 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <hr className="border-white/10" />
+          {!ar && (
+            <>
+  <hr className="border-white/10" />
 
-          <section dir="ltr" className="text-left">
-            <h2 className="text-lg font-bold text-white">Terms of Service (English)</h2>
-            <p>
-              By using FORTRESS you agree to these terms and to our Privacy Policy. You must be
-              at least 13 years old to create an account. You are responsible for keeping your
-              credentials secure and for all activity under your account; multiple accounts,
-              automated scripts, or artificial engagement are prohibited. You retain ownership
-              of the content you post and grant us a non-exclusive, worldwide, royalty-free
-              licence to host and display it within the platform. Abusive, hateful, sexually
-              explicit, infringing, malicious, or unlawful content is not permitted. In-platform
-              games, points, and rewards are free entertainment features with no guaranteed cash
-              value and may be revoked if obtained fraudulently. Third-party advertisements are
-              outside our control. The service is provided &quot;as is&quot;; to the maximum extent
-              permitted by law we are not liable for indirect or consequential damages. We may
-              suspend or terminate access for violations and may update these terms by posting a
-              revised version on this page.
-            </p>
-          </section>
+            <section dir="ltr" className="text-left">
+              <h2 className="text-lg font-bold text-white">Terms of Service (English)</h2>
+              <p>
+                By using FORTRESS you agree to these terms and to our Privacy Policy. You must be
+                at least 13 years old to create an account. You are responsible for keeping your
+                credentials secure and for all activity under your account; multiple accounts,
+                automated scripts, or artificial engagement are prohibited. You retain ownership
+                of the content you post and grant us a non-exclusive, worldwide, royalty-free
+                licence to host and display it within the platform. Abusive, hateful, sexually
+                explicit, infringing, malicious, or unlawful content is not permitted. In-platform
+                games, points, and rewards are free entertainment features with no guaranteed cash
+                value and may be revoked if obtained fraudulently. Third-party advertisements are
+                outside our control. The service is provided &quot;as is&quot;; to the maximum extent
+                permitted by law we are not liable for indirect or consequential damages. We may
+                suspend or terminate access for violations and may update these terms by posting a
+                revised version on this page.
+              </p>
+            </section>
+            </>
+          )}
         </div>
       </article>
     </div>

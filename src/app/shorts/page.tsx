@@ -374,7 +374,7 @@ export default function ShortsPage() {
                     <Link href={`/u/${s.author.username}`} className="flex items-center gap-2">
                       <Avatar src={s.author.avatarUrl} name={s.author.displayName} size={34} />
                       <span className="text-sm font-semibold text-white">@{s.author.username}</span>
-                      {s.author.isCreator && <span className="chip-gold text-[10px]">Creator</span>}
+                      {s.author.isCreator && <span className="chip-gold text-[10px]">منشئ</span>}
                     </Link>
                     {s.title && <p className="mt-2 line-clamp-1 text-sm font-semibold text-gold-200">{s.title}</p>}
                     <p className="mt-2 line-clamp-2 text-sm text-white/90">{s.caption}</p>

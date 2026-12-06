@@ -123,7 +123,10 @@ export function ClubRegisterForm({ lang, detectedCountry }: { lang: Lang; detect
             <input
               id="r-dob"
               className="club-input"
-              type="date"
+              type="text"
+              inputMode="numeric"
+              placeholder="سنة-شهر-يوم، مثال 1998-05-14"
+              dir="ltr"
               value={form.dateOfBirth}
               onChange={(e) => set('dateOfBirth', e.target.value)}
               required

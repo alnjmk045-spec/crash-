@@ -1,3 +1,4 @@
+import { cookies } from 'next/headers';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -7,6 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function DisclaimerPage() {
+  // The English copy is for the English site: an Arabic reader should not
+  // meet an English section in the middle of an Arabic legal page.
+  const ar = cookies().get('fortress_lang')?.value !== 'en';
   return (
     <div className="container-fx py-10">
       <article className="panel mx-auto max-w-3xl p-6 sm:p-10">
@@ -68,24 +72,28 @@ export default function DisclaimerPage() {
             </p>
           </section>
 
-          <hr className="border-white/10" />
+          {!ar && (
+            <>
+  <hr className="border-white/10" />
 
-          <section dir="ltr" className="text-left">
-            <h2 className="text-lg font-bold text-white">Disclaimer (English)</h2>
-            <p>
-              All content on FORTRESS — videos, comments, games, and written material — is
-              provided for entertainment and general information only. It is not financial,
-              investment, legal, or medical advice and is not a substitute for consulting a
-              qualified professional. Opinions expressed by users and creators are their own and
-              do not necessarily reflect the views of the platform. Games and points are free
-              entertainment features, not real-money gambling, and carry no guaranteed outcome or
-              cash value. We make reasonable efforts to keep information accurate but do not
-              warrant that it is complete or current. Third-party links and advertisements are
-              outside our control. To the maximum extent permitted by law, the platform is not
-              liable for any direct, indirect, incidental, or consequential loss arising from use
-              of, or reliance on, the service.
-            </p>
-          </section>
+            <section dir="ltr" className="text-left">
+              <h2 className="text-lg font-bold text-white">Disclaimer (English)</h2>
+              <p>
+                All content on FORTRESS — videos, comments, games, and written material — is
+                provided for entertainment and general information only. It is not financial,
+                investment, legal, or medical advice and is not a substitute for consulting a
+                qualified professional. Opinions expressed by users and creators are their own and
+                do not necessarily reflect the views of the platform. Games and points are free
+                entertainment features, not real-money gambling, and carry no guaranteed outcome or
+                cash value. We make reasonable efforts to keep information accurate but do not
+                warrant that it is complete or current. Third-party links and advertisements are
+                outside our control. To the maximum extent permitted by law, the platform is not
+                liable for any direct, indirect, incidental, or consequential loss arising from use
+                of, or reliance on, the service.
+              </p>
+            </section>
+            </>
+          )}
         </div>
       </article>
     </div>

@@ -15,6 +15,13 @@ export function UpdatePrompt() {
     let reg: ServiceWorkerRegistration | undefined;
     let timer: ReturnType<typeof setInterval> | undefined;
 
+    // Someone who never installed the app has nothing to update: the banner
+    // belongs to the standalone window, not to a first visit in a browser tab.
+    const installed =
+      window.matchMedia?.('(display-mode: standalone)').matches ||
+      (window.navigator as unknown as { standalone?: boolean }).standalone === true;
+    if (!installed) return;
+
     const track = (r: ServiceWorkerRegistration) => {
       if (r.waiting && navigator.serviceWorker.controller) setWaiting(r.waiting);
       r.addEventListener('updatefound', () => {

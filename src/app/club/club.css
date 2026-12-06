@@ -925,3 +925,126 @@
   color: #0a0a0e;
 }
 .club-mines-btn:disabled { opacity: 0.6; cursor: default; }
+
+/* ── 390px fixes ─────────────────────────────────────────────────────────── */
+/*
+ * The nav row used to sit on top of the logo row and run off the left edge: the
+ * flex row could not shrink, so the links pushed each other out of the viewport
+ * and سحب / البطولات / حسابي / الوكلاء landed at negative x. On a phone the
+ * header now wraps, and the nav takes its own full-width line that scrolls
+ * sideways instead of overflowing the page.
+ */
+.club-nav { min-width: 0; }
+
+@media (max-width: 680px) {
+  .club-header {
+    flex-wrap: wrap;
+    row-gap: 10px;
+    padding: 10px 14px;
+  }
+  .club-brand { margin-inline-end: auto; }
+  .club-nav {
+    order: 10;
+    flex: 1 0 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-block: 2px;
+    margin-inline: -2px;
+  }
+  .club-nav a { padding: 7px 11px; font-size: 12.5px; }
+  .club-balance { font-size: 12px; padding: 6px 10px; }
+}
+
+/*
+ * Gradient text clips its own glyphs at the line box, and an inline gradient
+ * spanning two lines paints both lines into one box, so "مرحبًا بك في" and the
+ * gold brand overlapped. The brand gets its own line, with room for ascenders
+ * and for the tail of Arabic letters.
+ */
+.club-hero h1 {
+  display: grid;
+  gap: 4px;
+  line-height: 1.25;
+}
+.club-hero h1 em {
+  display: block;
+  line-height: 1.28;
+  padding-block: 0.1em 0.14em;
+}
+
+/* Nothing to show yet: the board is a strip, not a 380px empty box. */
+.club-board[data-idle='1'] {
+  min-height: 0;
+  padding-block: 18px;
+}
+.club-idle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.club-idle-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+.club-idle-line {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--c-dim);
+}
+
+/* The floating prompt cards reserve room through --float-space; the club main
+   column did not read it, so a card could sit over the last row of a page. */
+.club-main {
+  padding-bottom: calc(90px + var(--float-space, 0px));
+}
+
+/* Dice target: a native blue range input in the middle of a black and gold
+   page. Same gold thumb, same dark track as every other control here. */
+input[type='range'].club-input {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 34px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+input[type='range'].club-input::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(212, 175, 55, 0.55), rgba(212, 175, 55, 0.18));
+  border: 1px solid rgba(212, 175, 55, 0.35);
+}
+input[type='range'].club-input::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(212, 175, 55, 0.55), rgba(212, 175, 55, 0.18));
+  border: 1px solid rgba(212, 175, 55, 0.35);
+}
+input[type='range'].club-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -9px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #ffe9a8, #c8a23a);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 4px 14px -4px rgba(212, 175, 55, 0.9);
+}
+input[type='range'].club-input::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #ffe9a8, #c8a23a);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 4px 14px -4px rgba(212, 175, 55, 0.9);
+}
+input[type='range'].club-input:focus-visible {
+  outline: 2px solid var(--c-gold-hi);
+  outline-offset: 3px;
+}

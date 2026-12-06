@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { Lang } from '@/lib/i18n';
+import { useFloatingActive } from './FloatingSlot';
 
 const DISMISS_KEY = 'fortress_channel_prompt_dismissed_at';
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -14,6 +15,9 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
  */
 export function ChannelPrompt({ lang, telegram, push }: { lang: Lang; telegram: boolean; push: boolean }) {
   const [show, setShow] = useState(false);
+  // One ask at a time: while a bottom card (install or notifications) holds the
+  // floating slot, this in-flow card stays away instead of stacking with it.
+  const floatingActive = useFloatingActive();
 
   useEffect(() => {
     if (telegram || push) {
@@ -29,7 +33,7 @@ export function ChannelPrompt({ lang, telegram, push }: { lang: Lang; telegram: 
     setShow(true);
   }, [telegram, push]);
 
-  if (!show || telegram || push) return null;
+  if (!show || telegram || push || floatingActive) return null;
 
   const ar = lang === 'ar';
 
