@@ -8,6 +8,7 @@ import type { Lang } from '@/lib/i18n';
 import { ClubRouletteWheel } from '@/components/club/ClubRouletteWheel';
 import { ClubRouletteCloth } from '@/components/club/ClubRouletteCloth';
 import { ClubCrashBoard } from '@/components/club/ClubCrashBoard';
+import { ClubPlinkoBoard } from '@/components/club/ClubPlinkoBoard';
 import { demoPress, msToReach, multiplierAt, startDemoRound, toCents, type DemoRound } from '@/lib/club/crash-demo';
 
 type Game = {
@@ -386,6 +387,7 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
 
   const isBlackjack = game.game === 'BLACKJACK';
   const isCrash = game.game === 'CRASH';
+  const isPlinko = game.game === 'PLINKO';
   // A crash round is settled server-side against a real stake, so it needs an
   // account; the demo path for it is the one-shot route, not this board.
   const signedOutBlocked = !signedIn;
@@ -430,7 +432,21 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
           data-busy={busy ? '1' : undefined}
           data-tone={result ? (result.payout > 0 ? 'win' : 'lose') : undefined}
         >
-          {isCrash ? (
+          {isPlinko ? (
+            <ClubPlinkoBoard
+              rows={Number((result?.outcome as Record<string, unknown> | undefined)?.rows ?? rows)}
+              risk={String((result?.outcome as Record<string, unknown> | undefined)?.risk ?? risk)}
+              result={
+                result && typeof (result.outcome as Record<string, unknown>).bucket === 'number'
+                  ? (result.outcome as unknown as { bucket: number; multiplier: number; path: string[]; table: number[] })
+                  : null
+              }
+              busy={busy}
+              lang={lang}
+              onDrop={play}
+              canDrop={game.enabled}
+            />
+          ) : isCrash ? (
             <ClubCrashBoard
               round={crashRound}
               crashPoint={crashPoint}
@@ -587,7 +603,7 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
           </div>
           {/* The stake and the play action sit together, under the board, so the
               player never presses Play before they have set a stake. */}
-          {!isCrash && (
+          {!isCrash && !isPlinko && (
             <button
               type="button"
               className="club-btn club-btn-gold"
