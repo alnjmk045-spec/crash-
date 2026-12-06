@@ -183,16 +183,16 @@ export default function CommandLayout({ children }: { children: React.ReactNode 
               {clock} <span className="text-[9px] text-white/35">CAI</span>
             </span>
             <div className="flex items-center gap-1">
-              <button type="button" className="btn btn-ghost h-8 px-2 text-[11px]" onClick={refresh} aria-label="تحديث">
+              <button type="button" className="btn btn-ghost h-11 px-2.5 text-[11px] sm:h-8 sm:px-2" onClick={refresh} aria-label="تحديث">
                 تحديث
               </button>
-              <button type="button" className="btn btn-ghost h-8 px-2 text-[11px]" onClick={() => setLivePersist(!live)} aria-pressed={live}>
+              <button type="button" className="btn btn-ghost h-11 px-2.5 text-[11px] sm:h-8 sm:px-2" onClick={() => setLivePersist(!live)} aria-pressed={live}>
                 {live ? 'إيقاف المباشر' : 'تشغيل المباشر'}
               </button>
-              <button type="button" className="btn btn-ghost h-8 px-2 text-[11px]" onClick={toggleFullscreen}>
+              <button type="button" className="btn btn-ghost h-11 px-2.5 text-[11px] sm:h-8 sm:px-2" onClick={toggleFullscreen}>
                 ملء الشاشة
               </button>
-              <button type="button" className="btn btn-ghost h-8 px-2 text-[11px]" onClick={() => setCustomising(true)}>
+              <button type="button" className="btn btn-ghost h-11 px-2.5 text-[11px] sm:h-8 sm:px-2" onClick={() => setCustomising(true)}>
                 ترتيب الشاشات
               </button>
             </div>

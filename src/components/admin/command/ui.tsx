@@ -4,7 +4,27 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, ApiClientError } from '@/lib/client';
 import type { ScreenPayload, Metric, TableBlock, SeriesBlock } from '@/lib/command/types';
+import { RANGE_OPTIONS, type RangeKey } from '@/lib/command/range';
 import { useCommand } from './context';
+
+const BUCKET_BY_RANGE = Object.fromEntries(RANGE_OPTIONS.map((r) => [r.key, r.bucket])) as Record<RangeKey, 'hour' | 'day'>;
+
+/**
+ * Axis tick from a bucket stamp ("YYYY-MM-DD HH:MM"). An hourly window reads as
+ * the hour, a daily one as day/month, and the year only appears when the window
+ * actually crosses one - a bare "12-05T00:00" read like a bug.
+ */
+export function axisLabel(x: string, bucket: 'hour' | 'day', withYear: boolean): string {
+  const [date, time = ''] = x.split(' ');
+  const [y, m, d] = (date ?? '').split('-');
+  if (!y || !m || !d) return x;
+  const year = withYear ? `/${y.slice(2)}` : '';
+  if (bucket === 'hour') return withYear ? `${d}/${m}${year} ${time}` : time;
+  return `${d}/${m}${year}`;
+}
+
+
+
 
 /* ------------------------------------------------------------------- pieces */
 
@@ -20,11 +40,14 @@ export function Kpi({ metric }: { metric: Metric }) {
   return (
     <div className="relative overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.03] p-3.5 text-start">
       <span aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold-400/50 to-transparent" />
-      <div className="text-[11px] leading-tight text-white/45">{metric.label}</div>
-      <div className={`mt-1 font-display text-lg font-black tabular-nums ${TONE[metric.tone ?? 'gold'] ?? TONE.gold}`} dir="ltr">
+      <div className="text-[11px] leading-tight text-white/60">{metric.label}</div>
+      <div
+        className={`mt-1 whitespace-nowrap font-display text-[clamp(13px,4vw,18px)] font-black leading-tight tabular-nums ${TONE[metric.tone ?? 'gold'] ?? TONE.gold}`}
+        dir="ltr"
+      >
         {metric.value}
       </div>
-      {metric.hint && <div className="mt-0.5 text-[10px] text-white/35">{metric.hint}</div>}
+      {metric.hint && <div className="mt-0.5 text-[10px] text-white/55">{metric.hint}</div>}
     </div>
   );
 }
@@ -40,19 +63,22 @@ export function KpiGrid({ metrics }: { metrics: Metric[] }) {
 }
 
 /** Small bar chart over real counts. No smoothing, no invented points. */
-export function Bars({ series }: { series: SeriesBlock }) {
+export function Bars({ series, bucket = 'hour' }: { series: SeriesBlock; bucket?: 'hour' | 'day' }) {
   const max = Math.max(1, ...series.points.map((p) => p.y));
   const total = series.points.reduce((a, p) => a + p.y, 0);
+  const first = series.points[0]?.x ?? '';
+  const last = series.points[series.points.length - 1]?.x ?? '';
+  const withYear = first.slice(0, 4) !== last.slice(0, 4);
   return (
     <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-3.5">
       <div className="mb-2 flex items-baseline justify-between gap-2">
         <h4 className="text-xs font-semibold text-white/80">{series.title}</h4>
-        <span className="text-[10px] text-white/35" dir="ltr">
+        <span className="text-[10px] text-white/55" dir="ltr">
           {total.toLocaleString('en-US')}
         </span>
       </div>
       {series.points.length === 0 ? (
-        <p className="py-6 text-center text-[11px] text-white/35">مفيش بيانات في النافذة دي.</p>
+        <p className="py-6 text-center text-[11px] text-white/55">مفيش بيانات في النافذة دي.</p>
       ) : (
         <>
           <div className="flex h-24 items-end gap-[3px]" dir="ltr">
@@ -65,9 +91,9 @@ export function Bars({ series }: { series: SeriesBlock }) {
               </div>
             ))}
           </div>
-          <div className="mt-1 flex justify-between text-[9px] text-white/30" dir="ltr">
-            <span>{series.points[0]?.x.slice(5)}</span>
-            <span>{series.points[series.points.length - 1]?.x.slice(5)}</span>
+          <div className="mt-1 flex justify-between text-[10px] text-white/50" dir="ltr">
+            <span>{axisLabel(first, bucket, withYear)}</span>
+            <span>{axisLabel(last, bucket, withYear)}</span>
           </div>
         </>
       )}
@@ -87,7 +113,7 @@ export function Table({ table }: { table: TableBlock }) {
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] px-3.5 py-2.5">
         <h3 className="text-sm font-semibold text-white/90">{table.title}</h3>
         <div className="flex items-center gap-2">
-          <span className="text-[10px] text-white/35" dir="ltr">
+          <span className="text-[10px] text-white/55" dir="ltr">
             {rows.length}/{table.rows.length}
           </span>
           {table.rows.length > 6 && (
@@ -103,7 +129,7 @@ export function Table({ table }: { table: TableBlock }) {
         </div>
       </header>
       {table.rows.length === 0 ? (
-        <p className="px-3.5 py-8 text-center text-xs text-white/40">{table.empty ?? 'مفيش بيانات.'}</p>
+        <p className="px-3.5 py-8 text-center text-xs text-white/55">{table.empty ?? 'مفيش بيانات.'}</p>
       ) : (
         <>
           {/* Phone: one card per row, so a narrow screen never scrolls sideways to read a row. */}
@@ -118,7 +144,7 @@ export function Table({ table }: { table: TableBlock }) {
                 <dl className="mt-1 space-y-0.5">
                   {table.columns.slice(1).map((c) => (
                     <div key={c.key} className="flex items-baseline justify-between gap-3">
-                      <dt className="shrink-0 text-[10px] text-white/35">{c.label}</dt>
+                      <dt className="shrink-0 text-[10px] text-white/60">{c.label}</dt>
                       <dd
                         className={`min-w-0 break-words text-end text-[11px] text-white/75 ${c.align === 'end' ? 'tabular-nums' : ''}`}
                         dir={c.align === 'end' ? 'ltr' : undefined}
@@ -166,9 +192,20 @@ export function Table({ table }: { table: TableBlock }) {
           </div>
         </>
       )}
-      {table.note && <p className="border-t border-white/[0.05] px-3.5 py-2 text-[10px] text-white/35">{table.note}</p>}
+      {table.note && <p className="border-t border-white/[0.05] px-3.5 py-2 text-[10px] text-white/55">{table.note}</p>}
     </section>
   );
+}
+
+/**
+ * The chart row follows how many charts there are: one chart takes the width,
+ * two take halves, three or more use the wide grid. A fixed three-column grid
+ * left a visible hole on every two-series screen.
+ */
+function seriesGridClass(count: number, compact: boolean): string {
+  if (count === 1) return '';
+  if (count === 2 || compact) return 'md:grid-cols-2';
+  return 'md:grid-cols-2 xl:grid-cols-3';
 }
 
 export function Unavailable({ items }: { items: { what: string; why: string }[] }) {
@@ -293,9 +330,9 @@ export function ScreenBody({
       )}
       <KpiGrid metrics={data.kpis} />
       {data.series.length > 0 && (
-        <div className={`grid gap-2.5 ${compact ? 'md:grid-cols-2' : 'md:grid-cols-2 xl:grid-cols-3'}`}>
+        <div className={`grid gap-2.5 ${seriesGridClass(data.series.length, compact)}`}>
           {data.series.map((s) => (
-            <Bars key={s.title} series={s} />
+            <Bars key={s.title} series={s} bucket={BUCKET_BY_RANGE[data.range as RangeKey] ?? 'hour'} />
           ))}
         </div>
       )}
@@ -306,7 +343,7 @@ export function ScreenBody({
       {data.notes.length > 0 && (
         <ul className="space-y-1 px-1">
           {data.notes.map((note) => (
-            <li key={note} className="text-[10px] leading-relaxed text-white/30">
+            <li key={note} className="text-[10px] leading-relaxed text-white/50">
               {note}
             </li>
           ))}
@@ -326,14 +363,14 @@ export function ScreenHeader({ title, blurb, screenKey }: { title: string; blurb
       </div>
       <div className="flex items-center gap-2">
         <Link
-          className="btn btn-ghost h-8 px-2.5 text-[11px]"
+          className="btn btn-ghost h-11 px-3 text-[11px] sm:h-8 sm:px-2.5"
           href={`/api/admin/command/export?screen=${screenKey}&range=${range}`}
           prefetch={false}
         >
           تصدير CSV
         </Link>
         <Link
-          className="btn btn-ghost h-8 px-2.5 text-[11px]"
+          className="btn btn-ghost h-11 px-3 text-[11px] sm:h-8 sm:px-2.5"
           href={`/admin/command/print?screen=${screenKey}&range=${range}`}
           target="_blank"
         >
