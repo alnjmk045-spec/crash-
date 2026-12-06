@@ -1,4 +1,4 @@
--- Money surfaces: the points store, the partner/agent program, white-label leads.
+-- Money surfaces: the points store and the partner/agent commission program.
 --
 -- Additive only. Nothing here reads or writes WalletAccount, WalletEntry,
 -- deposit/withdrawal requests or ClubAgent.balance. Points store items are
@@ -108,22 +108,6 @@ CREATE INDEX "CommissionEntry_partnerId_status_createdAt_idx" ON "CommissionEntr
 CREATE INDEX "CommissionEntry_sourceUserId_idx" ON "CommissionEntry"("sourceUserId");
 CREATE INDEX "CommissionEntry_status_createdAt_idx" ON "CommissionEntry"("status", "createdAt");
 ALTER TABLE "CommissionEntry" ADD CONSTRAINT "CommissionEntry_partnerId_fkey" FOREIGN KEY ("partnerId") REFERENCES "Partner"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
-CREATE TABLE "WhiteLabelLead" (
-    "id" TEXT NOT NULL,
-    "brand" TEXT NOT NULL,
-    "ownerName" TEXT NOT NULL,
-    "phone" TEXT NOT NULL,
-    "email" TEXT,
-    "country" TEXT,
-    "members" TEXT,
-    "plan" TEXT,
-    "message" TEXT,
-    "status" TEXT NOT NULL DEFAULT 'NEW',
-    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT "WhiteLabelLead_pkey" PRIMARY KEY ("id")
-);
-CREATE INDEX "WhiteLabelLead_status_createdAt_idx" ON "WhiteLabelLead"("status", "createdAt");
 
 -- Starter catalog. Points only; every price is a whole number of points.
 INSERT INTO "StoreItem" ("id", "code", "kind", "nameAr", "description", "pricePoints", "minTier", "vipDays", "vipTier", "emoji", "gradient", "active", "sortOrder") VALUES

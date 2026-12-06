@@ -45,36 +45,20 @@ type CommissionRow = {
   createdAt: string;
 };
 
-type Lead = {
-  id: string;
-  brand: string;
-  ownerName: string;
-  phone: string;
-  email: string | null;
-  country: string | null;
-  members: string | null;
-  plan: string | null;
-  message: string | null;
-  status: string;
-  createdAt: string;
-};
-
 const LEVEL_AR: Record<string, string> = { DIRECTOR: 'مدير شبكة', MANAGER: 'مدير', AGENT: 'وكيل' };
 const STATUS_AR: Record<string, string> = { APPLIED: 'طلب', ACTIVE: 'نشط', SUSPENDED: 'موقوف' };
 const COMM_AR: Record<string, string> = { PENDING: 'مستحق', APPROVED: 'مدفوع', REVERSED: 'ملغي' };
-const LEAD_AR: Record<string, string> = { NEW: 'جديد', CONTACTED: 'اتكلمنا', WON: 'اتفقنا', LOST: 'ضاع' };
 
 const pts = (n: number) => n.toLocaleString('en-US');
 
 export default function AdminPartnersPage() {
-  const [tab, setTab] = useState<'partners' | 'commissions' | 'leads'>('partners');
+  const [tab, setTab] = useState<'partners' | 'commissions'>('partners');
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
 
   const partners = useAdminData<{ totals: Totals; items: PartnerRow[] }>('/api/admin/partners');
   const commissions = useAdminData<{ totals: Totals; items: CommissionRow[] }>('/api/admin/commissions');
-  const leads = useAdminData<{ items: Lead[] }>('/api/admin/white-label');
 
   async function act(partnerId: string, action: 'approve' | 'suspend' | 'activate', level?: PartnerRow['level']) {
     setMsg('');
@@ -131,24 +115,13 @@ export default function AdminPartnersPage() {
     }
   }
 
-  async function setLead(id: string, status: string) {
-    setMsg('');
-    setErr('');
-    try {
-      await api('/api/admin/white-label', { method: 'PATCH', json: { id, status } });
-      leads.reload();
-    } catch (e) {
-      setErr(e instanceof ApiClientError ? e.message : 'فشل التحديث');
-    }
-  }
-
   const totals = partners.data?.totals;
 
   return (
     <div className="space-y-4">
       <AdminHeading
         title="الشركاء والوكلاء"
-        subtitle="شبكة الشركاء، عمولاتها بالنقاط، وطلبات النسخة البيضاء. كل عمولة بتتعتمد هنا قبل ما تتحوّل لنقاط."
+        subtitle="شبكة الشركاء وعمولاتها بالنقاط. كل عمولة بتتعتمد هنا قبل ما تتحوّل لنقاط الشريك."
       />
 
       {totals && (
@@ -173,8 +146,7 @@ export default function AdminPartnersPage() {
       <div className="flex gap-2">
         {[
           { id: 'partners', label: 'الشركاء' },
-          { id: 'commissions', label: 'العمولات' },
-          { id: 'leads', label: 'White Label' }
+          { id: 'commissions', label: 'العمولات' }
         ].map((t) => (
           <button
             key={t.id}
@@ -312,37 +284,6 @@ export default function AdminPartnersPage() {
         </>
       )}
 
-      {tab === 'leads' && (
-        <Panel>
-          <State loading={leads.loading} error={leads.error} empty={leads.data?.items.length === 0} />
-          <div className="space-y-2">
-            {(leads.data?.items ?? []).map((l) => (
-              <div key={l.id} className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-bold text-white">{l.brand}</p>
-                  <Badge tone={l.status === 'WON' ? 'green' : l.status === 'LOST' ? 'red' : 'amber'}>{LEAD_AR[l.status] ?? l.status}</Badge>
-                </div>
-                <p className="mt-1 text-[11px] text-white/60">
-                  {l.ownerName} · <span dir="ltr">{l.phone}</span>
-                  {l.email ? ` · ${l.email}` : ''} · {l.plan ?? '—'} · {l.members ?? '—'}
-                </p>
-                {l.message && <p className="mt-1 text-[11px] text-white/50">{l.message}</p>}
-                <div className="mt-2 flex flex-wrap gap-1">
-                  {['NEW', 'CONTACTED', 'WON', 'LOST'].map((s) => (
-                    <button
-                      key={s}
-                      className={l.status === s ? 'btn-luxe h-7 px-2 text-[11px]' : 'btn btn-ghost h-7 px-2 text-[11px]'}
-                      onClick={() => setLead(l.id, s)}
-                    >
-                      {LEAD_AR[s]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </Panel>
-      )}
     </div>
   );
 }

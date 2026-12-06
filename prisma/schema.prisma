@@ -3577,23 +3577,6 @@ model CommissionEntry {
   @@index([status, createdAt])
 }
 
-/// A white-label enquiry. Stored only; nothing here moves money.
-model WhiteLabelLead {
-  id         String   @id @default(cuid())
-  brand      String
-  ownerName  String
-  phone      String
-  email      String?
-  country    String?
-  members    String?
-  plan       String?
-  message    String?
-  status     String   @default("NEW")
-  createdAt  DateTime @default(now())
-
-  @@index([status, createdAt])
-}
-
 /// Where the notification watcher stopped, per source table. Keyset cursor so a
 /// row is notified exactly once even when two rows share a timestamp.
 model NotifyWatchCursor {
