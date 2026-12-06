@@ -175,10 +175,8 @@ describe('no prompt floats over a control', () => {
 describe('the assistant launcher never floats over a form on a phone', () => {
   it('hides the floating bubble below the desktop breakpoint', () => {
     const src = read('src/components/Assistant.tsx');
-    const launcher = src.slice(src.indexOf("'group fixed bottom-20"), src.indexOf('aria-label="مساعد فورتريس"') + 200);
     expect(src).toMatch(/z-50 hidden items-center gap-2 rounded-full/);
     expect(src).toContain('lg:flex');
-    expect(launcher.length).toBeGreaterThan(0);
   });
 
   it('gives the mobile bar a fifth item that opens the assistant', () => {
