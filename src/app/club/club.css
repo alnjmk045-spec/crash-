@@ -859,7 +859,9 @@
   letter-spacing: -0.04em;
   padding: 7px 0;
   min-height: 30px;
-  overflow: hidden;
+  /* No clipping: a bucket whose label is a touch wider than its cell centres
+     into the 2px gap instead of losing its multiplication sign. */
+  padding-inline: 1px;
   white-space: nowrap;
   border-radius: 5px;
   border: 1px solid rgba(212, 175, 55, 0.22);

@@ -107,6 +107,10 @@ export function ClubPlinkoBoard({ rows, risk, result, busy, lang, onDrop, canDro
               className="club-plinko-bucket"
               data-hot={m >= 5 ? '1' : m >= 1 ? '2' : '0'}
               data-landed={landed === i ? '1' : '0'}
+              // A long payout keeps its whole label, multiplication sign
+              // included, by taking one step down in type on the cells that
+              // need it instead of clipping the two end buckets.
+              style={m >= 100 ? { fontSize: '0.86em' } : m >= 10 ? { fontSize: '0.94em' } : undefined}
             >
               {m ? (
                 <>
