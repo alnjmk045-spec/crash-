@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AdsterraNativeBanner } from '@/components/Adsterra';
 import { api, ago, ApiClientError } from '@/lib/client';
+import { NotifyEnableCard } from '@/components/NotifyEnableCard';
 
 type Notification = {
   id: string;
@@ -68,6 +69,8 @@ export default function NotificationsPage() {
           <button onClick={markAll} className="btn btn-ghost text-sm">تعليم الكل كمقروء</button>
         )}
       </div>
+
+      <NotifyEnableCard />
 
       {loading && <div className="skeleton h-24 w-full" />}
       {error && <p className="text-red-300">{error}</p>}

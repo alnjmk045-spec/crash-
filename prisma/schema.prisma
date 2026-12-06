@@ -3406,3 +3406,28 @@ model RequestMetric {
   @@unique([route, hourStart])
   @@index([hourStart])
 }
+
+/// A push that arrived inside the quiet window and waits for 08:00 Cairo.
+model PendingPush {
+  id        String    @id @default(cuid())
+  userId    String
+  title     String
+  body      String?
+  url       String?
+  tag       String?
+  notBefore DateTime
+  sentAt    DateTime?
+  attempts  Int       @default(0)
+  createdAt DateTime  @default(now())
+
+  @@index([sentAt, notBefore])
+}
+
+/// Where the notification watcher stopped, per source table. Keyset cursor so a
+/// row is notified exactly once even when two rows share a timestamp.
+model NotifyWatchCursor {
+  source    String   @id
+  lastTs    DateTime
+  lastId    String
+  updatedAt DateTime @updatedAt
+}

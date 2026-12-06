@@ -3,6 +3,7 @@ import { prisma } from './db';
 import { SITE_URL } from './site';
 import { pushToUser } from './push';
 import { isNotificationAllowed, notificationsFromUser } from './account-settings';
+import { pushPlan, quietEnd, urgencyForType, type Urgency } from './quiet-hours';
 
 export async function notify(args: {
   userId: string;
@@ -12,6 +13,12 @@ export async function notify(args: {
   link?: string;
   /** Wait (up to 6s) for the Telegram mirror before returning. Use in serverless jobs that must not be frozen mid-send. */
   awaitTelegram?: boolean;
+  /**
+   * Override the type's default urgency. `silent` writes the in-app row and
+   * nothing else; `normal` holds a push inside the Cairo quiet window;
+   * `urgent` pushes at any hour.
+   */
+  urgency?: Urgency;
 }) {
   const notification = await prisma.notification.create({
     data: {
@@ -36,22 +43,42 @@ export async function notify(args: {
       .catch(() => null)
   );
   const categoryAllowed = isNotificationAllowed(settings, args.type);
+  const urgency = args.urgency ?? urgencyForType(args.type);
+  const plan = pushPlan(urgency);
 
   // Mirror to Telegram when the user has linked their account and left the
   // channel on. Fire-and-forget so a Telegram hiccup never blocks the in-app
   // notification.
   const mirror =
-    settings.telegram && categoryAllowed ? mirrorToTelegram(args).catch(() => null) : Promise.resolve(null);
+    settings.telegram && categoryAllowed && plan !== 'none' ? mirrorToTelegram(args).catch(() => null) : Promise.resolve(null);
   if (!args.awaitTelegram) void mirror;
 
   // Real device push (web push / installed app). Never blocks or breaks the caller.
-  if (settings.push && categoryAllowed) {
-    await pushToUser(args.userId, {
+  if (settings.push && categoryAllowed && plan !== 'none') {
+    const payload = {
       title: args.title,
       body: args.body,
       url: args.link || '/notifications',
       tag: `${args.type}:${args.link || notification.id}`
-    }).catch(() => null);
+    };
+    if (plan === 'hold') {
+      // Inside the quiet window: the in-app row is already written, the push
+      // waits for 08:00 Cairo and is sent by the notification watcher.
+      await prisma.pendingPush
+        .create({
+          data: {
+            userId: args.userId,
+            title: payload.title,
+            body: payload.body ?? null,
+            url: payload.url,
+            tag: payload.tag,
+            notBefore: quietEnd()
+          }
+        })
+        .catch(() => null);
+    } else {
+      await pushToUser(args.userId, payload).catch(() => null);
+    }
   }
 
   if (args.awaitTelegram) await Promise.race([mirror, new Promise((r) => setTimeout(r, 6000))]);

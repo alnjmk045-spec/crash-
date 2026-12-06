@@ -157,12 +157,14 @@ export async function POST(req: Request, { params }: Params) {
       }
     }
 
+    // In-app only: a member who plays twenty rounds must not get twenty pushes.
     await notify({
       userId: user.id,
       type: 'SYSTEM',
       title: `أنهيت ${session.game.titleAr}`,
       body: `النتيجة ${finalScore}/${session.maxScore} — +${points} نقطة`,
-      link: '/games'
+      link: '/games',
+      urgency: 'silent'
     });
 
     return ok({ score: finalScore, maxScore: session.maxScore, pointsAwarded: points, unlocked });
