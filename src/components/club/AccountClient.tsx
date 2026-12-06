@@ -197,8 +197,17 @@ export function AccountClient({
           </div>
 
           <div className="club-panel">
-            <h3 style={{ marginTop: 0 }}>{ar ? 'رفع مستندات التوثيق' : 'Upload verification documents'}</h3>
-            <KycUploader ar={ar} documents={documents} />
+            <h3 style={{ marginTop: 0 }}>{ar ? 'مستندات الهوية' : 'Identity documents'}</h3>
+            {/* The club takes no identity documents: it holds no real money, so
+                nothing needs proving, and there is no route that could show or
+                erase a stored image. The control is gone, and the server refuses
+                an upload too, so a stale page cannot still send one. */}
+            <p className="club-hint" style={{ marginTop: 0 }}>
+              {ar
+                ? 'النادي لا يستقبل مستندات هوية. لا حاجة لرفع صورة بطاقة أو جواز سفر للعب.'
+                : 'The club does not take identity documents. You do not need to upload an ID or a passport to play.'}
+            </p>
+            {documents.length > 0 && <KycDocumentList ar={ar} documents={documents} />}
           </div>
 
           <div className="club-panel">
@@ -232,110 +241,38 @@ export function AccountClient({
 }
 
 
-function KycUploader({
+/**
+ * What is already on file, listed only. No image, no upload control: the club
+ * stopped taking identity documents, and the server refuses them too. Rows that
+ * were stored before are left untouched.
+ */
+function KycDocumentList({
   ar,
   documents
 }: {
   ar: boolean;
   documents: { id: string; kind: string; fileName: string; sizeBytes: number; status: string; createdAt: string }[];
 }) {
-  const router = useRouter();
-  const [kind, setKind] = useState('ID');
-  const [file, setFile] = useState<File | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ tone: 'good' | 'bad'; text: string } | null>(null);
-
-  const MAX = 1_500_000;
-
-  async function upload() {
-    if (!file) return;
-    if (file.size > MAX) {
-      setMsg({ tone: 'bad', text: ar ? 'الحد الأقصى 1.5 ميجابايت.' : 'Maximum size is 1.5 MB.' });
-      return;
-    }
-    setBusy(true);
-    setMsg(null);
-    try {
-      const data = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result));
-        reader.onerror = () => reject(new Error('read failed'));
-        reader.readAsDataURL(file);
-      });
-      await api('/api/club/kyc', {
-        method: 'POST',
-        json: { kind, fileName: file.name, mimeType: file.type, data }
-      });
-      setMsg({ tone: 'good', text: ar ? 'تم رفع المستند وسيراجعه فريق الامتثال.' : 'Document uploaded and queued for review.' });
-      setFile(null);
-      router.refresh();
-    } catch (err) {
-      setMsg({ tone: 'bad', text: err instanceof Error ? err.message : ar ? 'فشل الرفع' : 'Upload failed' });
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
-    <div>
-      <p className="club-hint" style={{ marginTop: 0 }}>
-        {ar
-          ? 'ارفع صورة واضحة للهوية أو جواز السفر أو إثبات العنوان. الحد الأقصى 1.5 ميجابايت، والصيغ المقبولة JPG وPNG وWEBP وPDF. المستندات تُخزَّن مشفّرة على الخادم ولا تُعرض في هذه الصفحة بعد الرفع.'
-          : 'Upload a clear photo of your ID, passport or proof of address. Maximum 1.5 MB; JPG, PNG, WEBP and PDF are accepted. Documents are stored server-side and are not re-displayed here after upload.'}
-      </p>
-
-      <div className="club-field">
-        <label>{ar ? 'نوع المستند' : 'Document type'}</label>
-        <select className="club-input" value={kind} onChange={(e) => setKind(e.target.value)}>
-          <option value="ID">{ar ? 'بطاقة هوية' : 'National ID'}</option>
-          <option value="PASSPORT">{ar ? 'جواز سفر' : 'Passport'}</option>
-          <option value="PROOF_OF_ADDRESS">{ar ? 'إثبات عنوان' : 'Proof of address'}</option>
-          <option value="SELFIE">{ar ? 'صورة شخصية' : 'Selfie'}</option>
-        </select>
-      </div>
-
-      <div className="club-field">
-        <label>{ar ? 'الملف' : 'File'}</label>
-        <input
-          className="club-input"
-          type="file"
-          accept="image/jpeg,image/png,image/webp,application/pdf"
-          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-        />
-      </div>
-
-      <button type="button" className="club-btn club-btn-gold" onClick={upload} disabled={busy || !file}>
-        {busy ? (ar ? 'جارٍ الرفع…' : 'Uploading…') : ar ? 'رفع المستند' : 'Upload document'}
-      </button>
-
-      {msg && (
-        <div className="club-alert" data-tone={msg.tone} style={{ marginTop: 12 }}>
-          {msg.text}
-        </div>
-      )}
-
-      {documents.length > 0 && (
-        <table className="club-table" style={{ marginTop: 16 }}>
-          <thead>
-            <tr>
-              <th>{ar ? 'النوع' : 'Type'}</th>
-              <th>{ar ? 'الملف' : 'File'}</th>
-              <th>{ar ? 'الحجم' : 'Size'}</th>
-              <th>{ar ? 'الحالة' : 'Status'}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {documents.map((d) => (
-              <tr key={d.id}>
-                <td>{d.kind}</td>
-                <td style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }}>{d.fileName}</td>
-                <td>{(d.sizeBytes / 1024).toFixed(0)} KB</td>
-                <td>{d.status}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </div>
+    <table className="club-table" style={{ marginTop: 16 }}>
+      <thead>
+        <tr>
+          <th>{ar ? 'النوع' : 'Type'}</th>
+          <th>{ar ? 'الملف' : 'File'}</th>
+          <th>{ar ? 'الحجم' : 'Size'}</th>
+          <th>{ar ? 'الحالة' : 'Status'}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {documents.map((d) => (
+          <tr key={d.id}>
+            <td>{d.kind}</td>
+            <td style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }}>{d.fileName}</td>
+            <td>{(d.sizeBytes / 1024).toFixed(0)} KB</td>
+            <td>{d.status}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
