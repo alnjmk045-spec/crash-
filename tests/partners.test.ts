@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  capCommission,
+  DEFAULT_MONTHLY_CAP_POINTS,
+  parseRates,
+  remainingMonthlyAllowance,
   COMMISSIONABLE_REASONS,
   COMMISSION_RATES_BPS,
   commissionKey,
@@ -47,6 +51,35 @@ describe('commission ledger keys', () => {
     expect(commissionKey('led_1', 'p_1')).toBe(commissionKey('led_1', 'p_1'));
     expect(commissionKey('led_1', 'p_2')).not.toBe(commissionKey('led_1', 'p_1'));
     expect(commissionKey('led_2', 'p_1')).not.toBe(commissionKey('led_1', 'p_1'));
+  });
+});
+
+describe('monthly cap', () => {
+  it('has a real default ceiling per partner per month', () => {
+    expect(DEFAULT_MONTHLY_CAP_POINTS).toBe(50_000);
+  });
+
+  it('allows the rest of the month and then nothing', () => {
+    expect(remainingMonthlyAllowance(0, 50_000)).toBe(50_000);
+    expect(remainingMonthlyAllowance(49_900, 50_000)).toBe(100);
+    expect(remainingMonthlyAllowance(50_000, 50_000)).toBe(0);
+    expect(remainingMonthlyAllowance(60_000, 50_000)).toBe(0);
+    expect(remainingMonthlyAllowance(0, 0)).toBe(0);
+  });
+
+  it('caps a row at the remaining allowance instead of paying it whole', () => {
+    expect(capCommission(800, 100)).toBe(100);
+    expect(capCommission(80, 100)).toBe(80);
+    expect(capCommission(80, 0)).toBe(0);
+    expect(capCommission(0, 100)).toBe(0);
+  });
+
+  it('reads rates from a setting and falls back on nonsense', () => {
+    expect(parseRates('1000,300,100')).toEqual([1000, 300, 100]);
+    expect(parseRates('500, 200')).toEqual([500, 200]);
+    expect(parseRates('')).toEqual([1000, 300, 100]);
+    expect(parseRates('abc')).toEqual([1000, 300, 100]);
+    expect(parseRates('-5,99999')).toEqual([1000, 300, 100]);
   });
 });
 
