@@ -108,7 +108,14 @@ export function ClubPlinkoBoard({ rows, risk, result, busy, lang, onDrop, canDro
               data-hot={m >= 5 ? '1' : m >= 1 ? '2' : '0'}
               data-landed={landed === i ? '1' : '0'}
             >
-              {m ? `${m}×` : '—'}
+              {m ? (
+                <>
+                  {m}
+                  <span className="club-plinko-x">×</span>
+                </>
+              ) : (
+                '—'
+              )}
             </span>
           ))}
         </div>
