@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, money } from '@/lib/client';
+import { setSfxEnabled, sfxEnabled, sfxLose, sfxTick, sfxWin } from '@/lib/club/sfx';
 import type { Lang } from '@/lib/i18n';
 
 type Game = {
@@ -28,6 +29,19 @@ type Round = {
   outcome: Record<string, unknown>;
   createdAt?: string;
 };
+
+/**
+ * Money is always rendered left-to-right and isolated, so an Arabic paragraph
+ * cannot reorder the digits and the currency mark (which made "0.50 - 1,000.00"
+ * read as "0.505 - 1,000,005").
+ */
+function Amt({ cents, currency = 'USD', ar }: { cents: number; currency?: string; ar: boolean }) {
+  return (
+    <bdi dir="ltr" style={{ unicodeBidi: 'isolate' }}>
+      {money(cents, currency, ar ? 'ar-EG' : 'en-US')}
+    </bdi>
+  );
+}
 
 type Props = {
   lang: Lang;
@@ -57,6 +71,11 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
   const [result, setResult] = useState<Round | null>(null);
   const [log, setLog] = useState<Round[]>(history);
   const [bal, setBal] = useState(balance);
+  const [sound, setSound] = useState(true);
+
+  useEffect(() => {
+    setSound(sfxEnabled());
+  }, []);
 
   // per-game controls
   const [betType, setBetType] = useState('red');
@@ -121,6 +140,7 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
     setError(null);
     setBusy(true);
     setResult(null);
+    sfxTick();
     const key = `club_pending_${game.slug}`;
     // Reuse the pending request id so a retry after a dropped connection can
     // never settle the same round twice.
@@ -148,6 +168,8 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
       if (round) {
         setResult(round);
         setLog((l) => [round, ...l].slice(0, 20));
+        if (round.payout > 0) sfxWin();
+        else sfxLose();
       }
       try {
         sessionStorage.removeItem(key);
@@ -165,6 +187,7 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
   async function bjDeal() {
     setError(null);
     setBusy(true);
+    sfxTick();
     try {
       const res = await api<{ data: { round: { id: string; outcome: Record<string, unknown> } } }>('/api/club/play/blackjack', {
         method: 'POST',
@@ -206,6 +229,8 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
       if (o.done) {
         setResult(res.data.round);
         setLog((l) => [res.data.round, ...l].slice(0, 20));
+        if (res.data.round.payout > 0) sfxWin();
+        else sfxLose();
         await refreshBalance();
       }
     } catch (e) {
@@ -228,6 +253,21 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
             {game.icon} {game.title}
           </h1>
           <span className="club-tag">RTP {game.rtp}</span>
+          <button
+            type="button"
+            className="club-ghost-btn"
+            style={{ padding: '6px 11px', marginInlineStart: 'auto' }}
+            aria-pressed={sound}
+            aria-label={ar ? 'صوت الجولات' : 'Round sound'}
+            title={ar ? 'صوت الجولات' : 'Round sound'}
+            onClick={() => {
+              const next = !sound;
+              setSound(next);
+              setSfxEnabled(next);
+            }}
+          >
+            <span aria-hidden>{sound ? '🔊' : '🔇'}</span>
+          </button>
         </div>
 
         {!game.enabled && (
@@ -236,7 +276,11 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
           </div>
         )}
 
-        <div className="club-board">
+        <div
+          className="club-board"
+          data-busy={busy ? '1' : undefined}
+          data-tone={result ? (result.payout > 0 ? 'win' : 'lose') : undefined}
+        >
           {isBlackjack ? (
             <>
               <div>
@@ -263,7 +307,7 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
                 <div style={{ textAlign: 'center' }}>
                   <div className="club-multiplier">{result.multiplier ? `${result.multiplier.toFixed(2)}×` : '0×'}</div>
                   <div className="club-card-sub">
-                    {ar ? 'العائد' : 'Payout'}: {money(result.payout, currency, ar ? 'ar-EG' : 'en-US')}
+                    {ar ? 'العائد' : 'Payout'}: <Amt cents={result.payout} currency={currency} ar={ar} />
                   </div>
                 </div>
               )}
@@ -358,16 +402,19 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
         <div className="club-panel">
           <h3>{ar ? 'الرهان' : 'Stake'}</h3>
           <p className="club-hint">
-            {ar ? `الحد ${money(game.minBet)} – ${money(game.maxBet)}` : `Limits ${money(game.minBet)} – ${money(game.maxBet)}`}
+            {ar ? 'الحد ' : 'Limits '}
+            <Amt cents={game.minBet} ar={ar} /> – <Amt cents={game.maxBet} ar={ar} />
           </p>
           <input
             className="club-input"
             type="number"
-            min={game.minBet}
-            max={game.maxBet}
-            step={50}
-            value={stake}
-            onChange={(e) => setStake(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
+            dir="ltr"
+            inputMode="decimal"
+            min={game.minBet / 100}
+            max={game.maxBet / 100}
+            step={1}
+            value={stake / 100}
+            onChange={(e) => setStake(Math.max(0, Math.round((Number(e.target.value) || 0) * 100)))}
             aria-label={ar ? 'قيمة الرهان' : 'Stake amount'}
           />
           <div className="club-chip-row" style={{ marginBlockStart: 10 }}>
@@ -380,7 +427,9 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
           {signedIn && (
             <div style={{ marginBlockStart: 14, fontSize: 12, color: 'var(--c-dim)' }}>
               {ar ? 'رصيد المحفظة' : 'Wallet balance'}:{' '}
-              <b style={{ color: 'var(--c-gold-hi)' }}>{money(bal, currency, ar ? 'ar-EG' : 'en-US')}</b>
+              <b style={{ color: 'var(--c-gold-hi)' }}>
+                <Amt cents={bal} currency={currency} ar={ar} />
+              </b>
             </div>
           )}
           {signedIn && game.demoEnabled && (
@@ -411,7 +460,8 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
                 <div key={r.id ?? i} className="club-log-row">
                   <span>{r.multiplier ? `${r.multiplier.toFixed(2)}×` : '—'}</span>
                   <span className={r.payout > 0 ? 'club-pos' : 'club-neg'}>
-                    {r.payout > 0 ? `+${money(r.payout, currency, ar ? 'ar-EG' : 'en-US')}` : `-${money(r.stake ?? 0, currency, ar ? 'ar-EG' : 'en-US')}`}
+                    {r.payout > 0 ? '+' : '-'}
+                    <Amt cents={r.payout > 0 ? r.payout : r.stake ?? 0} currency={currency} ar={ar} />
                   </span>
                 </div>
               ))
@@ -472,7 +522,10 @@ function ResultStage({ result, game, lang, currency }: { result: Round | null; g
   const win = result.payout > 0;
 
   return (
-    <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
+    <div
+      className="club-result"
+      style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}
+    >
       {game === 'ROULETTE' && typeof o.spin === 'number' && (
         <div
           className="club-die"

@@ -272,6 +272,7 @@
   margin-block-start: 10px;
 }
 .club-tag {
+  white-space: nowrap;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -498,3 +499,29 @@
     transition-duration: 0.001ms !important;
   }
 }
+
+
+/* ---- Round feedback: the stage has to answer the press ---- */
+@keyframes club-result-pop {
+  0% { transform: scale(0.82); opacity: 0; }
+  62% { transform: scale(1.05); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes club-result-fade {
+  0% { transform: translateY(6px); opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes club-win-glow {
+  0% { box-shadow: 0 0 0 rgba(212, 175, 55, 0); }
+  38% { box-shadow: 0 0 46px rgba(212, 175, 55, 0.42); }
+  100% { box-shadow: 0 0 0 rgba(212, 175, 55, 0); }
+}
+@keyframes club-busy-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+.club-board[data-busy] { animation: club-busy-pulse 1s ease-in-out infinite; }
+.club-board[data-tone='win'] { animation: club-win-glow 0.9s ease-out; }
+.club-board[data-tone='win'] .club-die { animation: club-result-pop 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.2); }
+.club-board[data-tone='lose'] .club-die { animation: club-result-fade 0.35s ease-out; }
+.club-result { animation: club-result-pop 0.4s cubic-bezier(0.2, 0.9, 0.25, 1.2); }
