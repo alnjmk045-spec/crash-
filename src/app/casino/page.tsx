@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { PageHero } from '@/components/PageHero';
 import { SlugArt } from '@/components/casino/SlugArt';
+import { TILE_ART } from '@/lib/casino/art';
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { getCurrentUser } from '@/lib/auth';
@@ -52,6 +53,7 @@ export default async function CasinoLobby() {
 
   return (
     <div className="casino-shell space-y-10">
+      <div className="casino-lobby-bg">
       <PageHero
         kicker={lang === 'ar' ? 'كازينو النقاط الترفيهية — لعب فقط، بلا فلوس' : 'Entertainment Points Casino — play money only'}
         icon="♛"
@@ -88,6 +90,7 @@ export default async function CasinoLobby() {
             </div>
           )}
       </PageHero>
+      </div>
 
       {!enabled && (
         <div className="rounded-2xl border border-ruby-500/40 bg-ruby-500/10 px-5 py-4 text-sm text-ruby-300">
@@ -140,9 +143,27 @@ export default async function CasinoLobby() {
                     className={`casino-card fx-casino-tile fx-rise group relative overflow-hidden bg-gradient-to-br ${g.accent} p-5`}
                   >
                     <div className="pointer-events-none absolute inset-0 bg-glass-sheen opacity-0 transition group-hover:opacity-100" />
-                    <div className="fx-tile-art">
-                      <SlugArt slug={g.slug} className="h-full w-full" />
-                    </div>
+                    {(() => {
+                      const art = TILE_ART[g.slug];
+                      return (
+                        <div className={`fx-tile-art${art ? ' fx-tile-art--photo' : ''}`}>
+                          {art ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={art.src}
+                              srcSet={`${art.src400} 400w, ${art.src800} 800w`}
+                              sizes="(min-width: 1280px) 300px, (min-width: 1024px) 30vw, (min-width: 640px) 44vw, 88vw"
+                              alt=""
+                              loading="lazy"
+                              decoding="async"
+                              className="h-full w-full object-contain"
+                            />
+                          ) : (
+                            <SlugArt slug={g.slug} className="h-full w-full" />
+                          )}
+                        </div>
+                      );
+                    })()}
                     <div className="relative mt-3 flex items-start justify-between">
                       <span className="rounded-full border border-white/15 bg-black/30 px-2 py-1 text-[10px] font-bold text-white/70">
                         {g.mode === 'skill' ? (lang === 'ar' ? 'مهارة' : 'Skill') : `RTP ${g.rtp}`}

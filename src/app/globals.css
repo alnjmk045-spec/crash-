@@ -1300,6 +1300,59 @@ h1, h2, h3, .font-display {
     border: 1px solid rgba(240, 205, 92, 0.25);
     background: #08080b;
   }
+  /* Photo tile: original art, contained so nothing is cropped or covered. */
+  .fx-tile-art--photo {
+    height: 11rem;
+    background:
+      radial-gradient(ellipse at 50% 42%, rgba(240, 205, 92, 0.1), rgba(8, 8, 11, 0) 68%),
+      #08080b;
+  }
+  .fx-tile-art--photo img {
+    transition: transform 0.5s;
+  }
+  .fx-casino-tile:hover .fx-tile-art--photo img {
+    transform: scale(1.06);
+  }
+
+  /* Lobby backdrop behind the hero. The floor is knocked back a stop and the
+     band fades into the page, so the tile rows below never fight reflections. */
+  .casino-lobby-bg {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1.4rem;
+    border: 1px solid rgba(240, 205, 92, 0.16);
+    background-color: #06060a;
+    background-image:
+      linear-gradient(180deg, rgba(6, 6, 10, 0.3) 0%, rgba(6, 6, 10, 0.16) 34%, rgba(6, 6, 10, 0.8) 88%, #06060a 100%),
+      url('/art/casino/lobby-hall-mobile-780.webp');
+    background-size: cover, cover;
+    background-position: center top, center 38%;
+    background-repeat: no-repeat;
+  }
+  /* The hero paints an opaque base; inside the lobby band it has to let the
+     hall through. Keep only the warm glow that sits behind the title. */
+  .casino-lobby-bg .fx-page-hero {
+    background: radial-gradient(60% 120% at 85% -10%, rgba(240, 205, 92, 0.16), transparent 62%);
+    box-shadow: none;
+    border: 0;
+  }
+
+  @media (min-width: 768px) {
+    .casino-lobby-bg {
+      background-image:
+        linear-gradient(180deg, rgba(6, 6, 10, 0.28) 0%, rgba(6, 6, 10, 0.16) 44%, rgba(6, 6, 10, 0.82) 88%, #06060a 100%),
+        url('/art/casino/lobby-hall-1024.webp');
+      background-position: center top, center 26%;
+    }
+  }
+  @media (min-width: 1280px) {
+    .casino-lobby-bg {
+      background-image:
+        linear-gradient(180deg, rgba(6, 6, 10, 0.26) 0%, rgba(6, 6, 10, 0.14) 46%, rgba(6, 6, 10, 0.82) 90%, #06060a 100%),
+        url('/art/casino/lobby-hall-1920.webp');
+    }
+  }
+
   .fx-tile-art svg {
     transition: transform 0.5s;
   }
