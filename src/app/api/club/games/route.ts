@@ -4,7 +4,7 @@ import { getClubAccount } from '@/lib/club/auth';
 import { clubMode } from '@/lib/club/compliance';
 import { CLUB_CATEGORIES, CLUB_GAMES } from '@/lib/club/catalog';
 import { ensureClubWallet } from '@/lib/club/wallet';
-import { clubRecentRounds } from '@/lib/club/play';
+import { clubPublicRound, clubRecentRounds } from '@/lib/club/play';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -30,7 +30,9 @@ export async function GET() {
     if (account) {
       const w = await ensureClubWallet(account.id);
       wallet = { balance: w.balance, locked: w.locked, currency: w.currency };
-      recent = await clubRecentRounds(account.id, 12);
+      // A crash round in progress must not carry its crash point into the
+      // browser, so the list is sanitised before it leaves the server.
+      recent = (await clubRecentRounds(account.id, 12)).map(clubPublicRound);
     }
     return ok({ mode: clubMode(), categories: CLUB_CATEGORIES, games, wallet, recent });
   } catch (e) {
