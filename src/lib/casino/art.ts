@@ -4,7 +4,16 @@
  * procedural SlugArt. Source PNGs live in art-source/casino/ (outside the
  * bundle); the served files are the optimised webp pair in public/art/casino/.
  */
-export type TileKey = 'roulette' | 'slots' | 'cards' | 'dice';
+export type TileKey =
+  | 'roulette'
+  | 'roulette-us'
+  | 'slots'
+  | 'cards'
+  | 'dice'
+  | 'crystal'
+  | 'baccarat'
+  | 'holdem'
+  | 'keno';
 
 export type TileArt = { key: TileKey; src: string; src400: string; src800: string };
 
@@ -19,9 +28,14 @@ function tile(key: TileKey): TileArt {
 
 export const TILE_ART: Record<string, TileArt> = {
   'european-roulette': tile('roulette'),
+  'american-roulette': tile('roulette-us'),
   slots: tile('slots'),
+  crystal: tile('crystal'),
   blackjack: tile('cards'),
-  'sic-bo': tile('dice')
+  baccarat: tile('baccarat'),
+  'texas-holdem': tile('holdem'),
+  'sic-bo': tile('dice'),
+  keno: tile('keno')
 };
 
 export const LOBBY_ART = {
