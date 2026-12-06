@@ -33,7 +33,9 @@ async function loadVideo(id: string) {
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const found = await loadVideo(params.id);
-  if (!found) return { title: 'الفيديو غير موجود' };
+  // notFound() here, not a friendly title: metadata resolves before the page
+  // starts streaming, so this is the only place that can answer a real 404.
+  if (!found) notFound();
 
   const { video } = found;
   const title = video.title?.slice(0, 70) || video.caption?.slice(0, 70) || `فيديو @${video.author.username}`;
