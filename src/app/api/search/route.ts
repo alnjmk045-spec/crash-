@@ -2,7 +2,7 @@ import { prisma } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
 import { ok, handleError, clientIp } from '@/lib/http';
 import { checkRateLimit } from '@/lib/rate-limit';
-import { videoInclude, decorateForViewer } from '@/lib/videos';
+import { videoInclude, decorateForViewer, PUBLIC_AUTHOR } from '@/lib/videos';
 import { NOT_SEED_ACCOUNT } from '@/lib/seed-accounts';
 
 export const runtime = 'nodejs';
@@ -23,6 +23,9 @@ export async function GET(req: Request) {
           // Members who switched search visibility off, and seeded demo accounts,
           // never appear in results.
           ...NOT_SEED_ACCOUNT,
+          // The owner, staff and the owner's own test sign-ups are not members
+          // a stranger should find in search.
+          ...PUBLIC_AUTHOR,
           profile: { is: { searchVisible: true } },
           OR: [{ username: { contains: q, mode: 'insensitive' } }, { profile: { displayName: { contains: q, mode: 'insensitive' } } }]
         },
@@ -34,6 +37,7 @@ export async function GET(req: Request) {
         where: {
           status: 'PUBLISHED',
           visibility: 'PUBLIC',
+          author: PUBLIC_AUTHOR,
           OR: [{ caption: { contains: q, mode: 'insensitive' } }, { hashtags: { has: q.replace(/^#/, '') } }]
         },
         include: videoInclude,

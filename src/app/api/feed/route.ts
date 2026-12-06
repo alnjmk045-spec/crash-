@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
 import { ok, handleError } from '@/lib/http';
-import { videoInclude, decorateForViewer } from '@/lib/videos';
+import { videoInclude, decorateForViewer, PUBLIC_AUTHOR } from '@/lib/videos';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -19,6 +19,7 @@ export async function GET(req: Request) {
       where: {
         status: 'PUBLISHED',
         authorId: { in: authorIds },
+        author: PUBLIC_AUTHOR,
         OR: [{ visibility: 'PUBLIC' }, { authorId: me.id }]
       },
       include: videoInclude,
@@ -30,7 +31,7 @@ export async function GET(req: Request) {
     // Fall back to trending public videos instead of showing a blank page.
     if (videos.length === 0) {
       const trending = await prisma.video.findMany({
-        where: { status: 'PUBLISHED', visibility: 'PUBLIC' },
+        where: { status: 'PUBLISHED', visibility: 'PUBLIC', author: PUBLIC_AUTHOR },
         include: videoInclude,
         orderBy: [{ qualifiedViews: 'desc' }, { viewCount: 'desc' }, { publishedAt: 'desc' }],
         take: limit

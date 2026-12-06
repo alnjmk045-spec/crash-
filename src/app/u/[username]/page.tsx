@@ -5,7 +5,7 @@ import { AdSenseUnit } from '@/components/AdSense';
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
-import { decorateForViewer, videoInclude } from '@/lib/videos';
+import { decorateForViewer, videoInclude, PUBLIC_AUTHOR } from '@/lib/videos';
 import { Avatar } from '@/components/Avatar';
 import { FollowButton } from '@/components/FollowButton';
 import { UserBadges } from '@/components/UserBadges';
@@ -52,7 +52,7 @@ export default async function ProfilePage({ params }: { params: { username: stri
   }
   // The owner of the account can close the followers list to everyone else.
   const followersVisible = isMe || (user.profile?.followersVisible ?? true);
-  const visibility = isMe ? {} : { visibility: 'PUBLIC' as const };
+  const visibility = isMe ? {} : { visibility: 'PUBLIC' as const, author: PUBLIC_AUTHOR };
 
   const [videos, followers, following, videoAgg, isFollowing, likesReceived, achievements] = await Promise.all([
     prisma.video.findMany({

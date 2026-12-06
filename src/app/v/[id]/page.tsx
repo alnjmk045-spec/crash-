@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { prisma } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
-import { videoInclude, decorateForViewer, visibilityWhere } from '@/lib/videos';
+import { videoInclude, decorateForViewer, visibilityWhere, isPublicAuthor } from '@/lib/videos';
 import { WatchStage, type WatchVideo } from '@/components/WatchStage';
 import { VideoCard, type FeedVideo } from '@/components/VideoCard';
 import { AdSlot } from '@/components/AdSlot';
@@ -24,6 +24,9 @@ async function loadVideo(id: string) {
   // can open the link. Staff review it in the admin panel instead.
   if (video.status !== 'PUBLISHED' && video.authorId !== viewer?.id) return null;
   if (video.visibility === 'PRIVATE' && video.authorId !== viewer?.id) return null;
+  // A public post by an account that is not public content (the owner, staff,
+  // the owner's own test sign-ups) does not open by link either.
+  if (!isPublicAuthor(video.author) && video.authorId !== viewer?.id) return null;
 
   return { video, viewer };
 }

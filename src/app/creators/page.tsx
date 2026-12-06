@@ -5,6 +5,7 @@ import { prisma } from '@/lib/db';
 import { PageHero } from '@/components/PageHero';
 import { Avatar } from '@/components/Avatar';
 import { Empty } from '@/components/community/Empty';
+import { PUBLIC_AUTHOR } from '@/lib/videos';
 import type { Lang } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
@@ -16,7 +17,7 @@ export default async function CreatorsPage() {
   const profiles = await prisma.profile.findMany({
     // Demo creators are shown on purpose: the directory should look alive.
     // Money and exports are where demo accounts are excluded, not display.
-    where: { isCreator: true },
+    where: { isCreator: true, user: PUBLIC_AUTHOR },
     take: 60,
     include: { user: { select: { id: true, username: true, verified: true, equippedFrame: true, _count: { select: { videos: true } } } } }
   });

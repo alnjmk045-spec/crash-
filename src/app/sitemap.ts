@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { prisma } from '@/lib/db';
 import { SITE_URL } from '@/lib/site';
 import { LEADERBOARD_ENABLED } from '@/lib/feature-flags';
+import { PUBLIC_AUTHOR } from '@/lib/videos';
 
 export const revalidate = 3600;
 
@@ -28,7 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const [creators, posts] = await Promise.all([
       prisma.user.findMany({
-        where: { status: 'ACTIVE', username: { not: '' } },
+        where: { status: 'ACTIVE', username: { not: '' }, ...PUBLIC_AUTHOR },
         select: { username: true, updatedAt: true },
         orderBy: { updatedAt: 'desc' },
         take: 500
@@ -36,7 +37,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       // Every published public post is a page someone can share and search
       // engines can index, so it belongs here with its own date.
       prisma.video.findMany({
-        where: { status: 'PUBLISHED', visibility: 'PUBLIC' },
+        where: { status: 'PUBLISHED', visibility: 'PUBLIC', author: PUBLIC_AUTHOR },
         select: { id: true, updatedAt: true },
         orderBy: { updatedAt: 'desc' },
         take: 500

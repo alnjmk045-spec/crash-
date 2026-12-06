@@ -12,6 +12,7 @@ import { TrackView } from '@/components/community/TrackView';
 import { Empty } from '@/components/community/Empty';
 import { timeAgo } from '@/lib/utils';
 import { isSeedAccount } from '@/lib/seed-accounts';
+import { PUBLIC_AUTHOR, isPublicAuthor } from '@/lib/videos';
 import type { Lang } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
@@ -28,10 +29,12 @@ export default async function CreatorChannelPage({ params }: { params: { usernam
   if (!user) notFound();
   // Seeded demo accounts are fixtures, not people: no public channel page.
   if (isSeedAccount(user)) notFound();
+  // The owner, staff and the owner's own test sign-ups have no public channel.
+  if (!isPublicAuthor(user) && me?.id !== user.id) notFound();
 
   const [videos, playlists, isFollowing, videoAgg, saved, followRow] = await Promise.all([
     prisma.video.findMany({
-      where: { authorId: user.id, status: 'PUBLISHED', visibility: 'PUBLIC' },
+      where: { authorId: user.id, status: 'PUBLISHED', visibility: 'PUBLIC', author: PUBLIC_AUTHOR },
       orderBy: { publishedAt: 'desc' },
       take: 12,
       select: { id: true, title: true, caption: true, thumbnailUrl: true, viewCount: true, likeCount: true, publishedAt: true, createdAt: true, durationSec: true }

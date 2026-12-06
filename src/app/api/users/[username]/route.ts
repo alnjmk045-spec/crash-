@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
 import { ok, handleError, ApiError } from '@/lib/http';
-import { videoInclude, decorateForViewer } from '@/lib/videos';
+import { videoInclude, decorateForViewer, PUBLIC_AUTHOR } from '@/lib/videos';
 import { pointsToNextLevel } from '@/lib/points';
 
 export const runtime = 'nodejs';
@@ -21,7 +21,11 @@ export async function GET(_req: Request, { params }: Params) {
     const isMe = viewer?.id === user.id;
     const [videos, isFollowing, totalLikes] = await Promise.all([
       prisma.video.findMany({
-        where: { authorId: user.id, status: 'PUBLISHED', ...(isMe ? {} : { visibility: 'PUBLIC' }) },
+        where: {
+          authorId: user.id,
+          status: 'PUBLISHED',
+          ...(isMe ? {} : { visibility: 'PUBLIC', author: PUBLIC_AUTHOR })
+        },
         include: videoInclude,
         orderBy: { publishedAt: 'desc' },
         take: 24

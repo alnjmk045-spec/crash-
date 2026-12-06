@@ -44,17 +44,35 @@ export function serializeVideo(v: VideoWithAuthor, extra?: Record<string, unknow
   };
 }
 
-/** Feed visibility rule: public videos for everyone, plus your own private ones. */
+/**
+ * Accounts the owner signed up himself while testing the real signup flow.
+ * They are his, not members: his test posts are not platform content either.
+ * Add a username here if another one turns up.
+ */
+export const OWNER_SELF_USERNAMES = ['zoz'];
+
 /**
  * The owner and staff are not content: a stranger's first look at the platform
  * should not be the owner's empty test post. Every public feed and discovery
  * surface reads its author filter from here, so the rule cannot drift between
  * the home feed, the shorts feed and the related list.
  */
-const PUBLIC_AUTHOR: Prisma.UserWhereInput = {
+export const PUBLIC_AUTHOR: Prisma.UserWhereInput = {
   role: { notIn: ['STAFF', 'ROOT_ADMIN'] },
-  isRoot: false
+  isRoot: false,
+  username: { notIn: OWNER_SELF_USERNAMES }
 };
+
+/** Same rule as PUBLIC_AUTHOR, for a user row already in hand. */
+export function isPublicAuthor(
+  user: { role?: string | null; isRoot?: boolean | null; username?: string | null } | null | undefined
+): boolean {
+  if (!user) return false;
+  if (user.isRoot) return false;
+  if (user.role === 'STAFF' || user.role === 'ROOT_ADMIN') return false;
+  if (user.username && OWNER_SELF_USERNAMES.includes(user.username)) return false;
+  return true;
+}
 
 export function visibilityWhere(viewerId?: string | null): Prisma.VideoWhereInput {
   if (!viewerId) return { status: 'PUBLISHED', visibility: 'PUBLIC', author: PUBLIC_AUTHOR };
