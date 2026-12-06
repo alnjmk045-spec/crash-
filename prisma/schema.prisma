@@ -117,6 +117,8 @@ enum PointsReason {
   STORE_PURCHASE
   STORE_REFUND
   COMMISSION
+  CLUB_EARN
+  CLUB_DUES
 }
 
 enum EarningsReason {
@@ -397,9 +399,11 @@ model User {
   savedFilters SavedFilter[]
   adminNotes   AdminNote[]
 
-  // Money surfaces (store purchases, partner program).
-  storeItems UserItem[]
-  partner    Partner?  @relation("PartnerOwner")
+  // Money surfaces (store purchases, partner program, private clubs).
+  storeItems  UserItem[]
+  partner     Partner?  @relation("PartnerOwner")
+  clubsOwned  ClubGroup[] @relation("ClubGroupOwner")
+  clubMembers ClubGroupMember[]
 
   @@index([role, status])
   @@index([createdAt])
@@ -3579,6 +3583,81 @@ model CommissionEntry {
   @@index([partnerId, status, createdAt])
   @@index([sourceUserId])
   @@index([status, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Private clubs: a group on the platform, not the casino product.
+// ---------------------------------------------------------------------------
+
+enum ClubGroupStatus {
+  ACTIVE
+  PAUSED
+}
+
+enum ClubMemberStatus {
+  ACTIVE
+  EXPIRED
+  LEFT
+}
+
+/// A private club. Members pay points every month to belong; the platform keeps
+/// a share of each payment and the owner receives the rest in points. Nothing
+/// here touches the casino module (ClubAccount/ClubWallet) or any EGP path.
+model ClubGroup {
+  id               String           @id @default(cuid())
+  slug             String           @unique
+  name             String
+  description      String?
+  ownerId          String
+  /// Monthly dues in points.
+  pricePoints      Int
+  /// Platform's cut of every payment, in basis points (2000 = 20%).
+  platformShareBps Int              @default(2000)
+  memberLimit      Int?
+  status           ClubGroupStatus  @default(ACTIVE)
+  createdAt        DateTime         @default(now())
+
+  owner    User                @relation("ClubGroupOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members  ClubGroupMember[]
+  payments ClubGroupPayment[]
+
+  @@index([status, createdAt])
+  @@index([ownerId])
+}
+
+model ClubGroupMember {
+  id        String            @id @default(cuid())
+  groupId   String
+  userId    String
+  status    ClubMemberStatus  @default(ACTIVE)
+  joinedAt  DateTime          @default(now())
+  expiresAt DateTime
+
+  group ClubGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, userId])
+  @@index([userId, status])
+}
+
+/// One month of dues, split between the platform and the club owner.
+model ClubGroupPayment {
+  id             String   @id @default(cuid())
+  groupId        String
+  userId         String
+  months         Int      @default(1)
+  amountPoints   Int
+  platformPoints Int
+  ownerPoints    Int
+  periodStart    DateTime
+  periodEnd      DateTime
+  idempotencyKey String   @unique
+  createdAt      DateTime @default(now())
+
+  group ClubGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([groupId, createdAt])
+  @@index([userId, createdAt])
 }
 
 /// Where the notification watcher stopped, per source table. Keyset cursor so a
