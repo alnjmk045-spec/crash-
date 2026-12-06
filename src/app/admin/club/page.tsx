@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AdminHeading, Badge, Panel, State, Td, Th } from '@/components/admin/AdminUI';
 import { api, money } from '@/lib/client';
 
-type Tab = 'overview' | 'deposits' | 'withdrawals' | 'agents' | 'payouts' | 'kyc' | 'tournaments' | 'games' | 'audit';
+type Tab = 'overview' | 'accounts' | 'deposits' | 'withdrawals' | 'agents' | 'payouts' | 'kyc' | 'tournaments' | 'games' | 'audit';
 
 type Stats = {
   mode: string;
@@ -69,6 +69,18 @@ type GameRow = {
 
 type AuditRow = { id: string; action: string; actorType: string; actorId: string | null; targetType: string | null; targetId: string | null; createdAt: string };
 
+type ClubAccountRow = {
+  id: string;
+  username: string;
+  email: string;
+  country: string;
+  status: string;
+  kycStatus: string;
+  createdAt: string;
+  lastLoginAt: string | null;
+  wallet: { balance: number; locked: number } | null;
+};
+
 type PayoutRow = {
   id: string;
   amount: number;
@@ -123,12 +135,32 @@ type FlaggedRow = {
 
 const TABS: { key: Tab; label: string }[] = [
   { key: 'overview', label: 'نظرة عامة' },
+  { key: 'accounts', label: 'الحسابات والأرصدة' },
   { key: 'deposits', label: 'الإيداعات' },
   { key: 'withdrawals', label: 'السحب' },
   { key: 'agents', label: 'الوكلاء' },
   { key: 'games', label: 'الألعاب' },
   { key: 'audit', label: 'سجل التغييرات' }
 ];
+
+/** One id per credit attempt, so a retry credits once. */
+function rid() {
+  try {
+    return crypto.randomUUID();
+  } catch {
+    return `c_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+  }
+}
+
+const inputStyle: React.CSSProperties = {
+  width: '100%',
+  padding: '9px 11px',
+  borderRadius: 10,
+  border: '1px solid rgba(212,175,55,0.28)',
+  background: 'rgba(255,255,255,0.04)',
+  color: 'inherit',
+  fontSize: 13
+};
 
 function tone(status: string): 'gold' | 'green' | 'red' | 'amber' | 'muted' {
   if (status === 'APPROVED' || status === 'ACTIVE') return 'green';
@@ -152,6 +184,12 @@ export default function AdminClubPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [flash, setFlash] = useState<{ tone: 'good' | 'bad'; text: string } | null>(null);
+  // Club accounts: search, the create form, and one credit draft per account.
+  const [accounts, setAccounts] = useState<ClubAccountRow[]>([]);
+  const [accountQuery, setAccountQuery] = useState('');
+  const [accountBusy, setAccountBusy] = useState(false);
+  const [newAccount, setNewAccount] = useState({ username: '', email: '', password: '' });
+  const [credits, setCredits] = useState<Record<string, { amount: string; reason: string }>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -188,6 +226,84 @@ export default function AdminClubPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  const loadAccounts = useCallback(async (q: string) => {
+    try {
+      const data = await api<{ accounts: ClubAccountRow[] }>(
+        `/api/admin/club/accounts${q ? `?q=${encodeURIComponent(q)}` : ''}`
+      );
+      setAccounts(data.accounts ?? []);
+    } catch (e) {
+      setFlash({ tone: 'bad', text: e instanceof Error ? e.message : 'فشل تحميل حسابات النادي' });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (tab === 'accounts') void loadAccounts(accountQuery);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab]);
+
+  async function createClubAccount() {
+    setAccountBusy(true);
+    setFlash(null);
+    try {
+      const res = await api<{ account: { username: string }; password: string | null }>('/api/admin/club/accounts', {
+        method: 'POST',
+        json: {
+          username: newAccount.username.trim(),
+          email: newAccount.email.trim(),
+          ...(newAccount.password.trim() ? { password: newAccount.password.trim() } : {})
+        }
+      });
+      setFlash({
+        tone: 'good',
+        text: res.password
+          ? `تم إنشاء ${res.account.username}. كلمة المرور تُعرض مرة واحدة: ${res.password} — انسخها الآن.`
+          : `تم إنشاء ${res.account.username}.`
+      });
+      setNewAccount({ username: '', email: '', password: '' });
+      await loadAccounts(accountQuery);
+    } catch (e) {
+      setFlash({ tone: 'bad', text: e instanceof Error ? e.message : 'فشل إنشاء الحساب' });
+    } finally {
+      setAccountBusy(false);
+    }
+  }
+
+  async function creditAccount(row: ClubAccountRow) {
+    const draft = credits[row.id] ?? { amount: '', reason: '' };
+    const egp = Number(draft.amount);
+    const minor = Math.round(egp * 100);
+    if (!Number.isFinite(egp) || minor <= 0) {
+      setFlash({ tone: 'bad', text: 'اكتب مبلغًا صحيحًا بالجنيه' });
+      return;
+    }
+    if (draft.reason.trim().length < 3) {
+      setFlash({ tone: 'bad', text: 'السبب مطلوب (٣ أحرف على الأقل)' });
+      return;
+    }
+    setAccountBusy(true);
+    setFlash(null);
+    try {
+      const res = await api<{ replay: boolean; transaction: { balanceAfter: number } }>('/api/admin/club/credit', {
+        method: 'POST',
+        json: { accountId: row.id, amount: minor, reason: draft.reason.trim(), requestId: rid() }
+      });
+      setFlash({
+        tone: 'good',
+        text: `${res.replay ? 'هذا الإيداع مسجّل بالفعل' : 'تم إيداع'} ${egp.toFixed(2)} في ${row.username}. الرصيد الآن ${money(
+          res.transaction.balanceAfter,
+          'EGP'
+        )}`
+      });
+      setCredits((c) => ({ ...c, [row.id]: { amount: '', reason: '' } }));
+      await loadAccounts(accountQuery);
+    } catch (e) {
+      setFlash({ tone: 'bad', text: e instanceof Error ? e.message : 'فشل إيداع الرصيد' });
+    } finally {
+      setAccountBusy(false);
+    }
+  }
 
   async function review(kind: 'deposits' | 'withdrawals', id: string, action: 'APPROVE' | 'REJECT') {
     const reason = action === 'REJECT' ? window.prompt('سبب الرفض (اختياري)') ?? undefined : undefined;
@@ -302,6 +418,159 @@ export default function AdminClubPage() {
       </div>
 
       <State loading={loading} error={error} />
+
+      {!loading && !error && tab === 'accounts' && (
+        <>
+          <Panel>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+              <div style={{ flex: '1 1 240px' }}>
+                <div style={{ fontSize: 12, opacity: 0.7, marginBottom: 6 }}>ابحث باسم المستخدم أو البريد</div>
+                <input
+                  style={inputStyle}
+                  value={accountQuery}
+                  onChange={(e) => setAccountQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') void loadAccounts(accountQuery);
+                  }}
+                  placeholder="username أو email"
+                />
+              </div>
+              <button type="button" className="club-btn club-btn-line" onClick={() => void loadAccounts(accountQuery)}>
+                بحث
+              </button>
+              <button
+                type="button"
+                className="club-btn club-btn-line"
+                onClick={() => {
+                  setAccountQuery('');
+                  void loadAccounts('');
+                }}
+              >
+                كل الحسابات
+              </button>
+            </div>
+          </Panel>
+
+          <Panel>
+            <div style={{ fontSize: 14, fontWeight: 800, marginBottom: 10 }}>إنشاء حساب نادٍ</div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
+              <div>
+                <div style={{ fontSize: 12, opacity: 0.7, marginBottom: 6 }}>اسم المستخدم</div>
+                <input
+                  style={inputStyle}
+                  value={newAccount.username}
+                  onChange={(e) => setNewAccount((a) => ({ ...a, username: e.target.value }))}
+                  placeholder="test_account"
+                />
+              </div>
+              <div>
+                <div style={{ fontSize: 12, opacity: 0.7, marginBottom: 6 }}>البريد</div>
+                <input
+                  style={inputStyle}
+                  value={newAccount.email}
+                  onChange={(e) => setNewAccount((a) => ({ ...a, email: e.target.value }))}
+                  placeholder="test@example.com"
+                />
+              </div>
+              <div>
+                <div style={{ fontSize: 12, opacity: 0.7, marginBottom: 6 }}>كلمة المرور (اتركها فارغة لتوليدها)</div>
+                <input
+                  style={inputStyle}
+                  value={newAccount.password}
+                  onChange={(e) => setNewAccount((a) => ({ ...a, password: e.target.value }))}
+                  placeholder="تُولَّد تلقائيًا"
+                />
+              </div>
+            </div>
+            <div style={{ marginTop: 10, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="club-btn club-btn-gold"
+                disabled={accountBusy || !newAccount.username.trim() || !newAccount.email.trim()}
+                onClick={() => void createClubAccount()}
+              >
+                إنشاء الحساب
+              </button>
+              <span style={{ fontSize: 12, opacity: 0.7 }}>الدولة مصر وتاريخ الميلاد 1990-01-01، والحساب يبدأ برصيد صفر.</span>
+            </div>
+          </Panel>
+
+          <Panel>
+            <div style={{ fontSize: 14, fontWeight: 800, marginBottom: 10 }}>حسابات النادي</div>
+            {accounts.length === 0 ? (
+              <div style={{ fontSize: 13, opacity: 0.7 }}>لا حسابات مطابقة.</div>
+            ) : (
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                  <thead>
+                    <tr>
+                      <Th>الحساب</Th>
+                      <Th>البريد</Th>
+                      <Th>الدولة</Th>
+                      <Th>الحالة</Th>
+                      <Th>الرصيد</Th>
+                      <Th>أُنشئ</Th>
+                      <Th>إيداع رصيد</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {accounts.map((row) => {
+                      const draft = credits[row.id] ?? { amount: '', reason: '' };
+                      return (
+                        <tr key={row.id}>
+                          <Td>{row.username}</Td>
+                          <Td>{row.email}</Td>
+                          <Td>{row.country}</Td>
+                          <Td>
+                            <Badge tone={tone(row.status)}>{row.status}</Badge>
+                          </Td>
+                          <Td>{money(row.wallet?.balance ?? 0, 'EGP')}</Td>
+                          <Td>{new Date(row.createdAt).toLocaleDateString('ar-EG')}</Td>
+                          <Td>
+                            <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                              <input
+                                style={{ ...inputStyle, width: 90 }}
+                                inputMode="decimal"
+                                value={draft.amount}
+                                onChange={(e) =>
+                                  setCredits((c) => ({ ...c, [row.id]: { ...draft, amount: e.target.value } }))
+                                }
+                                placeholder="جنيه"
+                                aria-label={`مبلغ الإيداع لـ ${row.username}`}
+                              />
+                              <input
+                                style={{ ...inputStyle, width: 170 }}
+                                value={draft.reason}
+                                onChange={(e) =>
+                                  setCredits((c) => ({ ...c, [row.id]: { ...draft, reason: e.target.value } }))
+                                }
+                                placeholder="السبب (مطلوب)"
+                                aria-label={`سبب الإيداع لـ ${row.username}`}
+                              />
+                              <button
+                                type="button"
+                                className="club-btn club-btn-gold"
+                                disabled={accountBusy}
+                                onClick={() => void creditAccount(row)}
+                              >
+                                إيداع
+                              </button>
+                            </div>
+                          </Td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            <div style={{ marginTop: 10, fontSize: 12, opacity: 0.7 }}>
+              كل إيداع يُسجَّل في دفتر النادي وفي سجل التغييرات باسم الموظف والسبب والمبلغ. هذا إيداع رصيد لعب فقط، وليس
+              إيداع أموال ولا سحبها.
+            </div>
+          </Panel>
+        </>
+      )}
 
       {!loading && !error && tab === 'overview' && stats && (
         <>

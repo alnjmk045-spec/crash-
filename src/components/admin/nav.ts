@@ -85,6 +85,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: '/admin/tasks', label: 'المهام', perm: 'games.read', icon: ICON.list },
       { href: '/admin/games', label: 'الألعاب والجولات', perm: 'games.read', icon: ICON.video },
+      { href: '/admin/club', label: 'كازينو النادي', perm: 'games.read', icon: ICON.coins },
       ...(SPORTS_ENABLED
         ? [{ href: '/admin/sports', label: 'الرياضة', perm: 'games.read', icon: ICON.flag }]
         : []),
