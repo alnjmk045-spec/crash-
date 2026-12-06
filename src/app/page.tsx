@@ -104,6 +104,11 @@ export default async function HomePage() {
               <Link href={me ? '/shorts' : '/register'} className="btn-luxe">
                 {me ? c.ctaPrimary : c.ctaJoin}
               </Link>
+              {!me && (
+                <Link href="/login" className="btn-outline">
+                  {c.ctaLogin}
+                </Link>
+              )}
               <Link href="/games" className="btn-outline">
                 {c.ctaGames}
               </Link>
@@ -438,6 +443,7 @@ const copy = {
     sub: 'فيديو، ألعاب، نقاط، ومحفظة بأربعة أرصدة منفصلة — كل ذلك في منصة واحدة سريعة وآمنة بتصميم أسود وذهبي فخم.',
     ctaPrimary: 'ابدأ الآن',
     ctaJoin: 'إنشاء حساب مجاني',
+    ctaLogin: 'دخول لحسابك',
     stepsEyebrow: 'أول 5 دقائق',
     stepsTitle: 'تبدأ إزاي في فورتريس؟',
     stepsSub: 'إنشاء الحساب مجاني وبيديك ٥٠ نقطة ترحيبية على طول. وبعد كده كل يوم بيجيبلك نقاط من غير ما تدفع حاجة.',
@@ -515,6 +521,7 @@ const copy = {
     sub: 'Video, games, points, and a wallet with four separate balances — all in one fast, secure platform with a black-and-gold luxe design.',
     ctaPrimary: 'Start now',
     ctaJoin: 'Create free account',
+    ctaLogin: 'Sign in',
     stepsEyebrow: 'YOUR FIRST 5 MINUTES',
     stepsTitle: 'How FORTRESS works',
     stepsSub: 'Signing up is free and pays 50 welcome points immediately. After that you earn points every day without spending anything.',
