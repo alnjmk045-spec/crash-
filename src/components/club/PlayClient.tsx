@@ -9,6 +9,7 @@ import { ClubRouletteWheel } from '@/components/club/ClubRouletteWheel';
 import { ClubRouletteCloth } from '@/components/club/ClubRouletteCloth';
 import { ClubCrashBoard } from '@/components/club/ClubCrashBoard';
 import { ClubPlinkoBoard } from '@/components/club/ClubPlinkoBoard';
+import { pickOneShotRound } from '@/lib/club/round-payload';
 import { demoPress, msToReach, multiplierAt, startDemoRound, toCents, type DemoRound } from '@/lib/club/crash-demo';
 
 type Game = {
@@ -309,7 +310,7 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
         method: 'POST',
         json: { game: game.game, stake, params, requestId, demo }
       });
-      const round = (res.demo ? res.result : res.round) ?? null;
+      const round = pickOneShotRound<Round>(res);
       if (round) {
         setResult(round);
         setLog((l) => [round, ...l].slice(0, 20));

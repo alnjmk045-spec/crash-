@@ -66,3 +66,18 @@ describe('the club clients read the unwrapped payload', () => {
     expect(src).toMatch(/multiplier: result\.multiplier/);
   });
 });
+
+describe('the one-shot payload', () => {
+  it('reads the demo result for a demo round and the settled round when signed in', async () => {
+    const { pickOneShotRound } = await import('../src/lib/club/round-payload');
+    const round = { id: 'round-1', payout: 500 };
+    const demo = { id: 'demo', payout: 0 };
+    // signed in: the route answers { demo: false, round }
+    expect(pickOneShotRound({ demo: false, round })).toBe(round);
+    // visitor: the route answers { demo: true, result }
+    expect(pickOneShotRound({ demo: true, result: demo })).toBe(demo);
+    // a demo answer carries no round, and a signed-in answer carries no result
+    expect(pickOneShotRound({ demo: true, result: demo, round: undefined })).toBe(demo);
+    expect(pickOneShotRound(null)).toBeNull();
+  });
+});
