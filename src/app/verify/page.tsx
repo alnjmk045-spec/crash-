@@ -147,6 +147,11 @@ export default function VerifyPage() {
               <span className={balance >= price ? 'text-white' : 'text-red-300'}>{pts(balance)} نقطة</span>
             </div>
           )}
+          {balance !== null && balance < price && (
+            <p className="rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+              ناقصك {pts(price - balance)} نقطة عشان تبعت الطلب. اجمع النقاط من «اكسب» وبعدين ارجع هنا.
+            </p>
+          )}
           <div>
             <label className="muted text-[11px]">ليه حسابك يستاهل التوثيق؟</label>
             <textarea
@@ -178,6 +183,11 @@ export default function VerifyPage() {
           <p className="muted text-[11px]">
             النقاط بس. لو الإدارة رفضت الطلب، الرسوم بترجع لحسابك كاملة.
           </p>
+          {balance !== null && balance < price && (
+            <Link href="/earn" className="btn btn-ghost h-9 w-full text-xs">
+              اجمع نقاط
+            </Link>
+          )}
         </section>
       )}
     </div>

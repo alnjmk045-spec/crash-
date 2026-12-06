@@ -167,6 +167,11 @@ export default function ClubPage() {
                 <span className="muted">الإجمالي</span>
                 <span className="font-black text-gold-300">{pts(total)} نقطة</span>
               </div>
+              {err && (
+                <p className="rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+                  {err}
+                </p>
+              )}
               <button className="btn btn-luxe w-full" disabled={busy} onClick={join}>
                 {busy ? 'بيدفع…' : data?.mine ? 'جدّد الاشتراك' : 'اشترك بالنقاط'}
               </button>
