@@ -122,7 +122,7 @@ export default function RegisterPage() {
           </div>
         ) : null}
 
-        <form onSubmit={submit} className="mt-6 space-y-4">
+        <form onSubmit={submit} noValidate className="mt-6 space-y-4">
           <div>
             <label className="label">الاسم الظاهر</label>
             <input

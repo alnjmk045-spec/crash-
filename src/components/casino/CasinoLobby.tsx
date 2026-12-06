@@ -401,7 +401,7 @@ function GameTile({
         <div className="space-y-1 px-3 py-2.5">
           <h3 className="truncate text-sm font-black text-white">{ar ? game.nameAr : game.nameEn}</h3>
           <p className="truncate text-[10px] text-white/45">
-            {game.provider} · RTP {game.rtp}
+            {game.provider} · عائد اللاعب {game.rtp}
           </p>
         </div>
       </Link>

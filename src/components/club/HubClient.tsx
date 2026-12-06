@@ -132,7 +132,7 @@ export function HubClient({
                 </div>
                 <div className="club-card-foot">
                   <span className="club-tag">{CAT_LABEL[lang][g.category]}</span>
-                  <span className="club-rtp">RTP {g.rtp}</span>
+                  <span className="club-rtp">عائد اللاعب {g.rtp}</span>
                 </div>
                 {g.enabled ? (
                   <div style={{ display: 'flex', gap: 8, marginBlockStart: 10 }}>
@@ -169,7 +169,7 @@ export function HubClient({
                 </div>
                 <div className="club-card-body">
                   <div className="club-card-title">{g.title}</div>
-                  <div className="club-card-sub">RTP {g.rtp}</div>
+                  <div className="club-card-sub">عائد اللاعب {g.rtp}</div>
                 </div>
               </Link>
             ))}

@@ -168,7 +168,7 @@ export default async function CasinoLobby() {
                     })()}
                     <div className="relative mt-3 flex items-start justify-between">
                       <span className="rounded-full border border-white/15 bg-black/30 px-2 py-1 text-[10px] font-bold text-white/70">
-                        {g.mode === 'skill' ? (lang === 'ar' ? 'مهارة' : 'Skill') : `RTP ${g.rtp}`}
+                        {g.mode === 'skill' ? (lang === 'ar' ? 'مهارة' : 'Skill') : `عائد اللاعب ${g.rtp}`}
                       </span>
                     </div>
                     <h3 className="relative mt-4 font-display text-lg font-black text-white">

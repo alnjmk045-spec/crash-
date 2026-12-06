@@ -323,7 +323,7 @@ function Roulette({ busy, onPlay, last }: { busy: boolean; onPlay: (p: Record<st
       <div className="casino-table">
         <div className="flex items-center justify-between">
           <p className="text-xs uppercase tracking-widest text-emerald-200/70">European wheel · 37</p>
-          <span className="chip-gold text-[10px]">RTP 97.3%</span>
+          <span className="chip-gold text-[10px]">عائد اللاعب 97.3%</span>
         </div>
         <div className="mt-3 grid place-items-center">
           <div
