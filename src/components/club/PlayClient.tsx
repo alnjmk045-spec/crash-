@@ -9,6 +9,7 @@ import { ClubRouletteWheel } from '@/components/club/ClubRouletteWheel';
 import { ClubRouletteCloth } from '@/components/club/ClubRouletteCloth';
 import { ClubCrashBoard } from '@/components/club/ClubCrashBoard';
 import { ClubPlinkoBoard } from '@/components/club/ClubPlinkoBoard';
+import { ClubMinesBoard } from '@/components/club/ClubMinesBoard';
 import { pickOneShotRound } from '@/lib/club/round-payload';
 import { demoPress, msToReach, multiplierAt, startDemoRound, toCents, type DemoRound } from '@/lib/club/crash-demo';
 
@@ -389,6 +390,7 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
   const isBlackjack = game.game === 'BLACKJACK';
   const isCrash = game.game === 'CRASH';
   const isPlinko = game.game === 'PLINKO';
+  const isMines = game.game === 'MINES';
   // A crash round is settled server-side against a real stake, so it needs an
   // account; the demo path for it is the one-shot route, not this board.
   const signedOutBlocked = !signedIn;
@@ -433,7 +435,24 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
           data-busy={busy ? '1' : undefined}
           data-tone={result ? (result.payout > 0 ? 'win' : 'lose') : undefined}
         >
-          {isPlinko ? (
+          {isMines ? (
+            <ClubMinesBoard
+              mines={mines}
+              picks={picks}
+              result={
+                result && Array.isArray(result.outcome.minePositions)
+                  ? (result.outcome as unknown as { chosen: number[]; minePositions: number[]; hitMine: boolean })
+                  : null
+              }
+              multiplier={result?.multiplier ?? 0}
+              payout={result?.payout ?? 0}
+              busy={busy}
+              lang={lang}
+              onPick={setPicks}
+              onPlay={play}
+              canPlay={game.enabled && picks >= 1 && picks <= 25 - mines}
+            />
+          ) : isPlinko ? (
             <ClubPlinkoBoard
               rows={Number((result?.outcome as Record<string, unknown> | undefined)?.rows ?? rows)}
               risk={String((result?.outcome as Record<string, unknown> | undefined)?.risk ?? risk)}
@@ -820,12 +839,6 @@ function ResultStage({
         </div>
       )}
 
-      {game === 'MINES' && Array.isArray(o.minePositions) && (
-        <div style={{ fontSize: 12, color: 'var(--c-dim)' }}>
-          {ar ? 'مواقع الألغام' : 'Mines'}: {(o.minePositions as number[]).join(', ')}
-        </div>
-      )}
-
       {game === 'LIMBO' && typeof o.crashPoint === 'number' && (
         <div style={{ display: 'flex', gap: 26, alignItems: 'baseline' }}>
           <div>
@@ -1035,19 +1048,20 @@ function GameControls(c: Ctl) {
               min={1}
               max={24}
               value={c.mines}
-              onChange={(e) => c.setMines(Math.min(24, Math.max(1, Number(e.target.value) || 1)))}
+              onChange={(e) => {
+                const m = Math.min(24, Math.max(1, Number(e.target.value) || 1));
+                c.setMines(m);
+                if (c.picks > 25 - m) c.setPicks(Math.max(0, 25 - m));
+              }}
             />
           </div>
           <div className="club-field">
-            <label>{ar ? 'عدد الاختيارات' : 'Picks'}</label>
-            <input
-              className="club-input"
-              type="number"
-              min={1}
-              max={24}
-              value={c.picks}
-              onChange={(e) => c.setPicks(Math.min(24, Math.max(1, Number(e.target.value) || 1)))}
-            />
+            <label>{ar ? 'المختار' : 'Picked'}</label>
+            {/* The board is where cells are chosen, so this only reports what
+                the board holds; it is not a second way to set the same thing. */}
+            <div className="club-input" aria-live="polite">
+              {c.picks} / {Math.max(1, 25 - c.mines)}
+            </div>
           </div>
         </div>
       );
