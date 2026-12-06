@@ -843,16 +843,25 @@
   filter: drop-shadow(0 0 4px rgba(246, 224, 138, 0.9));
   transition: cx 90ms linear, cy 90ms linear;
 }
-.club-plinko-buckets { display: flex; gap: 2px; margin-block-start: 6px; }
+.club-plinko-buckets { display: flex; gap: 2px; margin-block-start: 8px; }
+/* The buckets are the payout table, so they are sized to be read at 390 and
+   not only to fit: taller cells, a larger number, and enough contrast on the
+   low buckets that the multiplier is legible without squinting. */
 .club-plinko-bucket {
   flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   text-align: center;
-  font-size: 9px;
-  font-weight: 700;
-  padding: 4px 0;
-  border-radius: 4px;
+  font-size: clamp(9.5px, 2.7vw, 11px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  padding: 7px 0;
+  min-height: 30px;
+  border-radius: 5px;
   border: 1px solid rgba(212, 175, 55, 0.22);
-  color: var(--c-dim);
+  color: rgba(244, 240, 226, 0.82);
   font-variant-numeric: tabular-nums;
 }
 .club-plinko-bucket[data-hot='1'] { color: #0a0a0e; background: linear-gradient(180deg, #f6e08a, #c8a23a); border-color: #c8a23a; }

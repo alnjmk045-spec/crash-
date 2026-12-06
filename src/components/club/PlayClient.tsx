@@ -1068,9 +1068,13 @@ function GameControls(c: Ctl) {
           <div className="club-field">
             <label>{ar ? 'المخاطرة' : 'Risk'}</label>
             <div className="club-chip-row">
-              {['low', 'medium', 'high'].map((r) => (
-                <button key={r} type="button" className="club-chip" {...chip(c.risk === r)} onClick={() => c.setRisk(r)}>
-                  {r}
+              {[
+                ['low', ar ? 'منخفضة' : 'Low'],
+                ['medium', ar ? 'متوسطة' : 'Medium'],
+                ['high', ar ? 'عالية' : 'High']
+              ].map(([k, l]) => (
+                <button key={k} type="button" className="club-chip" {...chip(c.risk === k)} onClick={() => c.setRisk(k)}>
+                  {l}
                 </button>
               ))}
             </div>

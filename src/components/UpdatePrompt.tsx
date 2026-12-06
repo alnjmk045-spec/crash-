@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useFloatingSlot } from './FloatingSlot';
 
 /**
  * Registers the service worker and shows "update available, tap to update"
@@ -60,17 +59,20 @@ export function UpdatePrompt() {
     };
   }, []);
 
-  const slot = useFloatingSlot('update', 100, Boolean(waiting));
-  if (!waiting || !slot) return null;
+  if (!waiting) return null;
+  // A slim bar in the page flow, directly under the header, never a floating
+  // card: a floating prompt sat over the stake card and the play button on the
+  // club pages, which do not reserve the floating space the main shell does.
+  // In the flow it pushes the page down instead of covering a control.
   return (
     <div
       role="status"
-      className="fixed inset-x-3 bottom-20 z-[100] mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-gold-500/40 bg-ink-950/95 p-3 shadow-2xl backdrop-blur-xl lg:bottom-6"
+      className="flex w-full items-center justify-between gap-3 border-b border-gold-500/40 bg-ink-950/95 px-4 py-2 text-white backdrop-blur-xl"
     >
-      <span className="text-sm text-white">🔄 يوجد تحديث جديد للتطبيق</span>
+      <span className="text-xs sm:text-sm">🔄 يوجد تحديث جديد للتطبيق</span>
       <button
         type="button"
-        className="btn-gold px-4 py-1.5 text-sm"
+        className="btn-gold shrink-0 px-3 py-1 text-xs sm:text-sm"
         onClick={() => waiting.postMessage({ type: 'SKIP_WAITING' })}
       >
         اضغط للتحديث
