@@ -5,6 +5,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, money } from '@/lib/client';
 import { setSfxEnabled, sfxEnabled, sfxLose, sfxTick, sfxWin } from '@/lib/club/sfx';
 import type { Lang } from '@/lib/i18n';
+import { ClubRouletteWheel } from '@/components/club/ClubRouletteWheel';
+import { ClubRouletteCloth } from '@/components/club/ClubRouletteCloth';
 
 type Game = {
   slug: string;
@@ -278,6 +280,7 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
 
         <div
           className="club-board"
+          data-game={game.game}
           data-busy={busy ? '1' : undefined}
           data-tone={result ? (result.payout > 0 ? 'win' : 'lose') : undefined}
         >
@@ -313,7 +316,7 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
               )}
             </>
           ) : (
-            <ResultStage result={result} game={game.game} lang={lang} currency={currency} />
+            <ResultStage result={result} game={game.game} lang={lang} currency={currency} busy={busy} />
           )}
         </div>
 
@@ -375,18 +378,10 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
                   towerLevels,
                   setTowerLevels,
                   hiLoGuess,
-                  setHiLoGuess
+                  setHiLoGuess,
+                  busy
                 }}
               />
-              <button
-                type="button"
-                className="club-btn club-btn-gold"
-                style={{ width: '100%', marginBlockStart: 12 }}
-                onClick={play}
-                disabled={busy || !game.enabled}
-              >
-                {busy ? (ar ? 'جارٍ اللعب…' : 'Playing…') : ar ? 'العب' : 'Play'}
-              </button>
             </>
           )}
 
@@ -403,7 +398,13 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
           <h3>{ar ? 'الرهان' : 'Stake'}</h3>
           <p className="club-hint">
             {ar ? 'الحد ' : 'Limits '}
-            <Amt cents={game.minBet} ar={ar} /> – <Amt cents={game.maxBet} ar={ar} />
+            {/* One left-to-right run for the pair, in the club's own unit, so the
+                two amounts keep their order and the currency reads once. */}
+            <span dir="ltr" style={{ display: 'inline-flex', gap: 4, alignItems: 'baseline', unicodeBidi: 'isolate' }}>
+              <Amt cents={game.minBet} currency={currency} ar={ar} />
+              <span aria-hidden>–</span>
+              <Amt cents={game.maxBet} currency={currency} ar={ar} />
+            </span>
           </p>
           <input
             className="club-input"
@@ -424,6 +425,17 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
               </button>
             ))}
           </div>
+          {/* The stake and the play action sit together, under the board, so the
+              player never presses Play before they have set a stake. */}
+          <button
+            type="button"
+            className="club-btn club-btn-gold"
+            style={{ width: '100%', marginBlockStart: 12 }}
+            onClick={play}
+            disabled={busy || !game.enabled}
+          >
+            {busy ? (ar ? 'جارٍ اللعب…' : 'Playing…') : ar ? 'العب' : 'Play'}
+          </button>
           {signedIn && (
             <div style={{ marginBlockStart: 14, fontSize: 12, color: 'var(--c-dim)' }}>
               {ar ? 'رصيد المحفظة' : 'Wallet balance'}:{' '}
@@ -505,9 +517,30 @@ function CardFace({ card }: { card: string }) {
   );
 }
 
-function ResultStage({ result, game, lang, currency }: { result: Round | null; game: string; lang: Lang; currency: string }) {
+function ResultStage({
+  result,
+  game,
+  lang,
+  currency,
+  busy
+}: {
+  result: Round | null;
+  game: string;
+  lang: Lang;
+  currency: string;
+  busy: boolean;
+}) {
   const ar = lang === 'ar';
   if (!result) {
+    // The wheel is the stage before the first spin too, so the board never
+    // opens on a placeholder.
+    if (game === 'ROULETTE') {
+      return (
+        <div className="club-result club-wheel-stage">
+          <ClubRouletteWheel target={null} spinning={busy} />
+        </div>
+      );
+    }
     return (
       <div style={{ textAlign: 'center' }}>
         <div style={{ fontSize: 52, opacity: 0.35 }}>◇</div>
@@ -520,6 +553,21 @@ function ResultStage({ result, game, lang, currency }: { result: Round | null; g
 
   const o = result.outcome as Record<string, unknown>;
   const win = result.payout > 0;
+
+  if (game === 'ROULETTE') {
+    const spin = typeof o.spin === 'number' ? Number(o.spin) : null;
+    return (
+      <div className="club-result club-wheel-stage">
+        <ClubRouletteWheel target={spin} spinning={busy} />
+        {spin !== null && (
+          <div className="club-wheel-readout">
+            <b data-tone={win ? 'win' : 'lose'}>{win ? (ar ? 'فوز' : 'Win') : ar ? 'لا فوز' : 'No win'}</b>
+            <Amt cents={result.payout} currency={currency} ar={ar} />
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div
@@ -722,6 +770,7 @@ type Ctl = {
   setTowerLevels: (v: number) => void;
   hiLoGuess: string;
   setHiLoGuess: (v: string) => void;
+  busy: boolean;
 };
 
 function GameControls(c: Ctl) {
@@ -731,45 +780,16 @@ function GameControls(c: Ctl) {
   switch (c.game) {
     case 'ROULETTE':
       return (
-        <>
-          <div className="club-field">
-            <label>{ar ? 'نوع الرهان' : 'Bet type'}</label>
-            <div className="club-chip-row">
-              {[
-                ['red', ar ? 'أحمر' : 'Red'],
-                ['black', ar ? 'أسود' : 'Black'],
-                ['even', ar ? 'زوجي' : 'Even'],
-                ['odd', ar ? 'فردي' : 'Odd'],
-                ['low', ar ? '1-18' : '1-18'],
-                ['high', ar ? '19-36' : '19-36'],
-                ['dozen1', ar ? 'الثلث الأول' : '1st dozen'],
-                ['dozen2', ar ? 'الثلث الثاني' : '2nd dozen'],
-                ['dozen3', ar ? 'الثلث الثالث' : '3rd dozen'],
-                ['green', ar ? 'الصفر' : 'Zero']
-              ].map(([k, label]) => (
-                <button key={k} type="button" className="club-chip" {...chip(c.betType === k)} onClick={() => c.setBetType(k)}>
-                  {label}
-                </button>
-              ))}
-              <button type="button" className="club-chip" {...chip(c.betType === 'number')} onClick={() => c.setBetType('number')}>
-                {ar ? 'رقم' : 'Number'}
-              </button>
-            </div>
-          </div>
-          {c.betType === 'number' && (
-            <div className="club-field">
-              <label>{ar ? 'الرقم (0-36)' : 'Number (0-36)'}</label>
-              <input
-                className="club-input"
-                type="number"
-                min={0}
-                max={36}
-                value={c.number}
-                onChange={(e) => c.setNumber(Math.min(36, Math.max(0, Math.floor(Number(e.target.value) || 0))))}
-              />
-            </div>
-          )}
-        </>
+        <ClubRouletteCloth
+          betType={c.betType}
+          number={c.number}
+          busy={c.busy}
+          lang={c.lang}
+          onPick={(betType, num) => {
+            c.setBetType(betType);
+            if (num >= 0) c.setNumber(num);
+          }}
+        />
       );
 
     case 'DICE':

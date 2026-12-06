@@ -282,7 +282,15 @@
   border: 1px solid var(--c-line-gold);
   color: var(--c-gold);
 }
-.club-rtp { font-size: 11px; color: var(--c-dim); font-variant-numeric: tabular-nums; }
+/* The RTP reads at the tag's weight: it is a reason to pick a game, not a
+   footnote under one. */
+.club-rtp {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--c-gold);
+  font-variant-numeric: tabular-nums;
+}
 
 /* ── panels & forms ─────────────────────────────────────────────────────── */
 .club-panel {
@@ -365,7 +373,9 @@
   align-items: start;
 }
 @media (max-width: 900px) {
-  .club-stage { grid-template-columns: 1fr; }
+  /* minmax(0, 1fr) so a wide child (the betting cloth, which scrolls) cannot
+     push the page wider than the phone. */
+  .club-stage { grid-template-columns: minmax(0, 1fr); }
 }
 .club-board {
   border-radius: 22px;
@@ -535,4 +545,145 @@
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+/* ---- Roulette board: the wheel owns the stage ---- */
+.club-board[data-game='ROULETTE'] {
+  padding: clamp(10px, 3vw, 26px);
+  background:
+    radial-gradient(80% 60% at 50% 8%, rgba(212, 175, 55, 0.14), transparent 70%),
+    linear-gradient(180deg, #101016, #07070a);
+}
+.club-wheel-stage { gap: 12px; }
+.club-wheel {
+  position: relative;
+  width: min(100%, 430px);
+  margin-inline: auto;
+  filter: drop-shadow(0 22px 42px rgba(0, 0, 0, 0.6));
+}
+.club-wheel-svg { display: block; width: 100%; height: auto; }
+.club-wheel-pointer {
+  position: absolute;
+  inset-inline: 0;
+  top: -2px;
+  margin-inline: auto;
+  width: 0;
+  height: 0;
+  border-inline: 9px solid transparent;
+  border-top: 15px solid #f6e08a;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7));
+  z-index: 2;
+}
+.club-wheel-readout {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  justify-content: center;
+  font-size: 14px;
+  color: var(--c-dim);
+}
+.club-wheel-readout b[data-tone='win'] { color: var(--c-gold-hi); }
+.club-wheel-readout b[data-tone='lose'] { color: var(--c-faint); }
+
+/* ---- Roulette betting cloth ----
+   The real table: zero on the left spanning three rows, twelve columns of
+   numbers, the 2-to-1 column down the right edge, dozens and even money under
+   it. On a phone the number block turns a quarter turn so every square stays
+   big enough for a thumb. */
+.club-cloth {
+  gap: 3px;
+  padding: 6px;
+  background: #0a0a0e;
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  border-radius: 14px;
+}
+.club-cloth--wide {
+  display: grid;
+  grid-template-columns: 1.1fr repeat(12, 1fr) 1fr;
+}
+.club-cloth--narrow {
+  display: none;
+  align-items: stretch;
+  gap: 6px;
+  max-width: 100%;
+  overflow: hidden;
+}
+.club-cloth-strip {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+.club-cloth-strip-grid {
+  display: grid;
+  grid-template-columns: 0.9fr repeat(12, minmax(36px, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 3px;
+  width: max-content;
+  min-width: 100%;
+}
+.club-cloth-colbets {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-auto-rows: 1fr;
+  gap: 3px;
+  width: 46px;
+}
+.club-cloth-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  padding: 0 2px;
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  border-radius: 4px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: #f4f1e8;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.club-cloth-cell[data-tone='red'] { background: #8d1a22; }
+.club-cloth-cell[data-tone='black'] { background: #14141b; }
+.club-cloth-cell[data-tone='zero'] { background: #14713f; }
+.club-cloth-cell[data-tone='outside'] { background: #101017; color: #f6e08a; font-size: 12px; }
+/* The RED and BLACK cells carry their colour in the diamond, not the ground,
+   so the diamond reads against the cloth instead of vanishing into it. */
+.club-cloth-cell--gem[data-tone='red'],
+.club-cloth-cell--gem[data-tone='black'] { background: #101017; }
+.club-cloth-cell[data-on='true'] {
+  box-shadow: 0 0 0 2px #f6e08a, 0 0 14px rgba(246, 224, 138, 0.35);
+  z-index: 2;
+}
+.club-cloth-cell:disabled { opacity: 0.6; cursor: default; }
+.club-cloth-cell--col { font-size: 11px; letter-spacing: 0.5px; }
+.club-cloth-gem {
+  width: 16px;
+  height: 16px;
+  background: #c0273a;
+  border: 1px solid rgba(0, 0, 0, 0.5);
+  transform: rotate(45deg);
+}
+.club-cloth-cell[data-tone='black'] .club-cloth-gem {
+  background: #0b0b10;
+  border-color: rgba(246, 224, 138, 0.5);
+}
+.club-cloth-chip {
+  position: absolute;
+  inset-block-end: 2px;
+  inset-inline-end: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffe9a8, #c8a23a 70%);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+@media (max-width: 620px) {
+  .club-cloth--wide { display: none; }
+  .club-cloth--narrow { display: flex; }
+  .club-cloth-cell { min-height: 34px; font-size: 12.5px; }
 }

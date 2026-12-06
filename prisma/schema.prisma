@@ -3054,7 +3054,7 @@ model ClubAccount {
   displayName       String?
   phone             String?
   country           String            @default("ZZ")
-  currency          String            @default("USD")
+  currency          String            @default("EGP")
   status            ClubAccountStatus @default(ACTIVE)
   kycStatus         ClubKycStatus     @default(NONE)
   dateOfBirth       DateTime?
@@ -3105,7 +3105,7 @@ model ClubSession {
 model ClubWallet {
   id        String   @id @default(cuid())
   accountId String   @unique
-  currency  String   @default("USD")
+  currency  String   @default("EGP")
   /// Available balance in minor units (cents). Never negative.
   balance   Int      @default(0)
   /// Amount reserved by pending withdrawal requests.

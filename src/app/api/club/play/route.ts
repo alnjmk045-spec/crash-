@@ -4,6 +4,7 @@ import { checkRateLimit } from '@/lib/rate-limit';
 import { requireClubAccount } from '@/lib/club/auth';
 import { playClubRound } from '@/lib/club/play';
 import { findClubGameByKey } from '@/lib/club/catalog';
+import { parseRouletteBet } from '@/lib/club/bets';
 import { CLUB_MONEY } from '@/lib/club/money';
 import { clubLiveMode } from '@/lib/club/compliance';
 import { floats, newClientSeed, newServerSeed, playOneShot } from '@/lib/club/games';
@@ -34,6 +35,13 @@ export async function POST(req: Request) {
     const maxBet = setting?.maxBet ?? CLUB_MONEY.MAX_BET;
     if (body.stake < minBet || body.stake > maxBet) {
       throw new ApiError(422, 'الرهان خارج الحدود / Stake outside limits', 'BAD_STAKE', { minBet, maxBet });
+    }
+
+    // The engine pays nothing for a bet type it does not recognise instead of
+    // failing, so a typo would quietly cost the player a stake. Refuse it here,
+    // before a round exists, against the same table the betting cloth renders.
+    if (game === 'ROULETTE' && !parseRouletteBet(body.params ?? {})) {
+      throw new ApiError(400, 'نوع الرهان غير صالح / Invalid roulette bet', 'INVALID_ROULETTE_BET');
     }
 
     // Demo is deliberately a separate code path: no wallet, no ledger, no round row.

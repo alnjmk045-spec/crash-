@@ -24,7 +24,10 @@ export default async function ClubPlayPage({ params }: { params: { slug: string 
   const account = await getClubAccount().catch(() => null);
 
   let balance = 0;
-  let currency = 'USD';
+  // The club's own unit is the pound: the stake limits, the chip buttons and
+  // the result line all read from this. A signed-in account's stored currency
+  // still wins below, so a club account opened in another unit shows its own.
+  let currency = 'EGP';
   let history: { id: string; stake: number; payout: number; multiplier: number; outcome: Record<string, unknown>; createdAt: string }[] = [];
 
   if (account) {
