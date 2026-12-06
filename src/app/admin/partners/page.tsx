@@ -1,0 +1,348 @@
+'use client';
+
+import { useState } from 'react';
+import { AdminHeading, Badge, Panel, State, Td, Th, useAdminData } from '@/components/admin/AdminUI';
+import { api, ApiClientError } from '@/lib/client';
+
+type PartnerRow = {
+  id: string;
+  code: string;
+  level: 'DIRECTOR' | 'MANAGER' | 'AGENT';
+  status: 'APPLIED' | 'ACTIVE' | 'SUSPENDED';
+  createdAt: string;
+  approvedAt: string | null;
+  note: string | null;
+  user: { id: string; username: string; email: string; pointsBalance: number };
+  parentCode: string | null;
+  subPartners: number;
+  clicks: number;
+  pendingPoints: number;
+  approvedPoints: number;
+};
+
+type Totals = {
+  applied: number;
+  active: number;
+  suspended: number;
+  pendingPoints: number;
+  pendingCount: number;
+  approvedPoints: number;
+  approvedCount: number;
+  clicks: number;
+  signups: number;
+};
+
+type CommissionRow = {
+  id: string;
+  partner: string;
+  partnerCode: string;
+  level: number;
+  source: string;
+  basisPoints: number;
+  rateBps: number;
+  amountPoints: number;
+  status: 'PENDING' | 'APPROVED' | 'REVERSED';
+  createdAt: string;
+};
+
+type Lead = {
+  id: string;
+  brand: string;
+  ownerName: string;
+  phone: string;
+  email: string | null;
+  country: string | null;
+  members: string | null;
+  plan: string | null;
+  message: string | null;
+  status: string;
+  createdAt: string;
+};
+
+const LEVEL_AR: Record<string, string> = { DIRECTOR: 'مدير شبكة', MANAGER: 'مدير', AGENT: 'وكيل' };
+const STATUS_AR: Record<string, string> = { APPLIED: 'طلب', ACTIVE: 'نشط', SUSPENDED: 'موقوف' };
+const COMM_AR: Record<string, string> = { PENDING: 'مستحق', APPROVED: 'مدفوع', REVERSED: 'ملغي' };
+const LEAD_AR: Record<string, string> = { NEW: 'جديد', CONTACTED: 'اتكلمنا', WON: 'اتفقنا', LOST: 'ضاع' };
+
+const pts = (n: number) => n.toLocaleString('en-US');
+
+export default function AdminPartnersPage() {
+  const [tab, setTab] = useState<'partners' | 'commissions' | 'leads'>('partners');
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+  const [selected, setSelected] = useState<string[]>([]);
+
+  const partners = useAdminData<{ totals: Totals; items: PartnerRow[] }>('/api/admin/partners');
+  const commissions = useAdminData<{ totals: Totals; items: CommissionRow[] }>('/api/admin/commissions');
+  const leads = useAdminData<{ items: Lead[] }>('/api/admin/white-label');
+
+  async function act(partnerId: string, action: 'approve' | 'suspend' | 'activate', level?: PartnerRow['level']) {
+    setMsg('');
+    setErr('');
+    try {
+      await api('/api/admin/partners', { method: 'PATCH', json: { id: partnerId, action, level } });
+      partners.reload();
+    } catch (e) {
+      setErr(e instanceof ApiClientError ? e.message : 'فشل التحديث');
+    }
+  }
+
+  async function accrue() {
+    setMsg('');
+    setErr('');
+    try {
+      const r = await api<{ scanned: number; written: number }>('/api/admin/commissions', {
+        method: 'POST',
+        json: { action: 'accrue', hours: 168 }
+      });
+      setMsg(`اتفحص ${r.scanned} حركة نقاط، واتكتب ${r.written} سطر عمولة.`);
+      commissions.reload();
+    } catch (e) {
+      setErr(e instanceof ApiClientError ? e.message : 'فشل التشغيل');
+    }
+  }
+
+  async function approve() {
+    if (selected.length === 0) return;
+    setMsg('');
+    setErr('');
+    try {
+      const r = await api<{ paid: number; requested: number }>('/api/admin/commissions', {
+        method: 'POST',
+        json: { action: 'approve', ids: selected }
+      });
+      setMsg(`اتعتمد ${r.paid} من ${r.requested} عمولة واتحوّلت لنقاط الشركاء.`);
+      setSelected([]);
+      commissions.reload();
+      partners.reload();
+    } catch (e) {
+      setErr(e instanceof ApiClientError ? e.message : 'فشل الاعتماد');
+    }
+  }
+
+  async function reverse(id: string) {
+    setMsg('');
+    setErr('');
+    try {
+      await api('/api/admin/commissions', { method: 'POST', json: { action: 'reverse', id, reason: 'إلغاء من الإدارة' } });
+      commissions.reload();
+    } catch (e) {
+      setErr(e instanceof ApiClientError ? e.message : 'فشل الإلغاء');
+    }
+  }
+
+  async function setLead(id: string, status: string) {
+    setMsg('');
+    setErr('');
+    try {
+      await api('/api/admin/white-label', { method: 'PATCH', json: { id, status } });
+      leads.reload();
+    } catch (e) {
+      setErr(e instanceof ApiClientError ? e.message : 'فشل التحديث');
+    }
+  }
+
+  const totals = partners.data?.totals;
+
+  return (
+    <div className="space-y-4">
+      <AdminHeading
+        title="الشركاء والوكلاء"
+        subtitle="شبكة الشركاء، عمولاتها بالنقاط، وطلبات النسخة البيضاء. كل عمولة بتتعتمد هنا قبل ما تتحوّل لنقاط."
+      />
+
+      {totals && (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {[
+            { label: 'شركاء نشطين', value: pts(totals.active) },
+            { label: 'طلبات جديدة', value: pts(totals.applied) },
+            { label: 'مستحق', value: `${pts(totals.pendingPoints)} نقطة` },
+            { label: 'مدفوع', value: `${pts(totals.approvedPoints)} نقطة` }
+          ].map((s) => (
+            <div key={s.label} className="panel p-3">
+              <p className="text-[11px] text-white/50">{s.label}</p>
+              <p className="mt-1 text-sm font-black text-white">{s.value}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {msg && <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">{msg}</p>}
+      {err && <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">{err}</p>}
+
+      <div className="flex gap-2">
+        {[
+          { id: 'partners', label: 'الشركاء' },
+          { id: 'commissions', label: 'العمولات' },
+          { id: 'leads', label: 'White Label' }
+        ].map((t) => (
+          <button
+            key={t.id}
+            className={tab === t.id ? 'btn-luxe h-8 px-3 text-xs' : 'btn btn-ghost h-8 px-3 text-xs'}
+            onClick={() => setTab(t.id as typeof tab)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'partners' && (
+        <Panel>
+          <State loading={partners.loading} error={partners.error} empty={partners.data?.items.length === 0} />
+          {partners.data && partners.data.items.length > 0 && (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[720px] text-right text-xs">
+                <thead>
+                  <tr>
+                    <Th>الشريك</Th>
+                    <Th>الكود</Th>
+                    <Th>المستوى</Th>
+                    <Th>الحالة</Th>
+                    <Th>زيارات</Th>
+                    <Th>مستحق</Th>
+                    <Th>مدفوع</Th>
+                    <Th>إجراء</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {partners.data.items.map((p) => (
+                    <tr key={p.id} className="border-t border-white/5">
+                      <Td>
+                        <span className="text-white/90">@{p.user.username}</span>
+                        {p.note && <span className="block text-[10px] text-white/40">{p.note}</span>}
+                      </Td>
+                      <Td><span dir="ltr">{p.code}</span></Td>
+                      <Td>{LEVEL_AR[p.level]}</Td>
+                      <Td>
+                        <Badge tone={p.status === 'ACTIVE' ? 'green' : p.status === 'APPLIED' ? 'amber' : 'red'}>
+                          {STATUS_AR[p.status]}
+                        </Badge>
+                      </Td>
+                      <Td>{pts(p.clicks)}</Td>
+                      <Td>{pts(p.pendingPoints)}</Td>
+                      <Td>{pts(p.approvedPoints)}</Td>
+                      <Td>
+                        <div className="flex flex-wrap gap-1">
+                          {p.status !== 'ACTIVE' && (
+                            <button className="btn-luxe h-7 px-2 text-[11px]" onClick={() => act(p.id, 'approve', p.level)}>
+                              تفعيل
+                            </button>
+                          )}
+                          {p.status === 'ACTIVE' && (
+                            <button className="btn btn-ghost h-7 px-2 text-[11px]" onClick={() => act(p.id, 'suspend')}>
+                              إيقاف
+                            </button>
+                          )}
+                        </div>
+                      </Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Panel>
+      )}
+
+      {tab === 'commissions' && (
+        <>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn btn-ghost h-8 px-3 text-xs" onClick={accrue}>احسب عمولات آخر ٧ أيام</button>
+            <button className="btn btn-luxe h-8 px-3 text-xs" disabled={selected.length === 0} onClick={approve}>
+              اعتمد المحدد ({selected.length})
+            </button>
+          </div>
+          <Panel>
+            <State loading={commissions.loading} error={commissions.error} empty={commissions.data?.items.length === 0} />
+            {commissions.data && commissions.data.items.length > 0 && (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[720px] text-right text-xs">
+                  <thead>
+                    <tr>
+                      <Th> </Th>
+                      <Th>الشريك</Th>
+                      <Th>المستوى</Th>
+                      <Th>العضو</Th>
+                      <Th>أساس</Th>
+                      <Th>النسبة</Th>
+                      <Th>العمولة</Th>
+                      <Th>الحالة</Th>
+                      <Th>إجراء</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {commissions.data.items.map((c) => (
+                      <tr key={c.id} className="border-t border-white/5">
+                        <Td>
+                          {c.status === 'PENDING' && (
+                            <input
+                              type="checkbox"
+                              checked={selected.includes(c.id)}
+                              onChange={(e) =>
+                                setSelected((s) => (e.target.checked ? [...s, c.id] : s.filter((x) => x !== c.id)))
+                              }
+                            />
+                          )}
+                        </Td>
+                        <Td>@{c.partner}</Td>
+                        <Td>{c.level}</Td>
+                        <Td>@{c.source}</Td>
+                        <Td>{pts(c.basisPoints)}</Td>
+                        <Td>{(c.rateBps / 100).toFixed(0)}%</Td>
+                        <Td>{pts(c.amountPoints)}</Td>
+                        <Td>
+                          <Badge tone={c.status === 'APPROVED' ? 'green' : c.status === 'PENDING' ? 'amber' : 'muted'}>
+                            {COMM_AR[c.status]}
+                          </Badge>
+                        </Td>
+                        <Td>
+                          {c.status === 'PENDING' && (
+                            <button className="btn btn-ghost h-7 px-2 text-[11px]" onClick={() => reverse(c.id)}>
+                              إلغاء
+                            </button>
+                          )}
+                        </Td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Panel>
+        </>
+      )}
+
+      {tab === 'leads' && (
+        <Panel>
+          <State loading={leads.loading} error={leads.error} empty={leads.data?.items.length === 0} />
+          <div className="space-y-2">
+            {(leads.data?.items ?? []).map((l) => (
+              <div key={l.id} className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-bold text-white">{l.brand}</p>
+                  <Badge tone={l.status === 'WON' ? 'green' : l.status === 'LOST' ? 'red' : 'amber'}>{LEAD_AR[l.status] ?? l.status}</Badge>
+                </div>
+                <p className="mt-1 text-[11px] text-white/60">
+                  {l.ownerName} · <span dir="ltr">{l.phone}</span>
+                  {l.email ? ` · ${l.email}` : ''} · {l.plan ?? '—'} · {l.members ?? '—'}
+                </p>
+                {l.message && <p className="mt-1 text-[11px] text-white/50">{l.message}</p>}
+                <div className="mt-2 flex flex-wrap gap-1">
+                  {['NEW', 'CONTACTED', 'WON', 'LOST'].map((s) => (
+                    <button
+                      key={s}
+                      className={l.status === s ? 'btn-luxe h-7 px-2 text-[11px]' : 'btn btn-ghost h-7 px-2 text-[11px]'}
+                      onClick={() => setLead(l.id, s)}
+                    >
+                      {LEAD_AR[s]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Panel>
+      )}
+    </div>
+  );
+}

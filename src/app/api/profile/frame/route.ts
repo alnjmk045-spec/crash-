@@ -28,9 +28,14 @@ export async function POST(req: Request) {
       where: { userId: user.id },
       include: { achievement: { select: { code: true } } }
     });
+    const purchased = await prisma.userItem.findMany({
+      where: { userId: user.id, item: { kind: 'FRAME' } },
+      select: { item: { select: { code: true } } }
+    });
     const unlocked = unlockedFrameCodes(
       { pointsBalance: user.pointsBalance, role: user.role, isRoot: user.isRoot },
-      new Set(achievements.map((a) => a.achievement.code))
+      new Set(achievements.map((a) => a.achievement.code)),
+      new Set(purchased.map((p) => p.item.code))
     );
     if (!unlocked.includes(frame)) {
       return fail(403, 'الإطار ده لسه مقفول', 'FRAME_LOCKED');

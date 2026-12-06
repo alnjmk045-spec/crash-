@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import {
+  COMMISSIONABLE_REASONS,
+  COMMISSION_RATES_BPS,
+  commissionKey,
+  commissionPoints,
+  hashPart,
+  MAX_COMMISSION_LEVELS,
+  rateForLevel,
+  subPartnerDepth
+} from '../src/lib/partners';
+
+describe('commission rates', () => {
+  it('pays three levels at 10 / 3 / 1 percent', () => {
+    expect([...COMMISSION_RATES_BPS]).toEqual([1000, 300, 100]);
+    expect(MAX_COMMISSION_LEVELS).toBe(3);
+    expect(rateForLevel(1)).toBe(1000);
+    expect(rateForLevel(2)).toBe(300);
+    expect(rateForLevel(3)).toBe(100);
+  });
+
+  it('pays nothing below the first level or past the third', () => {
+    expect(rateForLevel(0)).toBe(0);
+    expect(rateForLevel(4)).toBe(0);
+    expect(rateForLevel(-1)).toBe(0);
+  });
+
+  it('rounds commission down, never up', () => {
+    expect(commissionPoints(1000, 1000)).toBe(100);
+    expect(commissionPoints(999, 300)).toBe(29);
+    expect(commissionPoints(0, 1000)).toBe(0);
+    expect(commissionPoints(1000, 0)).toBe(0);
+    expect(commissionPoints(-50, 1000)).toBe(0);
+  });
+
+  it('never pays a commission on money that was not earned', () => {
+    for (const reason of ['SIGNUP_BONUS', 'ADMIN_ADJUSTMENT', 'REDEMPTION', 'COMMISSION', 'STORE_PURCHASE', 'STORE_REFUND', 'CASINO_WIN', 'REFERRAL']) {
+      expect(COMMISSIONABLE_REASONS).not.toContain(reason);
+    }
+    expect(COMMISSIONABLE_REASONS).toContain('TASK_REWARD');
+  });
+});
+
+describe('commission ledger keys', () => {
+  it('keys one row per earning event per partner, so accrual is idempotent', () => {
+    expect(commissionKey('led_1', 'p_1')).toBe('cm:led_1:p_1');
+    expect(commissionKey('led_1', 'p_1')).toBe(commissionKey('led_1', 'p_1'));
+    expect(commissionKey('led_1', 'p_2')).not.toBe(commissionKey('led_1', 'p_1'));
+    expect(commissionKey('led_2', 'p_1')).not.toBe(commissionKey('led_1', 'p_1'));
+  });
+});
+
+describe('partner hierarchy', () => {
+  it('lets a director build two levels, a manager one, an agent none', () => {
+    expect(subPartnerDepth('DIRECTOR')).toBe(2);
+    expect(subPartnerDepth('MANAGER')).toBe(1);
+    expect(subPartnerDepth('AGENT')).toBe(0);
+  });
+
+  it('hashes traffic tags without keeping the raw value', () => {
+    const a = hashPart('1.2.3.4');
+    expect(a).toBeTruthy();
+    expect(a).not.toContain('1.2.3.4');
+    expect(hashPart('1.2.3.4')).toBe(a);
+    expect(hashPart('1.2.3.5')).not.toBe(a);
+    expect(hashPart(null)).toBeNull();
+  });
+});

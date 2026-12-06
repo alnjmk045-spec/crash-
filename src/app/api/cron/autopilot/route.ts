@@ -3,6 +3,7 @@ import { runDueRules } from '@/lib/autopilot';
 import { runShiftBoundarySweep } from '@/lib/shift-sweep';
 import { contentAutopilotEnabled, runContentAutopilot } from '@/lib/autopilot-content';
 import { runDueScheduledReports } from '@/lib/scheduled-reports';
+import { accrueCommissions } from '@/lib/partners';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -37,10 +38,14 @@ export async function GET(req: Request) {
       : [];
     // Scheduled reports ride this same wake-up, so they need no cron entry.
     const reports = await runDueScheduledReports(10).catch(() => []);
+    // Partner commissions ride this wake-up too: the ledger is idempotent, so a
+    // missed day is caught up by the next run and nothing is paid twice.
+    const commissions = await accrueCommissions({ hours: 48 }).catch(() => ({ scanned: 0, written: 0, skipped: 0 }));
     return ok({
       ran: results.length,
       results,
       scheduledReports: reports,
+      commissions,
       shiftAlerts: shifts.sent,
       contentDrafts: content,
       at: new Date().toISOString()

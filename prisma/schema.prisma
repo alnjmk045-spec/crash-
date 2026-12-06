@@ -114,6 +114,9 @@ enum PointsReason {
   PASSWORD_RESET
   AD_REWARDED
   POLL_REWARD
+  STORE_PURCHASE
+  STORE_REFUND
+  COMMISSION
 }
 
 enum EarningsReason {
@@ -257,6 +260,9 @@ enum AuditAction {
   ADMIN_NOTE_CREATE
   ADMIN_NOTE_DELETE
   ROOT_OWNER_CLAIMED
+  PARTNER_REVIEW
+  COMMISSION_APPROVE
+  COMMISSION_REVERSE
 }
 
 // ============================ USERS ============================
@@ -390,6 +396,10 @@ model User {
   helpVotes    HelpArticleVote[]
   savedFilters SavedFilter[]
   adminNotes   AdminNote[]
+
+  // Money surfaces (store purchases, partner program).
+  storeItems UserItem[]
+  partner    Partner?  @relation("PartnerOwner")
 
   @@index([role, status])
   @@index([createdAt])
@@ -3421,6 +3431,167 @@ model PendingPush {
   createdAt DateTime  @default(now())
 
   @@index([sentAt, notBefore])
+}
+
+// ---------------------------------------------------------------------------
+// Money surfaces: the points store, the partner program, white-label leads.
+// None of these touch wallet.ts, deposits, withdrawals or payouts.
+// ---------------------------------------------------------------------------
+
+enum StoreItemKind {
+  FRAME
+  BADGE
+  AVATAR
+  TITLE
+  VIP
+}
+
+/// One purchasable item in the points store. The catalog lives in the database
+/// so staff can add items without a deploy; `code` is the stable handle the
+/// renderer and the tests use.
+model StoreItem {
+  id          String          @id @default(cuid())
+  code        String          @unique
+  kind        StoreItemKind
+  nameAr      String
+  description String?
+  /// Price in points. Points only — no EGP path exists for a store item.
+  pricePoints Int
+  /// Minimum membership tier required to buy (null = everyone).
+  minTier     MembershipTier?
+  /// Days of paid membership granted when a VIP item is bought.
+  vipDays     Int             @default(0)
+  /// Which tier a VIP item grants.
+  vipTier     MembershipTier?
+  emoji       String?
+  gradient    String?
+  active      Boolean         @default(true)
+  sortOrder   Int             @default(0)
+  createdAt   DateTime        @default(now())
+
+  ownedBy UserItem[]
+
+  @@index([kind, active])
+}
+
+/// A member's inventory. One row per item owned; the unique pair makes a
+/// second purchase impossible at the database level.
+model UserItem {
+  id         String   @id @default(cuid())
+  userId     String
+  itemId     String
+  pricePaid  Int
+  source     String   @default("POINTS")
+  acquiredAt DateTime @default(now())
+
+  user User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item StoreItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, itemId])
+  @@index([userId, acquiredAt])
+}
+
+enum PartnerStatus {
+  APPLIED
+  ACTIVE
+  SUSPENDED
+}
+
+enum PartnerLevel {
+  DIRECTOR
+  MANAGER
+  AGENT
+}
+
+/// A partner is a member with a shareable code. The tree is self-referential so
+/// a partner can own sub-partners; commissions flow up the tree one row per
+/// partner per source event.
+model Partner {
+  id         String        @id @default(cuid())
+  userId     String        @unique
+  code       String        @unique
+  level      PartnerLevel  @default(AGENT)
+  parentId   String?
+  status     PartnerStatus @default(APPLIED)
+  note       String?
+  approvedAt DateTime?
+  createdAt  DateTime      @default(now())
+
+  user        User             @relation("PartnerOwner", fields: [userId], references: [id], onDelete: Cascade)
+  parent      Partner?         @relation("PartnerTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children    Partner[]        @relation("PartnerTree")
+  clicks      PartnerClick[]
+  commissions CommissionEntry[]
+
+  @@index([parentId, status])
+  @@index([status, createdAt])
+}
+
+/// One row per landing on a partner link. `convertedUserId` is set once when the
+/// visit turns into a signup, so a click can never pay twice.
+model PartnerClick {
+  id              String   @id @default(cuid())
+  partnerId       String
+  code            String
+  path            String?
+  ipHash          String?
+  uaHash          String?
+  convertedUserId String?  @unique
+  createdAt       DateTime @default(now())
+
+  partner Partner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+
+  @@index([partnerId, createdAt])
+  @@index([code, createdAt])
+}
+
+enum CommissionStatus {
+  PENDING
+  APPROVED
+  REVERSED
+}
+
+/// The commission ledger. Each row is one partner's share of one earning event
+/// by one referred member, at one depth. `dedupeKey` makes accrual idempotent:
+/// re-running the job can never pay the same event twice.
+model CommissionEntry {
+  id          String           @id @default(cuid())
+  partnerId   String
+  sourceUserId String
+  level       Int
+  basisPoints Int
+  rateBps     Int
+  amountPoints Int
+  status      CommissionStatus @default(PENDING)
+  dedupeKey   String           @unique
+  refType     String?
+  refId       String?
+  note        String?
+  createdAt   DateTime         @default(now())
+  approvedAt  DateTime?
+
+  partner Partner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+
+  @@index([partnerId, status, createdAt])
+  @@index([sourceUserId])
+  @@index([status, createdAt])
+}
+
+/// A white-label enquiry. Stored only; nothing here moves money.
+model WhiteLabelLead {
+  id         String   @id @default(cuid())
+  brand      String
+  ownerName  String
+  phone      String
+  email      String?
+  country    String?
+  members    String?
+  plan       String?
+  message    String?
+  status     String   @default("NEW")
+  createdAt  DateTime @default(now())
+
+  @@index([status, createdAt])
 }
 
 /// Where the notification watcher stopped, per source table. Keyset cursor so a

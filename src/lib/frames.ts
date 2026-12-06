@@ -12,7 +12,9 @@ import { vipProgress } from './levels';
 export type FrameUnlock =
   | { kind: 'achievement'; code: string }
   | { kind: 'vipLevel'; level: number }
-  | { kind: 'staff' };
+  | { kind: 'staff' }
+  /** Bought with points in the store (see src/lib/store-points.ts). */
+  | { kind: 'purchase' };
 
 export type FrameDef = {
   code: string;
@@ -64,6 +66,30 @@ export const FRAMES: FrameDef[] = [
     ring: 'from-gold-300 via-amber-400 to-yellow-600',
     unlock: { kind: 'staff' },
     unlockHintAr: 'خاص بفريق الإدارة'
+  },
+  {
+    code: 'obsidian',
+    nameAr: 'إطار أوبسيديان',
+    nameEn: 'Obsidian frame',
+    ring: 'from-zinc-800 via-amber-500 to-zinc-900',
+    unlock: { kind: 'purchase' },
+    unlockHintAr: 'متاح في متجر النقاط'
+  },
+  {
+    code: 'aurora',
+    nameAr: 'إطار أورورا',
+    nameEn: 'Aurora frame',
+    ring: 'from-fuchsia-500 via-violet-500 to-emerald-400',
+    unlock: { kind: 'purchase' },
+    unlockHintAr: 'متاح في متجر النقاط'
+  },
+  {
+    code: 'royal',
+    nameAr: 'إطار رويال',
+    nameEn: 'Royal frame',
+    ring: 'from-amber-300 via-yellow-500 to-amber-700',
+    unlock: { kind: 'purchase' },
+    unlockHintAr: 'متاح في متجر النقاط لأعضاء برو'
   }
 ];
 
@@ -77,13 +103,21 @@ const STAFF_ROLES = new Set(['ADMIN', 'ROOT_ADMIN', 'MODERATOR', 'STAFF']);
 /** Codes of every frame this user may equip right now. */
 export function unlockedFrameCodes(
   user: { pointsBalance: number; role?: string | null; isRoot?: boolean | null },
-  achievementCodes: ReadonlySet<string>
+  achievementCodes: ReadonlySet<string>,
+  /** Frame codes bought with points; empty when the caller did not load them. */
+  purchasedCodes: ReadonlySet<string> = new Set()
 ): string[] {
   const vipLevel = vipProgress(user.pointsBalance).level;
   const staff = Boolean(user.isRoot) || STAFF_ROLES.has((user.role || '').toUpperCase());
   return FRAMES.filter((f) => {
     if (f.unlock.kind === 'achievement') return achievementCodes.has(f.unlock.code);
     if (f.unlock.kind === 'vipLevel') return vipLevel >= f.unlock.level;
+    if (f.unlock.kind === 'purchase') return purchasedCodes.has(f.code);
     return staff;
   }).map((f) => f.code);
+}
+
+/** Frames sold in the points store, in catalog order. */
+export function purchasableFrameCodes(): string[] {
+  return FRAMES.filter((f) => f.unlock.kind === 'purchase').map((f) => f.code);
 }

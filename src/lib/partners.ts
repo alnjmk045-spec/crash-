@@ -1,0 +1,387 @@
+import { Prisma, type CommissionStatus, type PartnerLevel, type PartnerStatus, type PointsReason } from '@prisma/client';
+import { prisma } from './db';
+import { ApiError } from './http';
+import { awardPoints } from './points';
+import { ensureReferralCode } from './referral';
+
+/**
+ * Partner and agent program.
+ *
+ * A partner is a member with a shareable link. Everyone who signs up through
+ * that link is attributed to them by the existing referral engine, and the
+ * partner earns a share of what those members earn, up to three levels deep.
+ *
+ * Everything here writes only to `Partner`, `PartnerClick`, `CommissionEntry`
+ * and the points ledger. No wallet row, deposit, withdrawal, payout or
+ * ClubAgent balance is read or written by this module.
+ */
+
+/** Share of a referred member's earnings, by depth: 10% / 3% / 1%. */
+export const COMMISSION_RATES_BPS = [1000, 300, 100] as const;
+
+/** Levels deep commissions are paid. */
+export const MAX_COMMISSION_LEVELS = COMMISSION_RATES_BPS.length;
+
+/** Minimum single commission worth writing, in points. */
+export const MIN_COMMISSION_POINTS = 1;
+
+/**
+ * Points reasons that count as member earnings for commission purposes.
+ * Bonuses, adjustments, redemptions, casino play and commissions themselves are
+ * excluded so nobody earns a commission on free money or on another commission.
+ */
+export const COMMISSIONABLE_REASONS: PointsReason[] = [
+  'TASK_REWARD',
+  'VIDEO_WATCHED',
+  'VIDEO_PUBLISHED',
+  'VIDEO_LIKE_RECEIVED',
+  'COMMENT_RECEIVED',
+  'GAME_COMPLETED',
+  'GAME_ACHIEVEMENT',
+  'DAILY_CHALLENGE',
+  'DAILY_LOGIN',
+  'AD_REWARDED',
+  'POLL_REWARD'
+];
+
+export const LEVEL_LABELS: Record<PartnerLevel, string> = {
+  DIRECTOR: 'مدير شبكة',
+  MANAGER: 'مدير',
+  AGENT: 'وكيل'
+};
+
+export const STATUS_LABELS: Record<PartnerStatus, string> = {
+  APPLIED: 'طلب جديد',
+  ACTIVE: 'نشط',
+  SUSPENDED: 'موقوف'
+};
+
+export const COMMISSION_STATUS_LABELS: Record<CommissionStatus, string> = {
+  PENDING: 'مستحق',
+  APPROVED: 'معتمد ومدفوع',
+  REVERSED: 'ملغي'
+};
+
+/** Rate in basis points for a 1-based depth. 0 when deeper than the program. */
+export function rateForLevel(level: number): number {
+  if (!Number.isInteger(level) || level < 1) return 0;
+  return COMMISSION_RATES_BPS[level - 1] ?? 0;
+}
+
+/** Whole points a partner earns on a basis amount. Floors, never rounds up. */
+export function commissionPoints(basisPoints: number, rateBps: number): number {
+  if (basisPoints <= 0 || rateBps <= 0) return 0;
+  return Math.floor((basisPoints * rateBps) / 10_000);
+}
+
+/** One ledger event can pay one partner at one depth exactly once. */
+export function commissionKey(ledgerId: string, partnerId: string): string {
+  return `cm:${ledgerId}:${partnerId}`;
+}
+
+/** How many levels below them a partner may create, by their own level. */
+export function subPartnerDepth(level: PartnerLevel): number {
+  if (level === 'DIRECTOR') return 2;
+  if (level === 'MANAGER') return 1;
+  return 0;
+}
+
+export type PartnerRow = {
+  id: string;
+  userId: string;
+  code: string;
+  level: PartnerLevel;
+  parentId: string | null;
+  status: PartnerStatus;
+  approvedAt: Date | null;
+  createdAt: Date;
+  username?: string;
+};
+
+export async function partnerForUser(userId: string) {
+  return prisma.partner.findUnique({ where: { userId } });
+}
+
+/**
+ * Applies to the program. The partner code is the member's own referral code,
+ * so a partner link and an invite link are the same link and the existing
+ * referral engine does the attribution.
+ */
+export async function applyAsPartner(userId: string, input: { note?: string; parentCode?: string }) {
+  const existing = await prisma.partner.findUnique({ where: { userId } });
+  if (existing) return existing;
+
+  const code = await ensureReferralCode(userId);
+
+  let parentId: string | null = null;
+  if (input.parentCode) {
+    const parent = await prisma.partner.findUnique({
+      where: { code: input.parentCode.trim().toUpperCase() },
+      select: { id: true, userId: true, status: true }
+    });
+    if (parent && parent.userId !== userId) parentId = parent.id;
+  }
+
+  return prisma.partner.create({
+    data: { userId, code, parentId, note: input.note?.slice(0, 300) ?? null }
+  });
+}
+
+export async function approvePartner(partnerId: string, level: PartnerLevel) {
+  const partner = await prisma.partner.findUnique({ where: { id: partnerId } });
+  if (!partner) throw new ApiError(404, 'الشريك مش موجود.', 'PARTNER_NOT_FOUND');
+  return prisma.partner.update({
+    where: { id: partnerId },
+    data: { status: 'ACTIVE', level, approvedAt: new Date() }
+  });
+}
+
+export async function setPartnerStatus(partnerId: string, status: PartnerStatus) {
+  return prisma.partner.update({ where: { id: partnerId }, data: { status } });
+}
+
+/** Walks up the tree from a partner, nearest first, at most `levels` rows. */
+export async function partnerChain(partnerId: string, levels = MAX_COMMISSION_LEVELS) {
+  const chain: { id: string; userId: string; status: PartnerStatus }[] = [];
+  let currentId: string | null = partnerId;
+  for (let i = 0; i < levels && currentId; i++) {
+    const row: { id: string; userId: string; status: PartnerStatus; parentId: string | null } | null =
+      await prisma.partner.findUnique({
+        where: { id: currentId },
+        select: { id: true, userId: true, status: true, parentId: true }
+      });
+    if (!row) break;
+    chain.push({ id: row.id, userId: row.userId, status: row.status });
+    currentId = row.parentId;
+  }
+  return chain;
+}
+
+export function hashPart(value: string | null | undefined): string | null {
+  if (!value) return null;
+  // Cheap, non-reversible tag for dedupe. Not used for anything security-critical.
+  let h = 0;
+  const salt = process.env.AUTH_SECRET || 'fortress';
+  const s = `${salt}:${value}`;
+  for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0;
+  return Math.abs(h).toString(36);
+}
+
+/** Records one landing on a partner link. */
+export async function recordClick(code: string, meta: { path?: string | null; ip?: string | null; ua?: string | null }) {
+  const partner = await prisma.partner.findUnique({ where: { code: code.trim().toUpperCase() }, select: { id: true, status: true } });
+  if (!partner || partner.status !== 'ACTIVE') return null;
+  return prisma.partnerClick.create({
+    data: {
+      partnerId: partner.id,
+      code: code.trim().toUpperCase(),
+      path: meta.path?.slice(0, 200) ?? null,
+      ipHash: hashPart(meta.ip),
+      uaHash: hashPart(meta.ua)
+    }
+  });
+}
+
+/** Marks the visit that turned into this signup, so clicks and signups line up. */
+export async function attributeSignup(userId: string, code: string) {
+  const normalized = code.trim().toUpperCase();
+  const partner = await prisma.partner.findUnique({ where: { code: normalized }, select: { id: true, userId: true } });
+  if (!partner || partner.userId === userId) return { attributed: false as const };
+
+  const open = await prisma.partnerClick.findFirst({
+    where: { partnerId: partner.id, convertedUserId: null },
+    orderBy: { createdAt: 'desc' }
+  });
+  if (open) {
+    await prisma.partnerClick.update({ where: { id: open.id }, data: { convertedUserId: userId } });
+    return { attributed: true as const, clickId: open.id };
+  }
+  const created = await prisma.partnerClick.create({
+    data: { partnerId: partner.id, code: normalized, convertedUserId: userId, path: 'code-only' }
+  });
+  return { attributed: true as const, clickId: created.id };
+}
+
+export type AccrualResult = { scanned: number; written: number; skipped: number };
+
+/**
+ * Scans recent member earnings and writes one commission row per partner per
+ * level. Idempotent: `dedupeKey` is unique, so re-running never double-pays.
+ */
+export async function accrueCommissions(input: { hours?: number; limit?: number } = {}): Promise<AccrualResult> {
+  const hours = Math.min(Math.max(input.hours ?? 72, 1), 24 * 30);
+  const limit = Math.min(Math.max(input.limit ?? 2000, 1), 5000);
+  const since = new Date(Date.now() - hours * 60 * 60 * 1000);
+
+  const earnings = await prisma.pointsLedger.findMany({
+    where: {
+      createdAt: { gte: since },
+      amount: { gt: 0 },
+      reason: { in: COMMISSIONABLE_REASONS }
+    },
+    orderBy: { createdAt: 'asc' },
+    take: limit,
+    select: { id: true, userId: true, amount: true, reason: true, createdAt: true }
+  });
+
+  const referredIds = Array.from(new Set(earnings.map((e) => e.userId)));
+  const users = await prisma.user.findMany({
+    where: { id: { in: referredIds }, referredById: { not: null } },
+    select: { id: true, referredById: true }
+  });
+  const referrerByUser = new Map(users.map((u) => [u.id, u.referredById!]));
+
+  const referrerIds = Array.from(new Set(users.map((u) => u.referredById!)));
+  const directPartners = await prisma.partner.findMany({
+    where: { userId: { in: referrerIds }, status: 'ACTIVE' },
+    select: { id: true, userId: true, parentId: true }
+  });
+  const partnerByUser = new Map(directPartners.map((p) => [p.userId, p]));
+
+  const rows: Prisma.CommissionEntryCreateManyInput[] = [];
+  let skipped = 0;
+
+  for (const earning of earnings) {
+    const referrerId = referrerByUser.get(earning.userId);
+    if (!referrerId) continue;
+    const direct = partnerByUser.get(referrerId);
+    if (!direct) {
+      skipped++;
+      continue;
+    }
+
+    let currentId: string | null = direct.id;
+    for (let level = 1; level <= MAX_COMMISSION_LEVELS && currentId; level++) {
+      const partnerId: string = currentId;
+      const rateBps = rateForLevel(level);
+      const amountPoints = commissionPoints(earning.amount, rateBps);
+      if (amountPoints >= MIN_COMMISSION_POINTS) {
+        rows.push({
+          partnerId,
+          sourceUserId: earning.userId,
+          level,
+          basisPoints: earning.amount,
+          rateBps,
+          amountPoints,
+          dedupeKey: commissionKey(earning.id, partnerId),
+          refType: 'points_ledger',
+          refId: earning.id,
+          note: `${earning.reason} · ${level}`
+        });
+      }
+      const next: { parentId: string | null; status: PartnerStatus } | null = await prisma.partner.findUnique({
+        where: { id: partnerId },
+        select: { parentId: true, status: true }
+      });
+      currentId = next?.parentId ?? null;
+      if (next && next.status !== 'ACTIVE' && currentId) {
+        // A suspended partner breaks the chain above them.
+        currentId = null;
+      }
+    }
+  }
+
+  if (rows.length === 0) return { scanned: earnings.length, written: 0, skipped };
+
+  const created = await prisma.commissionEntry.createMany({ data: rows, skipDuplicates: true });
+  return { scanned: earnings.length, written: created.count, skipped };
+}
+
+/**
+ * Approves commission rows and pays them into the partner's points balance.
+ * Each row is paid once: the ledger idempotency key is the row's own id.
+ */
+export async function approveCommissions(ids: string[], actorId: string) {
+  const rows = await prisma.commissionEntry.findMany({
+    where: { id: { in: ids }, status: 'PENDING' },
+    include: { partner: { select: { userId: true, status: true } } }
+  });
+
+  let paid = 0;
+  for (const row of rows) {
+    if (row.partner.status !== 'ACTIVE') continue;
+    await awardPoints({
+      userId: row.partner.userId,
+      amount: row.amountPoints,
+      reason: 'COMMISSION',
+      refType: 'commission',
+      refId: row.id,
+      note: `عمولة شريك · مستوى ${row.level} · ${row.basisPoints} نقطة أساس`,
+      idempotencyKey: `commission:${row.id}`
+    });
+    await prisma.commissionEntry.update({
+      where: { id: row.id },
+      data: { status: 'APPROVED', approvedAt: new Date(), note: `${row.note ?? ''} · approved by ${actorId}`.trim() }
+    });
+    paid++;
+  }
+  return { paid, requested: ids.length };
+}
+
+/** Cancels a pending commission. Approved rows are already paid and cannot be undone here. */
+export async function reverseCommission(id: string, reason: string) {
+  const row = await prisma.commissionEntry.findUnique({ where: { id } });
+  if (!row) throw new ApiError(404, 'العمولة مش موجودة.', 'COMMISSION_NOT_FOUND');
+  if (row.status === 'APPROVED') throw new ApiError(409, 'العمولة دي اتعتمدت واتدفعت بالفعل.', 'ALREADY_PAID');
+  return prisma.commissionEntry.update({
+    where: { id },
+    data: { status: 'REVERSED', note: `${row.note ?? ''} · ${reason}`.trim() }
+  });
+}
+
+export type PartnerStats = {
+  clicks: number;
+  signups: number;
+  members: number;
+  pendingPoints: number;
+  approvedPoints: number;
+  reversedPoints: number;
+};
+
+export async function partnerStats(partnerId: string): Promise<PartnerStats> {
+  const partner = await prisma.partner.findUnique({ where: { id: partnerId }, select: { userId: true } });
+  const [clicks, signups, members, sums] = await Promise.all([
+    prisma.partnerClick.count({ where: { partnerId } }),
+    prisma.partnerClick.count({ where: { partnerId, convertedUserId: { not: null } } }),
+    partner ? prisma.user.count({ where: { referredById: partner.userId } }) : Promise.resolve(0),
+    prisma.commissionEntry.groupBy({
+      by: ['status'],
+      where: { partnerId },
+      _sum: { amountPoints: true }
+    })
+  ]);
+
+  const byStatus = new Map(sums.map((s) => [s.status as CommissionStatus, s._sum.amountPoints ?? 0]));
+  return {
+    clicks,
+    signups,
+    members,
+    pendingPoints: byStatus.get('PENDING') ?? 0,
+    approvedPoints: byStatus.get('APPROVED') ?? 0,
+    reversedPoints: byStatus.get('REVERSED') ?? 0
+  };
+}
+
+/** Network totals for the admin view. */
+export async function programTotals() {
+  const [partners, pending, approved, clicks, signups] = await Promise.all([
+    prisma.partner.groupBy({ by: ['status'], _count: { _all: true } }),
+    prisma.commissionEntry.aggregate({ where: { status: 'PENDING' }, _sum: { amountPoints: true }, _count: { _all: true } }),
+    prisma.commissionEntry.aggregate({ where: { status: 'APPROVED' }, _sum: { amountPoints: true }, _count: { _all: true } }),
+    prisma.partnerClick.count(),
+    prisma.partnerClick.count({ where: { convertedUserId: { not: null } } })
+  ]);
+
+  const byStatus = new Map(partners.map((p) => [p.status as PartnerStatus, p._count._all]));
+  return {
+    applied: byStatus.get('APPLIED') ?? 0,
+    active: byStatus.get('ACTIVE') ?? 0,
+    suspended: byStatus.get('SUSPENDED') ?? 0,
+    pendingPoints: pending._sum.amountPoints ?? 0,
+    pendingCount: pending._count._all,
+    approvedPoints: approved._sum.amountPoints ?? 0,
+    approvedCount: approved._count._all,
+    clicks,
+    signups
+  };
+}

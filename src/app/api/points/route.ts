@@ -13,18 +13,23 @@ export async function GET() {
     const user = await requireUser();
     await ensureAchievementDefs().catch(() => {});
     await syncMilestoneAchievements(user.id).catch(() => {});
-    const [ledger, achievements] = await Promise.all([
+    const [ledger, achievements, purchased] = await Promise.all([
       prisma.pointsLedger.findMany({ where: { userId: user.id }, orderBy: { createdAt: 'desc' }, take: 50 }),
       prisma.userAchievement.findMany({
         where: { userId: user.id },
         include: { achievement: true },
         orderBy: { unlockedAt: 'desc' }
+      }),
+      prisma.userItem.findMany({
+        where: { userId: user.id, item: { kind: 'FRAME' } },
+        select: { item: { select: { code: true } } }
       })
     ]);
     const unlockedSet = new Set(achievements.map((a) => a.achievement.code));
     const unlockedFrames = unlockedFrameCodes(
       { pointsBalance: user.pointsBalance, role: user.role, isRoot: user.isRoot },
-      unlockedSet
+      unlockedSet,
+      new Set(purchased.map((p) => p.item.code))
     );
     return ok({
       balance: user.pointsBalance,

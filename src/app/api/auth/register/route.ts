@@ -8,6 +8,7 @@ import { bump } from '@/lib/metrics';
 import { getSettings } from '@/lib/settings';
 import { audit } from '@/lib/audit';
 import { attachReferral } from '@/lib/referral';
+import { attributeSignup } from '@/lib/partners';
 import { followPlatformOwner } from '@/lib/follow';
 import { alertAdmins } from '@/lib/admin-alerts';
 import { normalizeCountry } from '@/lib/countries';
@@ -94,6 +95,8 @@ export async function POST(req: Request) {
     if (body.ref) {
       try {
         referral = await attachReferral(user.id, body.ref);
+        // Partner links are the same codes: mark the visit that converted.
+        await attributeSignup(user.id, body.ref).catch(() => null);
       } catch (e) {
         console.error('[register] referral attach failed', e);
       }
