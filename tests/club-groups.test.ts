@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PLATFORM_SHARE_BPS, periodEnd, priceForMonths, slugify, splitDues } from '../src/lib/club-groups';
+import {
+  DEFAULT_PLATFORM_SHARE_BPS,
+  periodEnd,
+  priceForMonths,
+  slugBase,
+  slugify,
+  splitDues
+} from '../src/lib/club-groups';
 
 describe('club dues split', () => {
   it('keeps 20% for the platform by default and gives the rest to the owner', () => {
@@ -37,5 +44,28 @@ describe('club dues split', () => {
     expect(slug).toMatch(/-[a-z0-9]{4}$/);
     expect(slug).not.toContain(' ');
     expect(slugify('Gold Club!')).toMatch(/^gold-club-[a-z0-9]{4}$/);
+  });
+});
+
+describe('club slugs are always ascii', () => {
+  it('transliterates an Arabic name instead of keeping it', () => {
+    const slug = slugify('نادي فورتريس الذهبي');
+    expect(slug).toMatch(/^[a-z0-9-]+$/);
+    expect(slug.startsWith('nady')).toBe(true);
+  });
+
+  it('keeps latin names readable', () => {
+    expect(slugBase('Fortress Golden Club')).toBe('fortress-golden-club');
+    expect(slugBase('نادي  الذهبي')).toMatch(/^[a-z0-9-]+$/);
+  });
+
+  it('never returns an empty slug', () => {
+    expect(slugBase('!!!')).toBe('club');
+    expect(slugBase('نادي').length).toBeGreaterThan(0);
+    expect(slugify('***')).toMatch(/^club-[a-z0-9]{4}$/);
+  });
+
+  it('gives two clubs with the same name different slugs', () => {
+    expect(slugify('نادي فورتريس الذهبي')).not.toBe(slugify('نادي فورتريس الذهبي'));
   });
 });

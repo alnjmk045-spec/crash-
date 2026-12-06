@@ -32,15 +32,53 @@ export function periodEnd(from: Date, months: number): Date {
   return end;
 }
 
-/** URL-safe slug from a club name, with a short suffix for uniqueness. */
-export function slugify(name: string): string {
-  const base = name
+/**
+ * Latin transliteration for Arabic club names, so a slug is always ASCII and
+ * survives being pasted into any chat, SMS or browser. The club's display name
+ * stays Arabic; only the URL is transliterated.
+ */
+const ARABIC_LATIN: Record<string, string> = {
+  'ا': 'a', 'أ': 'a', 'إ': 'e', 'آ': 'a', 'ٱ': 'a',
+  'ب': 'b', 'ت': 't', 'ث': 'th', 'ج': 'g', 'ح': 'h', 'خ': 'kh',
+  'د': 'd', 'ذ': 'z', 'ر': 'r', 'ز': 'z', 'س': 's', 'ش': 'sh',
+  'ص': 's', 'ض': 'd', 'ط': 't', 'ظ': 'z', 'ع': 'a', 'غ': 'gh',
+  'ف': 'f', 'ق': 'q', 'ك': 'k', 'ل': 'l', 'م': 'm', 'ن': 'n',
+  'ه': 'h', 'و': 'w', 'ي': 'y', 'ى': 'a', 'ة': 'a', 'ء': '',
+  'ئ': 'e', 'ؤ': 'o', 'ﻻ': 'la',
+  '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4',
+  '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9'
+};
+
+/** Strips Arabic diacritics and tatweel, which carry no sound in a URL. */
+function stripArabicMarks(text: string): string {
+  return text.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '');
+}
+
+/** The latin base of a name: transliterated, lowercased, hyphenated. */
+export function slugBase(name: string): string {
+  const latin = stripArabicMarks(name)
+    .split('')
+    .map((ch) => ARABIC_LATIN[ch] ?? ch)
+    .join('');
+  const base = latin
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .slice(0, 40);
-  const suffix = Math.random().toString(36).slice(2, 6);
-  return `${base || 'club'}-${suffix}`;
+    .slice(0, 40)
+    .replace(/-+$/g, '');
+  return base || 'club';
+}
+
+/** A short random suffix, so two clubs with the same name do not collide. */
+export function slugSuffix(): string {
+  return Math.random().toString(36).slice(2, 6);
+}
+
+/** URL-safe, always-ASCII slug from a club name. */
+export function slugify(name: string): string {
+  return `${slugBase(name)}-${slugSuffix()}`;
 }
 
 export function priceForMonths(pricePoints: number, months: number): number {
