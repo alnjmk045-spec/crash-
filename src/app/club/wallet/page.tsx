@@ -2,10 +2,14 @@ import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { getClubAccount } from '@/lib/club/auth';
 import { prisma } from '@/lib/db';
-import { money } from '@/lib/client';
 import { clubMode } from '@/lib/club/compliance';
 import { ClubSignInPrompt } from '@/components/club/ClubSignInPrompt';
 import type { Lang } from '@/lib/i18n';
+
+// Server-safe formatter: '@/lib/client' is a client module and cannot be called from a server page.
+function money(cents: number, currency = 'USD', locale = 'en-US'): string {
+  return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(cents / 100);
+}
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Wallet' };
