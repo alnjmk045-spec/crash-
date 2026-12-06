@@ -119,6 +119,10 @@ enum PointsReason {
   COMMISSION
   CLUB_EARN
   CLUB_DUES
+  VERIFICATION_FEE
+  VERIFICATION_REFUND
+  BOOST_PURCHASE
+  COMPETITION_SPONSOR
 }
 
 enum EarningsReason {
@@ -324,6 +328,8 @@ model User {
 
   profile              Profile?
   verificationRequests VerificationRequest[]
+  profileBoosts        ProfileBoost[]
+  competitionSponsors  CompetitionSponsor[]
   videos               Video[]
   comments             Comment[]
   likes                Like[]
@@ -401,8 +407,8 @@ model User {
 
   // Money surfaces (store purchases, partner program, private clubs).
   storeItems  UserItem[]
-  partner     Partner?  @relation("PartnerOwner")
-  clubsOwned  ClubGroup[] @relation("ClubGroupOwner")
+  partner     Partner?          @relation("PartnerOwner")
+  clubsOwned  ClubGroup[]       @relation("ClubGroupOwner")
   clubMembers ClubGroupMember[]
 
   @@index([role, status])
@@ -446,18 +452,22 @@ enum VerificationStatus {
 }
 
 model VerificationRequest {
-  id           String             @id @default(cuid())
-  userId       String
-  status       VerificationStatus @default(PENDING)
+  id            String             @id @default(cuid())
+  userId        String
+  status        VerificationStatus @default(PENDING)
   // Why this account deserves the check (creator, brand, public figure...).
-  reason       String             @db.Text
+  reason        String             @db.Text
   // Optional proof: a link to a channel, press mention or ID.
-  proofUrl     String?
-  adminNote    String?
-  reviewedById String?
-  reviewedAt   DateTime?
-  createdAt    DateTime           @default(now())
-  updatedAt    DateTime           @updatedAt
+  proofUrl      String?
+  adminNote     String?
+  /// Points taken when the request was submitted. 0 means it was free.
+  feePoints     Int                @default(0)
+  /// Set when the fee went back to the member after a rejection.
+  feeRefundedAt DateTime?
+  reviewedById  String?
+  reviewedAt    DateTime?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -2000,16 +2010,18 @@ model PollVote {
 /// Time-boxed contest: a prize for the top N members by points earned inside
 /// the window. The board is computed from PointsLedger; no points are emitted.
 model Contest {
-  id          String   @id @default(cuid())
+  id          String               @id @default(cuid())
+  /// Merchants who put points behind this competition, if any.
+  sponsors    CompetitionSponsor[]
   title       String
   description String?
   prize       String
-  topN        Int      @default(3)
+  topN        Int                  @default(3)
   startsAt    DateTime
   endsAt      DateTime
   createdBy   String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
 
   @@index([endsAt])
 }
@@ -3525,9 +3537,9 @@ model Partner {
   approvedAt DateTime?
   createdAt  DateTime      @default(now())
 
-  user        User             @relation("PartnerOwner", fields: [userId], references: [id], onDelete: Cascade)
-  parent      Partner?         @relation("PartnerTree", fields: [parentId], references: [id], onDelete: SetNull)
-  children    Partner[]        @relation("PartnerTree")
+  user        User              @relation("PartnerOwner", fields: [userId], references: [id], onDelete: Cascade)
+  parent      Partner?          @relation("PartnerTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children    Partner[]         @relation("PartnerTree")
   clicks      PartnerClick[]
   commissions CommissionEntry[]
 
@@ -3563,20 +3575,20 @@ enum CommissionStatus {
 /// by one referred member, at one depth. `dedupeKey` makes accrual idempotent:
 /// re-running the job can never pay the same event twice.
 model CommissionEntry {
-  id          String           @id @default(cuid())
-  partnerId   String
+  id           String           @id @default(cuid())
+  partnerId    String
   sourceUserId String
-  level       Int
-  basisPoints Int
-  rateBps     Int
+  level        Int
+  basisPoints  Int
+  rateBps      Int
   amountPoints Int
-  status      CommissionStatus @default(PENDING)
-  dedupeKey   String           @unique
-  refType     String?
-  refId       String?
-  note        String?
-  createdAt   DateTime         @default(now())
-  approvedAt  DateTime?
+  status       CommissionStatus @default(PENDING)
+  dedupeKey    String           @unique
+  refType      String?
+  refId        String?
+  note         String?
+  createdAt    DateTime         @default(now())
+  approvedAt   DateTime?
 
   partner Partner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
 
@@ -3604,20 +3616,20 @@ enum ClubMemberStatus {
 /// a share of each payment and the owner receives the rest in points. Nothing
 /// here touches the casino module (ClubAccount/ClubWallet) or any EGP path.
 model ClubGroup {
-  id               String           @id @default(cuid())
-  slug             String           @unique
+  id               String          @id @default(cuid())
+  slug             String          @unique
   name             String
   description      String?
   ownerId          String
   /// Monthly dues in points.
   pricePoints      Int
   /// Platform's cut of every payment, in basis points (2000 = 20%).
-  platformShareBps Int              @default(2000)
+  platformShareBps Int             @default(2000)
   memberLimit      Int?
-  status           ClubGroupStatus  @default(ACTIVE)
-  createdAt        DateTime         @default(now())
+  status           ClubGroupStatus @default(ACTIVE)
+  createdAt        DateTime        @default(now())
 
-  owner    User                @relation("ClubGroupOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  owner    User               @relation("ClubGroupOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   members  ClubGroupMember[]
   payments ClubGroupPayment[]
 
@@ -3626,11 +3638,11 @@ model ClubGroup {
 }
 
 model ClubGroupMember {
-  id        String            @id @default(cuid())
+  id        String           @id @default(cuid())
   groupId   String
   userId    String
-  status    ClubMemberStatus  @default(ACTIVE)
-  joinedAt  DateTime          @default(now())
+  status    ClubMemberStatus @default(ACTIVE)
+  joinedAt  DateTime         @default(now())
   expiresAt DateTime
 
   group ClubGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
@@ -3658,6 +3670,51 @@ model ClubGroupPayment {
 
   @@index([groupId, createdAt])
   @@index([userId, createdAt])
+}
+
+/// A merchant putting points behind a competition so their brand rides it.
+/// Paid with points only; nothing here touches EGP.
+model CompetitionSponsor {
+  id              String        @id @default(cuid())
+  contestId       String
+  sponsorUserId   String
+  brandName       String
+  brandUrl        String?
+  /// Points the sponsor put up for this competition's prizes.
+  pointsCommitted Int
+  status          SponsorStatus @default(ACTIVE)
+  createdAt       DateTime      @default(now())
+
+  contest Contest @relation(fields: [contestId], references: [id], onDelete: Cascade)
+  sponsor User    @relation(fields: [sponsorUserId], references: [id], onDelete: Cascade)
+
+  @@index([contestId, status])
+  @@index([sponsorUserId, createdAt])
+}
+
+enum SponsorStatus {
+  ACTIVE
+  HIDDEN
+}
+
+/// A paid push toward the trending rail. Read-only for the trending query: it
+/// never writes here, and nothing in this table touches EGP, the wallet or the
+/// casino.
+model ProfileBoost {
+  id          String    @id @default(cuid())
+  userId      String
+  /// Points paid for this window.
+  points      Int
+  startsAt    DateTime  @default(now())
+  endsAt      DateTime
+  /// A boost can be cancelled early; it stops counting once it is.
+  cancelledAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([endsAt])
+  @@index([userId, endsAt])
 }
 
 /// Where the notification watcher stopped, per source table. Keyset cursor so a
