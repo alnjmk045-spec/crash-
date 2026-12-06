@@ -146,7 +146,7 @@ export function playCrash(f: number[], stake: number, params: GameParams): GameR
 }
 
 // ---------------------------------------------------------------- MINES
-function combinations(n: number, k: number): number {
+export function combinations(n: number, k: number): number {
   if (k < 0 || k > n) return 0;
   let r = 1;
   for (let i = 1; i <= k; i++) r = (r * (n - k + i)) / i;

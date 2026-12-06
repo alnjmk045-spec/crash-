@@ -1,107 +1,81 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { money } from '@/lib/client';
+import { MINES_CELLS } from '@/lib/club/mines';
 
 /**
- * The club mines board.
+ * The club mines board, as a round with a life of its own.
  *
- * The engine settles one round: the player names the cells to reveal, the
- * server places the mines, decides which cells are revealed and pays the fair
- * odds if none of them is a mine. So the board is exactly that and nothing
- * more. Every one of the twenty five cells is a cell the engine can settle, the
- * tap chooses which cells to reveal, and the reveal button sends that choice.
- * There is no cell that only looks tappable, and no cash-out button the engine
- * cannot honour.
+ * The engine holds the stake while the board is open, so every tap here is a
+ * real action the server settles: one tap opens one cell, a safe cell raises
+ * the multiplier on the cells still in play, a mine ends the round, and the
+ * cash-out button takes the board at what the open cells are worth. There is no
+ * cell that only looks tappable and no button the engine cannot honour.
+ *
+ * The mine positions arrive only once the round is over, so nothing on this
+ * board can reveal the answer while the player is still deciding.
  */
 
-type Props = {
+export type MinesRoundView = {
+  id: string;
+  stake: number;
+  status: string;
   mines: number;
-  /** How many cells the current selection holds. */
-  picks: number;
-  result: { chosen: number[]; minePositions: number[]; hitMine: boolean } | null;
+  revealed: number[];
   multiplier: number;
   payout: number;
+  minePositions: number[] | null;
+  hitMine: boolean;
+  cleared: boolean;
+  cashedOut: boolean;
+  safeLeft: number;
+};
+
+type Props = {
+  round: MinesRoundView | null;
   currency: string;
   busy: boolean;
   lang: 'ar' | 'en';
-  onPick: (count: number) => void;
-  onPlay: () => void;
-  canPlay: boolean;
+  canStart: boolean;
+  onStart: () => void;
+  onReveal: (cell: number) => void;
+  onCashOut: () => void;
 };
 
-const CELLS = 25;
-
-export function ClubMinesBoard({ mines, picks, result, multiplier, payout, currency, busy, lang, onPick, onPlay, canPlay }: Props) {
+export function ClubMinesBoard({ round, currency, busy, lang, canStart, onStart, onReveal, onCashOut }: Props) {
   const ar = lang === 'ar';
-  const [selected, setSelected] = useState<number[]>([]);
-  const maxPicks = Math.max(1, CELLS - mines);
+  const open = round?.status === 'PENDING';
+  const over = Boolean(round) && !open;
+  const revealed = round?.revealed ?? [];
+  const revealedSet = new Set(revealed);
+  const minesSet = new Set(over && round?.minePositions ? round.minePositions : []);
+  const safe = round ? Math.max(0, MINES_CELLS - round.mines) : MINES_CELLS - 3;
+  const multiplier = round?.multiplier ?? 1;
+  const cashValue = round ? Math.floor(round.stake * multiplier) : 0;
 
-  // The board owns the selection, so it is the one that tells the client how
-  // many cells are in play. On mount that is none: the client's default picks
-  // must never be sent as a choice the player did not make.
-  useEffect(() => {
-    onPick(0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // A settled round opens the board; the next round starts from an empty
-  // selection, and a selection the new mine count cannot settle is trimmed
-  // rather than sent.
-  useEffect(() => {
-    if (result) {
-      setSelected([]);
-      onPick(0);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [result]);
-
-  useEffect(() => {
-    if (selected.length > maxPicks) {
-      const trimmed = selected.slice(0, maxPicks);
-      setSelected(trimmed);
-      onPick(trimmed.length);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [maxPicks]);
-
-  function tap(cell: number) {
-    if (result || busy) return;
-    const has = selected.includes(cell);
-    let next: number[];
-    if (has) next = selected.filter((c) => c !== cell);
-    else if (selected.length >= maxPicks) return;
-    else next = [...selected, cell];
-    setSelected(next);
-    onPick(next.length);
-  }
-
-  const minesSet = new Set(result?.minePositions ?? []);
-  const chosenSet = new Set(result?.chosen ?? []);
-
-  function cellState(cell: number): 'idle' | 'picked' | 'gem' | 'mine' | 'mine-open' {
-    if (!result) return selected.includes(cell) ? 'picked' : 'idle';
-    if (minesSet.has(cell) && chosenSet.has(cell)) return 'mine';
+  function cellState(cell: number): 'idle' | 'gem' | 'mine' | 'mine-open' {
+    if (revealedSet.has(cell)) return minesSet.has(cell) ? 'mine' : 'gem';
     if (minesSet.has(cell)) return 'mine-open';
-    if (chosenSet.has(cell)) return 'gem';
     return 'idle';
   }
 
   return (
-    <div className="club-mines" data-busy={busy ? '1' : undefined}>
+    <div className="club-mines" data-busy={busy ? '1' : undefined} data-open={open ? '1' : undefined}>
       <div className="club-mines-head">
         <span className="club-mines-meta">
-          {mines} {ar ? 'ألغام' : 'mines'} · {picks}/{maxPicks} {ar ? 'مختار' : 'picked'}
+          {round ? round.mines : 3} {ar ? 'ألغام' : 'mines'} ·{' '}
+          <bdi dir="ltr">
+            {revealed.length}/{safe}
+          </bdi>{' '}
+          {ar ? 'مفتوح' : 'open'}
         </span>
-        {result && (
-          <span className="club-mines-out" data-win={result.hitMine ? '0' : '1'}>
-            {result.hitMine ? (ar ? 'لغم' : 'mine') : `${multiplier.toFixed(2)}×`}
-          </span>
-        )}
+        <span className="club-mines-out" data-win={over && (round?.hitMine ?? false) ? '0' : '1'}>
+          {multiplier.toFixed(2)}×
+        </span>
       </div>
 
       <div className="club-mines-grid" role="grid" aria-label={ar ? 'شبكة الألغام' : 'Mines board'}>
-        {Array.from({ length: CELLS }, (_, cell) => {
+        {Array.from({ length: MINES_CELLS }, (_, cell) => {
           const state = cellState(cell);
           return (
             <button
@@ -111,9 +85,9 @@ export function ClubMinesBoard({ mines, picks, result, multiplier, payout, curre
               className="club-mines-cell"
               data-state={state}
               aria-label={`${ar ? 'خلية' : 'cell'} ${cell + 1}`}
-              aria-pressed={state === 'picked'}
-              disabled={Boolean(result) || busy}
-              onClick={() => tap(cell)}
+              aria-disabled={!open || busy}
+              disabled={!open || busy}
+              onClick={() => onReveal(cell)}
             >
               {state === 'mine' ? '💥' : state === 'mine-open' ? '💣' : state === 'gem' ? '💎' : ''}
             </button>
@@ -121,28 +95,51 @@ export function ClubMinesBoard({ mines, picks, result, multiplier, payout, curre
         })}
       </div>
 
-      {result && (
-        <div className="club-mines-foot" data-win={result.hitMine ? '0' : '1'}>
-          {result.hitMine
+      {open ? (
+        <button type="button" className="club-mines-cash" onClick={onCashOut} disabled={busy}>
+          <span>{busy ? (ar ? 'جاري السحب…' : 'Cashing out…') : ar ? 'اسحب' : 'Cash out'}</span>
+          <bdi dir="ltr">{money(cashValue, currency, ar ? 'ar-EG' : 'en-US')}</bdi>
+        </button>
+      ) : (
+        <button type="button" className="club-mines-btn" onClick={onStart} disabled={!canStart || busy}>
+          {busy
             ? ar
-              ? 'اخترت خلية فيها لغم.'
-              : 'One of your cells held a mine.'
-            : ar
-              ? `كشفت ${result.chosen.length === 2 ? 'خليتين' : `${result.chosen.length} خلية`} بلا لغم.`
-              : `You opened ${result.chosen.length} cells without a mine.`}
-          {!result.hitMine && payout > 0 ? ` · ${money(payout, currency, ar ? 'ar-EG' : 'en-US')}` : ''}
-        </div>
+              ? 'جاري فتح اللوحة…'
+              : 'Opening the board…'
+            : round
+              ? ar
+                ? 'جولة جديدة'
+                : 'New round'
+              : ar
+                ? 'ابدأ الجولة'
+                : 'Start the round'}
+        </button>
       )}
 
-      {result && (
+      {over && round ? (
+        <div className="club-mines-foot" data-win={round.payout > 0 ? '1' : '0'}>
+          {round.hitMine
+            ? ar
+              ? 'كانت خلية فيها لغم. الجولة انتهت.'
+              : 'One of those cells held a mine. Round over.'
+            : round.cleared
+              ? ar
+                ? `كشفت كل الخلايا الآمنة عند ${multiplier.toFixed(2)}×.`
+                : `You cleared every safe cell at ${multiplier.toFixed(2)}×.`
+              : ar
+                ? `سحبت عند ${multiplier.toFixed(2)}×.`
+                : `You cashed out at ${multiplier.toFixed(2)}×.`}
+          {round.payout > 0 ? ` · ${money(round.payout, currency, ar ? 'ar-EG' : 'en-US')}` : ''}
+        </div>
+      ) : null}
+
+      {open ? (
         <div className="club-mines-next">
-          {ar ? 'انتهت الجولة. اختر خلايا جديدة لتبدأ الجولة التالية.' : 'Round over. Pick new cells for the next round.'}
+          {ar
+            ? `كل خلية آمنة ترفع العائد. عندك ${safe - revealed.length} خلية آمنة لسه.`
+            : `${safe - revealed.length} safe cells left. Every one of them raises the multiplier.`}
         </div>
-      )}
-
-      <button type="button" className="club-mines-btn" onClick={onPlay} disabled={!canPlay || busy}>
-        {busy ? (ar ? 'جاري الكشف…' : 'Opening…') : ar ? 'اكشف الخلايا' : 'Reveal the cells'}
-      </button>
+      ) : null}
     </div>
   );
 }

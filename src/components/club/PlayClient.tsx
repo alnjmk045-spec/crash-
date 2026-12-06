@@ -9,9 +9,10 @@ import { ClubRouletteWheel } from '@/components/club/ClubRouletteWheel';
 import { ClubRouletteCloth } from '@/components/club/ClubRouletteCloth';
 import { ClubCrashBoard } from '@/components/club/ClubCrashBoard';
 import { ClubPlinkoBoard } from '@/components/club/ClubPlinkoBoard';
-import { ClubMinesBoard } from '@/components/club/ClubMinesBoard';
+import { ClubMinesBoard, type MinesRoundView } from '@/components/club/ClubMinesBoard';
 import { pickOneShotRound } from '@/lib/club/round-payload';
 import { demoPress, msToReach, multiplierAt, startDemoRound, toCents, type DemoRound } from '@/lib/club/crash-demo';
+import { MINES_CELLS, minesMultiplier, placeMines } from '@/lib/club/mines';
 import {
   blackjackAction,
   blackjackValue,
@@ -102,7 +103,9 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
   const [direction, setDirection] = useState('over');
   const [autoCashout, setAutoCashout] = useState(2);
   const [mines, setMines] = useState(3);
-  const [picks, setPicks] = useState(3);
+  // The mines board is a round with a life of its own: the server holds the
+  // stake while it is open, so the board renders the round the server returned.
+  const [minesRound, setMinesRound] = useState<MinesRoundView | null>(null);
   const [rows, setRows] = useState(16);
   const [risk, setRisk] = useState('medium');
   const [side, setSide] = useState('player');
@@ -141,7 +144,7 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
       case 'CRASH':
         return { autoCashout };
       case 'MINES':
-        return { mines, picks };
+        return { mines };
       case 'PLINKO':
         return { rows, risk };
       case 'BACCARAT':
@@ -159,7 +162,7 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
       default:
         return {};
     }
-  }, [game.game, betType, number, target, direction, autoCashout, mines, picks, rows, risk, side, dtSide, sicBet, limboTarget, towerDiff, towerLevels, hiLoGuess]);
+  }, [game.game, betType, number, target, direction, autoCashout, mines, rows, risk, side, dtSide, sicBet, limboTarget, towerDiff, towerLevels, hiLoGuess]);
 
   const refreshBalance = useCallback(async () => {
     try {
@@ -346,6 +349,163 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
     }
   }
 
+  /**
+   * Mines: open a board, tap a cell, take the value.
+   *
+   * A signed-in player's board lives on the server — the stake is held there and
+   * every tap is settled there. A visitor's board is the same arithmetic in the
+   * browser: no round row, no wallet, no request, and it never hits the sign-in
+   * gate that would make the game look broken.
+   */
+  async function startMines() {
+    setError(null);
+    sfxTick();
+    if (!signedIn || demo) {
+      const minePositions = placeMines(
+        Array.from({ length: 64 }, () => Math.random()),
+        mines
+      );
+      setMinesRound({
+        id: 'demo',
+        stake,
+        status: 'PENDING',
+        mines,
+        revealed: [],
+        multiplier: 1,
+        payout: 0,
+        minePositions,
+        hitMine: false,
+        cleared: false,
+        cashedOut: false,
+        safeLeft: MINES_CELLS - mines
+      });
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await api<{ round: MinesRoundView }>('/api/club/play/mines', {
+        method: 'POST',
+        json: { stake, mines, requestId: rid() }
+      });
+      setMinesRound(res.round);
+      await refreshBalance();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : ar ? 'فشل فتح اللوحة' : 'Could not open the board');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function logMinesRound(round: MinesRoundView, extra: Record<string, unknown>) {
+    setLog((l) => [
+      {
+        id: round.id,
+        stake: round.stake,
+        payout: round.payout,
+        multiplier: round.multiplier,
+        outcome: {
+          mines: round.mines,
+          revealed: round.revealed,
+          minePositions: round.minePositions,
+          hitMine: round.hitMine,
+          ...extra
+        }
+      },
+      ...l
+    ].slice(0, 20));
+    if (round.payout > 0) sfxWin();
+    else sfxLose();
+  }
+
+  async function revealMines(cell: number) {
+    const round = minesRound;
+    if (!round || round.status !== 'PENDING' || busy) return;
+    setError(null);
+    sfxTick();
+
+    if (!signedIn || demo) {
+      const positions = round.minePositions ?? [];
+      const revealed = [...round.revealed, cell];
+      if (positions.includes(cell)) {
+        const done = { ...round, revealed, multiplier: 0, payout: 0, hitMine: true, safeLeft: 0, status: 'SETTLED' };
+        setMinesRound(done);
+        logMinesRound(done, { demo: true });
+        return;
+      }
+      const multiplier = minesMultiplier(round.mines, revealed.length);
+      const safe = MINES_CELLS - round.mines;
+      if (revealed.length >= safe) {
+        const done = {
+          ...round,
+          revealed,
+          multiplier,
+          payout: Math.floor(round.stake * multiplier),
+          cleared: true,
+          safeLeft: 0,
+          status: 'SETTLED'
+        };
+        setMinesRound(done);
+        logMinesRound(done, { demo: true });
+        return;
+      }
+      setMinesRound({ ...round, revealed, multiplier, safeLeft: safe - revealed.length });
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const res = await api<{ round: MinesRoundView }>('/api/club/play/mines/reveal', {
+        method: 'POST',
+        json: { roundId: round.id, cell }
+      });
+      setMinesRound(res.round);
+      if (res.round.status !== 'PENDING') {
+        logMinesRound(res.round, {});
+        await refreshBalance();
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : ar ? 'فشل كشف الخلية' : 'Could not open that cell');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function cashOutMines() {
+    const round = minesRound;
+    if (!round || round.status !== 'PENDING' || busy) return;
+    setError(null);
+    sfxTick();
+
+    if (!signedIn || demo) {
+      const multiplier = minesMultiplier(round.mines, round.revealed.length);
+      const done = {
+        ...round,
+        multiplier,
+        payout: Math.floor(round.stake * multiplier),
+        cashedOut: true,
+        status: 'SETTLED'
+      };
+      setMinesRound(done);
+      logMinesRound(done, { demo: true, cashedOut: true });
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const res = await api<{ round: MinesRoundView }>('/api/club/play/mines/cashout', {
+        method: 'POST',
+        json: { roundId: round.id }
+      });
+      setMinesRound(res.round);
+      logMinesRound(res.round, { cashedOut: true });
+      await refreshBalance();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : ar ? 'فشل السحب' : 'Cash out failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function bjDeal() {
     setError(null);
     sfxTick();
@@ -501,21 +661,14 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
         >
           {isMines ? (
             <ClubMinesBoard
-              mines={mines}
-              picks={picks}
-              result={
-                result && Array.isArray(result.outcome.minePositions)
-                  ? (result.outcome as unknown as { chosen: number[]; minePositions: number[]; hitMine: boolean })
-                  : null
-              }
-              multiplier={result?.multiplier ?? 0}
-              payout={result?.payout ?? 0}
+              round={minesRound}
               currency={currency}
               busy={busy}
               lang={lang}
-              onPick={setPicks}
-              onPlay={play}
-              canPlay={game.enabled && picks >= 1 && picks <= 25 - mines}
+              canStart={game.enabled}
+              onStart={startMines}
+              onReveal={revealMines}
+              onCashOut={cashOutMines}
             />
           ) : isPlinko ? (
             <ClubPlinkoBoard
@@ -710,8 +863,6 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
                   setAutoCashout,
                   mines,
                   setMines,
-                  picks,
-                  setPicks,
                   rows,
                   setRows,
                   risk,
@@ -1045,8 +1196,6 @@ type Ctl = {
   setAutoCashout: (v: number) => void;
   mines: number;
   setMines: (v: number) => void;
-  picks: number;
-  setPicks: (v: number) => void;
   rows: number;
   setRows: (v: number) => void;
   risk: string;
@@ -1148,22 +1297,8 @@ function GameControls(c: Ctl) {
               min={1}
               max={24}
               value={c.mines}
-              onChange={(e) => {
-                const m = Math.min(24, Math.max(1, Number(e.target.value) || 1));
-                c.setMines(m);
-                if (c.picks > 25 - m) c.setPicks(Math.max(0, 25 - m));
-              }}
+              onChange={(e) => c.setMines(Math.min(24, Math.max(1, Number(e.target.value) || 1)))}
             />
-          </div>
-          <div className="club-field">
-            <label>{ar ? 'المختار' : 'Picked'}</label>
-            {/* The board is where cells are chosen, so this only reports what
-                the board holds; it is not a second way to set the same thing. */}
-            <div className="club-input" aria-live="polite">
-              <bdi dir="ltr">
-                {c.picks} / {Math.max(1, 25 - c.mines)}
-              </bdi>
-            </div>
           </div>
         </div>
       );

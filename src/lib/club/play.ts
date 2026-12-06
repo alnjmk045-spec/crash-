@@ -13,6 +13,7 @@ import {
   newClientSeed,
   newServerSeed,
   playOneShot,
+  combinations,
   crashPoint,
   sha256,
   type BlackjackState,
@@ -21,6 +22,7 @@ import {
 } from './games';
 import { findClubGame, findClubGameByKey } from './catalog';
 import { crashExpired, normalizeCrashPoint, settleCrash } from './crash';
+import { MINES_CELLS, MINES_IDLE_MS, MINES_MAX, minesMultiplier, placeMines } from './mines';
 
 export async function getOrCreateClubSeed(accountId: string) {
   const existing = await prisma.clubSeed.findUnique({ where: { accountId } });
@@ -545,6 +547,403 @@ export async function getClubCrashRound(accountId: string, roundId: string) {
     throw new ApiError(404, 'الجولة غير موجودة / Round not found', 'ROUND_NOT_FOUND');
   }
   return crashPublicRound(round);
+}
+
+// ------------------------------------------------------ MINES (incremental)
+/**
+ * Mines is the one club game that is not a single press.
+ *
+ * The board opens with a stake held and a set of mines placed from the seed.
+ * Every tap reveals one cell: a safe cell raises the multiplier on the cells
+ * still in play, a mine ends the round at zero, and the player can take the
+ * current value at any moment. So the round has a life of its own between the
+ * first tap and the last, which is why it lives as a PENDING row in the same
+ * ClubGameRound table crash uses: one place a live round can be found, and one
+ * sweep that closes an abandoned one instead of holding the stake forever.
+ */
+
+export { MINES_CELLS, MINES_MAX, MINES_IDLE_MS, minesMultiplier } from './mines';
+
+/** What a mines round keeps in `outcome`: the board, and where it has got to. */
+export type MinesStored = {
+  mines: number;
+  minePositions: number[];
+  revealed: number[];
+  startedAt: string;
+  lastActionAt: string;
+  result?: unknown;
+};
+
+/** What the client may know about a mines round. The board is only readable once it is over. */
+export function minesPublicRound(round: {
+  id: string;
+  stake: number;
+  status: string;
+  payout: number;
+  multiplier: number;
+  createdAt: Date;
+  outcome: unknown;
+}) {
+  const stored = (round.outcome ?? {}) as Partial<MinesStored>;
+  const revealed = Array.isArray(stored.revealed) ? stored.revealed : [];
+  const mines = typeof stored.mines === 'number' ? stored.mines : 3;
+  const over = round.status !== 'PENDING';
+  const result = (stored.result ?? null) as { hitMine?: boolean; cleared?: boolean; cashedOut?: boolean } | null;
+  const multiplier = over ? round.multiplier : minesMultiplier(mines, revealed.length);
+  return {
+    id: round.id,
+    stake: round.stake,
+    status: round.status,
+    mines,
+    revealed,
+    multiplier,
+    payout: round.payout,
+    startedAt: stored.startedAt ?? round.createdAt.toISOString(),
+    minePositions: over && Array.isArray(stored.minePositions) ? stored.minePositions : null,
+    hitMine: over ? Boolean(result?.hitMine) : false,
+    cleared: over ? Boolean(result?.cleared) : false,
+    cashedOut: over ? Boolean(result?.cashedOut) : false,
+    safeLeft: Math.max(0, MINES_CELLS - mines - revealed.length)
+  };
+}
+
+export type MinesPublicRound = ReturnType<typeof minesPublicRound>;
+
+type LockedRound = {
+  id: string;
+  accountId: string;
+  game: string;
+  stake: number;
+  status: string;
+  outcome: unknown;
+};
+
+/**
+ * Closes open mines boards at the value of the cells already revealed.
+ *
+ * Two callers, one rule: a new board closes the previous one (the player has
+ * moved on), and a board untouched for MINES_IDLE_MS is closed by the sweep
+ * that runs whenever the account next touches the club. Either way the player
+ * is paid what the board was worth, never the stake alone — an abandoned board
+ * is not a lost round.
+ */
+export async function closeMinesRounds(accountId: string, opts: { idledOnly?: boolean } = {}) {
+  const open = await prisma.clubGameRound.findMany({
+    where: { accountId, game: 'MINES', status: 'PENDING' },
+    take: 20
+  });
+  if (open.length === 0) return 0;
+
+  const { maxPayout } = await gameSetting('MINES');
+  const now = Date.now();
+  let closed = 0;
+  for (const round of open) {
+    const stored = round.outcome as unknown as Partial<MinesStored>;
+    const revealed = Array.isArray(stored?.revealed) ? stored!.revealed : [];
+    const mines = typeof stored?.mines === 'number' ? stored!.mines : 3;
+    const lastAction = new Date(stored?.lastActionAt ?? round.createdAt).getTime();
+    if (opts.idledOnly && now - lastAction < MINES_IDLE_MS) continue;
+
+    const multiplier = minesMultiplier(mines, revealed.length);
+    const payout = capPayout(Math.floor(round.stake * multiplier), maxPayout);
+    const done = await prisma.$transaction(async (tx) => {
+      const claimed = await tx.clubGameRound.updateMany({
+        where: { id: round.id, status: 'PENDING' },
+        data: {
+          payout,
+          multiplier,
+          status: 'SETTLED',
+          settledAt: new Date(),
+          outcome: {
+            ...(stored as object),
+            result: { hitMine: false, cashedOut: true, closedBy: opts.idledOnly ? 'idle' : 'new-round', multiplier, payout }
+          } as Prisma.InputJsonValue
+        }
+      });
+      if (claimed.count === 0) return false;
+      if (payout > 0) {
+        await creditClubWallet(tx, accountId, payout, {
+          type: 'WIN',
+          refType: 'club_round',
+          refId: round.id,
+          idempotencyKey: `win:${round.id}`,
+          note: 'Mines closed payout'
+        });
+      }
+      await recordTournamentProgress(tx, accountId, { game: 'MINES', stake: round.stake, payout, multiplier });
+      return true;
+    });
+    if (!done) continue;
+    closed += 1;
+    await clubAudit(prisma, {
+      actorType: 'ACCOUNT',
+      actorId: accountId,
+      action: 'CLUB_MINES_CLOSED',
+      targetType: 'ClubGameRound',
+      targetId: round.id,
+      meta: { reason: opts.idledOnly ? 'idle' : 'new-round', revealed: revealed.length, multiplier, payout }
+    });
+  }
+  return closed;
+}
+
+export async function startClubMines(input: {
+  account: ClubAccount;
+  stake: number;
+  mines: number;
+  requestId: string;
+}) {
+  const { account, stake, requestId } = input;
+  const mines = Math.min(MINES_MAX, Math.max(1, Math.floor(Number(input.mines) || 3)));
+  if (!requestId || requestId.length < 8) throw new ApiError(422, 'مطلوب معرف طلب / requestId required', 'BAD_REQUEST_ID');
+
+  const existing = await prisma.clubGameRound.findUnique({ where: { idempotencyKey: requestId } });
+  if (existing) {
+    if (existing.accountId !== account.id) throw new ApiError(403, 'طلب غير صالح / Invalid request', 'IDEMPOTENCY_MISMATCH');
+    return { round: minesPublicRound(existing), replay: true };
+  }
+
+  // One board at a time, and the previous one is paid what it was worth.
+  await closeMinesRounds(account.id);
+
+  const { minBet, maxBet } = await gameSetting('MINES');
+  validateStake(stake, minBet, maxBet);
+  assertCanPlay(account, { live: clubLiveMode() });
+  await assertDailyLoss(account.id, account.dailyLossLimit);
+  await ensureClubWallet(account.id);
+
+  const seed = await getOrCreateClubSeed(account.id);
+  const nonce = await nextNonce(account.id);
+  const f = floats(seed.serverSeed, seed.clientSeed, nonce, 64);
+
+  // The same shuffle the demo board uses, so a board placed here is placed the
+  // way the published engine places it. Reveals need no further randomness: the
+  // mines are fixed the moment the board opens.
+  const minePositions = placeMines(f, mines);
+  const now = new Date();
+
+  const round = await prisma.$transaction(async (tx) => {
+    await debitClubWallet(tx, account.id, stake, {
+      type: 'BET',
+      refType: 'club_round',
+      refId: requestId,
+      idempotencyKey: `bet:${requestId}`,
+      note: 'Mines stake'
+    });
+    return tx.clubGameRound.create({
+      data: {
+        accountId: account.id,
+        game: 'MINES',
+        stake,
+        payout: 0,
+        multiplier: 1,
+        outcome: {
+          mines,
+          minePositions,
+          revealed: [],
+          startedAt: now.toISOString(),
+          lastActionAt: now.toISOString()
+        } as Prisma.InputJsonValue,
+        serverSeedHash: seed.serverSeedHash,
+        clientSeed: seed.clientSeed,
+        nonce,
+        status: 'PENDING',
+        idempotencyKey: requestId,
+        settledAt: null
+      }
+    });
+  });
+
+  await clubAudit(prisma, {
+    actorType: 'ACCOUNT',
+    actorId: account.id,
+    action: 'CLUB_MINES_STARTED',
+    targetType: 'ClubGameRound',
+    targetId: round.id,
+    meta: { stake, mines, nonce }
+  });
+
+  return { round: minesPublicRound(round), replay: false };
+}
+
+export async function revealClubMinesCell(input: { account: ClubAccount; roundId: string; cell: number }) {
+  const cell = Math.floor(Number(input.cell));
+  if (!(cell >= 0 && cell < MINES_CELLS)) throw new ApiError(422, 'خلية غير صالحة / Invalid cell', 'BAD_CELL');
+  const { maxPayout } = await gameSetting('MINES');
+
+  const step = await prisma.$transaction(async (tx) => {
+    // Lock the row: two taps arriving together must not both append a cell, and
+    // the second must not be paid a multiplier the first already moved.
+    const rows = await tx.$queryRaw<LockedRound[]>`
+      SELECT "id", "accountId", "game"::text AS "game", "stake", "status", "outcome"
+      FROM "ClubGameRound" WHERE "id" = ${input.roundId} FOR UPDATE`;
+    const locked = rows[0];
+    if (!locked || locked.accountId !== input.account.id || locked.game !== 'MINES') {
+      throw new ApiError(404, 'الجولة غير موجودة / Round not found', 'ROUND_NOT_FOUND');
+    }
+    const stored = (locked.outcome ?? {}) as MinesStored;
+    const revealed = Array.isArray(stored.revealed) ? stored.revealed : [];
+    if (locked.status !== 'PENDING') return { done: true as const, hitMine: false };
+    // A repeat tap on a cell already open changes nothing.
+    if (revealed.includes(cell)) return { done: false as const, hitMine: false };
+
+    const nowIso = new Date().toISOString();
+    if (stored.minePositions.includes(cell)) {
+      await tx.clubGameRound.update({
+        where: { id: locked.id },
+        data: {
+          payout: 0,
+          multiplier: 0,
+          status: 'SETTLED',
+          settledAt: new Date(),
+          outcome: {
+            ...stored,
+            revealed: [...revealed, cell],
+            lastActionAt: nowIso,
+            result: { hitMine: true, cell, multiplier: 0, payout: 0 }
+          } as Prisma.InputJsonValue
+        }
+      });
+      await recordTournamentProgress(tx, input.account.id, {
+        game: 'MINES',
+        stake: locked.stake,
+        payout: 0,
+        multiplier: 0
+      });
+      return { done: true as const, hitMine: true };
+    }
+
+    const next = [...revealed, cell];
+    const safe = MINES_CELLS - stored.mines;
+    const multiplier = minesMultiplier(stored.mines, next.length);
+    const cleared = next.length >= safe;
+    const payout = cleared ? capPayout(Math.floor(locked.stake * multiplier), maxPayout) : 0;
+
+    await tx.clubGameRound.update({
+      where: { id: locked.id },
+      data: cleared
+        ? {
+            payout,
+            multiplier,
+            status: 'SETTLED',
+            settledAt: new Date(),
+            outcome: {
+              ...stored,
+              revealed: next,
+              lastActionAt: nowIso,
+              result: { hitMine: false, cleared: true, multiplier, payout }
+            } as Prisma.InputJsonValue
+          }
+        : {
+            multiplier,
+            outcome: { ...stored, revealed: next, lastActionAt: nowIso } as Prisma.InputJsonValue
+          }
+    });
+
+    if (cleared) {
+      if (payout > 0) {
+        await creditClubWallet(tx, input.account.id, payout, {
+          type: 'WIN',
+          refType: 'club_round',
+          refId: locked.id,
+          idempotencyKey: `win:${locked.id}`,
+          note: 'Mines cleared payout'
+        });
+      }
+      await recordTournamentProgress(tx, input.account.id, {
+        game: 'MINES',
+        stake: locked.stake,
+        payout,
+        multiplier
+      });
+    }
+    return { done: cleared, hitMine: false };
+  });
+
+  const fresh = await prisma.clubGameRound.findUniqueOrThrow({ where: { id: input.roundId } });
+  if (step.hitMine || step.done) {
+    await clubAudit(prisma, {
+      actorType: 'ACCOUNT',
+      actorId: input.account.id,
+      action: step.hitMine ? 'CLUB_MINES_HIT' : 'CLUB_MINES_CLEARED',
+      targetType: 'ClubGameRound',
+      targetId: fresh.id,
+      meta: { cell, multiplier: fresh.multiplier, payout: fresh.payout }
+    });
+  }
+  return { round: minesPublicRound(fresh), hitMine: step.hitMine };
+}
+
+export async function cashOutClubMines(input: { account: ClubAccount; roundId: string }) {
+  const { maxPayout } = await gameSetting('MINES');
+
+  const outcome = await prisma.$transaction(async (tx) => {
+    const rows = await tx.$queryRaw<LockedRound[]>`
+      SELECT "id", "accountId", "game"::text AS "game", "stake", "status", "outcome"
+      FROM "ClubGameRound" WHERE "id" = ${input.roundId} FOR UPDATE`;
+    const locked = rows[0];
+    if (!locked || locked.accountId !== input.account.id || locked.game !== 'MINES') {
+      throw new ApiError(404, 'الجولة غير موجودة / Round not found', 'ROUND_NOT_FOUND');
+    }
+    if (locked.status !== 'PENDING') return { settled: false as const, multiplier: 0 };
+    const stored = (locked.outcome ?? {}) as MinesStored;
+    const revealed = Array.isArray(stored.revealed) ? stored.revealed : [];
+    const multiplier = minesMultiplier(stored.mines, revealed.length);
+    const payout = capPayout(Math.floor(locked.stake * multiplier), maxPayout);
+    await tx.clubGameRound.update({
+      where: { id: locked.id },
+      data: {
+        payout,
+        multiplier,
+        status: 'SETTLED',
+        settledAt: new Date(),
+        outcome: {
+          ...stored,
+          lastActionAt: new Date().toISOString(),
+          result: { hitMine: false, cashedOut: true, multiplier, payout }
+        } as Prisma.InputJsonValue
+      }
+    });
+    if (payout > 0) {
+      await creditClubWallet(tx, input.account.id, payout, {
+        type: 'WIN',
+        refType: 'club_round',
+        refId: locked.id,
+        idempotencyKey: `win:${locked.id}`,
+        note: 'Mines cash-out'
+      });
+    }
+    await recordTournamentProgress(tx, input.account.id, {
+      game: 'MINES',
+      stake: locked.stake,
+      payout,
+      multiplier
+    });
+    return { settled: true as const, multiplier };
+  });
+
+  const fresh = await prisma.clubGameRound.findUniqueOrThrow({ where: { id: input.roundId } });
+  if (outcome.settled) {
+    await clubAudit(prisma, {
+      actorType: 'ACCOUNT',
+      actorId: input.account.id,
+      action: 'CLUB_MINES_CASHOUT',
+      targetType: 'ClubGameRound',
+      targetId: fresh.id,
+      meta: { multiplier: fresh.multiplier, payout: fresh.payout }
+    });
+  }
+  return { round: minesPublicRound(fresh), replay: !outcome.settled };
+}
+
+/** One mines board, with the idle sweep run first so a stale one is already closed. */
+export async function getClubMinesRound(accountId: string, roundId: string) {
+  await closeMinesRounds(accountId, { idledOnly: true });
+  const round = await prisma.clubGameRound.findUnique({ where: { id: roundId } });
+  if (!round || round.accountId !== accountId || round.game !== 'MINES') {
+    throw new ApiError(404, 'الجولة غير موجودة / Round not found', 'ROUND_NOT_FOUND');
+  }
+  return minesPublicRound(round);
 }
 
 /** A round as a list may show it: no stored outcome, and no crash point until the round is over. */
