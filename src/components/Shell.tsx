@@ -547,6 +547,21 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
               </Link>
             );
           })}
+          {!pathname.startsWith('/shorts') && (
+            <button
+              type="button"
+              className="v4-mobilebar__item"
+              onClick={() => window.dispatchEvent(new Event('fortress:assistant'))}
+            >
+              <span className="relative">
+                <Icon
+                  path="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Zm-12-1h6m-6 3h4"
+                  className="h-5 w-5"
+                />
+              </span>
+              {lang === 'ar' ? 'المساعد' : 'Assistant'}
+            </button>
+          )}
         </div>
       </nav>
 

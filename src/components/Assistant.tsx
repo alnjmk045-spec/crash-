@@ -59,6 +59,17 @@ export function Assistant() {
   const [confirmClose, setConfirmClose] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
 
+  // The mobile bottom bar owns the launcher on a phone; it asks for the panel
+  // through this event so the assistant stays a single component.
+  useEffect(() => {
+    const openPanel = () => {
+      setOpen(true);
+      setUnread(false);
+    };
+    window.addEventListener('fortress:assistant', openPanel);
+    return () => window.removeEventListener('fortress:assistant', openPanel);
+  }, []);
+
   function toTurns(messages: TicketMessageDto[]): Turn[] {
     return messages.map((m) => {
       const at = new Date(m.createdAt).getTime();
@@ -243,7 +254,9 @@ export function Assistant() {
         }}
         aria-label="مساعد فورتريس"
         className={cn(
-          'group fixed bottom-20 end-4 z-50 flex items-center gap-2 rounded-full border border-gold-500/40 bg-gold-sheen p-3 text-ink-950 shadow-gold transition hover:scale-[1.03] sm:px-4 lg:bottom-6',
+          // Phones get the launcher from the bottom bar instead: a floating
+          // bubble sat over the register country field and the club rules panel.
+          'group fixed bottom-20 end-4 z-50 hidden items-center gap-2 rounded-full border border-gold-500/40 bg-gold-sheen p-3 text-ink-950 shadow-gold transition hover:scale-[1.03] sm:px-4 lg:bottom-6 lg:flex',
           promptActive && 'max-sm:hidden',
           open && 'pointer-events-none opacity-0'
         )}
