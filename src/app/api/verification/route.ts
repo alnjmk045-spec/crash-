@@ -4,6 +4,7 @@ import { checkRateLimit } from '@/lib/rate-limit';
 import { ok, handleError, readJson, ApiError } from '@/lib/http';
 import { z } from 'zod';
 import { alertAdmins } from '@/lib/admin-alerts';
+import { refundVerificationFee, submitVerificationRequest, verificationPrice } from '@/lib/paid-verification';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -34,7 +35,9 @@ export async function GET() {
       verified: user.verified,
       verifiedAt: user.verifiedAt,
       note: user.verificationNote,
-      request: latest
+      request: latest,
+      // The fee in force right now, so the page can show it before submitting.
+      feePoints: await verificationPrice()
     });
   } catch (e) {
     return handleError(e);
@@ -58,12 +61,10 @@ export async function POST(req: Request) {
     });
     if (open) throw new ApiError(409, 'لديك طلب قيد المراجعة بالفعل', 'REQUEST_PENDING');
 
-    const created = await prisma.verificationRequest.create({
-      data: {
-        userId: user.id,
-        reason: body.reason,
-        proofUrl: body.proofUrl ? body.proofUrl : null
-      }
+    // Creates the request and takes the fee in one transaction.
+    const created = await submitVerificationRequest(user.id, {
+      reason: body.reason,
+      proofUrl: body.proofUrl ? body.proofUrl : null
     });
     await alertAdmins({
       kind: 'VERIFICATION',

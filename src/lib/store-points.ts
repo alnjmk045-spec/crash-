@@ -26,6 +26,11 @@ export type CatalogItem = {
   vipTier: MembershipTier | null;
   emoji: string | null;
   gradient: string | null;
+  /** Units ever offered for a rare item; null means unlimited. */
+  stock: number | null;
+  soldCount: number;
+  /** Units left, or null when the item is not limited. */
+  remaining: number | null;
 };
 
 export type InventoryItem = CatalogItem & {
@@ -43,7 +48,7 @@ export type BuyVerdict =
  * (tier, balance, already owned, price after discount) is testable.
  */
 export function canBuyItem(input: {
-  item: { pricePoints: number; minTier: MembershipTier | null; kind: StoreItemKind };
+  item: { pricePoints: number; minTier: MembershipTier | null; kind: StoreItemKind; stock?: number | null; soldCount?: number };
   entitlements: Pick<Entitlements, 'tier' | 'storeDiscountPct'>;
   owned: boolean;
   balance: number;
@@ -51,6 +56,11 @@ export function canBuyItem(input: {
   const { item, entitlements, owned, balance } = input;
   if (owned) {
     return { ok: false, status: 409, code: 'ALREADY_OWNED', message: 'العنصر ده عندك بالفعل.' };
+  }
+  const stock = item.stock ?? null;
+  const sold = item.soldCount ?? 0;
+  if (stock !== null && sold >= stock) {
+    return { ok: false, status: 409, code: 'SOLD_OUT', message: 'الإصدار المحدود ده خلص.' };
   }
   if (!meetsTier(entitlements.tier, item.minTier)) {
     return {
@@ -88,7 +98,10 @@ function toCatalog(item: StoreItem): CatalogItem {
     vipDays: item.vipDays,
     vipTier: item.vipTier,
     emoji: item.emoji,
-    gradient: item.gradient
+    gradient: item.gradient,
+    stock: item.stock,
+    soldCount: item.soldCount,
+    remaining: item.stock === null ? null : Math.max(0, item.stock - item.soldCount)
   };
 }
 
@@ -110,6 +123,7 @@ export async function catalogFor(userId: string | null) {
       price,
       discountPoints: discountPoints(item.pricePoints, discountPct),
       owned: ownedIds.has(item.id),
+      soldOut: item.stock !== null && item.soldCount >= item.stock,
       tierLocked: entitlements ? !meetsTier(entitlements.tier, item.minTier) : Boolean(item.minTier)
     };
   });
@@ -207,6 +221,16 @@ export async function buyItem(userId: string, code: string): Promise<PurchaseRes
         data: { pointsBalance: { decrement: price } }
       });
       if (debited.count === 0) throw new ApiError(400, 'النقاط مش كافية.', 'INSUFFICIENT_POINTS');
+
+      // Rare items: claim one unit inside the same transaction. The where clause
+      // is the guard, so two buyers racing for the last unit cannot both win.
+      if (item.stock !== null) {
+        const claimed = await tx.storeItem.updateMany({
+          where: { id: item.id, soldCount: { lt: item.stock } },
+          data: { soldCount: { increment: 1 } }
+        });
+        if (claimed.count === 0) throw new ApiError(409, 'الإصدار المحدود ده خلص.', 'SOLD_OUT');
+      }
 
       const after = await tx.user.findUnique({ where: { id: userId }, select: { pointsBalance: true } });
       const balanceAfter = after?.pointsBalance ?? 0;

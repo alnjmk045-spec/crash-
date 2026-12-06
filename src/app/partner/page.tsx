@@ -22,6 +22,7 @@ type Payload = {
   partner: Partner | null;
   entitlements: { tier: string; partnerDepth: number; active: boolean } | null;
   canApply: boolean;
+  signedIn?: boolean;
   stats?: Stats;
   commissions?: Commission[];
   downline?: { id: string; username: string; level: string; status: string; createdAt: string }[];
@@ -108,7 +109,19 @@ export default function PartnerPage() {
       {msg && <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">{msg}</p>}
       {data === null && !error && <div className="skeleton h-40" />}
 
-      {data && !partner && (
+      {data && data.signedIn === false && (
+        <div className="luxe-flat space-y-3 p-5">
+          <p className="text-sm font-bold text-white">سجّل دخول وابدأ</p>
+          <p className="text-xs leading-relaxed text-white/60">
+            البرنامج مجاني للأعضاء. سجّل دخولك وبعدها ابعت طلب الشراكة من نفس الصفحة.
+          </p>
+          <Link href="/login" className="btn btn-luxe block h-10 w-full text-center text-xs leading-10">
+            تسجيل الدخول
+          </Link>
+        </div>
+      )}
+
+      {data && data.signedIn !== false && !partner && (
         <div className="luxe-flat space-y-3 p-5">
           <p className="text-sm font-bold text-white">تقدّم للبرنامج</p>
           <p className="text-xs leading-relaxed text-white/60">

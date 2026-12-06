@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
-import { requireUser } from '@/lib/auth';
+import { getCurrentUser, requireUser } from '@/lib/auth';
 import { ok, handleError, readJson } from '@/lib/http';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { getEntitlements } from '@/lib/entitlements';
@@ -14,15 +14,21 @@ const applySchema = z.object({
   parentCode: z.string().trim().max(40).optional().or(z.literal(''))
 });
 
-/** My partner account: status, link, numbers and the last commissions. */
+/**
+ * My partner account: status, link, numbers and the last commissions.
+ * Anonymous visitors get the same shape with partner:null so the page can show
+ * the pitch and a sign-in button instead of an error.
+ */
 export async function GET() {
   try {
-    const user = await requireUser();
+    const user = await getCurrentUser().catch(() => null);
+    if (!user) return ok({ partner: null, entitlements: null, canApply: false, signedIn: false });
+
     const partner = await partnerForUser(user.id);
     const entitlements = await getEntitlements(user.id);
 
     if (!partner) {
-      return ok({ partner: null, entitlements, canApply: true });
+      return ok({ partner: null, entitlements, canApply: true, signedIn: true });
     }
 
     const [stats, commissions, chain, downline] = await Promise.all([
@@ -45,6 +51,7 @@ export async function GET() {
       partner,
       entitlements,
       canApply: false,
+      signedIn: true,
       stats,
       commissions,
       depthAbove: Math.max(0, chain.length - 1),

@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/db';
+import { refundVerificationFee } from '@/lib/paid-verification';
 import { requireStaff } from '@/lib/auth';
 import { requirePermission } from '@/lib/rbac';
 import { ok, handleError, readJson, ApiError } from '@/lib/http';
@@ -108,6 +109,17 @@ export async function POST(req: Request) {
         }
       })
     ]);
+
+    // A rejected request returns its fee in full. Idempotent and a no-op on a
+    // free request.
+    if (!approve) {
+      await refundVerificationFee({
+        id: request.id,
+        userId: request.userId,
+        feePoints: request.feePoints,
+        feeRefundedAt: request.feeRefundedAt
+      }).catch(() => undefined);
+    }
 
     await notify({
       userId: request.userId,

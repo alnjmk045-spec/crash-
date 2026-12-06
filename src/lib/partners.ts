@@ -26,6 +26,45 @@ export const MAX_COMMISSION_LEVELS = COMMISSION_RATES_BPS.length;
 export const MIN_COMMISSION_POINTS = 1;
 
 /**
+ * Hard ceiling on what one partner can accrue in a calendar month, in points.
+ * Commission is paid in withdrawable points, so an uncapped multi-level rate is
+ * an open-ended liability. The cap is enforced at accrual time and can be
+ * changed at runtime through the `commissions.monthlyCapPoints` setting.
+ */
+export const DEFAULT_MONTHLY_CAP_POINTS = 50_000;
+
+/** Setting key that overrides the monthly cap. */
+export const MONTHLY_CAP_SETTING = 'commissions.monthlyCapPoints';
+
+/** Setting key that overrides the rates, as comma-separated basis points. */
+export const RATES_SETTING = 'commissions.ratesBps';
+
+/** Parses a "1000,300,100" style setting into rates, falling back on nonsense. */
+export function parseRates(raw: string | null | undefined): number[] {
+  if (!raw) return [...COMMISSION_RATES_BPS];
+  const parts = raw
+    .split(',')
+    .map((p) => Number(p.trim()))
+    .filter((n) => Number.isFinite(n) && n >= 0 && n <= 5000);
+  return parts.length ? parts.slice(0, MAX_COMMISSION_LEVELS) : [...COMMISSION_RATES_BPS];
+}
+
+/**
+ * What a partner may still be paid this month. Returns 0 when the cap is spent,
+ * so the caller writes nothing rather than a cosmetic row.
+ */
+export function remainingMonthlyAllowance(accruedThisMonth: number, cap: number): number {
+  if (!Number.isFinite(cap) || cap <= 0) return 0;
+  return Math.max(0, Math.floor(cap) - Math.max(0, Math.floor(accruedThisMonth)));
+}
+
+/** Caps one commission row against what is left of the month's allowance. */
+export function capCommission(amountPoints: number, allowance: number): number {
+  if (amountPoints <= 0 || allowance <= 0) return 0;
+  return Math.min(Math.floor(amountPoints), Math.floor(allowance));
+}
+
+/**
  * Points reasons that count as member earnings for commission purposes.
  * Bonuses, adjustments, redemptions, casino play and commissions themselves are
  * excluded so nobody earns a commission on free money or on another commission.
@@ -213,6 +252,24 @@ export async function accrueCommissions(input: { hours?: number; limit?: number 
   const limit = Math.min(Math.max(input.limit ?? 2000, 1), 5000);
   const since = new Date(Date.now() - hours * 60 * 60 * 1000);
 
+  const [ratesRow, capRow] = await Promise.all([
+    prisma.setting.findUnique({ where: { key: RATES_SETTING } }).catch(() => null),
+    prisma.setting.findUnique({ where: { key: MONTHLY_CAP_SETTING } }).catch(() => null)
+  ]);
+  const rates = parseRates(typeof ratesRow?.value === 'string' ? ratesRow.value : null);
+  const capPoints = Number(capRow?.value ?? NaN);
+  const monthlyCap = Number.isFinite(capPoints) && capPoints > 0 ? capPoints : DEFAULT_MONTHLY_CAP_POINTS;
+
+  const monthStart = new Date();
+  monthStart.setDate(1);
+  monthStart.setHours(0, 0, 0, 0);
+  const monthRows = await prisma.commissionEntry.groupBy({
+    by: ['partnerId'],
+    where: { createdAt: { gte: monthStart }, status: { in: ['PENDING', 'APPROVED'] } },
+    _sum: { amountPoints: true }
+  });
+  const accruedThisMonth = new Map(monthRows.map((r) => [r.partnerId, r._sum.amountPoints ?? 0]));
+
   const earnings = await prisma.pointsLedger.findMany({
     where: {
       createdAt: { gte: since },
@@ -253,9 +310,11 @@ export async function accrueCommissions(input: { hours?: number; limit?: number 
     let currentId: string | null = direct.id;
     for (let level = 1; level <= MAX_COMMISSION_LEVELS && currentId; level++) {
       const partnerId: string = currentId;
-      const rateBps = rateForLevel(level);
-      const amountPoints = commissionPoints(earning.amount, rateBps);
+      const rateBps = rates[level - 1] ?? 0;
+      const allowance = remainingMonthlyAllowance(accruedThisMonth.get(partnerId) ?? 0, monthlyCap);
+      const amountPoints = capCommission(commissionPoints(earning.amount, rateBps), allowance);
       if (amountPoints >= MIN_COMMISSION_POINTS) {
+        accruedThisMonth.set(partnerId, (accruedThisMonth.get(partnerId) ?? 0) + amountPoints);
         rows.push({
           partnerId,
           sourceUserId: earning.userId,
