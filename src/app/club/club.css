@@ -687,3 +687,74 @@
   .club-cloth--narrow { display: flex; }
   .club-cloth-cell { min-height: 34px; font-size: 12.5px; }
 }
+
+/* ---- Crash: the multiplier owns the screen ---- */
+.club-board[data-game='CRASH'] {
+  padding: clamp(14px, 3vw, 26px);
+  background:
+    radial-gradient(70% 55% at 50% 0%, rgba(212, 175, 55, 0.12), transparent 70%),
+    linear-gradient(180deg, #101016, #07070a);
+}
+.club-crash {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 330px;
+  width: 100%;
+}
+.club-crash-history {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.club-crash-chip {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  color: var(--c-gold);
+  font-variant-numeric: tabular-nums;
+}
+.club-crash-chip[data-hot='1'] {
+  color: #fff8e1;
+  border-color: #c8a23a;
+  background: rgba(200, 162, 58, 0.16);
+}
+.club-crash-history-empty { font-size: 11px; color: var(--c-faint); }
+.club-crash-value {
+  font-size: clamp(66px, 22vw, 138px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: #f6e08a;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 10px 46px rgba(246, 224, 138, 0.18);
+}
+.club-crash[data-live] .club-crash-value { color: #fff8e1; }
+.club-crash[data-over] .club-crash-value { color: #ff6b6b; text-shadow: 0 10px 46px rgba(255, 107, 107, 0.22); }
+.club-crash-x { font-size: 0.5em; }
+.club-crash-line { font-size: 13px; color: var(--c-dim); text-align: center; }
+.club-crash-line[data-tone='win'] { color: var(--c-gold-hi); }
+.club-crash-line[data-tone='lose'] { color: #ff9a9a; }
+.club-crash-btn {
+  width: 100%;
+  min-height: 58px;
+  border: 0;
+  border-radius: 16px;
+  font-size: 17px;
+  font-weight: 800;
+  cursor: pointer;
+  background: linear-gradient(180deg, #f6e08a, #c8a23a);
+  color: #0a0a0e;
+  -webkit-tap-highlight-color: transparent;
+}
+.club-crash-btn[data-idle='1'] {
+  background: linear-gradient(180deg, #2a2a35, #15151c);
+  color: #f6e08a;
+  border: 1px solid rgba(212, 175, 55, 0.4);
+}
+.club-crash-btn:disabled { opacity: 0.6; cursor: default; }

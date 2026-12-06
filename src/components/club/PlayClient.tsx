@@ -7,6 +7,7 @@ import { setSfxEnabled, sfxEnabled, sfxLose, sfxTick, sfxWin } from '@/lib/club/
 import type { Lang } from '@/lib/i18n';
 import { ClubRouletteWheel } from '@/components/club/ClubRouletteWheel';
 import { ClubRouletteCloth } from '@/components/club/ClubRouletteCloth';
+import { ClubCrashBoard } from '@/components/club/ClubCrashBoard';
 
 type Game = {
   slug: string;
@@ -100,6 +101,13 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
   // blackjack state
   const [bj, setBj] = useState<{ id: string; player: string[]; dealer: string[]; done: boolean; value: number } | null>(null);
 
+  // crash state: the round lives on the server, the board only watches it
+  const [crashRound, setCrashRound] = useState<{ id: string; stake: number; startedAt: string } | null>(null);
+  const [crashPoint, setCrashPoint] = useState<number | null>(null);
+  const [crashPayout, setCrashPayout] = useState<number | null>(null);
+  const [crashWon, setCrashWon] = useState<boolean | null>(null);
+  const [crashHistory, setCrashHistory] = useState<number[]>([]);
+
   const params = useMemo(() => {
     switch (game.game) {
       case 'ROULETTE':
@@ -137,6 +145,93 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
       /* balance refresh is best effort; the next round re-reads it server-side */
     }
   }, []);
+
+  type CrashRound = {
+    id: string;
+    status: string;
+    stake: number;
+    startedAt: string;
+    payout: number;
+    crashPoint: number | null;
+  };
+
+  // A crash round is settled by the server; this folds whatever came back into
+  // the board. The crash point only arrives once the round is over.
+  function applyCrashRound(r: CrashRound) {
+    setCrashRound({ id: r.id, stake: r.stake, startedAt: r.startedAt });
+    if (r.status === 'PENDING' || typeof r.crashPoint !== 'number') return;
+    setCrashPoint(r.crashPoint);
+    setCrashPayout(r.payout);
+    setCrashWon(r.payout > 0);
+    setCrashHistory((h) => [r.crashPoint as number, ...h].slice(0, 20));
+    setResult({
+      id: r.id,
+      stake: r.stake,
+      payout: r.payout,
+      multiplier: r.payout > 0 ? r.payout / r.stake : 0,
+      outcome: { crashPoint: r.crashPoint }
+    });
+    if (r.payout > 0) sfxWin();
+    else sfxLose();
+    void refreshBalance();
+  }
+
+  async function startCrash() {
+    setError(null);
+    setBusy(true);
+    setResult(null);
+    setCrashPoint(null);
+    setCrashPayout(null);
+    setCrashWon(null);
+    sfxTick();
+    try {
+      const res = await api<{ data: { round: CrashRound } }>('/api/club/play/crash', {
+        method: 'POST',
+        json: { stake, requestId: rid() }
+      });
+      applyCrashRound(res.data.round);
+      if (!demo) await refreshBalance();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : ar ? 'فشل بدء الجولة' : 'Round failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function cashOutCrash() {
+    if (!crashRound) return;
+    setBusy(true);
+    try {
+      const res = await api<{ data: { round: CrashRound } }>('/api/club/play/crash/cashout', {
+        method: 'POST',
+        json: { roundId: crashRound.id }
+      });
+      applyCrashRound(res.data.round);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : ar ? 'فشل السحب' : 'Cash out failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // While a crash round is live the board polls it: the crash point is only
+  // ever learned from the server, once the round is over.
+  useEffect(() => {
+    if (game.game !== 'CRASH' || !crashRound || crashPoint !== null) return;
+    const id = window.setInterval(() => {
+      void api<{ data: { round: CrashRound | null } }>(
+        `/api/club/play/crash?roundId=${encodeURIComponent(crashRound.id)}`
+      )
+        .then((res) => {
+          if (res.data.round) applyCrashRound(res.data.round);
+        })
+        .catch(() => {
+          /* the next tick tries again */
+        });
+    }, 700);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [game.game, crashRound, crashPoint]);
 
   async function play() {
     setError(null);
@@ -243,6 +338,10 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
   }
 
   const isBlackjack = game.game === 'BLACKJACK';
+  const isCrash = game.game === 'CRASH';
+  // A crash round is settled server-side against a real stake, so it needs an
+  // account; the demo path for it is the one-shot route, not this board.
+  const signedOutBlocked = !signedIn;
 
   return (
     <div className="club-stage">
@@ -252,7 +351,7 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
             ← {ar ? 'الكل' : 'Lobby'}
           </Link>
           <h1 style={{ fontSize: 20, margin: 0, fontWeight: 800 }}>
-            {game.icon} {game.title}
+            {game.title}
           </h1>
           <span className="club-tag">RTP {game.rtp}</span>
           <button
@@ -284,7 +383,20 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
           data-busy={busy ? '1' : undefined}
           data-tone={result ? (result.payout > 0 ? 'win' : 'lose') : undefined}
         >
-          {isBlackjack ? (
+          {isCrash ? (
+            <ClubCrashBoard
+              round={crashRound}
+              crashPoint={crashPoint}
+              payout={crashPayout}
+              won={crashWon}
+              history={crashHistory}
+              busy={busy}
+              lang={lang}
+              onCashOut={cashOutCrash}
+              onStart={startCrash}
+              canStart={game.enabled && !signedOutBlocked}
+            />
+          ) : isBlackjack ? (
             <>
               <div>
                 <div className="club-card-sub" style={{ marginBottom: 8 }}>
@@ -320,7 +432,7 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
           )}
         </div>
 
-        <div className="club-panel" style={{ marginBlockStart: 14 }}>
+        <div className="club-panel" style={{ marginBlockStart: 14 }} hidden={isCrash}>
           {isBlackjack ? (
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {!bj || bj.done ? (
@@ -427,15 +539,17 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
           </div>
           {/* The stake and the play action sit together, under the board, so the
               player never presses Play before they have set a stake. */}
-          <button
-            type="button"
-            className="club-btn club-btn-gold"
-            style={{ width: '100%', marginBlockStart: 12 }}
-            onClick={play}
-            disabled={busy || !game.enabled}
-          >
-            {busy ? (ar ? 'جارٍ اللعب…' : 'Playing…') : ar ? 'العب' : 'Play'}
-          </button>
+          {!isCrash && (
+            <button
+              type="button"
+              className="club-btn club-btn-gold"
+              style={{ width: '100%', marginBlockStart: 12 }}
+              onClick={play}
+              disabled={busy || !game.enabled}
+            >
+              {busy ? (ar ? 'جارٍ اللعب…' : 'Playing…') : ar ? 'العب' : 'Play'}
+            </button>
+          )}
           {signedIn && (
             <div style={{ marginBlockStart: 14, fontSize: 12, color: 'var(--c-dim)' }}>
               {ar ? 'رصيد المحفظة' : 'Wallet balance'}:{' '}

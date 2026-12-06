@@ -536,6 +536,17 @@ export async function settleExpiredCrashRounds(accountId: string) {
 }
 
 
+
+/** One crash round, sanitised, for the client that is watching it. */
+export async function getClubCrashRound(accountId: string, roundId: string) {
+  await settleExpiredCrashRounds(accountId);
+  const round = await prisma.clubGameRound.findUnique({ where: { id: roundId } });
+  if (!round || round.accountId !== accountId || round.game !== 'CRASH') {
+    throw new ApiError(404, 'الجولة غير موجودة / Round not found', 'ROUND_NOT_FOUND');
+  }
+  return crashPublicRound(round);
+}
+
 /** A round as a list may show it: no stored outcome, and no crash point until the round is over. */
 export function clubPublicRound(round: {
   id: string;
