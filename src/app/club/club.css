@@ -781,3 +781,44 @@
   border: 1px solid rgba(246, 224, 138, 0.5);
   color: #f6e08a;
 }
+/* The round curve: a scale for the climb to happen against. */
+.club-crash { position: relative; }
+.club-crash-demo {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: 3;
+}
+.club-crash-chart {
+  position: relative;
+  width: 100%;
+  height: clamp(120px, 26vw, 176px);
+  border-radius: 14px;
+  border: 1px solid rgba(212, 175, 55, 0.16);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0));
+  overflow: hidden;
+}
+.club-crash-svg { display: block; width: 100%; height: 100%; }
+.club-crash-grid { stroke: rgba(212, 175, 55, 0.12); stroke-width: 1; }
+.club-crash-curve {
+  fill: none;
+  stroke: #f6e08a;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 6px rgba(246, 224, 138, 0.45));
+}
+.club-crash[data-over] .club-crash-curve { stroke: #ff6b6b; filter: drop-shadow(0 0 6px rgba(255, 107, 107, 0.45)); }
+.club-crash-head { fill: #fff8e1; }
+.club-crash[data-over] .club-crash-head { fill: #ff6b6b; }
+.club-crash-headlabel {
+  position: absolute;
+  transform: translate(-50%, -140%);
+  font-size: 11px;
+  font-weight: 800;
+  color: #f6e08a;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.club-crash[data-over] .club-crash-headlabel { color: #ff9a9a; }
