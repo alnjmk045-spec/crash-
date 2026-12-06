@@ -1065,3 +1065,27 @@ html .text-\[9px\], html .text-\[9\.5px\], html .text-\[10px\], html .text-\[10\
 html .text-\[11px\], html .text-\[11\.5px\] {
   font-size: 12px;
 }
+
+/* ── Home: the trending rail and a slimmer hero on phones ───────────────── */
+.fx-rail {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  margin-inline: -4px;
+  padding: 4px 4px 10px;
+}
+.fx-rail::-webkit-scrollbar { display: none; }
+.fx-rail-item { flex: 0 0 64%; max-width: 280px; scroll-snap-align: start; }
+@media (min-width: 640px) {
+  .fx-rail { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; margin: 0; padding: 0; }
+  .fx-rail-item { flex: initial; max-width: none; }
+}
+@media (min-width: 1024px) { .fx-rail { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 639px) {
+  .fx-hero .fx-stat { padding: 10px 6px; }
+  .fx-hero .fx-stat b { font-size: 18px; }
+  .fx-hero .fx-stat span { font-size: 10px; }
+}

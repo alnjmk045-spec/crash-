@@ -29,6 +29,7 @@ type Order = {
 };
 
 type Payload = {
+  signedIn?: boolean;
   plans: Plan[];
   methods: Method[];
   membership: { tier: string; active: boolean; endsAt: string | null; multiplier: number; badge: string | null };
@@ -146,7 +147,18 @@ export default function PremiumPage() {
         </div>
       )}
 
-      <form onSubmit={submit} className="panel mt-5 p-5">
+      {data && data.signedIn === false && (
+        <div className="panel mt-5 p-5 text-center">
+          <h2 className="text-sm font-bold text-white">سجّل عشان تشترك</h2>
+          <p className="muted mt-1 text-xs">الاشتراك بيتفعّل على حسابك. التسجيل مجاني وبياخد دقيقة.</p>
+          <div className="mt-4 flex flex-wrap justify-center gap-3">
+            <a href="/register?next=/premium" className="btn-primary px-7">إنشاء حساب مجاني</a>
+            <a href="/login?next=/premium" className="btn btn-ghost">عندي حساب</a>
+          </div>
+        </div>
+      )}
+
+      <form onSubmit={submit} className="panel mt-5 p-5" hidden={data?.signedIn === false}>
         <h2 className="text-sm font-bold text-white">إتمام الاشتراك</h2>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">

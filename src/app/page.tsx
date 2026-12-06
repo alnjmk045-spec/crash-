@@ -78,6 +78,7 @@ export default async function HomePage() {
     { href: '/premium', label: c.aPlans, icon: ICON.plans },
     { href: '/invite', label: c.aInvite, icon: ICON.invite },
     { href: '/ads', label: c.aAds, icon: ICON.ads },
+    { href: '/advertise', label: lang === 'ar' ? 'أعلن معانا' : 'Advertise', icon: ICON.ads },
     { href: '/studio', label: c.aStudio, icon: ICON.studio },
     { href: '/support', label: c.aSupport, icon: ICON.support },
     ...(casinoOn ? [{ href: '/casino', label: c.aCasino, icon: ICON.casino, hot: true }] : []),
@@ -144,7 +145,7 @@ export default async function HomePage() {
           </div>
 
           {/* Wallet concept card — the four separate balances */}
-          <div className="luxe-flat relative p-5">
+          <div className={`luxe-flat relative p-5 ${me ? '' : 'hidden lg:block'}`}>
             <div className="flex items-center justify-between">
               <p className="text-xs font-bold uppercase tracking-[0.22em] text-gold-400">{c.walletTitle}</p>
               <span className="pill-tag-gold">{c.walletTag}</span>
@@ -169,6 +170,22 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* ── Trending ──────────────────────────────────────────────────── */}
+      <Section title={c.trending} sub={c.trendingSub} href="/shorts?sort=trending" cta={c.viewAll}>
+        {trendingView.length === 0 ? (
+          <Empty text={c.empty} />
+        ) : (
+          <div className="fx-rail">
+            {(trendingView as unknown as FeedVideo[]).map((v) => (
+              <div key={v.id} className="fx-rail-item">
+                <VideoCard video={v} lang={lang} />
+              </div>
+            ))}
+          </div>
+        )}
+      </Section>
+
+      {/* ── Games ─────────────────────────────────────────────────────── */}
       {/* ── First visit: what happens in the first five minutes ────────── */}
       {!me && (
         <section className="luxe-flat p-6 sm:p-8">
@@ -227,20 +244,6 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ── Trending ──────────────────────────────────────────────────── */}
-      <Section title={c.trending} sub={c.trendingSub} href="/shorts?sort=trending" cta={c.viewAll}>
-        {trendingView.length === 0 ? (
-          <Empty text={c.empty} />
-        ) : (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {(trendingView as unknown as FeedVideo[]).map((v) => (
-              <VideoCard key={v.id} video={v} lang={lang} />
-            ))}
-          </div>
-        )}
-      </Section>
-
-      {/* ── Games ─────────────────────────────────────────────────────── */}
       <section>
         <SectionHeader title={c.games} sub={c.gamesSub} href="/games" cta={c.viewAll} />
         {games.length === 0 ? (

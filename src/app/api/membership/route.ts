@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/db';
-import { requireUser } from '@/lib/auth';
+import { requireUser, getCurrentUser } from '@/lib/auth';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { ok, handleError, readJson, ApiError } from '@/lib/http';
 import { z } from 'zod';
@@ -29,7 +29,17 @@ export const dynamic = 'force-dynamic';
 /** Plans, payment methods and the caller's current membership. */
 export async function GET() {
   try {
-    const user = await requireUser();
+    const user = await getCurrentUser();
+    if (!user) {
+      // Visitors can see the plans and prices. Payee details and orders need an account.
+      return ok({
+        signedIn: false,
+        plans: PLANS,
+        methods: PAYMENT_METHODS.map((m) => ({ ...m, payee: null })),
+        membership: { tier: 'FREE', active: false, endsAt: null, multiplier: 1, badge: null },
+        orders: []
+      });
+    }
     await expireStaleSubscriptions().catch(() => null);
 
     const membership = await getMembership(user.id);
@@ -41,6 +51,7 @@ export async function GET() {
     });
 
     return ok({
+      signedIn: true,
       plans: PLANS,
       methods: methodsWithPayee(settings),
       membership,

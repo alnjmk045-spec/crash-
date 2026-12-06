@@ -273,6 +273,7 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
       { href: '/account/security', label: t.security, group: shortcuts, icon: ICON.shield },
       { href: '/account/transactions', label: t.transactions, group: shortcuts, icon: ICON.history },
       { href: '/premium', label: t.premium, group: shortcuts, icon: ICON.crown },
+      { href: '/advertise', label: lang === 'ar' ? 'أعلن معانا' : 'Advertise with us', group: shortcuts, icon: ICON.crown },
       { href: '/contest', label: t.contest, group: shortcuts, icon: ICON.crown },
       ...(isStaff ? [{ href: '/admin', label: t.admin, group: shortcuts, icon: ICON.gear }] : [])
     ];
@@ -696,6 +697,7 @@ const FOOTER_LINKS = [
   { href: '/wallet', ar: 'المحفظة', en: 'Wallet' },
   { href: '/vip', ar: 'VIP', en: 'VIP' },
   { href: '/premium', ar: 'الباقات', en: 'Plans' },
+  { href: '/advertise', ar: 'أعلن معانا', en: 'Advertise' },
   { href: '/invite', ar: 'ادعُ أصدقاءك', en: 'Invite' },
   { href: '/support', ar: 'الدعم', en: 'Support' }
 ];
