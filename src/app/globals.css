@@ -198,9 +198,17 @@ body {
     @apply relative overflow-hidden rounded-2xl border border-white/10 bg-ink-850/80 backdrop-blur-xl transition duration-300;
   }
 
+  /* One dark ground for the whole grid: the art carries the category, the card
+     only holds it. Per-game colour lives in the art, not in the background. */
+  .casino-card--art {
+    background-color: #0a0a0d;
+    background-image: radial-gradient(80% 60% at 50% 0%, rgba(240, 205, 92, 0.05), rgba(10, 10, 13, 0) 72%);
+    border-color: rgba(240, 205, 92, 0.16);
+  }
+
   .casino-card:hover {
     @apply -translate-y-0.5 border-white/20;
-    box-shadow: 0 24px 60px -30px rgba(139, 92, 246, 0.65);
+    box-shadow: 0 24px 60px -30px rgba(212, 175, 55, 0.5);
   }
 
   .casino-table {

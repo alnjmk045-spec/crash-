@@ -13,7 +13,8 @@ export type TileKey =
   | 'crystal'
   | 'baccarat'
   | 'holdem'
-  | 'keno';
+  | 'keno'
+  | 'olympus';
 
 export type TileArt = { key: TileKey; src: string; src400: string; src800: string };
 
@@ -30,6 +31,7 @@ export const TILE_ART: Record<string, TileArt> = {
   'european-roulette': tile('roulette'),
   'american-roulette': tile('roulette-us'),
   slots: tile('slots'),
+  olympus: tile('olympus'),
   crystal: tile('crystal'),
   blackjack: tile('cards'),
   baccarat: tile('baccarat'),

@@ -142,7 +142,7 @@ export default async function CasinoLobby() {
                     key={g.slug}
                     href={href}
                     aria-disabled={!enabled}
-                    className={`casino-card fx-casino-tile fx-rise group relative overflow-hidden bg-gradient-to-br ${g.accent} p-5`}
+                    className="casino-card casino-card--art fx-casino-tile fx-rise group relative overflow-hidden p-5"
                   >
                     <div className="pointer-events-none absolute inset-0 bg-glass-sheen opacity-0 transition group-hover:opacity-100" />
                     {(() => {
