@@ -1,0 +1,36 @@
+name: notification watcher
+
+# Calls the notification watcher every five minutes so a member hears about a
+# withdrawal decision without waiting for the daily job. The endpoint needs the
+# same Bearer token the other cron routes use, held here as CRON_SECRET.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: notify-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call the watcher
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CRON_SECRET:-}" ]; then
+            echo "CRON_SECRET is not set on this repository"; exit 1
+          fi
+          body=$(mktemp)
+          code=$(curl -sS -m 45 -o "$body" -w '%{http_code}' \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            https://fortress-play.vercel.app/api/cron/notify-watch)
+          cat "$body"; echo
+          if [ "$code" != "200" ]; then echo "watcher answered $code"; exit 1; fi
