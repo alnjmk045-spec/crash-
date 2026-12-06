@@ -3,10 +3,14 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getClubAgent } from '@/lib/club/agent-auth';
 import { prisma } from '@/lib/db';
-import { money } from '@/lib/client';
 import { AgentSignOut } from '@/components/club/AgentSignOut';
 import { AgentPayoutForm } from '@/components/club/AgentPayoutForm';
 import type { Lang } from '@/lib/i18n';
+
+// Server-safe formatter: '@/lib/client' is a client module and cannot be called from a server page.
+function money(cents: number, currency = 'USD', locale = 'en-US'): string {
+  return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(cents / 100);
+}
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Agent console', robots: { index: false, follow: false } };
