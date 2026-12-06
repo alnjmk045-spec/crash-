@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { money } from '@/lib/client';
 import type { Lang } from '@/lib/i18n';
+import { ClubTile } from '@/components/club/ClubTile';
 
 type Game = {
   slug: string;
@@ -104,8 +105,8 @@ export function HubClient({
         <div className="club-grid">
           {filtered.map((g) => (
             <article key={g.slug} className="club-card">
-              <div className="club-card-art" aria-hidden>
-                {g.icon}
+              <div className="club-card-art">
+                <ClubTile slug={g.slug} lang={lang} />
               </div>
               <div className="club-card-body">
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
@@ -163,8 +164,8 @@ export function HubClient({
           <div className="club-grid">
             {favGames.map((g) => (
               <Link key={g.slug} href={`/club/play/${g.slug}`} className="club-card">
-                <div className="club-card-art" aria-hidden>
-                  {g.icon}
+                <div className="club-card-art">
+                  <ClubTile slug={g.slug} lang={lang} />
                 </div>
                 <div className="club-card-body">
                   <div className="club-card-title">{g.title}</div>

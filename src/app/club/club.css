@@ -525,3 +525,14 @@
 .club-board[data-tone='win'] .club-die { animation: club-result-pop 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.2); }
 .club-board[data-tone='lose'] .club-die { animation: club-result-fade 0.35s ease-out; }
 .club-result { animation: club-result-pop 0.4s cubic-bezier(0.2, 0.9, 0.25, 1.2); }
+
+/* Club lobby art: the tile fills the card band, and the gradient overlay above
+   it keeps the gold keyline readable. */
+.club-card-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
