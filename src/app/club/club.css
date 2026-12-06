@@ -758,3 +758,26 @@
   border: 1px solid rgba(212, 175, 55, 0.4);
 }
 .club-crash-btn:disabled { opacity: 0.6; cursor: default; }
+/* The history strip is its own line, so the empty state never floats over the
+   multiplier. */
+.club-crash-history {
+  min-height: 28px;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 175, 55, 0.14);
+  background: rgba(255, 255, 255, 0.02);
+}
+.club-crash-history-empty { font-size: 11px; color: var(--c-faint); letter-spacing: 0.02em; }
+.club-crash-demo {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(246, 224, 138, 0.5);
+  color: #f6e08a;
+}

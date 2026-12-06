@@ -31,6 +31,8 @@ type Props = {
   onCashOut: () => void;
   onStart: () => void;
   canStart: boolean;
+  /** A demo round: no wallet, no round row, the crash point drawn in the browser. */
+  demo: boolean;
 };
 
 export function ClubCrashBoard({
@@ -43,7 +45,8 @@ export function ClubCrashBoard({
   lang,
   onCashOut,
   onStart,
-  canStart
+  canStart,
+  demo
 }: Props) {
   const ar = lang === 'ar';
   const startedMs = round ? Date.parse(round.startedAt) : 0;
@@ -72,8 +75,9 @@ export function ClubCrashBoard({
   return (
     <div className="club-crash" data-live={live ? '1' : undefined} data-over={crashPoint !== null ? '1' : undefined}>
       <div className="club-crash-history" aria-label={ar ? 'آخر النتائج' : 'Last results'}>
+        {demo && <span className="club-crash-demo">{ar ? 'تجريبي' : 'Demo'}</span>}
         {history.length === 0 ? (
-          <span className="club-crash-history-empty">{ar ? 'لا نتائج بعد' : 'No rounds yet'}</span>
+          <span className="club-crash-history-empty">{ar ? 'آخر النتائج تظهر هنا' : 'Your last results appear here'}</span>
         ) : (
           history.slice(0, 8).map((m, i) => (
             <span key={`${m}-${i}`} className="club-crash-chip" data-hot={m >= 10 ? '1' : '0'}>

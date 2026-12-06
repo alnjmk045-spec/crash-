@@ -1,13 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, money } from '@/lib/client';
 import { setSfxEnabled, sfxEnabled, sfxLose, sfxTick, sfxWin } from '@/lib/club/sfx';
 import type { Lang } from '@/lib/i18n';
 import { ClubRouletteWheel } from '@/components/club/ClubRouletteWheel';
 import { ClubRouletteCloth } from '@/components/club/ClubRouletteCloth';
 import { ClubCrashBoard } from '@/components/club/ClubCrashBoard';
+import { demoPress, msToReach, multiplierAt, startDemoRound, toCents, type DemoRound } from '@/lib/club/crash-demo';
 
 type Game = {
   slug: string;
@@ -107,6 +108,11 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
   const [crashPayout, setCrashPayout] = useState<number | null>(null);
   const [crashWon, setCrashWon] = useState<boolean | null>(null);
   const [crashHistory, setCrashHistory] = useState<number[]>([]);
+  // A demo crash round lives entirely in the browser: no round row, no wallet,
+  // no request. The drawn crash point sits in a ref, so nothing renders it
+  // before the round is over.
+  const demoRound = useRef<DemoRound | null>(null);
+  const demoTimer = useRef<number | null>(null);
 
   const params = useMemo(() => {
     switch (game.game) {
@@ -176,7 +182,34 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
     void refreshBalance();
   }
 
+  function finishDemoCrash(crash: number) {
+    setCrashPoint(crash);
+    setCrashPayout(0);
+    setCrashWon(false);
+    setCrashHistory((h) => [crash, ...h].slice(0, 20));
+    setResult({ payout: 0, multiplier: 0, outcome: { crashPoint: crash, demo: true } });
+    sfxLose();
+  }
+
+  function startCrashDemo() {
+    if (demoTimer.current) window.clearTimeout(demoTimer.current);
+    const { round, endsAt } = startDemoRound(stake);
+    demoRound.current = round;
+    setCrashPoint(null);
+    setCrashPayout(null);
+    setCrashWon(null);
+    setResult(null);
+    setCrashRound({ id: `demo-${round.startedAt}`, stake: round.stake, startedAt: new Date(round.startedAt).toISOString() });
+    sfxTick();
+    demoTimer.current = window.setTimeout(() => finishDemoCrash(round.crashPoint), Math.max(0, endsAt - Date.now()) + 60);
+  }
+
   async function startCrash() {
+    // Signed out, or demo mode on: the round never leaves the browser.
+    if (!signedIn || demo) {
+      startCrashDemo();
+      return;
+    }
     setError(null);
     setBusy(true);
     setResult(null);
@@ -200,6 +233,20 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
 
   async function cashOutCrash() {
     if (!crashRound) return;
+    if (demoRound.current) {
+      if (demoTimer.current) window.clearTimeout(demoTimer.current);
+      const round = demoRound.current;
+      demoRound.current = null;
+      const out = demoPress(round);
+      setCrashPoint(out.crashPoint);
+      setCrashPayout(out.payout);
+      setCrashWon(out.won);
+      setCrashHistory((h) => [out.crashPoint, ...h].slice(0, 20));
+      setResult({ id: crashRound.id, stake: round.stake, payout: out.payout, multiplier: out.multiplier, outcome: { crashPoint: out.crashPoint, demo: true } });
+      if (out.won) sfxWin();
+      else sfxLose();
+      return;
+    }
     setBusy(true);
     try {
       const res = await api<{ data: { round: CrashRound } }>('/api/club/play/crash/cashout', {
@@ -217,7 +264,7 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
   // While a crash round is live the board polls it: the crash point is only
   // ever learned from the server, once the round is over.
   useEffect(() => {
-    if (game.game !== 'CRASH' || !crashRound || crashPoint !== null) return;
+    if (game.game !== 'CRASH' || !crashRound || crashPoint !== null || demoRound.current) return;
     const id = window.setInterval(() => {
       void api<{ data: { round: CrashRound | null } }>(
         `/api/club/play/crash?roundId=${encodeURIComponent(crashRound.id)}`
@@ -394,7 +441,8 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
               lang={lang}
               onCashOut={cashOutCrash}
               onStart={startCrash}
-              canStart={game.enabled && !signedOutBlocked}
+              canStart={game.enabled}
+              demo={!signedIn || demo}
             />
           ) : isBlackjack ? (
             <>
