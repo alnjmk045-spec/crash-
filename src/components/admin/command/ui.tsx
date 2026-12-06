@@ -105,7 +105,33 @@ export function Table({ table }: { table: TableBlock }) {
       {table.rows.length === 0 ? (
         <p className="px-3.5 py-8 text-center text-xs text-white/40">{table.empty ?? 'مفيش بيانات.'}</p>
       ) : (
-        <div className="max-h-[420px] overflow-auto">
+        <>
+          {/* Phone: one card per row, so a narrow screen never scrolls sideways to read a row. */}
+          <ul className="divide-y divide-white/[0.04] sm:hidden">
+            {rows.map((row, i) => (
+              <li key={i} className="px-3.5 py-2.5">
+                <p className="break-words text-[12px] font-semibold text-white/90">
+                  {table.columns[0] && row[table.columns[0].key] !== null && row[table.columns[0].key] !== undefined && row[table.columns[0].key] !== ''
+                    ? row[table.columns[0].key]
+                    : '—'}
+                </p>
+                <dl className="mt-1 space-y-0.5">
+                  {table.columns.slice(1).map((c) => (
+                    <div key={c.key} className="flex items-baseline justify-between gap-3">
+                      <dt className="shrink-0 text-[10px] text-white/35">{c.label}</dt>
+                      <dd
+                        className={`min-w-0 break-words text-end text-[11px] text-white/75 ${c.align === 'end' ? 'tabular-nums' : ''}`}
+                        dir={c.align === 'end' ? 'ltr' : undefined}
+                      >
+                        {row[c.key] === null || row[c.key] === undefined || row[c.key] === '' ? '—' : row[c.key]}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden max-h-[420px] overflow-auto sm:block">
           <table className="w-full min-w-[560px] border-collapse text-start">
             <thead>
               <tr>
@@ -137,7 +163,8 @@ export function Table({ table }: { table: TableBlock }) {
               ))}
             </tbody>
           </table>
-        </div>
+          </div>
+        </>
       )}
       {table.note && <p className="border-t border-white/[0.05] px-3.5 py-2 text-[10px] text-white/35">{table.note}</p>}
     </section>
