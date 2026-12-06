@@ -64,8 +64,8 @@ export function TournamentsClient({
     setSelected(slug);
     setBoard([]);
     try {
-      const data = await api<{ data: { standings: Standing[] } }>(`/api/club/tournaments?slug=${encodeURIComponent(slug)}`);
-      setBoard(data.data.standings);
+      const data = await api<{ standings: Standing[] }>(`/api/club/tournaments?slug=${encodeURIComponent(slug)}`);
+      setBoard(data.standings);
     } catch {
       setBoard([]);
     }

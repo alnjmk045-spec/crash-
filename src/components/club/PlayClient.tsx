@@ -146,8 +146,8 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
 
   const refreshBalance = useCallback(async () => {
     try {
-      const data = await api<{ data: { wallet: { balance: number } | null } }>('/api/club/wallet');
-      if (data.data.wallet) setBal(data.data.wallet.balance);
+      const data = await api<{ wallet: { balance: number } | null }>('/api/club/wallet');
+      if (data.wallet) setBal(data.wallet.balance);
     } catch {
       /* balance refresh is best effort; the next round re-reads it server-side */
     }
@@ -219,11 +219,11 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
     setCrashWon(null);
     sfxTick();
     try {
-      const res = await api<{ data: { round: CrashRound } }>('/api/club/play/crash', {
+      const res = await api<{ round: CrashRound }>('/api/club/play/crash', {
         method: 'POST',
         json: { stake, requestId: rid() }
       });
-      applyCrashRound(res.data.round);
+      applyCrashRound(res.round);
       if (!demo) await refreshBalance();
     } catch (e) {
       setError(e instanceof Error ? e.message : ar ? 'فشل بدء الجولة' : 'Round failed');
@@ -250,11 +250,11 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
     }
     setBusy(true);
     try {
-      const res = await api<{ data: { round: CrashRound } }>('/api/club/play/crash/cashout', {
+      const res = await api<{ round: CrashRound }>('/api/club/play/crash/cashout', {
         method: 'POST',
         json: { roundId: crashRound.id }
       });
-      applyCrashRound(res.data.round);
+      applyCrashRound(res.round);
     } catch (e) {
       setError(e instanceof Error ? e.message : ar ? 'فشل السحب' : 'Cash out failed');
     } finally {
@@ -267,11 +267,11 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
   useEffect(() => {
     if (game.game !== 'CRASH' || !crashRound || crashPoint !== null || demoRound.current) return;
     const id = window.setInterval(() => {
-      void api<{ data: { round: CrashRound | null } }>(
+      void api<{ round: CrashRound | null }>(
         `/api/club/play/crash?roundId=${encodeURIComponent(crashRound.id)}`
       )
         .then((res) => {
-          if (res.data.round) applyCrashRound(res.data.round);
+          if (res.round) applyCrashRound(res.round);
         })
         .catch(() => {
           /* the next tick tries again */
@@ -305,11 +305,11 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
     }
 
     try {
-      const res = await api<{ data: { demo?: boolean; result?: Round; round?: Round } }>('/api/club/play', {
+      const res = await api<{ demo?: boolean; result?: Round; round?: Round }>('/api/club/play', {
         method: 'POST',
         json: { game: game.game, stake, params, requestId, demo }
       });
-      const round = (res.data.demo ? res.data.result : res.data.round) ?? null;
+      const round = (res.demo ? res.result : res.round) ?? null;
       if (round) {
         setResult(round);
         setLog((l) => [round, ...l].slice(0, 20));
@@ -334,13 +334,13 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
     setBusy(true);
     sfxTick();
     try {
-      const res = await api<{ data: { round: { id: string; outcome: Record<string, unknown> } } }>('/api/club/play/blackjack', {
+      const res = await api<{ round: { id: string; outcome: Record<string, unknown> } }>('/api/club/play/blackjack', {
         method: 'POST',
         json: { stake, requestId: rid() }
       });
-      const o = res.data.round.outcome as { player?: string[]; dealer?: string[]; done?: boolean; value?: number };
+      const o = res.round.outcome as { player?: string[]; dealer?: string[]; done?: boolean; value?: number };
       setBj({
-        id: res.data.round.id,
+        id: res.round.id,
         player: o.player ?? [],
         dealer: o.dealer ?? [],
         done: Boolean(o.done),
@@ -359,11 +359,11 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
     setError(null);
     setBusy(true);
     try {
-      const res = await api<{ data: { round: { payout: number; multiplier: number; outcome: Record<string, unknown> } } }>(
+      const res = await api<{ round: { payout: number; multiplier: number; outcome: Record<string, unknown> } }>(
         '/api/club/play/blackjack/action',
         { method: 'POST', json: { roundId: bj.id, action } }
       );
-      const o = res.data.round.outcome as { player?: string[]; dealer?: string[]; done?: boolean; value?: number };
+      const o = res.round.outcome as { player?: string[]; dealer?: string[]; done?: boolean; value?: number };
       setBj({
         id: bj.id,
         player: o.player ?? bj.player,
@@ -372,9 +372,9 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
         value: Number(o.value ?? 0)
       });
       if (o.done) {
-        setResult(res.data.round);
-        setLog((l) => [res.data.round, ...l].slice(0, 20));
-        if (res.data.round.payout > 0) sfxWin();
+        setResult(res.round);
+        setLog((l) => [res.round, ...l].slice(0, 20));
+        if (res.round.payout > 0) sfxWin();
         else sfxLose();
         await refreshBalance();
       }
@@ -437,8 +437,11 @@ export function PlayClient({ lang, game, signedIn, balance, currency, history }:
               rows={Number((result?.outcome as Record<string, unknown> | undefined)?.rows ?? rows)}
               risk={String((result?.outcome as Record<string, unknown> | undefined)?.risk ?? risk)}
               result={
-                result && typeof (result.outcome as Record<string, unknown>).bucket === 'number'
-                  ? (result.outcome as unknown as { bucket: number; multiplier: number; path: string[]; table: number[] })
+                result && typeof result.outcome.bucket === 'number'
+                  ? {
+                      ...(result.outcome as unknown as { bucket: number; path: string[]; table: number[] }),
+                      multiplier: result.multiplier
+                    }
                   : null
               }
               busy={busy}
