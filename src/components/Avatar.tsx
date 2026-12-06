@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { frameByCode } from '@/lib/frames';
 
@@ -22,6 +22,15 @@ export function Avatar({
   // third-party avatar service) must not leave a broken image: the initials are
   // the fallback, and they are ours.
   const [broken, setBroken] = useState(false);
+  const img = useRef<HTMLImageElement | null>(null);
+  // The server renders the <img> before React runs. A dead avatar URL can fail
+  // before hydration, and then onError never fires and the browser's broken-image
+  // icon sits there for good. Check once on mount for an image that already
+  // finished without pixels.
+  useEffect(() => {
+    const el = img.current;
+    if (el && el.complete && el.naturalWidth === 0) setBroken(true);
+  }, [src]);
   const frameDef = frameByCode(frame);
   if (frameDef) {
     const ring = Math.max(2, Math.round(size * 0.06));
@@ -52,7 +61,13 @@ export function Avatar({
     >
       {src && !broken ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt={name} className="h-full w-full object-cover" onError={() => setBroken(true)} />
+        <img
+          ref={img}
+          src={src}
+          alt={name}
+          className="h-full w-full object-cover"
+          onError={() => setBroken(true)}
+        />
       ) : (
         initials || 'F'
       )}

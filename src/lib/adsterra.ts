@@ -21,7 +21,25 @@ import { adsterraAllowed } from './admode';
 
 const clean = (v: string | undefined) => (v || '').trim();
 
-export const ADSTERRA_ENABLED = clean(process.env.NEXT_PUBLIC_ADSTERRA_ENABLED).toLowerCase() === 'true';
+/**
+ * KILL SWITCH — off, and it stays off.
+ *
+ * The Adsterra units on the live site are not safe inventory. The Popunder unit
+ * injected a transparent full-viewport anchor, so a visitor's first tap anywhere
+ * (sign up, a club game, the bottom bar) opened third-party gambling tabs, and
+ * the Social Bar unit loaded scripts from two unrelated hosts on every page.
+ * That is not an advertisement: it is a hijacked tap, and it is the owner's
+ * brand on the tab it opens.
+ *
+ * No Adsterra unit loads again until a replacement format is vetted: it renders
+ * inside its own slot, opens nothing on a tap the visitor did not make, and can
+ * be inspected before it ships. The env var no longer turns it back on — that is
+ * deliberate, so a config change cannot re-break the site.
+ */
+const ADSTERRA_KILL_SWITCH = true;
+
+export const ADSTERRA_ENABLED =
+  !ADSTERRA_KILL_SWITCH && clean(process.env.NEXT_PUBLIC_ADSTERRA_ENABLED).toLowerCase() === 'true';
 
 export const ADSTERRA_POPUNDER_SRC = clean(process.env.NEXT_PUBLIC_ADSTERRA_POPUNDER_SRC);
 export const ADSTERRA_SOCIALBAR_SRC = clean(process.env.NEXT_PUBLIC_ADSTERRA_SOCIALBAR_SRC);

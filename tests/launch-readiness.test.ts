@@ -69,7 +69,9 @@ describe('gradient titles stop clipping their own glyphs', () => {
     const start = globals.indexOf('.fx-title,');
     expect(start).toBeGreaterThan(-1);
     const rule = globals.slice(start, globals.indexOf('}', start) + 1);
-    expect(rule).toMatch(/padding-block: 0\.12em/);
+    // background-clip:text paints only inside the border box, so the box has to
+    // be taller than the ink — 0.12em was still clipping a 900-weight face.
+    expect(rule).toMatch(/padding-block: 0\.22em/);
     expect(rule).toMatch(/line-height: 1\.3/);
     for (const sel of ['.fx-casino-tile h3', '.fx-stat b', '.fortress-splash__word']) {
       expect(rule).toContain(sel);

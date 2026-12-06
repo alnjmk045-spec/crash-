@@ -8,7 +8,6 @@ import { InstallPrompt } from '@/components/InstallPrompt';
 import A11yBoot from '@/components/A11yBoot';
 import Splash from '@/components/Splash';
 import { AdSenseScript } from '@/components/AdSense';
-import { AdsterraSiteFormats } from '@/components/Adsterra';
 import { dir, type Lang } from '@/lib/i18n';
 import { getSettings } from '@/lib/settings';
 import { SITE_URL, OG_IMAGE, OG_IMAGE_URL } from '@/lib/site';
@@ -98,7 +97,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Shell lang={lang}>{children}</Shell>
         <A11yBoot />
         <AdSenseScript />
-        <AdsterraSiteFormats />
       </body>
     </html>
   );

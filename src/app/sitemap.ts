@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db';
 import { SITE_URL } from '@/lib/site';
 import { LEADERBOARD_ENABLED } from '@/lib/feature-flags';
 import { PUBLIC_AUTHOR } from '@/lib/videos';
+import { NOT_DEMO_ACCOUNT } from '@/lib/seed-accounts';
 
 export const revalidate = 3600;
 
@@ -29,7 +30,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const [creators, posts] = await Promise.all([
       prisma.user.findMany({
-        where: { status: 'ACTIVE', username: { not: '' }, ...PUBLIC_AUTHOR },
+        // A seed or test account's profile is not a page for search engines.
+        where: { status: 'ACTIVE', username: { not: '' }, ...PUBLIC_AUTHOR, ...NOT_DEMO_ACCOUNT },
         select: { username: true, updatedAt: true },
         orderBy: { updatedAt: 'desc' },
         take: 500

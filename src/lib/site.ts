@@ -3,7 +3,7 @@
  * Set NEXT_PUBLIC_SITE_URL in Vercel to override (e.g. a custom domain).
  */
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || 'https://kemo-vip-predictor.vercel.app'
+  process.env.NEXT_PUBLIC_SITE_URL || 'https://fortress-play.vercel.app'
 ).replace(/\/+$/, '');
 
 /** Social share banner (1200x630). The ?v= suffix busts WhatsApp/Facebook/Telegram preview caches. */
