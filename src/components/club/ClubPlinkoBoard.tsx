@@ -79,7 +79,10 @@ export function ClubPlinkoBoard({ rows, risk, result, busy, lang, onDrop, canDro
         <span className="club-plinko-meta">
           {rows} {ar ? 'صفوف' : 'rows'} · {risk === 'low' ? (ar ? 'مخاطرة منخفضة' : 'low risk') : risk === 'high' ? (ar ? 'مخاطرة عالية' : 'high risk') : ar ? 'مخاطرة متوسطة' : 'medium risk'}
         </span>
-        {result && (
+        {/* The round settles the moment it is dropped, so the multiplier is
+            held back until the ball has walked to its bucket: showing it first
+            tells the player the answer before they watch the ball land. */}
+        {result && step >= path.length && (
           <span className="club-plinko-out" data-win={result.multiplier >= 1 ? '1' : '0'}>
             {result.multiplier.toFixed(2)}×
           </span>
