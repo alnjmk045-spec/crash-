@@ -128,9 +128,15 @@ export function ClubMinesBoard({ mines, picks, result, multiplier, payout, curre
               ? 'اخترت خلية فيها لغم.'
               : 'One of your cells held a mine.'
             : ar
-              ? `كشفت ${result.chosen.length} خلية بلا لغم.`
+              ? `كشفت ${result.chosen.length === 2 ? 'خليتين' : `${result.chosen.length} خلية`} بلا لغم.`
               : `You opened ${result.chosen.length} cells without a mine.`}
           {!result.hitMine && payout > 0 ? ` · ${money(payout, currency, ar ? 'ar-EG' : 'en-US')}` : ''}
+        </div>
+      )}
+
+      {result && (
+        <div className="club-mines-next">
+          {ar ? 'انتهت الجولة. اختر خلايا جديدة لتبدأ الجولة التالية.' : 'Round over. Pick new cells for the next round.'}
         </div>
       )}
 

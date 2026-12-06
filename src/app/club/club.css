@@ -911,6 +911,7 @@
 .club-mines-cell:disabled { cursor: default; }
 .club-mines-foot { margin-block-start: 10px; font-size: 12px; color: var(--c-dim); }
 .club-mines-foot[data-win='0'] { color: #ff9b9b; }
+.club-mines-next { margin-block-start: 6px; font-size: 12px; color: var(--c-gold-hi); }
 .club-mines-btn {
   width: 100%;
   min-height: 54px;
