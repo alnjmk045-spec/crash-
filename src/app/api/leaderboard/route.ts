@@ -3,6 +3,7 @@ import { ok, fail, handleError } from '@/lib/http';
 import { getCurrentUser } from '@/lib/auth';
 import { withRanks } from '@/lib/leaderboard';
 import { LEADERBOARD_ENABLED } from '@/lib/feature-flags';
+import { isPublicAuthor } from '@/lib/videos';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -31,6 +32,8 @@ async function loadUsers(ids: string[]): Promise<Map<string, UserLite>> {
       id: true,
       username: true,
       email: true,
+      role: true,
+      isRoot: true,
       profile: { select: { showOnLeaderboard: true } }
     }
   });
@@ -43,7 +46,9 @@ async function loadUsers(ids: string[]): Promise<Map<string, UserLite>> {
         avatarUrl: null,
         country: null,
         // Seed fixtures and opted-out members never appear on a public board.
-        hidden: u.profile?.showOnLeaderboard === false
+        // Neither does the owner, staff, or the owner's own test sign-ups: the
+        // owner at the top of the points table reads as a rigged board.
+        hidden: u.profile?.showOnLeaderboard === false || !isPublicAuthor(u)
       }
     ])
   );

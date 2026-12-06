@@ -12,7 +12,8 @@ describe('demo accounts in display vs money', () => {
   it('the creators directory lists demo creators', () => {
     const page = repo('src/app/creators/page.tsx');
     expect(page).not.toContain('REAL_MEMBER_EMAIL');
-    expect(page).toContain('where: { isCreator: true }');
+    // Demo creators stay on display; the owner and staff do not.
+    expect(page).toContain('where: { isCreator: true, user: PUBLIC_AUTHOR }');
   });
 
   it('the home counters count every active account', () => {

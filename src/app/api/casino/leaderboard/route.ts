@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db';
 import { ok, handleError } from '@/lib/http';
+import { isPublicAuthor } from '@/lib/videos';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,7 +21,7 @@ export async function GET(req: Request) {
 
     const users = await prisma.user.findMany({
       where: { id: { in: rows.map((r) => r.userId) } },
-      select: { id: true, username: true, verified: true, profile: { select: { displayName: true, avatarUrl: true } } }
+      select: { id: true, username: true, verified: true, role: true, isRoot: true, profile: { select: { displayName: true, avatarUrl: true } } }
     });
     const map = new Map(users.map((u) => [u.id, u]));
 
@@ -29,7 +30,7 @@ export async function GET(req: Request) {
       items: rows
         .map((r) => {
           const u = map.get(r.userId);
-          if (!u) return null;
+          if (!u || !isPublicAuthor(u)) return null;
           return {
             username: u.username,
             displayName: u.profile?.displayName || u.username,

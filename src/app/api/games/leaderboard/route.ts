@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/db';
 import { ok, fail, handleError } from '@/lib/http';
 import { LEADERBOARD_ENABLED } from '@/lib/feature-flags';
+import { isPublicAuthor } from '@/lib/videos';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -29,10 +30,16 @@ export async function GET(req: Request) {
     // Public board: handles only, and users who opted out of leaderboards are excluded.
     const users = await prisma.user.findMany({
       where: { id: { in: rows.map((r) => r.userId) } },
-      select: { id: true, username: true, profile: { select: { showOnLeaderboard: true } } }
+      select: { id: true, username: true, role: true, isRoot: true, profile: { select: { showOnLeaderboard: true } } }
     });
     const map = new Map(users.map((u) => [u.id, u]));
-    const visible = rows.filter((r) => map.get(r.userId)?.profile?.showOnLeaderboard !== false).slice(0, 20);
+    const visible = rows
+      .filter((r) => {
+        const u = map.get(r.userId);
+        if (!u || u.profile?.showOnLeaderboard === false) return false;
+        return isPublicAuthor(u);
+      })
+      .slice(0, 20);
 
     return ok({
       period: 'weekly',
