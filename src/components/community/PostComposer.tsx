@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { Ratio } from '@/components/Ratio';
 import { useState } from 'react';
 import { api, ApiClientError } from '@/lib/client';
 
@@ -88,7 +89,7 @@ export function PostComposer({
           </select>
         ) : null}
         <span className={`text-[11px] ${tooLong ? 'text-red-300' : 'muted'}`}>
-          {body.length}/{max}
+          <Ratio a={body.length} b={max} />
         </span>
         <button type="submit" className="btn-gold ml-auto text-sm" disabled={!canSend}>
           {busy ? (lang === 'ar' ? 'جارٍ النشر…' : 'Posting…') : lang === 'ar' ? 'انشر' : 'Post'}

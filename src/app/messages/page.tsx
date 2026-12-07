@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { Ratio } from '@/components/Ratio';
 import { ChatMedia } from '@/components/ChatMedia';
 import { uploadChatMedia } from '@/lib/client-upload';
 import Link from 'next/link';
@@ -302,7 +303,9 @@ function Inner() {
               ) : (
                 <p className="muted border-t border-white/10 pt-3 text-sm">لا يمكن إرسال رسائل في هذه المحادثة.</p>
               )}
-              <p className="mt-1 text-end text-[10px] text-white/30">{text.length}/{MAX}</p>
+              <p className="mt-1 text-end text-[10px] text-white/30">
+                <Ratio a={text.length} b={MAX} />
+              </p>
             </>
           )}
         </div>
