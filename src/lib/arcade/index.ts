@@ -25,6 +25,10 @@ import { createColour } from './colour';
 import { createDodge } from './dodge';
 import { createOdd } from './odd';
 import { createLights } from './lights';
+import { createSequence } from './sequence';
+import { createSprint } from './sprint';
+import { createSlide } from './slide';
+import { createTiming } from './timing';
 
 export const ENGINES: Record<EngineName, () => ArcadeGame> = {
   runner: createRunner,
@@ -52,7 +56,11 @@ export const ENGINES: Record<EngineName, () => ArcadeGame> = {
   colour: createColour,
   dodge: createDodge,
   odd: createOdd,
-  lights: createLights
+  lights: createLights,
+  sequence: createSequence,
+  sprint: createSprint,
+  slide: createSlide,
+  timing: createTiming
 };
 
 export function isEngine(value: unknown): value is EngineName {

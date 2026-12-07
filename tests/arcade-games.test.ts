@@ -94,6 +94,22 @@ const BOTS: Record<EngineName, Bot> = {
       H * 0.24 + Math.floor(k / 3) * (th + 10) + th / 2
     );
   },
+  sequence: (s) => {
+    if (s % 12 !== 0) return none;
+    const k = Math.floor(s / 12) % 4;
+    return tap(k % 2 === 1 ? 255 : 103, k < 2 ? 183 : 335);
+  },
+  sprint: (s) => {
+    if (s % 10 !== 0) return none;
+    const k = Math.floor(s / 10) % 25;
+    return tap(20.6 + (k % 5) * 63.36 + 31.7, 105.6 + Math.floor(k / 5) * 63.36 + 31.7);
+  },
+  slide: (s) => {
+    if (s % 8 !== 0) return none;
+    const k = Math.floor(s / 8) % 16;
+    return tap(14.3 + (k % 4) * 82.35 + 41.2, 96 + Math.floor(k / 4) * 82.35 + 41.2);
+  },
+  timing: (s) => (s % 20 === 0 ? tap(W / 2, H * 0.42) : none),
   lights: (s) => {
     if (s % 8 !== 0) return none;
     const k = Math.floor(s / 8) % 25;
@@ -150,7 +166,11 @@ const MAX: Record<EngineName, number> = {
   colour: 300,
   dodge: 600,
   odd: 400,
-  lights: 400
+  lights: 400,
+  sequence: 600,
+  sprint: 600,
+  slide: 400,
+  timing: 400
 };
 
 const NAMES = Object.keys(ENGINES) as EngineName[];
@@ -186,7 +206,11 @@ const SCORES: Record<EngineName, number> = {
   colour: 0,
   dodge: 1,
   odd: 1,
-  lights: 0
+  lights: 0,
+  sequence: 0,
+  sprint: 0,
+  slide: 0,
+  timing: 0
 };
 
 describe('arcade catalogue', () => {

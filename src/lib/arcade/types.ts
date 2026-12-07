@@ -67,7 +67,11 @@ export type EngineName =
   | 'colour'
   | 'dodge'
   | 'odd'
-  | 'lights';
+  | 'lights'
+  | 'sequence'
+  | 'sprint'
+  | 'slide'
+  | 'timing';
 
 export const ENGINE_LABEL: Record<EngineName, { ar: string; en: string }> = {
   runner: { ar: 'عدّاء النيون', en: 'Neon Runner' },
@@ -95,7 +99,11 @@ export const ENGINE_LABEL: Record<EngineName, { ar: string; en: string }> = {
   colour: { ar: 'طابق اللون', en: 'Colour Match' },
   dodge: { ar: 'تفادي النيازك', en: 'Gold Dodge' },
   odd: { ar: 'اللي مختلف', en: 'Odd One Out' },
-  lights: { ar: 'إطفاء الأنوار', en: 'Lights Out' }
+  lights: { ar: 'إطفاء الأنوار', en: 'Lights Out' },
+  sequence: { ar: 'تسلسل الذهب', en: 'Gold Sequence' },
+  sprint: { ar: 'سباق الأرقام', en: 'Number Sprint' },
+  slide: { ar: 'البلاطات الذكية', en: 'Gold Slide' },
+  timing: { ar: 'توقيت الذهب', en: 'Gold Timing' }
 };
 
 /**
@@ -129,7 +137,11 @@ export const ENGINE_PAD: Record<EngineName, 'dpad' | 'tap'> = {
   colour: 'tap',
   dodge: 'tap',
   odd: 'tap',
-  lights: 'tap'
+  lights: 'tap',
+  sequence: 'tap',
+  sprint: 'tap',
+  slide: 'tap',
+  timing: 'tap'
 };
 
 /** Canvas height as a multiple of its width, per game shape. */
@@ -159,7 +171,11 @@ export const ENGINE_ASPECT: Record<EngineName, number> = {
   colour: 1.15,
   dodge: 0.86,
   odd: 1.12,
-  lights: 1.02
+  lights: 1.02,
+  sequence: 1.0,
+  sprint: 1.06,
+  slide: 1.06,
+  timing: 0.74
 };
 
 // ---------------------------------------------------------------------------

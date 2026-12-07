@@ -401,6 +401,66 @@ export const ARCADE_CATALOG: CatalogGame[] = [
       hintAr: 'دوس على المربع عشان تقلب النور — الهدف كله مطفي',
       hintEn: 'Tap a square to flip it and its neighbours — put every light out'
     }
+  },
+  {
+    slug: 'gold-sequence',
+    titleAr: 'تسلسل الذهب',
+    titleEn: 'Gold Sequence',
+    description: 'أربع خانات بتنور بترتيب — كرر الترتيب. كل مستوى بيزود خطوة، وأي غلطة بتنهي الجولة.',
+    icon: '🔮',
+    pointsReward: 25,
+    config: {
+      engine: 'sequence',
+      maxScore: 600,
+      accent: 'rgba(167,139,250,0.5)',
+      hintAr: 'بص على الترتيب وبعدين دوس على نفس الخانات',
+      hintEn: 'Watch the order, then tap the same pads'
+    }
+  },
+  {
+    slug: 'gold-sprint',
+    titleAr: 'سباق الأرقام',
+    titleEn: 'Number Sprint',
+    description: '٢٥ رقم مبعترين في الشبكة — دوس عليهم من ١ لـ٢٥ بالترتيب قبل ما الـ٤٥ ثانية تخلص.',
+    icon: '🔢',
+    pointsReward: 25,
+    config: {
+      engine: 'sprint',
+      maxScore: 600,
+      accent: 'rgba(127,209,224,0.5)',
+      hintAr: 'دوس على الأرقام بالترتيب من ١ — الغلط بياخد ثانية',
+      hintEn: 'Tap the numbers in order from 1 — a wrong tap costs a second'
+    }
+  },
+  {
+    slug: 'gold-slide',
+    titleAr: 'البلاطات الذكية',
+    titleEn: 'Gold Slide',
+    description: 'لعبة الـ١٥ الشهيرة — حرّك البلاطة اللي جنب الفراغ ورتّب الأرقام. ١٢٠ حركة.',
+    icon: '🧩',
+    pointsReward: 25,
+    config: {
+      engine: 'slide',
+      maxScore: 400,
+      accent: 'rgba(120,180,255,0.5)',
+      hintAr: 'دوس على بلاطة جنب الفراغ عشان تزحلقها',
+      hintEn: 'Tap a tile next to the gap to slide it'
+    }
+  },
+  {
+    slug: 'gold-timing',
+    titleAr: 'توقيت الذهب',
+    titleEn: 'Gold Timing',
+    description: 'العلامة بتتحرك يمين وشمال — دوس وهي جوه المنطقة الذهبية. ٨ محاولات والدقة هي النقاط.',
+    icon: '⏱️',
+    pointsReward: 20,
+    config: {
+      engine: 'timing',
+      maxScore: 400,
+      accent: 'rgba(255,214,120,0.5)',
+      hintAr: 'دوس والعلامة في نص المنطقة الذهبية',
+      hintEn: 'Tap while the marker is inside the gold zone'
+    }
   }
 ];
 
