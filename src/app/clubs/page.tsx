@@ -81,9 +81,16 @@ export default function ClubsPage() {
     }
   }
 
+  const gold = (groups ?? []).find((g) => g.slug === 'fortress-golden-club') ?? null;
+  const others = (groups ?? []).filter((g) => g.slug !== 'fortress-golden-club');
+
   return (
     <div className="mx-auto max-w-2xl space-y-5 py-6">
-      <PageHero kicker="نوادي" title="نوادي فورتريس" sub="نوادي خاصة بأصحابها. الاشتراك بالنقاط، وصاحب النادي بياخد نصيبه من كل اشتراك." />
+      <PageHero
+        kicker="نوادي"
+        title="نوادي فورتريس"
+        sub="نوادي خاصة بأصحابها. الاشتراك بالنقاط، وصاحب النادي بياخد نصيبه من كل اشتراك."
+      />
 
       {err && <div className="panel border-red-500/40 p-3 text-sm text-red-300">{err}</div>}
       {msg && <div className="panel border-emerald-500/40 p-3 text-sm text-emerald-300">{msg}</div>}
@@ -100,104 +107,157 @@ export default function ClubsPage() {
         </section>
       )}
 
-      {(() => {
-        // The house club: pinned above the list so it is never buried.
-        const gold = (groups ?? []).find((g) => g.slug === 'fortress-golden-club');
-        if (!gold) return null;
-        return (
-          <Link href="/clubs/fortress-golden-club" className="door">
-            <span className="door__tag">النادي الذهبي</span>
-            <span className="door__icon">♛</span>
-            <span className="door__label">{gold.name}</span>
-            <span className="door__note">نادي فورتريس الرسمي - اشترك بالنقاط وادخل معانا.</span>
-          </Link>
-        );
-      })()}
+      {gold && (
+        <Link
+          href={`/clubs/${gold.slug}`}
+          className="group relative block overflow-hidden rounded-3xl border border-gold-500/25 shadow-[0_30px_80px_-40px_rgba(232,182,76,0.55)]"
+        >
+          <img
+            src="/club-art/golden.webp"
+            alt={gold.name}
+            width={960}
+            height={420}
+            loading="eager"
+            decoding="async"
+            className="h-48 w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/60 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 p-4">
+            <span className="chip-gold text-[10px]">النادي الرسمي</span>
+            <h2 className="mt-2 font-display text-2xl font-black leading-tight text-white">{gold.name}</h2>
+            {gold.description && (
+              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-white/65">{gold.description}</p>
+            )}
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+              <span className="font-bold text-gold-300">{pts(gold.pricePoints)} نقطة/شهر</span>
+              <span className="text-white/45">صاحب النادي: {gold.owner}</span>
+              <span className="text-white/45">
+                {gold.members === 0
+                  ? 'كن أول عضو'
+                  : `${gold.members}${gold.memberLimit ? ` / ${gold.memberLimit}` : ''} عضو`}
+              </span>
+            </div>
+            <span className="btn-gold mt-3 inline-flex h-10 items-center px-5 text-sm">ادخل النادي</span>
+          </div>
+        </Link>
+      )}
 
-      <div className="flex items-center justify-between">
-        <p className="muted text-xs">{groups ? `${groups.length} نادي` : 'بيتحمّل…'}</p>
+      <section className="panel p-5">
+        <h2 className="heading text-lg">إيه اللي جوه النادي؟</h2>
+        <ul className="mt-3 space-y-2 text-xs leading-relaxed text-white/70">
+          <li className="flex gap-2">
+            <span className="text-gold-300">◆</span> مساحة خاصة للأعضاء، مش مفتوحة لأي حد.
+          </li>
+          <li className="flex gap-2">
+            <span className="text-gold-300">◆</span> نقاشات وتحديات أسبوعية بين الأعضاء.
+          </li>
+          <li className="flex gap-2">
+            <span className="text-gold-300">◆</span> ترشيح أفضل محتوى على المنصة من داخل النادي.
+          </li>
+          <li className="flex gap-2">
+            <span className="text-gold-300">◆</span> الاشتراك بالنقاط بس — من غير كارت ولا دفع من برّه المنصة.
+          </li>
+        </ul>
+      </section>
+
+      <section className="panel space-y-3 p-5">
+        <div>
+          <h2 className="heading text-lg">افتح ناديك</h2>
+          <p className="muted mt-1 text-xs leading-relaxed">
+            أي عضو يقدر يفتح نادي، يحدد اشتراكه الشهري بالنقاط، وياخد 80% من كل اشتراك. المنصة بتاخد 20%.
+          </p>
+        </div>
         {signedIn ? (
-          <button className="btn btn-ghost h-9 px-3 text-xs" onClick={() => setOpen((v) => !v)}>
+          <button className="btn btn-luxe h-10 w-full text-sm" onClick={() => setOpen((v) => !v)}>
             {open ? 'إلغاء' : 'افتح نادي'}
           </button>
         ) : (
-          <Link href="/login" className="btn btn-ghost h-9 px-3 text-xs">
-            سجّل الدخول
+          <Link href="/login" className="btn btn-luxe h-10 w-full text-sm">
+            سجّل الدخول عشان تفتح نادي
           </Link>
         )}
-      </div>
 
-      {open && signedIn && (
-        <section className="panel space-y-3 p-4">
-          <div>
-            <label className="muted text-[11px]">اسم النادي</label>
-            <input className="input mt-1 w-full" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
-          </div>
-          <div>
-            <label className="muted text-[11px]">وصف قصير</label>
-            <textarea
-              className="input mt-1 w-full"
-              rows={3}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              maxLength={400}
-            />
-          </div>
-          <div className="flex gap-3">
-            <div className="flex-1">
-              <label className="muted text-[11px]">الاشتراك الشهري (نقطة)</label>
-              <input
+        {open && signedIn && (
+          <div className="space-y-3 pt-1">
+            <div>
+              <label className="muted text-[11px]">اسم النادي</label>
+              <input className="input mt-1 w-full" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
+            </div>
+            <div>
+              <label className="muted text-[11px]">وصف قصير</label>
+              <textarea
                 className="input mt-1 w-full"
-                inputMode="numeric"
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
+                rows={3}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                maxLength={400}
               />
             </div>
-            <div className="flex-1">
-              <label className="muted text-[11px]">حد الأعضاء (اختياري)</label>
-              <input
-                className="input mt-1 w-full"
-                inputMode="numeric"
-                value={limit}
-                onChange={(e) => setLimit(e.target.value)}
-              />
+            <div className="flex gap-3">
+              <div className="flex-1">
+                <label className="muted text-[11px]">الاشتراك الشهري (نقطة)</label>
+                <input
+                  className="input mt-1 w-full"
+                  inputMode="numeric"
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                />
+              </div>
+              <div className="flex-1">
+                <label className="muted text-[11px]">حد الأعضاء (اختياري)</label>
+                <input
+                  className="input mt-1 w-full"
+                  inputMode="numeric"
+                  value={limit}
+                  onChange={(e) => setLimit(e.target.value)}
+                />
+              </div>
             </div>
+            <p className="muted text-[11px]">
+              من {pts(100)} لـ {pts(100_000)} نقطة في الشهر. المنصة بتاخد 20% من كل اشتراك، والباقي ليك.
+            </p>
+            <button className="btn btn-luxe w-full" disabled={busy || name.trim().length < 3} onClick={create}>
+              {busy ? 'بيتفتح…' : 'افتح النادي'}
+            </button>
           </div>
-          <p className="muted text-[11px]">
-            من {pts(100)} لـ {pts(100_000)} نقطة في الشهر. المنصة بتاخد 20% من كل اشتراك، والباقي ليك.
-          </p>
-          <button className="btn btn-luxe w-full" disabled={busy || name.trim().length < 3} onClick={create}>
-            {busy ? 'بيتفتح…' : 'افتح النادي'}
-          </button>
-        </section>
-      )}
+        )}
+      </section>
 
-      {groups === null && <div className="panel p-6 text-center text-sm muted">بيتحمّل…</div>}
-
-      {groups?.length === 0 && !err && (
-        <div className="panel space-y-2 p-6 text-center">
-          <p className="text-sm font-bold text-white">مفيش نوادي لسه</p>
-          <p className="muted text-xs">كون أول نادي وابدأ تجمع الناس حواليك.</p>
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="heading text-lg">كل النوادي</h2>
+          <span className="muted text-xs">{groups ? `${groups.length} نادي` : 'بيتحمّل…'}</span>
         </div>
-      )}
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        {(groups ?? []).map((g) => (
-          <Link key={g.id} href={`/clubs/${g.slug}`} className="panel space-y-2 p-4">
-            <div className="flex items-start justify-between gap-2">
-              <p className="text-sm font-black text-white">{g.name}</p>
-              <span className="badge shrink-0 text-[10px]">{pts(g.pricePoints)} نقطة/شهر</span>
-            </div>
-            {g.description && <p className="muted line-clamp-2 text-xs">{g.description}</p>}
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="muted">صاحب النادي: {g.owner}</span>
-              <span className="text-gold-300">
-                {g.members === 0 ? 'كن أول عضو' : `${g.members}${g.memberLimit ? ` / ${g.memberLimit}` : ''} عضو`}
-              </span>
-            </div>
-          </Link>
-        ))}
-      </div>
+        {groups === null && <div className="panel p-6 text-center text-sm muted">بيتحمّل…</div>}
+
+        {groups !== null && others.length === 0 && (
+          <div className="panel space-y-2 p-6 text-center">
+            <p className="text-sm font-bold text-white">لسه مفيش نادي من الأعضاء</p>
+            <p className="muted text-xs">
+              النادي الرسمي فوق هو الوحيد المتاح دلوقتي. أول نادي يفتحه عضو هيظهر هنا.
+            </p>
+          </div>
+        )}
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          {others.map((g) => (
+            <Link key={g.id} href={`/clubs/${g.slug}`} className="panel space-y-2 p-4">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-sm font-black text-white">{g.name}</p>
+                <span className="badge shrink-0 text-[10px]">{pts(g.pricePoints)} نقطة/شهر</span>
+              </div>
+              {g.description && <p className="muted line-clamp-2 text-xs">{g.description}</p>}
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="muted">صاحب النادي: {g.owner}</span>
+                <span className="text-gold-300">
+                  {g.members === 0 ? 'كن أول عضو' : `${g.members}${g.memberLimit ? ` / ${g.memberLimit}` : ''} عضو`}
+                </span>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
