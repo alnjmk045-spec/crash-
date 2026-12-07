@@ -84,6 +84,14 @@ export const FRAMES: FrameDef[] = [
     unlockHintAr: 'متاح في متجر النقاط'
   },
   {
+    code: 'steel',
+    nameAr: 'إطار الفولاذ',
+    nameEn: 'Steel frame',
+    ring: 'from-zinc-400 via-zinc-600 to-zinc-800',
+    unlock: { kind: 'purchase' },
+    unlockHintAr: 'متاح في متجر النقاط'
+  },
+  {
     code: 'emerald',
     nameAr: 'إطار الزمرد',
     nameEn: 'Emerald frame',

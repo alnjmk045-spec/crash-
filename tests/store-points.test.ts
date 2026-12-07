@@ -77,7 +77,7 @@ describe('points store purchase rules', () => {
 
 describe('purchasable frames', () => {
   it('ships the frames that only the store can unlock', () => {
-    expect(purchasableFrameCodes()).toEqual(['obsidian', 'aurora', 'emerald', 'inferno', 'relic', 'royal']);
+    expect(purchasableFrameCodes()).toEqual(['obsidian', 'aurora', 'steel', 'emerald', 'inferno', 'relic', 'royal']);
   });
 
   it('keeps a bought frame locked until the purchase is passed in', () => {

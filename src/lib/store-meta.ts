@@ -28,7 +28,7 @@ export const RARITY_LABEL: Record<Rarity, string> = {
 export const RARITY_RANK: Record<Rarity, number> = { common: 0, rare: 1, epic: 2, legendary: 3 };
 
 const RARITY_BY_CODE: Record<string, Rarity> = {
-  obsidian: 'common', emerald: 'common', 'avatar-neon': 'common', 'badge-lion': 'common', 'banner-dunes': 'common', 'entry-smoke': 'common', 'name-gold': 'common',
+  obsidian: 'common', steel: 'common', 'badge-starter': 'common', 'name-silver': 'common', emerald: 'common', 'avatar-neon': 'common', 'badge-lion': 'common', 'banner-dunes': 'common', 'entry-smoke': 'common', 'name-gold': 'common',
   aurora: 'rare', 'avatar-pharaoh': 'rare', 'avatar-falcon': 'rare', 'avatar-phantom': 'rare', 'badge-shield': 'rare', 'banner-nile': 'rare', 'chat-goldrain': 'rare', 'entry-lightning': 'rare', 'theme-midnight': 'rare', 'vip-pro-week': 'rare',
   royal: 'epic', inferno: 'epic', 'avatar-royal': 'epic', 'avatar-sultan': 'epic', 'badge-diamond': 'epic', 'banner-citadel': 'epic', 'chat-embers': 'epic', 'name-royal': 'epic', 'vip-elite-week': 'epic',
   relic: 'legendary', 'entry-goldburst': 'legendary', 'theme-desert': 'legendary', 'vip-elite-month': 'legendary'
@@ -54,6 +54,7 @@ export function categoryOf(code: string, kind: string): StoreCategory {
 }
 
 const HAS_ART = new Set([
+  'steel', 'badge-starter', 'name-silver',
   'obsidian', 'aurora', 'royal', 'relic', 'emerald', 'inferno', 'avatar-pharaoh', 'avatar-neon', 'avatar-royal', 'avatar-falcon', 'avatar-sultan', 'avatar-phantom',
   'badge-lion', 'badge-shield', 'badge-diamond', 'banner-dunes', 'banner-nile', 'banner-citadel', 'chat-goldrain', 'chat-embers', 'entry-smoke', 'entry-lightning',
   'entry-goldburst', 'name-gold', 'name-royal', 'theme-midnight', 'theme-desert', 'vip-pro-week', 'vip-elite-week', 'vip-elite-month'
