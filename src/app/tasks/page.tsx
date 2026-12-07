@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Ratio } from '@/components/Ratio';
 import { api, ApiClientError } from '@/lib/client';
 import { cn } from '@/lib/utils';
 import DailyChallengeCard from '@/components/DailyChallengeCard';
@@ -101,7 +102,7 @@ export default function TasksPage() {
                       <div className="h-full bg-gold-sheen transition-all" style={{ width: `${pct}%` }} />
                     </div>
                     <div className="mt-2 flex items-center justify-between">
-                      <span className="text-[11px] text-white/50">{t.progress} / {t.target}</span>
+                      <Ratio a={t.progress} b={t.target} className="text-[11px] text-white/50" />
                       <button
                         onClick={() => claim(t.id)}
                         disabled={!t.completed || t.claimed || busy === t.id}

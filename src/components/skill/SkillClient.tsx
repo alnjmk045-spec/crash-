@@ -1,5 +1,6 @@
 'use client';
 import { ChessBoard, CheckersBoard, DominoTile } from './Boards';
+import { Ratio } from '@/components/Ratio';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -419,7 +420,7 @@ export function SkillClient(props: Props) {
                         ))}
                       </div>
                       <p className="text-xs text-white/40">
-                        {order.length} / {deck.length}
+                        <Ratio a={order.length} b={deck.length} />
                       </p>
                     </>
                   )}
@@ -508,7 +509,7 @@ function ResultCard({ result, lang, onRestart, busy }: { result: SubmitResponse;
       <p className="text-[11px] uppercase tracking-[0.25em] text-white/35">{t.score}</p>
       <p className="mt-1 font-display text-5xl font-black text-gold-300">{pct}%</p>
       <p className="mt-1 text-xs text-white/45">
-        {result.score} / {result.maxScore}
+        <Ratio a={result.score} b={result.maxScore} />
       </p>
       <div className="mx-auto mt-4 flex max-w-xs justify-center gap-6 text-xs text-white/55">
         <span>

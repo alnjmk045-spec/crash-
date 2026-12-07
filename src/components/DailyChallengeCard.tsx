@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Ratio } from '@/components/Ratio';
 import { api, ApiClientError } from '@/lib/client';
 
 type Challenge = { required: number; reward: number; done: number; completed: boolean; claimed: boolean; remaining: number };
@@ -52,9 +53,11 @@ export default function DailyChallengeCard() {
                 : `فاضل ${c.remaining} مهمة. ابدأ من القايمة تحت.`}
           </p>
         </div>
-        <span className="rounded-full border border-gold-500/30 bg-gold-500/10 px-3 py-1 text-xs font-bold text-gold-200">
-          {c.done} / {c.required}
-        </span>
+        <Ratio
+          a={c.done}
+          b={c.required}
+          className="rounded-full border border-gold-500/30 bg-gold-500/10 px-3 py-1 text-xs font-bold text-gold-200"
+        />
       </div>
 
       <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10">
