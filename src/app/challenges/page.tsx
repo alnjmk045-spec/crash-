@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, ApiClientError } from '@/lib/client';
 import { cn } from '@/lib/utils';
+import { LEADERBOARD_ENABLED } from '@/lib/feature-flags';
 
 type Challenge = {
   day: string;
@@ -172,9 +173,11 @@ export default function ChallengesPage() {
         <Link href="/earn" className="text-gold-300 underline">
           طرق كسب النقاط
         </Link>
-        <Link href="/leaderboard" className="text-gold-300 underline">
-          المتصدرين
-        </Link>
+        {LEADERBOARD_ENABLED && (
+          <Link href="/leaderboard" className="text-gold-300 underline">
+            المتصدرين
+          </Link>
+        )}
       </div>
     </div>
   );
