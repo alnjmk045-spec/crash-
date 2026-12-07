@@ -237,6 +237,29 @@ export async function acceptAgreement(input: { userId: string; ip?: string | nul
   });
 }
 
+/**
+ * Turns a partner account live from the desk. A partner created beneath
+ * another partner must have signed the agreement first, whichever button the
+ * desk uses: activation and approval are two doors to the same state.
+ */
+export async function activatePartner(partnerId: string) {
+  const partner = await prisma.partner.findUnique({
+    where: { id: partnerId },
+    select: { id: true, parentId: true, status: true }
+  });
+  if (!partner) throw new ApiError(404, 'الشريك مش موجود.', 'PARTNER_NOT_FOUND');
+  if (partner.status === 'ACTIVE') return { id: partner.id, status: partner.status };
+  if (partner.parentId && !(await hasAcceptedCurrentAgreement(partner.id))) {
+    throw new ApiError(409, 'الشريك ده لسه مقبلش الاتفاقية.', 'AGREEMENT_REQUIRED');
+  }
+  const row = await prisma.partner.update({
+    where: { id: partner.id },
+    data: { status: 'ACTIVE' },
+    select: { id: true, status: true }
+  });
+  return row;
+}
+
 /** Levels a partner of this level may create, for the UI. */
 export function creatableLevels(level: PartnerLevel): PartnerLevel[] {
   return powersFor(level).createLevels;

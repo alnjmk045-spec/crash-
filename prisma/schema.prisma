@@ -3557,6 +3557,7 @@ model Partner {
   clicks      PartnerClick[]
   commissions CommissionEntry[]
   agreements  PartnerAgreement[]
+  messages    PartnerMessage[]
   inviteCodes PartnerInviteCode[]
   commissionRule PartnerCommissionRule?
 
@@ -3714,6 +3715,23 @@ model PartnerApplication {
 /// The agreement a partner accepted, one row per version. The stored hash is
 /// the fingerprint of the exact text that was accepted, so a later edit to the
 /// copy cannot silently rewrite what somebody agreed to.
+/// One message in the partner's thread with the partner desk.
+model PartnerMessage {
+  id         String   @id @default(cuid())
+  partnerId  String
+  /// USER for the partner, STAFF for the desk.
+  authorRole String
+  authorId   String
+  body       String
+  readAt     DateTime?
+  createdAt  DateTime @default(now())
+
+  partner Partner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+
+  @@index([partnerId, createdAt])
+  @@index([authorRole, readAt])
+}
+
 model PartnerAgreement {
   id             String   @id @default(cuid())
   partnerId      String

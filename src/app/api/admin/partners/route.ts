@@ -6,14 +6,28 @@ import { ok, handleError, readJson, ApiError } from '@/lib/http';
 import { audit } from '@/lib/audit';
 import { approvePartner, programTotals, setPartnerStatus } from '@/lib/partners';
 import { decideApplication, reviewQueue } from '@/lib/partner/applications';
+import { activatePartner } from '@/lib/partner/agents';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+/// Every level the schema knows. The three legacy values plus the four the
+/// V4.0 hierarchy adds: without them the desk could not activate a sub-agent,
+/// because the row sends its own level back with the action.
+const PARTNER_LEVELS = [
+  'DIRECTOR',
+  'MANAGER',
+  'AGENT',
+  'MASTER_AGENT',
+  'SENIOR_AGENT',
+  'SUB_AGENT',
+  'PARTNER_MANAGER'
+] as const;
+
 const patchSchema = z.object({
   id: z.string().trim().min(1),
   action: z.enum(['approve', 'suspend', 'activate', 'review']),
-  level: z.enum(['DIRECTOR', 'MANAGER', 'AGENT']).optional(),
+  level: z.enum(PARTNER_LEVELS).optional(),
   /// Required when action is `review`: the decision on an application.
   decision: z.enum(['APPROVED', 'REJECTED']).optional(),
   decisionNote: z.string().trim().max(300).optional()
@@ -133,7 +147,7 @@ export async function PATCH(req: Request) {
       return ok({ id: row.id, status: row.status });
     }
 
-    const row = await setPartnerStatus(body.id, 'ACTIVE');
+    const row = await activatePartner(body.id);
     await audit({ actorId: actor.id, action: 'PARTNER_REVIEW', targetType: 'partner', targetId: row.id, metadata: { action: 'activate' } });
     return ok({ id: row.id, status: row.status });
   } catch (e) {

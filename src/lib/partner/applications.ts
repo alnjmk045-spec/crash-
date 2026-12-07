@@ -1,3 +1,4 @@
+import type { PartnerLevel } from '@prisma/client';
 import { prisma } from '../db';
 import { ApiError } from '../http';
 import { ensureReferralCode } from '../referral';
@@ -85,7 +86,7 @@ export async function decideApplication(input: {
   applicationId: string;
   actorId: string;
   decision: 'APPROVED' | 'REJECTED';
-  level?: 'DIRECTOR' | 'MANAGER' | 'AGENT';
+  level?: PartnerLevel;
   decisionNote?: string;
   ip?: string | null;
 }) {
