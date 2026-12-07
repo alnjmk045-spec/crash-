@@ -158,9 +158,23 @@ export default function StorePage() {
   const ent = points?.entitlements;
   const equippedCount = useMemo(() => inventory.filter((i) => i.equipped).length, [inventory]);
 
+  const servicesAvailable = (products?.length ?? 0) > 0;
+
+  useEffect(() => {
+    if (tab === 'services' && products && products.length === 0) setTab('points');
+  }, [tab, products]);
+
   return (
     <div className="mx-auto max-w-2xl space-y-5 py-6">
-      <PageHero kicker="متجر" title="متجر فورتريس" sub="إطارات وصور وباقات VIP بالنقاط، وخدمات رقمية من الإدارة." />
+      <PageHero
+        kicker="متجر"
+        title="متجر فورتريس"
+        sub={
+          servicesAvailable
+            ? 'إطارات وصور وباقات VIP بالنقاط، وخدمات رقمية من الإدارة.'
+            : 'إطارات وصور وباقات VIP بالنقاط.'
+        }
+      />
 
       {points?.signedIn && (
         <div className="panel flex flex-wrap items-center justify-between gap-3 p-4">
@@ -184,7 +198,7 @@ export default function StorePage() {
         {[
           { id: 'points', label: 'بالنقاط' },
           { id: 'mine', label: `متجري${inventory.length ? ` (${inventory.length})` : ''}` },
-          { id: 'services', label: 'خدمات' }
+          ...(servicesAvailable ? [{ id: 'services', label: 'خدمات' }] : [])
         ].map((t) => (
           <button
             key={t.id}

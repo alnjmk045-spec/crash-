@@ -150,9 +150,6 @@ export default function WalletPage() {
             <div className="pointer-events-none absolute -end-10 -top-10 h-40 w-40 rounded-full bg-gold-500/20 blur-3xl" />
             <p className="text-xs text-white/50">رصيد النقاط</p>
             <p className="mt-1 font-display text-4xl font-black text-gold-300">{points.balance.toLocaleString()} ★</p>
-            <p className="mt-1 text-sm font-semibold text-white/70">
-              = {points.egpValue.toLocaleString('ar-EG')} جنيه مصري
-            </p>
             <div className="mt-4">
               <div className="flex items-center justify-between text-[11px] text-white/50">
                 <span>المستوى {points.level.level}</span>
@@ -164,6 +161,12 @@ export default function WalletPage() {
             </div>
             <p className="mt-4 rounded-xl border border-gold-500/20 bg-ink-950/40 px-3 py-2 text-[11px] leading-relaxed text-gold-200/80">
               {points.disclaimer}
+              {points.egpValue >= 1 && (
+                <>
+                  {' '}
+                  رصيدك الحالي = {points.egpValue.toLocaleString('ar-EG')} جنيه.
+                </>
+              )}
             </p>
             <button
               onClick={redeem}
