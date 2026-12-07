@@ -143,6 +143,9 @@ type FlaggedRow = {
   account: { username: string } | null;
 };
 
+/** Written into the review log when a rejection is saved with no reason typed. */
+const NO_REASON = 'بدون سبب مكتوب';
+
 const TABS: { key: Tab; label: string }[] = [
   { key: 'overview', label: 'نظرة عامة' },
   { key: 'accounts', label: 'الحسابات والأرصدة' },
@@ -184,6 +187,8 @@ export default function AdminClubPage() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [deposits, setDeposits] = useState<DepositRow[]>([]);
   const [withdrawals, setWithdrawals] = useState<WithdrawalRow[]>([]);
+  const [reasonFor, setReasonFor] = useState<{ id: string; kind: 'deposits' | 'withdrawals' | 'payout' | 'kyc'; action: 'APPROVE' | 'REJECT' } | null>(null);
+  const [reasonText, setReasonText] = useState('');
   const [agents, setAgents] = useState<AgentRow[]>([]);
   const [games, setGames] = useState<GameRow[]>([]);
   const [audit, setAudit] = useState<AuditRow[]>([]);
@@ -330,10 +335,25 @@ export default function AdminClubPage() {
     }
   }
 
-  async function review(kind: 'deposits' | 'withdrawals', id: string, action: 'APPROVE' | 'REJECT') {
-    const reason = action === 'REJECT' ? window.prompt('سبب الرفض (اختياري)') ?? undefined : undefined;
+  async function confirmReason() {
+    const target = reasonFor;
+    if (!target) return;
+    const text = reasonText;
+    setReasonFor(null);
+    setReasonText('');
+    if (target.kind === 'deposits' || target.kind === 'withdrawals') {
+      await review(target.kind, target.id, target.action, text);
+    } else if (target.kind === 'payout') {
+      await reviewPayout(target.id, target.action, text);
+    } else {
+      await reviewKyc(target.id, target.action, text);
+    }
+  }
+
+  async function review(kind: 'deposits' | 'withdrawals', id: string, action: 'APPROVE' | 'REJECT', reason?: string) {
+    const finalReason = action === 'REJECT' ? reason?.trim() || NO_REASON : reason?.trim() || undefined;
     try {
-      await api(`/api/admin/club/${kind}`, { method: 'POST', json: { id, action, reason } });
+      await api(`/api/admin/club/${kind}`, { method: 'POST', json: { id, action, reason: finalReason } });
       setFlash({ tone: 'good', text: action === 'APPROVE' ? 'تم اعتماد الطلب' : 'تم رفض الطلب' });
       await load();
     } catch (e) {
@@ -341,35 +361,35 @@ export default function AdminClubPage() {
     }
   }
 
-  async function reviewPayout(id: string, action: 'APPROVE' | 'REJECT') {
-    const reason = action === 'REJECT' ? window.prompt('\u0633\u0628\u0628 \u0627\u0644\u0631\u0641\u0636 (\u0627\u062e\u062a\u064a\u0627\u0631\u064a)') ?? undefined : undefined;
+  async function reviewPayout(id: string, action: 'APPROVE' | 'REJECT', reason?: string) {
+    const finalReason = action === 'REJECT' ? reason?.trim() || NO_REASON : reason?.trim() || undefined;
     try {
-      await api('/api/admin/club/agent-payouts', { method: 'POST', json: { id, action, reason } });
-      setFlash({ tone: 'good', text: action === 'APPROVE' ? '\u062a\u0645 \u0627\u0639\u062a\u0645\u0627\u062f \u0635\u0631\u0641 \u0627\u0644\u0639\u0645\u0648\u0644\u0629' : '\u062a\u0645 \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628 \u0648\u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0645\u0628\u0644\u063a' });
+      await api('/api/admin/club/agent-payouts', { method: 'POST', json: { id, action, reason: finalReason } });
+      setFlash({ tone: 'good', text: action === 'APPROVE' ? 'تم اعتماد صرف العمولة' : 'تم رفض الطلب وإعادة المبلغ' });
       await load();
     } catch (e) {
-      setFlash({ tone: 'bad', text: e instanceof Error ? e.message : '\u0641\u0634\u0644 \u062a\u0646\u0641\u064a\u0630 \u0627\u0644\u0625\u062c\u0631\u0627\u0621' });
+      setFlash({ tone: 'bad', text: e instanceof Error ? e.message : 'فشل تنفيذ الإجراء' });
     }
   }
 
-  async function reviewKyc(id: string, action: 'APPROVE' | 'REJECT') {
-    const note = window.prompt(action === 'REJECT' ? '\u0633\u0628\u0628 \u0627\u0644\u0631\u0641\u0636 (\u0627\u062e\u062a\u064a\u0627\u0631\u064a)' : '\u0645\u0644\u0627\u062d\u0638\u0629 (\u0627\u062e\u062a\u064a\u0627\u0631\u064a)') ?? undefined;
+  async function reviewKyc(id: string, action: 'APPROVE' | 'REJECT', note?: string) {
+    const finalNote = action === 'REJECT' ? note?.trim() || NO_REASON : note?.trim() || undefined;
     try {
-      await api('/api/admin/club/kyc', { method: 'POST', json: { id, action, note } });
-      setFlash({ tone: 'good', text: action === 'APPROVE' ? '\u062a\u0645 \u0627\u0639\u062a\u0645\u0627\u062f \u0627\u0644\u0645\u0633\u062a\u0646\u062f' : '\u062a\u0645 \u0631\u0641\u0636 \u0627\u0644\u0645\u0633\u062a\u0646\u062f' });
+      await api('/api/admin/club/kyc', { method: 'POST', json: { id, action, note: finalNote } });
+      setFlash({ tone: 'good', text: action === 'APPROVE' ? 'تم اعتماد المستند' : 'تم رفض المستند' });
       await load();
     } catch (e) {
-      setFlash({ tone: 'bad', text: e instanceof Error ? e.message : '\u0641\u0634\u0644 \u062a\u0646\u0641\u064a\u0630 \u0627\u0644\u0625\u062c\u0631\u0627\u0621' });
+      setFlash({ tone: 'bad', text: e instanceof Error ? e.message : 'فشل تنفيذ الإجراء' });
     }
   }
 
   async function cancelTournament(slug: string) {
     try {
       await api('/api/admin/club/tournaments', { method: 'POST', json: { slug, action: 'CANCEL' } });
-      setFlash({ tone: 'good', text: '\u062a\u0645 \u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u0628\u0637\u0648\u0644\u0629' });
+      setFlash({ tone: 'good', text: 'تم إلغاء البطولة' });
       await load();
     } catch (e) {
-      setFlash({ tone: 'bad', text: e instanceof Error ? e.message : '\u0641\u0634\u0644 \u0627\u0644\u0625\u0644\u063a\u0627\u0621' });
+      setFlash({ tone: 'bad', text: e instanceof Error ? e.message : 'فشل الإلغاء' });
     }
   }
 
@@ -378,7 +398,7 @@ export default function AdminClubPage() {
       await api('/api/admin/club/tournaments', { method: 'POST', json: { slug, action: 'CLEAR_FLAG', accountId } });
       await load();
     } catch (e) {
-      setFlash({ tone: 'bad', text: e instanceof Error ? e.message : '\u0641\u0634\u0644 \u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u062a\u0639\u0644\u064a\u0645' });
+      setFlash({ tone: 'bad', text: e instanceof Error ? e.message : 'فشل إلغاء التعليم' });
     }
   }
 
@@ -473,6 +493,45 @@ export default function AdminClubPage() {
         subtitle="نظام منفصل تمامًا عن محافظ المنصة. الإيداع والسحب بمراجعة بشرية، والألعاب أصلية بمولّد أرقام على الخادم."
         action={stats ? <Badge tone={stats.mode === 'LIVE' ? 'green' : 'amber'}>{stats.mode === 'LIVE' ? 'وضع مباشر' : 'وضع تجريبي'}</Badge> : undefined}
       />
+
+      {reasonFor && (
+        <div className="ac-alert" data-tone="warn" style={{ marginBottom: 14 }}>
+          <p style={{ fontWeight: 700, marginBottom: 6 }}>
+            {reasonFor.kind === 'deposits'
+              ? 'رفض طلب إيداع'
+              : reasonFor.kind === 'withdrawals'
+                ? 'رفض طلب سحب'
+                : reasonFor.kind === 'payout'
+                  ? 'رفض صرف عمولة'
+                  : 'رفض مستند'}
+          </p>
+          <input
+            style={{ width: '100%', padding: 8, borderRadius: 8, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.15)', color: 'inherit' }}
+            placeholder="السبب (اختياري)"
+            value={reasonText}
+            onChange={(e) => setReasonText(e.target.value)}
+          />
+          <p style={{ fontSize: 11, opacity: 0.85, marginTop: 6 }}>
+            هيتسجل: {reasonText.trim() ? `«${reasonText.trim()}»` : NO_REASON}
+          </p>
+          <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+            <button type="button" className="ac-btn ac-btn-gold" onClick={() => void confirmReason()}>
+              تأكيد الرفض
+            </button>
+            <button
+              type="button"
+              className="ac-btn ac-btn-ghost"
+              onClick={() => {
+                setReasonFor(null);
+                setReasonText('');
+              }}
+            >
+              إلغاء
+            </button>
+          </div>
+        </div>
+      )}
+
 
       {flash && (
         <div className="ac-alert" data-tone={flash.tone} style={{ marginBottom: 14 }}>
@@ -730,7 +789,7 @@ export default function AdminClubPage() {
                         <button type="button" className="ac-btn ac-btn-gold" onClick={() => review('deposits', r.id, 'APPROVE')}>
                           اعتماد
                         </button>
-                        <button type="button" className="ac-btn ac-btn-ghost" onClick={() => review('deposits', r.id, 'REJECT')}>
+                        <button type="button" className="ac-btn ac-btn-ghost" onClick={() => setReasonFor({ id: r.id, kind: 'deposits', action: 'REJECT' })}>
                           رفض
                         </button>
                       </div>
@@ -774,7 +833,7 @@ export default function AdminClubPage() {
                         <button type="button" className="ac-btn ac-btn-gold" onClick={() => review('withdrawals', r.id, 'APPROVE')}>
                           اعتماد
                         </button>
-                        <button type="button" className="ac-btn ac-btn-ghost" onClick={() => review('withdrawals', r.id, 'REJECT')}>
+                        <button type="button" className="ac-btn ac-btn-ghost" onClick={() => setReasonFor({ id: r.id, kind: 'withdrawals', action: 'REJECT' })}>
                           رفض
                         </button>
                       </div>
@@ -963,12 +1022,12 @@ export default function AdminClubPage() {
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr>
-                <Th>\u0627\u0644\u062a\u0627\u0631\u064a\u062e</Th>
-                <Th>\u0627\u0644\u0648\u0643\u064a\u0644</Th>
-                <Th>\u0627\u0644\u0645\u0628\u0644\u063a</Th>
-                <Th>\u0627\u0644\u0637\u0631\u064a\u0642\u0629</Th>
-                <Th>\u0627\u0644\u062d\u0627\u0644\u0629</Th>
-                <Th>\u0625\u062c\u0631\u0627\u0621</Th>
+                <Th>التاريخ</Th>
+                <Th>الوكيل</Th>
+                <Th>المبلغ</Th>
+                <Th>الطريقة</Th>
+                <Th>الحالة</Th>
+                <Th>إجراء</Th>
               </tr>
             </thead>
             <tbody>
@@ -982,8 +1041,8 @@ export default function AdminClubPage() {
                   <Td>
                     {r.status === 'PENDING' ? (
                       <div style={{ display: 'flex', gap: 6 }}>
-                        <button type="button" className="ac-btn ac-btn-gold" onClick={() => reviewPayout(r.id, 'APPROVE')}>\u0627\u0639\u062a\u0645\u0627\u062f</button>
-                        <button type="button" className="ac-btn ac-btn-line" onClick={() => reviewPayout(r.id, 'REJECT')}>\u0631\u0641\u0636</button>
+                        <button type="button" className="ac-btn ac-btn-gold" onClick={() => reviewPayout(r.id, 'APPROVE')}>اعتماد</button>
+                        <button type="button" className="ac-btn ac-btn-line" onClick={() => setReasonFor({ id: r.id, kind: 'payout', action: 'REJECT' })}>رفض</button>
                       </div>
                     ) : (
                       <span style={{ opacity: 0.6 }}>{r.rejectionReason ?? '\u2014'}</span>
@@ -993,7 +1052,7 @@ export default function AdminClubPage() {
               ))}
             </tbody>
           </table>
-          {payouts.length === 0 && <p style={{ opacity: 0.7 }}>\u0644\u0627 \u062a\u0648\u062c\u062f \u0637\u0644\u0628\u0627\u062a \u0633\u062d\u0628 \u0628\u0639\u062f.</p>}
+          {payouts.length === 0 && <p style={{ opacity: 0.7 }}>لا توجد طلبات سحب بعد.</p>}
         </Panel>
       )}
 
@@ -1002,13 +1061,13 @@ export default function AdminClubPage() {
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr>
-                <Th>\u0627\u0644\u062a\u0627\u0631\u064a\u062e</Th>
-                <Th>\u0627\u0644\u0644\u0627\u0639\u0628</Th>
-                <Th>\u0627\u0644\u0646\u0648\u0639</Th>
-                <Th>\u0627\u0644\u0645\u0644\u0641</Th>
-                <Th>\u0627\u0644\u062d\u062c\u0645</Th>
-                <Th>\u0627\u0644\u062d\u0627\u0644\u0629</Th>
-                <Th>\u0625\u062c\u0631\u0627\u0621</Th>
+                <Th>التاريخ</Th>
+                <Th>اللاعب</Th>
+                <Th>النوع</Th>
+                <Th>الملف</Th>
+                <Th>الحجم</Th>
+                <Th>الحالة</Th>
+                <Th>إجراء</Th>
               </tr>
             </thead>
             <tbody>
@@ -1023,8 +1082,8 @@ export default function AdminClubPage() {
                   <Td>
                     {d.status === 'PENDING' ? (
                       <div style={{ display: 'flex', gap: 6 }}>
-                        <button type="button" className="ac-btn ac-btn-gold" onClick={() => reviewKyc(d.id, 'APPROVE')}>\u0627\u0639\u062a\u0645\u0627\u062f</button>
-                        <button type="button" className="ac-btn ac-btn-line" onClick={() => reviewKyc(d.id, 'REJECT')}>\u0631\u0641\u0636</button>
+                        <button type="button" className="ac-btn ac-btn-gold" onClick={() => reviewKyc(d.id, 'APPROVE')}>اعتماد</button>
+                        <button type="button" className="ac-btn ac-btn-line" onClick={() => setReasonFor({ id: d.id, kind: 'kyc', action: 'REJECT' })}>رفض</button>
                       </div>
                     ) : (
                       <span style={{ opacity: 0.6 }}>{d.note ?? '\u2014'}</span>
@@ -1034,7 +1093,7 @@ export default function AdminClubPage() {
               ))}
             </tbody>
           </table>
-          {kyc.length === 0 && <p style={{ opacity: 0.7 }}>\u0644\u0627 \u062a\u0648\u062c\u062f \u0645\u0633\u062a\u0646\u062f\u0627\u062a \u0628\u0639\u062f.</p>}
+          {kyc.length === 0 && <p style={{ opacity: 0.7 }}>لا توجد مستندات بعد.</p>}
         </Panel>
       )}
 
@@ -1043,13 +1102,13 @@ export default function AdminClubPage() {
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr>
-                <Th>\u0627\u0644\u0628\u0637\u0648\u0644\u0629</Th>
-                <Th>\u0627\u0644\u0646\u0648\u0639</Th>
-                <Th>\u0627\u0644\u0644\u0639\u0628\u0629</Th>
-                <Th>\u0627\u0644\u062d\u0627\u0644\u0629</Th>
-                <Th>\u0627\u0644\u0645\u0634\u0627\u0631\u0643\u0648\u0646</Th>
-                <Th>\u0627\u0644\u062c\u0648\u0627\u0626\u0632</Th>
-                <Th>\u0625\u062c\u0631\u0627\u0621</Th>
+                <Th>البطولة</Th>
+                <Th>النوع</Th>
+                <Th>اللعبة</Th>
+                <Th>الحالة</Th>
+                <Th>المشاركون</Th>
+                <Th>الجوائز</Th>
+                <Th>إجراء</Th>
               </tr>
             </thead>
             <tbody>
@@ -1057,7 +1116,7 @@ export default function AdminClubPage() {
                 <tr key={t.id}>
                   <Td>{t.titleAr}</Td>
                   <Td>{t.kind}</Td>
-                  <Td>{t.game ?? '\u0627\u0644\u0643\u0644'}</Td>
+                  <Td>{t.game ?? 'الكل'}</Td>
                   <Td><Badge tone={t.status === 'CANCELLED' ? 'red' : 'green'}>{t.status}</Badge></Td>
                   <Td>{t.entries}</Td>
                   <Td>{money(t.prizePool, 'USD')}</Td>
@@ -1075,22 +1134,22 @@ export default function AdminClubPage() {
               ))}
             </tbody>
           </table>
-          {tournaments.length === 0 && <p style={{ opacity: 0.7 }}>\u0644\u0627 \u062a\u0648\u062c\u062f \u0628\u0637\u0648\u0644\u0627\u062a \u0628\u0639\u062f.</p>}
+          {tournaments.length === 0 && <p style={{ opacity: 0.7 }}>لا توجد بطولات بعد.</p>}
 
-          <h3 style={{ marginTop: 22 }}>\u0625\u0634\u0627\u0631\u0627\u062a \u0627\u0644\u0646\u0632\u0627\u0647\u0629</h3>
+          <h3 style={{ marginTop: 22 }}>إشارات النزاهة</h3>
           {flagged.length === 0 ? (
-            <p style={{ opacity: 0.7 }}>\u0644\u0627 \u062a\u0648\u062c\u062f \u0625\u0634\u0627\u0631\u0627\u062a.</p>
+            <p style={{ opacity: 0.7 }}>لا توجد إشارات.</p>
           ) : (
             <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 10 }}>
               <thead>
                 <tr>
-                  <Th>\u0627\u0644\u0628\u0637\u0648\u0644\u0629</Th>
-                  <Th>\u0627\u0644\u0644\u0627\u0639\u0628</Th>
-                  <Th>\u0627\u0644\u062c\u0648\u0644\u0627\u062a</Th>
-                  <Th>\u0627\u0644\u062d\u062c\u0645</Th>
-                  <Th>\u0635\u0627\u0641\u064a</Th>
-                  <Th>\u0627\u0644\u0633\u0628\u0628</Th>
-                  <Th>\u0625\u062c\u0631\u0627\u0621</Th>
+                  <Th>البطولة</Th>
+                  <Th>اللاعب</Th>
+                  <Th>الجولات</Th>
+                  <Th>الحجم</Th>
+                  <Th>صافي</Th>
+                  <Th>السبب</Th>
+                  <Th>إجراء</Th>
                 </tr>
               </thead>
               <tbody>
@@ -1103,7 +1162,7 @@ export default function AdminClubPage() {
                     <Td>{money(f.net, 'USD')}</Td>
                     <Td>{f.flagReason ?? '\u2014'}</Td>
                     <Td>
-                      <button type="button" className="ac-btn ac-btn-ghost" onClick={() => clearFlag(f.tournament?.slug ?? '', f.accountId)}>\u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u062a\u0639\u0644\u064a\u0645</button>
+                      <button type="button" className="ac-btn ac-btn-ghost" onClick={() => clearFlag(f.tournament?.slug ?? '', f.accountId)}>إلغاء التعليم</button>
                     </Td>
                   </tr>
                 ))}
