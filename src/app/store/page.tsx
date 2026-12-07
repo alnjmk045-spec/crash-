@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { api, ApiClientError } from '@/lib/client';
+import { PageHero } from '@/components/PageHero';
 
 type Product = { id: string; name: string; description: string | null; priceCents: number; currency: string };
 type Order = { id: string; product: string; priceCents: number; discountCents: number; creditsUsed: number; currency: string; status: string; statusLabel: string; note: string | null; createdAt: string };
@@ -159,11 +160,7 @@ export default function StorePage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5 py-6">
-      <header>
-        <p className="eyebrow">متجر</p>
-        <h1 className="display-lg mt-2 !text-2xl">متجر فورتريس</h1>
-        <p className="lede mt-2">إطارات وصور وباقات VIP بالنقاط، وخدمات رقمية من الإدارة.</p>
-      </header>
+      <PageHero kicker="متجر" title="متجر فورتريس" sub="إطارات وصور وباقات VIP بالنقاط، وخدمات رقمية من الإدارة." />
 
       {points?.signedIn && (
         <div className="panel flex flex-wrap items-center justify-between gap-3 p-4">

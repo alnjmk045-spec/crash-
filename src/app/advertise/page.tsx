@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { api, ApiClientError } from '@/lib/client';
+import { PageHero } from '@/components/PageHero';
 
 const input = 'h-11 w-full rounded-xl border border-white/10 bg-ink-900/60 px-3 text-sm text-white/90';
 const area = 'min-h-24 w-full rounded-xl border border-white/10 bg-ink-900/60 px-3 py-2 text-sm text-white/90';
@@ -58,13 +59,7 @@ export default function AdvertisePage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 py-6">
-      <header>
-        <p className="eyebrow">لأصحاب الأعمال</p>
-        <h1 className="display-lg mt-2 !text-2xl">اعلن على فورتريس</h1>
-        <p className="lede mt-2">
-          وصل لجمهور بيقضي وقت على المنصة كل يوم. املأ الطلب وهنراجعه ونكلمك، والإعلان بيظهر بعد تأكيد الدفع.
-        </p>
-      </header>
+      <PageHero kicker="لأصحاب الأعمال" title="اعلن على فورتريس" sub="وصل لجمهور بيقضي وقت على المنصة كل يوم. املأ الطلب وهنراجعه ونكلمك، والإعلان بيظهر بعد تأكيد الدفع." />
 
       <div className="grid gap-3 sm:grid-cols-3">
         {[

@@ -79,11 +79,6 @@ export default async function HomePage() {
     { href: '/premium', label: c.aPlans, icon: ICON.plans },
     { href: '/invite', label: c.aInvite, icon: ICON.invite },
     { href: '/ads', label: c.aAds, icon: ICON.ads },
-    { href: '/store', label: lang === 'ar' ? 'المتجر' : 'Store', icon: ICON.plans, hot: true },
-    { href: '/partner', label: lang === 'ar' ? 'الشركاء' : 'Partners', icon: ICON.invite },
-    { href: '/clubs', label: lang === 'ar' ? 'النوادي' : 'Clubs', icon: ICON.vip },
-    { href: '/verify', label: lang === 'ar' ? 'التوثيق' : 'Verified', icon: ICON.support },
-    { href: '/advertise', label: lang === 'ar' ? 'أعلن معانا' : 'Advertise', icon: ICON.ads },
     { href: '/studio', label: c.aStudio, icon: ICON.studio },
     { href: '/support', label: c.aSupport, icon: ICON.support },
     ...(casinoOn ? [{ href: '/casino', label: c.aCasino, icon: ICON.casino, hot: true }] : []),
@@ -175,8 +170,10 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <MoneyDoors lang={lang} />
+
       {/* ── Trending ──────────────────────────────────────────────────── */}
-      <Section title={c.trending} sub={c.trendingSub} href="/shorts?sort=trending" cta={c.viewAll}>
+      <Section index="02" title={c.trending} sub={c.trendingSub} href="/shorts?sort=trending" cta={c.viewAll}>
         {trendingView.length === 0 ? (
           <Empty text={c.empty} />
         ) : (
@@ -227,7 +224,7 @@ export default async function HomePage() {
 
       {/* ── Quick actions ─────────────────────────────────────────────── */}
       <section>
-        <SectionHeader title={c.quickTitle} sub={c.quickSub} href="/shorts" cta={c.viewAll} />
+        <SectionHeader index="03" title={c.quickTitle} sub={c.quickSub} href="/shorts" cta={c.viewAll} />
         <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-6">
           {actions.map((a) => (
             <Link
@@ -238,7 +235,7 @@ export default async function HomePage() {
               {a.hot && (
                 <span className="absolute end-2 top-2 h-1.5 w-1.5 rounded-full bg-gold-400 shadow-[0_0_8px_rgba(212,175,55,0.9)]" />
               )}
-              <span className="grid h-11 w-11 place-items-center rounded-xl border border-gold-500/20 bg-gold-500/[0.08] text-gold-300 transition group-hover:border-gold-500/50 group-hover:bg-gold-500/15">
+              <span className="fx-plate">
                 <Icon path={a.icon} className="h-5 w-5" />
               </span>
               <span className="text-[11.5px] font-semibold text-white/70 transition group-hover:text-gold-200">
@@ -250,7 +247,7 @@ export default async function HomePage() {
       </section>
 
       <section>
-        <SectionHeader title={c.games} sub={c.gamesSub} href="/games" cta={c.viewAll} />
+        <SectionHeader index="04" title={c.games} sub={c.gamesSub} href="/games" cta={c.viewAll} />
         {games.length === 0 ? (
           <Empty text={c.noGames} />
         ) : (
@@ -281,7 +278,7 @@ export default async function HomePage() {
 
       {/* ── Latest + sidebar ──────────────────────────────────────────── */}
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-        <Section title={c.latest} sub={c.latestSub} href="/shorts?sort=latest" cta={c.viewAll}>
+        <Section index="05" title={c.latest} sub={c.latestSub} href="/shorts?sort=latest" cta={c.viewAll}>
           {latestView.length === 0 ? (
             <Empty text={c.empty} />
           ) : (
@@ -359,16 +356,78 @@ export default async function HomePage() {
 
 /* ── helpers ─────────────────────────────────────────────────────────── */
 
-function SectionHeader({ title, sub, href, cta }: { title: string; sub?: string; href: string; cta: string }) {
+function MoneyDoors({ lang }: { lang: Lang }) {
+  const doors =
+    lang === 'ar'
+      ? [
+          { href: '/store', label: 'المتجر', note: 'إطارات وشارات وصور بالنقاط', tag: 'بالنقاط', icon: ICON.plans },
+          { href: '/premium', label: 'بريميوم', note: 'باقة شهرية بمزايا مفتوحة', tag: 'شهري', icon: ICON.vip },
+          { href: '/partner', label: 'الشركاء', note: 'نسبة من نقاط كل عضو تجيبه', tag: 'عمولة', icon: ICON.invite },
+          { href: '/clubs', label: 'النوادي', note: 'اشترك في نادي أو افتح ناديك', tag: 'بالنقاط', icon: ICON.casino },
+          { href: '/verify', label: 'التوثيق', note: 'الشارة الزرقاء جنب اسمك', tag: 'مرة واحدة', icon: ICON.support },
+          { href: '/advertise', label: 'أعلن معانا', note: 'براندك على المنصة', tag: 'للشركات', icon: ICON.ads }
+        ]
+      : [
+          { href: '/store', label: 'Store', note: 'Frames, badges and avatars for points', tag: 'Points', icon: ICON.plans },
+          { href: '/premium', label: 'Premium', note: 'A monthly plan that opens perks', tag: 'Monthly', icon: ICON.vip },
+          { href: '/partner', label: 'Partners', note: 'A cut of every member you bring', tag: 'Commission', icon: ICON.invite },
+          { href: '/clubs', label: 'Clubs', note: 'Join a club or open your own', tag: 'Points', icon: ICON.casino },
+          { href: '/verify', label: 'Verified', note: 'The blue badge next to your name', tag: 'One time', icon: ICON.support },
+          { href: '/advertise', label: 'Advertise', note: 'Your brand on the platform', tag: 'Business', icon: ICON.ads }
+        ];
   return (
-    <div className="mb-4 flex items-end justify-between gap-4">
-      <div>
-        <h2 className="fx-section !text-xl sm:!text-2xl">{title}</h2>
-        {sub && <p className="mt-1 text-xs text-white/45">{sub}</p>}
+    <section>
+      <SectionHeader
+        title={lang === 'ar' ? 'أبواب الكسب' : 'Ways to earn'}
+        sub={lang === 'ar' ? 'كل حاجة هنا بتتفتح بالنقاط، مش بكارتك' : 'Everything here opens with points, not your card'}
+        href="/earn"
+        cta={lang === 'ar' ? 'شوف كل الطرق' : 'See all'}
+        index="01"
+      />
+      <div className="fx-rail">
+        {doors.map((d) => (
+          <Link key={d.href} href={d.href} className="door group">
+            <span className="door__tag">{d.tag}</span>
+            <span className="door__icon">
+              <Icon path={d.icon} className="h-5 w-5" />
+            </span>
+            <span className="door__label">{d.label}</span>
+            <span className="door__note">{d.note}</span>
+          </Link>
+        ))}
       </div>
-      <Link href={href} className="shrink-0 text-xs font-semibold text-gold-400 transition hover:text-gold-200">
-        {cta} →
-      </Link>
+    </section>
+  );
+}
+
+function SectionHeader({
+  title,
+  sub,
+  href,
+  cta,
+  index
+}: {
+  title: string;
+  sub?: string;
+  href: string;
+  cta: string;
+  index?: string;
+}) {
+  return (
+    <div className="mb-4">
+      <div className="flex items-end justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            {index && <span className="fx-num">{index}</span>}
+            <h2 className="fx-section !text-xl sm:!text-2xl">{title}</h2>
+          </div>
+          {sub && <p className="mt-1 text-xs text-white/45">{sub}</p>}
+        </div>
+        <Link href={href} className="shrink-0 text-xs font-semibold text-gold-400 transition hover:text-gold-200">
+          {cta} →
+        </Link>
+      </div>
+      <div className="fx-sechead-rule" />
     </div>
   );
 }
@@ -378,17 +437,19 @@ function Section({
   sub,
   href,
   cta,
-  children
+  children,
+  index
 }: {
   title: string;
   sub?: string;
   href: string;
   cta: string;
   children: React.ReactNode;
+  index?: string;
 }) {
   return (
     <section>
-      <SectionHeader title={title} sub={sub} href={href} cta={cta} />
+      <SectionHeader title={title} sub={sub} href={href} cta={cta} index={index} />
       {children}
     </section>
   );

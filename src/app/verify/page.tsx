@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, ApiClientError } from '@/lib/client';
+import { PageHero } from '@/components/PageHero';
 
 type Request = {
   id: string;
@@ -88,14 +89,7 @@ export default function VerifyPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5 py-6">
-      <header>
-        <p className="eyebrow">توثيق</p>
-        <h1 className="display-lg mt-2 !text-2xl">الشارة الزرقاء</h1>
-        <p className="lede mt-2">
-          شارة التوثيق بتظهر جنب اسمك في كل مكان على المنصة. الطلب بيتراجع من الإدارة، والرسوم بترجع
-          بالكامل لو اترفض.
-        </p>
-      </header>
+      <PageHero kicker="توثيق" title="الشارة الزرقاء" sub="شارة التوثيق بتظهر جنب اسمك في كل مكان على المنصة. الطلب بيتراجع من الإدارة، والرسوم بترجع بالكامل لو اترفض." />
 
       {err && <div className="panel border-red-500/40 p-3 text-sm text-red-300">{err}</div>}
       {msg && <div className="panel border-emerald-500/40 p-3 text-sm text-emerald-300">{msg}</div>}

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, ApiClientError } from '@/lib/client';
+import { PageHero } from '@/components/PageHero';
 
 type Group = {
   id: string;
@@ -82,13 +83,7 @@ export default function ClubsPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5 py-6">
-      <header>
-        <p className="eyebrow">نوادي</p>
-        <h1 className="display-lg mt-2 !text-2xl">نوادي فورتريس</h1>
-        <p className="lede mt-2">
-          نوادي خاصة بأصحابها. الاشتراك بالنقاط، وصاحب النادي بياخد نصيبه من كل اشتراك.
-        </p>
-      </header>
+      <PageHero kicker="نوادي" title="نوادي فورتريس" sub="نوادي خاصة بأصحابها. الاشتراك بالنقاط، وصاحب النادي بياخد نصيبه من كل اشتراك." />
 
       {err && <div className="panel border-red-500/40 p-3 text-sm text-red-300">{err}</div>}
       {msg && <div className="panel border-emerald-500/40 p-3 text-sm text-emerald-300">{msg}</div>}

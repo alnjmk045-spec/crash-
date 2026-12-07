@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, ApiClientError } from '@/lib/client';
+import { PageHero } from '@/components/PageHero';
 
 type Partner = { id: string; code: string; level: 'DIRECTOR' | 'MANAGER' | 'AGENT'; status: 'APPLIED' | 'ACTIVE' | 'SUSPENDED'; createdAt: string; note: string | null };
 
@@ -84,13 +85,7 @@ export default function PartnerPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5 py-6">
-      <header>
-        <p className="eyebrow">برنامج الشركاء</p>
-        <h1 className="display-lg mt-2 !text-2xl">اكسب من كل عضو بتجيبه</h1>
-        <p className="lede mt-2">
-          رابط واحد بيجيب أعضاء، وأنت بتاخد نسبة من نقاط كل عضو في شبكتك — لحد تلات مستويات.
-        </p>
-      </header>
+      <PageHero kicker="برنامج الشركاء" title="اكسب من كل عضو بتجيبه" sub="رابط واحد بيجيب أعضاء، وأنت بتاخد نسبة من نقاط كل عضو في شبكتك — لحد تلات مستويات." />
 
       <div className="grid grid-cols-3 gap-2">
         {[

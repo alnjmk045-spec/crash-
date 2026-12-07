@@ -1089,3 +1089,235 @@ html .text-\[11px\], html .text-\[11\.5px\] {
   .fx-hero .fx-stat b { font-size: 18px; }
   .fx-hero .fx-stat span { font-size: 10px; }
 }
+
+/* ── Money doors: the gold tickets that open every points path ───────── */
+.door {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 0 0 47%;
+  scroll-snap-align: start;
+  padding: 14px 13px 15px;
+  border-radius: 18px;
+  border: 1px solid rgba(212, 175, 55, 0.26);
+  background:
+    radial-gradient(120% 120% at 100% 0%, rgba(212, 175, 55, 0.14), transparent 62%),
+    linear-gradient(180deg, rgba(24, 24, 27, 0.92), rgba(8, 8, 10, 0.96));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 18px 44px -34px rgba(0, 0, 0, 0.9);
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.door:active,
+.door:hover {
+  transform: translateY(-2px);
+  border-color: rgba(240, 205, 92, 0.6);
+  box-shadow: 0 22px 50px -30px rgba(212, 175, 55, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.door__icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  background: rgba(212, 175, 55, 0.1);
+  color: #f0cd5c;
+}
+.door__label {
+  font-size: 13px;
+  font-weight: 800;
+  color: #fff;
+}
+.door__note {
+  font-size: 11px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.5);
+}
+.door__tag {
+  position: absolute;
+  inset-inline-end: 11px;
+  top: 12px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  color: #f0cd5c;
+  background: rgba(212, 175, 55, 0.08);
+}
+@media (min-width: 640px) {
+  .door { flex: 1 1 0; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   V5 — plaque language.
+   Sharper surfaces, a warmer gold-tinged black, a lit top edge on every card
+   and section labels that read like plate engraving. One layer, so every page
+   and every future module picks it up without touching markup.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --v5-r-card: 14px;
+  --v5-r-panel: 16px;
+  --v5-r-hero: 22px;
+  --v5-line: rgba(212, 175, 55, 0.3);
+  --v5-line-soft: rgba(255, 255, 255, 0.08);
+  --v5-face: linear-gradient(158deg, rgba(30, 26, 15, 0.9) 0%, rgba(14, 14, 16, 0.94) 46%, rgba(7, 7, 9, 0.97) 100%);
+  --v5-lift: 0 18px 40px -30px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+/* ---- surfaces ---------------------------------------------------------- */
+.fx-card,
+.panel,
+.luxe-flat {
+  border-radius: var(--v5-r-card) !important;
+  border: 1px solid var(--v5-line-soft) !important;
+  background-image: var(--v5-face) !important;
+  background-color: #0b0b0d !important;
+  box-shadow: var(--v5-lift) !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* The lit edge: a single gold hairline across the top of every card. */
+.fx-card {
+  position: relative;
+  overflow: hidden;
+}
+.fx-card::after {
+  content: '';
+  position: absolute;
+  inset-inline: 12%;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(240, 205, 92, 0.5), transparent);
+  pointer-events: none;
+}
+
+.fx-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--v5-line) !important;
+  box-shadow: 0 20px 44px -28px rgba(212, 175, 55, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+.luxe {
+  border-radius: var(--v5-r-hero) !important;
+  border-color: var(--v5-line) !important;
+}
+
+/* ---- hero -------------------------------------------------------------- */
+.fx-hero {
+  border-radius: var(--v5-r-hero) !important;
+  border-color: var(--v5-line) !important;
+}
+.fx-hero::after {
+  content: '';
+  position: absolute;
+  inset-inline: 18%;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(240, 205, 92, 0.55), transparent);
+  pointer-events: none;
+}
+
+/* ---- section labels ---------------------------------------------------- */
+.fx-section {
+  position: relative;
+  font-weight: 800;
+  font-size: 1.05rem !important;
+  letter-spacing: 0.01em;
+  padding-bottom: 0;
+  color: #fff;
+}
+.fx-section::before {
+  width: 3px !important;
+  height: 0.92em !important;
+  border-radius: 2px !important;
+  background: linear-gradient(180deg, #f7e7a3, #a9821f) !important;
+  box-shadow: 0 0 10px rgba(212, 175, 55, 0.45) !important;
+}
+@media (min-width: 640px) {
+  .fx-section { font-size: 1.3rem !important; }
+}
+
+/* ---- buttons ----------------------------------------------------------- */
+.btn-luxe,
+.fx-btn {
+  border-radius: 12px !important;
+  letter-spacing: 0;
+}
+.btn-outline {
+  border-radius: 12px !important;
+  border-color: var(--v5-line) !important;
+}
+.eyebrow {
+  border-radius: 6px !important;
+  letter-spacing: 0.06em !important;
+}
+[dir='rtl'] .eyebrow { letter-spacing: 0 !important; }
+
+/* ---- nav --------------------------------------------------------------- */
+.fx-nav-active,
+[data-nav-active='true'] {
+  background: rgba(212, 175, 55, 0.14) !important;
+  box-shadow: inset 2px 0 0 #f0cd5c;
+}
+
+/* Full-bleed hero on phones: the cover runs edge to edge, no side gaps. */
+@media (max-width: 639px) {
+  .fx-hero {
+    margin-inline: -16px;
+    border-radius: 0 0 26px 26px !important;
+    border-inline: 0 !important;
+  }
+}
+
+/* Section index: the plate number that opens each home section. */
+.fx-num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 20px;
+  padding-inline: 5px;
+  border-radius: 6px;
+  font-family: var(--font-display), var(--font-body), serif;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #0a0a0a;
+  background: linear-gradient(160deg, #f7e7a3, #d4af37 60%, #a9821f);
+  box-shadow: 0 6px 16px -10px rgba(212, 175, 55, 0.9);
+}
+
+/* Solid gold icon plate: flips the tile from outline to struck metal. */
+.fx-plate {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(160deg, #f7e7a3 0%, #d4af37 55%, #a9821f 100%);
+  color: #0a0a0a;
+  box-shadow: 0 10px 22px -14px rgba(212, 175, 55, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+/* Section plates: bigger title, a full rule under the header, more air. */
+.fx-section {
+  font-size: 1.32rem !important;
+  line-height: 1.25;
+}
+@media (min-width: 640px) {
+  .fx-section { font-size: 1.5rem !important; }
+}
+.fx-num {
+  min-width: 30px;
+  height: 23px;
+  font-size: 12px;
+  border-radius: 7px;
+}
+.fx-sechead-rule {
+  height: 1px;
+  margin-top: 12px;
+  background: linear-gradient(90deg, rgba(212, 175, 55, 0.42), rgba(212, 175, 55, 0.06) 55%, transparent);
+}
