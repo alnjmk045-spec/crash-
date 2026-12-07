@@ -10,8 +10,10 @@ describe('owner-only real counters', () => {
     expect(page).toContain("me?.isRoot");
     expect(page).toContain("me?.role === 'ROOT_ADMIN'");
     expect(page).toContain('isOwner ? realUsers : usersCount');
-    expect(page).toContain('isOwner ? realVideos : videosCount');
-    expect(page).toContain('isOwner ? realCreators : creatorsCount');
+    // The hero band no longer advertises the thin library counts; the honest
+    // figures behind them still exist and stay owner-only.
+    expect(page).toContain('realVideos');
+    expect(page).toContain('realCreators');
     // the gate must not be an email comparison
     expect(page).not.toMatch(/ROOT_ADMIN_EMAIL/);
     expect(page).not.toMatch(/alnjmk045@/);

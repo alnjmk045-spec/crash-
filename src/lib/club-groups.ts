@@ -16,6 +16,22 @@ export const MIN_CLUB_PRICE = 100;
 export const MAX_CLUB_PRICE = 100_000;
 export const MAX_MONTHS = 12;
 
+/**
+ * Test and demo accounts must never appear as a person on a public page: a
+ * username like fortressdemo8842 on a club card tells every visitor the place
+ * is a fixture. Their clubs still exist and still work; the owner is simply
+ * shown as the house.
+ */
+const DEMO_EMAIL = /(@example\.(com|org|net)|\.example$|\.test$|@fortress\.local$|fortress\.local$)/i;
+
+export function isDemoEmail(email: string | null | undefined): boolean {
+  return Boolean(email && DEMO_EMAIL.test(email));
+}
+
+export function publicOwnerName(owner: { username: string; email?: string | null }): string {
+  return isDemoEmail(owner.email) ? 'فريق فورتريس' : owner.username;
+}
+
 /** Splits one payment into the platform's cut and the owner's share. */
 export function splitDues(amountPoints: number, shareBps: number) {
   const amount = Math.max(0, Math.floor(amountPoints));
@@ -92,7 +108,7 @@ export async function listGroups() {
     orderBy: { createdAt: 'desc' },
     take: 60,
     include: {
-      owner: { select: { username: true } },
+      owner: { select: { username: true, email: true } },
       _count: { select: { members: true } }
     }
   });
@@ -101,7 +117,7 @@ export async function listGroups() {
     slug: g.slug,
     name: g.name,
     description: g.description,
-    owner: g.owner.username,
+    owner: publicOwnerName(g.owner),
     pricePoints: g.pricePoints,
     members: g._count.members,
     memberLimit: g.memberLimit
@@ -111,7 +127,7 @@ export async function listGroups() {
 export async function groupBySlug(slug: string) {
   return prisma.clubGroup.findUnique({
     where: { slug },
-    include: { owner: { select: { id: true, username: true } }, _count: { select: { members: true } } }
+    include: { owner: { select: { id: true, username: true, email: true } }, _count: { select: { members: true } } }
   });
 }
 

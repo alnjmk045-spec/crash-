@@ -3,6 +3,7 @@ import { getCurrentUser, requireUser } from '@/lib/auth';
 import { ok, handleError, readJson } from '@/lib/http';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { groupBySlug, groupOwnerStats, joinGroup, myMemberships } from '@/lib/club-groups';
+import { publicOwnerName } from '@/lib/club-groups';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -26,7 +27,7 @@ export async function GET(_req: Request, { params }: { params: { slug: string } 
         slug: group.slug,
         name: group.name,
         description: group.description,
-        owner: group.owner.username,
+        owner: publicOwnerName(group.owner),
         pricePoints: group.pricePoints,
         members: group._count.members,
         memberLimit: group.memberLimit

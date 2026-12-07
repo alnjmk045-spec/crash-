@@ -66,6 +66,14 @@ export default async function HomePage() {
   ]);
 
   const gamesCount = await catalogueCount(Boolean(settings?.casinoEnabled)).catch(() => games.length);
+  // Breadth, from real rows: points actually paid out and actions actually taken.
+  const [pointsAwarded, activityCount] = await Promise.all([
+    prisma.pointsLedger
+      .aggregate({ where: { amount: { gt: 0 } }, _sum: { amount: true } })
+      .then((r) => r._sum.amount ?? 0)
+      .catch(() => 0),
+    prisma.gameSession.count().catch(() => 0)
+  ]);
   const chips = me && settings?.casinoEnabled ? await getChipBalance(me.id).catch(() => 0) : 0;
   const c = copy[lang];
   const casinoOn = Boolean(settings?.casinoEnabled);
@@ -122,9 +130,9 @@ export default async function HomePage() {
             <div className="fx-goldband mt-8">
               {[
                 [fmt(isOwner ? realUsers : usersCount), c.sUsers],
-                [fmt(isOwner ? realVideos : videosCount), c.sVideos],
-                [fmt(isOwner ? realCreators : creatorsCount), c.sCreators],
-                [fmt(gamesCount), lang === 'ar' ? 'لعبة' : 'games']
+                [fmt(gamesCount), lang === 'ar' ? 'لعبة' : 'games'],
+                [fmt(pointsAwarded), lang === 'ar' ? 'نقطة اتمنحت' : 'points awarded'],
+                [fmt(activityCount), lang === 'ar' ? 'نشاط' : 'activities']
               ].map(([v, l]) => (
                 <div key={l} className="fx-stat">
                   <b>{v}</b>
@@ -362,7 +370,6 @@ function Chapters({ lang }: { lang: Lang }) {
       items: [
         { href: '/games', label: ar ? 'كل الألعاب' : 'All games' },
         { href: '/tasks', label: ar ? 'المهام اليومية' : 'Daily tasks' },
-        { href: '/leaderboard', label: ar ? 'المتصدرون' : 'Leaderboard' },
         { href: '/achievements', label: ar ? 'الإنجازات' : 'Achievements' }
       ]
     },
