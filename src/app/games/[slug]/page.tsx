@@ -5,7 +5,7 @@ import { publicConfig } from '@/lib/games';
 import { pointsToEgp, POINTS_PER_EGP } from '@/lib/points';
 import { GamePlayer } from '@/components/GamePlayer';
 import { ArcadePlayer } from '@/components/ArcadePlayer';
-import { isEngine } from '@/lib/arcade';
+import { isEngine, type EngineName } from '@/lib/arcade';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,7 +37,7 @@ export default async function GamePage({ params }: { params: { slug: string } })
             titleAr: game.titleAr,
             titleEn: game.titleEn,
             pointsReward: game.pointsReward,
-            engine: cfg.engine as 'runner' | 'shooter' | 'stack' | 'breaker' | 'serpent',
+            engine: cfg.engine as EngineName,
             maxScore: cfg.maxScore ?? 1000,
             hintAr: cfg.hintAr ?? 'الأسهم / WASD للحركة · مسافة للقفز أو الضرب',
             hintEn: cfg.hintEn ?? 'Arrows / WASD to move · Space to jump or fire'

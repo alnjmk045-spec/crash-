@@ -4,13 +4,43 @@ import { createShooter } from './shooter';
 import { createStack } from './stack';
 import { createBreaker } from './breaker';
 import { createSerpent } from './serpent';
+import { createBlocks } from './blocks';
+import { createMerge } from './merge';
+import { createFlappy } from './flight';
+import { createTiles } from './tiles';
+import { createMoles } from './moles';
+import { createAim } from './aim';
+import { createBalloons } from './balloons';
+import { createDarts } from './darts';
+import { createHoops } from './hoops';
+import { createPong } from './pong';
+import { createTicTacToe } from './tictactoe';
+import { createConnect4 } from './connect4';
+import { createMinesweeper } from './minesweeper';
+import { createPenalty } from './penalty';
+import { createSudoku } from './sudoku';
 
 export const ENGINES: Record<EngineName, () => ArcadeGame> = {
   runner: createRunner,
   shooter: createShooter,
   stack: createStack,
   breaker: createBreaker,
-  serpent: createSerpent
+  serpent: createSerpent,
+  blocks: createBlocks,
+  merge: createMerge,
+  flight: createFlappy,
+  tiles: createTiles,
+  moles: createMoles,
+  aim: createAim,
+  balloons: createBalloons,
+  darts: createDarts,
+  hoops: createHoops,
+  pong: createPong,
+  tictactoe: createTicTacToe,
+  connect4: createConnect4,
+  minesweeper: createMinesweeper,
+  penalty: createPenalty,
+  sudoku: createSudoku
 };
 
 export function isEngine(value: unknown): value is EngineName {

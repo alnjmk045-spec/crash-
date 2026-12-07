@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiClientError } from '@/lib/client';
-import type { EngineName, Input } from '@/lib/arcade';
+import { ENGINE_ASPECT, ENGINE_PAD, type EngineName, type Input } from '@/lib/arcade';
 import { ArcadeRound, BIT, STEP, seedFromToken, type Replay } from '@/lib/games/replay';
 
 type StartRes = { sessionToken: string; maxScore: number; expiresAt: string };
@@ -41,6 +41,7 @@ export function ArcadePlayer({ game }: { game: ArcadeGameInfo }) {
   const phaseRef = useRef<Phase>('idle');
   /** The input log of the round just played. The server replays it to compute the score. */
   const replayRef = useRef<Replay | null>(null);
+  const holdRef = useRef<{ timer: ReturnType<typeof setInterval> | null }>({ timer: null });
 
   const [phase, setPhase] = useState<Phase>('idle');
   const [score, setScore] = useState(0);
@@ -97,7 +98,8 @@ export function ArcadePlayer({ game }: { game: ArcadeGameInfo }) {
     if (!canvas || !wrap) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const cssW = Math.round(wrap.clientWidth);
-    const cssH = Math.round(Math.min(cssW * 0.62, window.innerHeight * 0.68));
+    const aspect = ENGINE_ASPECT[game.engine] ?? 0.62;
+    const cssH = Math.round(Math.min(cssW * aspect, window.innerHeight * 0.72));
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
     canvas.style.width = `${cssW}px`;
@@ -219,6 +221,34 @@ export function ArcadePlayer({ game }: { game: ArcadeGameInfo }) {
     inputRef.current.fire = false;
   };
 
+  /** A short pulse per press: grid games read the rising edge, holding repeats. */
+  const press = useCallback((key: 'up' | 'down' | 'left' | 'right' | 'fire') => {
+    if (phaseRef.current !== 'playing') return;
+    const set = (v: boolean) => {
+      if (key === 'fire') inputRef.current.fire = v;
+      else inputRef.current[key] = v;
+    };
+    set(true);
+    window.setTimeout(() => set(false), 110);
+    if (holdRef.current.timer) clearInterval(holdRef.current.timer);
+    holdRef.current.timer = setInterval(() => {
+      set(true);
+      window.setTimeout(() => set(false), 110);
+    }, 190);
+  }, []);
+
+  const release = useCallback(() => {
+    if (holdRef.current.timer) {
+      clearInterval(holdRef.current.timer);
+      holdRef.current.timer = null;
+    }
+    inputRef.current.up = false;
+    inputRef.current.down = false;
+    inputRef.current.left = false;
+    inputRef.current.right = false;
+    inputRef.current.fire = false;
+  }, []);
+
   const best = Math.max(score, result?.score ?? 0);
   const pct = Math.round((best / Math.max(1, game.maxScore)) * 100);
 
@@ -307,6 +337,52 @@ export function ArcadePlayer({ game }: { game: ArcadeGameInfo }) {
           </Overlay>
         )}
       </div>
+
+      {ENGINE_PAD[game.engine] === 'dpad' && (
+        <div className="mx-auto grid w-full max-w-[240px] grid-cols-3 gap-2 select-none">
+          {(
+            [
+              ['', 'up', ''],
+              ['left', 'down', 'right']
+            ] as const
+          ).map((row, ri) =>
+            row.map((dir, ci) =>
+              dir ? (
+                <button
+                  key={`${ri}-${ci}`}
+                  type="button"
+                  aria-label={dir}
+                  onPointerDown={(e) => {
+                    e.preventDefault();
+                    press(dir);
+                  }}
+                  onPointerUp={release}
+                  onPointerCancel={release}
+                  onPointerLeave={release}
+                  className="grid h-12 place-items-center rounded-xl border border-gold-500/25 bg-ink-900/80 text-lg text-gold-200 active:bg-gold-500/20"
+                >
+                  {dir === 'up' ? '▲' : dir === 'down' ? '▼' : dir === 'left' ? '◀' : '▶'}
+                </button>
+              ) : (
+                <span key={`${ri}-${ci}`} />
+              )
+            )
+          )}
+          <button
+            type="button"
+            onPointerDown={(e) => {
+              e.preventDefault();
+              press('fire');
+            }}
+            onPointerUp={release}
+            onPointerCancel={release}
+            onPointerLeave={release}
+            className="col-span-3 rounded-xl border border-gold-500/40 bg-gold-500/15 py-2 text-xs font-bold text-gold-100 active:bg-gold-500/30"
+          >
+            تدوير / إسقاط
+          </button>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-white/40">
         <span>{game.hintAr || HINT_DEFAULT}</span>

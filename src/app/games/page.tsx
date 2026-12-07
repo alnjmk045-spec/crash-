@@ -12,6 +12,7 @@ import { Avatar } from '@/components/Avatar';
 import { fmt } from '@/lib/utils';
 import { LEADERBOARD_ENABLED } from '@/lib/feature-flags';
 import { pointsToEgp } from '@/lib/points';
+import { ensureGames } from '@/lib/games/ensure';
 import type { Lang } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
@@ -46,7 +47,22 @@ const ACCENTS: Record<string, string> = {
   shooter: 'rgba(127,209,224,0.5)',
   stack: 'rgba(167,139,250,0.5)',
   breaker: 'rgba(255,140,90,0.5)',
-  serpent: 'rgba(120,255,180,0.45)'
+  serpent: 'rgba(120,255,180,0.45)',
+  blocks: 'rgba(120,180,255,0.5)',
+  merge: 'rgba(232,182,76,0.5)',
+  flight: 'rgba(255,214,120,0.5)',
+  tiles: 'rgba(167,139,250,0.5)',
+  moles: 'rgba(255,200,120,0.5)',
+  aim: 'rgba(127,209,224,0.5)',
+  balloons: 'rgba(255,140,180,0.45)',
+  darts: 'rgba(232,182,76,0.55)',
+  hoops: 'rgba(255,170,90,0.5)',
+  pong: 'rgba(232,182,76,0.45)',
+  tictactoe: 'rgba(167,139,250,0.45)',
+  connect4: 'rgba(127,209,224,0.5)',
+  minesweeper: 'rgba(120,255,180,0.45)',
+  penalty: 'rgba(74,222,128,0.45)',
+  sudoku: 'rgba(120,150,255,0.45)'
 };
 
 function accentOf(g: { type: string; config: unknown }): string {
@@ -60,6 +76,8 @@ function accentOf(g: { type: string; config: unknown }): string {
 export default async function GamesPage() {
   const lang: Lang = cookies().get('fortress_lang')?.value === 'en' ? 'en' : 'ar';
   const me = await getCurrentUser().catch(() => null);
+
+  await ensureGames().catch(() => null);
 
   const settings = await getSettings().catch(() => null);
   const casinoOn = settings?.casinoEnabled === true;

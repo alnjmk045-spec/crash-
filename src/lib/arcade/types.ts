@@ -41,14 +41,101 @@ export type ArcadeGame = {
   draw: (f: Frame) => void;
 };
 
-export type EngineName = 'runner' | 'shooter' | 'stack' | 'breaker' | 'serpent';
+export type EngineName =
+  | 'runner'
+  | 'shooter'
+  | 'stack'
+  | 'breaker'
+  | 'serpent'
+  | 'blocks'
+  | 'merge'
+  | 'flight'
+  | 'tiles'
+  | 'moles'
+  | 'aim'
+  | 'balloons'
+  | 'darts'
+  | 'hoops'
+  | 'pong'
+  | 'tictactoe'
+  | 'connect4'
+  | 'minesweeper'
+  | 'penalty'
+  | 'sudoku';
 
 export const ENGINE_LABEL: Record<EngineName, { ar: string; en: string }> = {
   runner: { ar: 'عدّاء النيون', en: 'Neon Runner' },
   shooter: { ar: 'غزو الفضاء', en: 'Void Strike' },
   stack: { ar: 'برج السماء', en: 'Sky Stack' },
   breaker: { ar: 'كاسر الطوب', en: 'Neon Breaker' },
-  serpent: { ar: 'الأفعى النيون', en: 'Neon Serpent' }
+  serpent: { ar: 'الأفعى النيون', en: 'Neon Serpent' },
+  blocks: { ar: 'مكعبات الذهب', en: 'Gold Blocks' },
+  merge: { ar: '٢٠٤٨', en: '2048 Gold' },
+  flight: { ar: 'الطيران الذهبي', en: 'Gold Flight' },
+  tiles: { ar: 'بيانو الذهب', en: 'Gold Tiles' },
+  moles: { ar: 'اضرب الخلد', en: 'Gold Mole' },
+  aim: { ar: 'تدريب التصويب', en: 'Gold Aim' },
+  balloons: { ar: 'فرقعة البالونات', en: 'Balloon Burst' },
+  darts: { ar: 'السهام', en: 'Gold Darts' },
+  hoops: { ar: 'السلة', en: 'Gold Hoops' },
+  pong: { ar: 'بونج', en: 'Gold Pong' },
+  tictactoe: { ar: 'إكس أو', en: 'Tic Tac Toe' },
+  connect4: { ar: 'أربعة في صف', en: 'Four in a Row' },
+  minesweeper: { ar: 'حقل الألغام', en: 'Gold Mines' },
+  penalty: { ar: 'ركلات الترجيح', en: 'Gold Penalty' },
+  sudoku: { ar: 'سودوكو', en: 'Gold Sudoku' }
+};
+
+/**
+ * How a game is driven on a phone. `dpad` games need discrete directions, so
+ * the player gets an on-screen pad under the canvas; `tap` games work by
+ * touching the canvas itself.
+ */
+export const ENGINE_PAD: Record<EngineName, 'dpad' | 'tap'> = {
+  runner: 'tap',
+  shooter: 'tap',
+  stack: 'tap',
+  breaker: 'tap',
+  serpent: 'dpad',
+  blocks: 'dpad',
+  merge: 'dpad',
+  flight: 'tap',
+  tiles: 'tap',
+  moles: 'tap',
+  aim: 'tap',
+  balloons: 'tap',
+  darts: 'tap',
+  hoops: 'tap',
+  pong: 'tap',
+  tictactoe: 'tap',
+  connect4: 'tap',
+  minesweeper: 'tap',
+  penalty: 'tap',
+  sudoku: 'tap'
+};
+
+/** Canvas height as a multiple of its width, per game shape. */
+export const ENGINE_ASPECT: Record<EngineName, number> = {
+  runner: 0.62,
+  shooter: 0.72,
+  stack: 0.86,
+  breaker: 0.72,
+  serpent: 0.66,
+  blocks: 1.35,
+  merge: 1.02,
+  flight: 0.86,
+  tiles: 1.25,
+  moles: 1.0,
+  aim: 0.9,
+  balloons: 1.1,
+  darts: 1.0,
+  hoops: 1.05,
+  pong: 0.66,
+  tictactoe: 1.0,
+  connect4: 0.9,
+  minesweeper: 1.2,
+  penalty: 1.0,
+  sudoku: 1.25
 };
 
 // ---------------------------------------------------------------------------

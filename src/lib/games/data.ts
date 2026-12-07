@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db';
 import { getSettings } from '@/lib/settings';
+import { ensureGames } from '@/lib/games/ensure';
 import {
   buildLibrary,
   type BetRow,
@@ -16,6 +17,7 @@ export async function casinoVisible(): Promise<boolean> {
 }
 
 export async function loadGameRows(): Promise<GameRow[]> {
+  await ensureGames();
   const rows = await prisma.game.findMany({
     where: { active: true },
     select: {

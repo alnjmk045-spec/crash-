@@ -6,6 +6,7 @@ import { publicConfig, maxScoreFor } from '@/lib/games';
 import { hashIp } from '@/lib/antifraud';
 import { getSettings } from '@/lib/settings';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { ensureGames } from '@/lib/games/ensure';
 
 export const runtime = 'nodejs';
 
@@ -14,6 +15,7 @@ type Params = { params: { slug: string } };
 export async function POST(req: Request, { params }: Params) {
   try {
     const user = await requireUser();
+    await ensureGames().catch(() => null);
     const settings = await getSettings();
     if (!settings.gamesEnabled) throw new ApiError(403, 'قسم الألعاب متوقف حاليًا', 'GAMES_DISABLED');
     await checkRateLimit(`game-start:${user.id}`, 60, 3600);
