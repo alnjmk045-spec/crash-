@@ -208,6 +208,7 @@ export default function PartnerPage() {
         { method: 'POST', json: { subject: supSubject.trim(), category: supCategory, body: supBody.trim() } }
       );
       setSupport(r.support);
+      loadThread();
       setSupSubject('');
       setSupBody('');
       setSupMsg(
