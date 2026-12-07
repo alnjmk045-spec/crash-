@@ -1,7 +1,14 @@
 import { prisma } from '@/lib/db';
 import { ok, handleError, ApiError } from '@/lib/http';
 import { requireUser } from '@/lib/auth';
-import { activeWall, getOfferSpendSettings, getOfferwallConfig, wallUrlFor } from '@/lib/offerwall';
+import {
+  activeWall,
+  getOfferSpendSettings,
+  getOfferwallConfig,
+  myOfferConversions,
+  offerTotals,
+  wallUrlFor
+} from '@/lib/offerwall';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,7 +29,10 @@ export async function GET() {
       where: { userId: user.id, kind: 'VIP_MONTH', status: 'PENDING' },
       select: { id: true }
     });
+    const history = await myOfferConversions(user.id);
     const common = {
+      history,
+      totals: offerTotals(history),
       balance: account?.balance ?? 0,
       vipMonthCredits: spend.vipMonthCredits,
       creditsPerEgp: spend.creditsPerEgp,

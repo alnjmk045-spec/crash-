@@ -410,3 +410,33 @@ export async function settleRedemption(id: string, action: 'APPLIED' | 'CANCELED
     });
   });
 }
+
+/** One member's recent conversions, so the wall can show a status per task. */
+export async function myOfferConversions(userId: string, limit = 25) {
+  const rows = await prisma.offerwallConversion.findMany({
+    where: { userId },
+    orderBy: { createdAt: 'desc' },
+    take: limit,
+    select: { id: true, network: true, credits: true, status: true, note: true, createdAt: true, reversedAt: true }
+  });
+  return rows.map((r) => ({
+    id: r.id,
+    network: r.network,
+    credits: r.credits,
+    status: r.status,
+    note: r.note,
+    createdAt: r.createdAt,
+    reversedAt: r.reversedAt
+  }));
+}
+
+/** Totals for the wall header: credited, reversed and what is spendable. */
+export function offerTotals(rows: { credits: number; status: string }[]) {
+  let credited = 0;
+  let reversed = 0;
+  for (const r of rows) {
+    if (r.status === 'CREDITED') credited += r.credits;
+    else reversed += r.credits;
+  }
+  return { credited, reversed, count: rows.length };
+}

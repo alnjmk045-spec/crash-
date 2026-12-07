@@ -3675,6 +3675,22 @@ model ClubGroupPayment {
   @@index([userId, createdAt])
 }
 
+/// An update written by the platform: what shipped, what changed, what is
+/// coming. Written by staff from the admin panel, read by everyone.
+model PlatformUpdate {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  titleAr     String
+  bodyAr      String   @db.Text
+  category    String   @default("UPDATE")
+  pinned      Boolean  @default(false)
+  publishedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  @@index([publishedAt])
+  @@index([category, publishedAt])
+}
+
 /// A product a member can promote with their own affiliate link. The payout is
 /// what the merchant programme pays us; we pay it onward in points. No EGP is
 /// moved by this table or by anything that reads it.

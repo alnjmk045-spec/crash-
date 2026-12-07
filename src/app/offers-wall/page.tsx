@@ -4,7 +4,19 @@ import { useEffect, useState } from 'react';
 import { api } from '@/lib/client';
 import { PageHero } from '@/components/PageHero';
 
+type Conversion = {
+  id: string;
+  network: string;
+  credits: number;
+  status: 'CREDITED' | 'REVERSED';
+  note: string | null;
+  createdAt: string;
+  reversedAt: string | null;
+};
+
 type Config = {
+  history?: Conversion[];
+  totals?: { credited: number; reversed: number; count: number };
   enabled: boolean;
   network?: string;
   url?: string;
@@ -97,6 +109,43 @@ export default function OffersWallPage() {
                   : 'استبدل بشهر VIP'}
           </button>
         </div>
+      )}
+
+      {config && (config.history?.length ?? 0) > 0 && (
+        <section className="panel space-y-2 p-4">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-semibold text-white">عروضك</p>
+            <p className="muted text-[11px]">
+              {config.totals ? `${config.totals.credited.toLocaleString('en-US')} نقطة معتمدة` : ''}
+            </p>
+          </div>
+          <p className="muted text-[11px]">
+            كل عرض مكتمل بيتسجل هنا. «معتمد» يعني الرصيد اتضاف، و«معكوس» يعني الشبكة سحبته بعد المراجعة.
+          </p>
+          {(config.history ?? []).map((c) => (
+            <div
+              key={c.id}
+              className="flex items-center justify-between gap-2 border-t border-white/5 pt-2 first:border-0 first:pt-0"
+            >
+              <div className="min-w-0">
+                <p className="truncate text-sm text-white/90">
+                  {c.note || (c.network === 'wannads' ? 'عرض من Wannads' : 'عرض من AdGate')}
+                </p>
+                <p className="muted text-[10px]">
+                  {new Date(c.createdAt).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })}
+                </p>
+              </div>
+              <div className="shrink-0 text-end">
+                <p className={`text-sm font-bold ${c.status === 'CREDITED' ? 'text-gold-300' : 'text-white/40 line-through'}`}>
+                  {c.credits.toLocaleString('en-US')}
+                </p>
+                <p className={`text-[10px] ${c.status === 'CREDITED' ? 'text-emerald-300' : 'text-red-300'}`}>
+                  {c.status === 'CREDITED' ? 'معتمد' : 'معكوس'}
+                </p>
+              </div>
+            </div>
+          ))}
+        </section>
       )}
 
       {config && config.enabled && config.url ? (

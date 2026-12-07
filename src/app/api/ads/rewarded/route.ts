@@ -3,6 +3,7 @@ import { requireUser } from '@/lib/auth';
 import { ok, handleError, ApiError } from '@/lib/http';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { earnedToday } from '@/lib/points';
+import { rewardedEnabled } from '@/lib/rewarded-surface';
 import {
   admobPublicConfig,
   signRewardToken,
@@ -35,6 +36,8 @@ export async function GET() {
 
     return ok({
       ...config,
+      // Shipped off: the surface opens only when someone turns the setting on.
+      enabled: await rewardedEnabled(),
       earnedToday: earned,
       remainingToday: Math.max(0, REWARDED_DAILY_CAP - earned),
       cooldownUntil: cooldownUntil && cooldownUntil > new Date() ? cooldownUntil.toISOString() : null,
