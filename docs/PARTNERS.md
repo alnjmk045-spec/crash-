@@ -71,7 +71,13 @@ conversion.
    `action=acceptAgreement`), and `approvePartner` refuses a partner created
    beneath someone until that signature exists. `PARTNERS_AGENTS_ENABLED` is
    now on unless set to `0`, matching `PARTNERS_ENABLED`.
-6. **Dashboards**: partner and agent consoles, network view, dues, messaging.
+6. **Dashboards** (done): the partner page gains a dues card (مستحق / مدفوع / ملغي)
+   and a thread with the desk; `src/lib/partner/messages.ts` holds the thread,
+   the send paths and the read marks, `/api/partner/messages` serves the partner
+   side and `/api/admin/partners/messages` the desk side, with a الرسائل tab in
+   the admin partners page. The network tree from phase 5 is the console's
+   network view. Per-child numbers (clicks, signups, points per child) are not
+   in this phase.
 7. **Admin sections, reports, API**: new nav group, four staff departments,
    CSV/Excel/PDF export, hashed API keys with scopes, signed webhooks.
 8. **Dues and settlements**: payout requests inside the points economy, periodic

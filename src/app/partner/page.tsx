@@ -29,6 +29,8 @@ type Commission = {
   createdAt: string;
 };
 
+type ThreadMessage = { id: string; from: 'PARTNER' | 'DESK'; body: string; createdAt: string };
+
 type Payload = {
   partner: Partner | null;
   entitlements: { tier: string; partnerDepth: number; active: boolean } | null;
@@ -99,6 +101,10 @@ export default function PartnerPage() {
   const [agentMsg, setAgentMsg] = useState('');
   const [agentBusy, setAgentBusy] = useState(false);
   const [agreeBusy, setAgreeBusy] = useState(false);
+  const [thread, setThread] = useState<ThreadMessage[]>([]);
+  const [msgBody, setMsgBody] = useState('');
+  const [msgBusy, setMsgBusy] = useState(false);
+  const [msgError, setMsgError] = useState('');
 
   async function submitDispute(entryId: string) {
     setDisputeMsg('');
@@ -156,6 +162,26 @@ export default function PartnerPage() {
     }
   }
 
+  function loadThread() {
+    api<{ messages: ThreadMessage[] }>('/api/partner/messages')
+      .then((r) => setThread(r.messages ?? []))
+      .catch(() => setThread([]));
+  }
+
+  async function sendMessage() {
+    setMsgBusy(true);
+    setMsgError('');
+    try {
+      await api('/api/partner/messages', { method: 'POST', json: { body: msgBody.trim() } });
+      setMsgBody('');
+      loadThread();
+    } catch (e) {
+      setMsgError(e instanceof ApiClientError ? e.message : 'تعذّر إرسال الرسالة');
+    } finally {
+      setMsgBusy(false);
+    }
+  }
+
   function load() {
     api<Payload>('/api/partner')
       .then(setData)
@@ -169,6 +195,11 @@ export default function PartnerPage() {
 
   const partnerId = data?.partner?.id;
   const partnerActive = data?.partner?.status === 'ACTIVE';
+
+  useEffect(() => {
+    if (!partnerId) return;
+    loadThread();
+  }, [partnerId]);
 
   useEffect(() => {
     if (!partnerId || !partnerActive) return;
@@ -562,6 +593,62 @@ export default function PartnerPage() {
               ))}
             </ul>
             {disputeMsg && <p className="mt-2 text-[11px] text-gold-300">{disputeMsg}</p>}
+          </div>
+
+          <div className="luxe-flat p-5">
+            <p className="text-sm font-bold text-white">المستحقات</p>
+            <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-xl border border-white/10 bg-white/[0.02] p-2">
+                <p className="text-[10px] text-white/45">مستحق</p>
+                <p className="text-sm font-bold text-gold-300">{pts(data?.stats?.pendingPoints ?? 0)}</p>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-white/[0.02] p-2">
+                <p className="text-[10px] text-white/45">مدفوع</p>
+                <p className="text-sm font-bold text-emerald-300">{pts(data?.stats?.approvedPoints ?? 0)}</p>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-white/[0.02] p-2">
+                <p className="text-[10px] text-white/45">ملغي</p>
+                <p className="text-sm font-bold text-white/50">{pts(data?.stats?.reversedPoints ?? 0)}</p>
+              </div>
+            </div>
+            <p className="mt-2 text-[10px] leading-relaxed text-white/40">
+              النقاط المستحقة بتتحوّل لرصيدك بعد اعتماد الإدارة، وبتتصرف من صفحة المحفظة زي أي نقاط تانية.
+            </p>
+          </div>
+
+          <div className="luxe-flat p-5">
+            <p className="text-sm font-bold text-white">الرسائل مع الإدارة</p>
+            <div className="mt-3 max-h-64 space-y-2 overflow-y-auto">
+              {thread.length === 0 && <p className="text-[11px] text-white/45">مفيش رسائل لسه. لو محتاج حاجة، اكتب هنا.</p>}
+              {thread.map((m) => (
+                <div
+                  key={m.id}
+                  className={
+                    m.from === 'DESK'
+                      ? 'rounded-xl border border-gold-300/20 bg-gold-300/[0.06] px-3 py-2 text-[12px] text-white/80'
+                      : 'rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2 text-[12px] text-white/70'
+                  }
+                >
+                  <p className="text-[10px] text-white/40">{m.from === 'DESK' ? 'الإدارة' : 'أنت'}</p>
+                  <p className="mt-0.5 whitespace-pre-line">{m.body}</p>
+                </div>
+              ))}
+            </div>
+            <textarea
+              className="input mt-3 min-h-16 w-full text-[11px]"
+              maxLength={1000}
+              placeholder="اكتب رسالتك للإدارة (٥ حروف على الأقل)"
+              value={msgBody}
+              onChange={(e) => setMsgBody(e.target.value)}
+            />
+            <button
+              className="btn btn-luxe mt-2 h-9 w-full text-[11px]"
+              disabled={msgBusy || msgBody.trim().length < 5}
+              onClick={sendMessage}
+            >
+              {msgBusy ? 'جارٍ الإرسال…' : 'ابعت'}
+            </button>
+            {msgError && <p className="mt-1 text-[11px] text-red-300">{msgError}</p>}
           </div>
 
           {(data?.downline ?? []).length > 0 && (

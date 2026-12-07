@@ -60,6 +60,9 @@ type RuleRow = {
   updatedAt: string;
 };
 
+type ThreadRow = { id: string; code: string; username: string; status: string; unread: number };
+type ThreadMessage = { id: string; from: 'PARTNER' | 'DESK'; body: string; createdAt: string };
+
 type CommissionRow = {
   id: string;
   partner: string;
@@ -80,7 +83,10 @@ const COMM_AR: Record<string, string> = { PENDING: 'مستحق', APPROVED: 'مد
 const pts = (n: number) => n.toLocaleString('en-US');
 
 export default function AdminPartnersPage() {
-  const [tab, setTab] = useState<'applications' | 'partners' | 'commissions'>('applications');
+  const [tab, setTab] = useState<'applications' | 'partners' | 'commissions' | 'messages'>('applications');
+  const [msgPartner, setMsgPartner] = useState('');
+  const [replyBody, setReplyBody] = useState('');
+  const [replyMsg, setReplyMsg] = useState('');
   const [level, setLevel] = useState<'AGENT' | 'MANAGER' | 'DIRECTOR'>('AGENT');
   const [disputeNote, setDisputeNote] = useState('');
   const [rulePartnerId, setRulePartnerId] = useState('');
@@ -93,6 +99,9 @@ export default function AdminPartnersPage() {
   const partners = useAdminData<{ totals: Totals; items: PartnerRow[]; applications: ApplicationRow[] }>('/api/admin/partners');
   const commissions = useAdminData<{ totals: Totals; items: CommissionRow[]; disputes: DisputeRow[]; rules: RuleRow[] }>(
     '/api/admin/commissions'
+  );
+  const inbox = useAdminData<{ threads: ThreadRow[]; messages: ThreadMessage[] }>(
+    msgPartner ? `/api/admin/partners/messages?partnerId=${msgPartner}` : '/api/admin/partners/messages'
   );
 
   async function act(partnerId: string, action: 'approve' | 'suspend' | 'activate', level?: PartnerRow['level']) {
@@ -173,6 +182,17 @@ export default function AdminPartnersPage() {
     }
   }
 
+  async function sendReply() {
+    setReplyMsg('');
+    try {
+      await api('/api/admin/partners/messages', { method: 'POST', json: { partnerId: msgPartner, body: replyBody.trim() } });
+      setReplyBody('');
+      inbox.reload();
+    } catch (e) {
+      setReplyMsg(e instanceof ApiClientError ? e.message : 'تعذّر إرسال الرد');
+    }
+  }
+
   async function approve() {
     if (selected.length === 0) return;
     setMsg('');
@@ -234,7 +254,11 @@ export default function AdminPartnersPage() {
         {[
           { id: 'applications', label: `الطلبات (${partners.data?.applications.length ?? 0})` },
           { id: 'partners', label: 'الشركاء' },
-          { id: 'commissions', label: 'العمولات' }
+          { id: 'commissions', label: 'العمولات' },
+          {
+            id: 'messages',
+            label: `الرسائل (${(inbox.data?.threads ?? []).reduce((n, t) => n + (t.unread ?? 0), 0)})`
+          }
         ].map((t) => (
           <button
             key={t.id}
@@ -358,6 +382,74 @@ export default function AdminPartnersPage() {
             </div>
           )}
         </Panel>
+      )}
+
+      {tab === 'messages' && (
+        <>
+          <Panel>
+            <p className="text-sm font-bold text-white">محادثات الشركاء</p>
+            {(inbox.data?.threads ?? []).length === 0 && <p className="mt-2 text-[11px] text-white/45">مفيش شركاء لسه.</p>}
+            <ul className="mt-2 max-h-64 space-y-1 overflow-y-auto">
+              {(inbox.data?.threads ?? []).map((t) => (
+                <li key={t.id}>
+                  <button
+                    className={
+                      msgPartner === t.id
+                        ? 'flex w-full items-center justify-between rounded-xl border border-gold-300/30 bg-gold-300/[0.06] px-3 py-1.5 text-[11px]'
+                        : 'flex w-full items-center justify-between rounded-xl border border-white/10 bg-white/[0.02] px-3 py-1.5 text-[11px]'
+                    }
+                    onClick={() => setMsgPartner(t.id)}
+                  >
+                    <span className="text-white/80">@{t.username}</span>
+                    <span className="text-white/45">
+                      {t.code}
+                      {t.unread > 0 ? <span className="ml-1 text-gold-300">· {t.unread} جديد</span> : null}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+
+          {msgPartner && (
+            <Panel>
+              <p className="text-sm font-bold text-white">المحادثة</p>
+              <div className="mt-2 max-h-72 space-y-2 overflow-y-auto">
+                {(inbox.data?.messages ?? []).length === 0 && (
+                  <p className="text-[11px] text-white/45">مفيش رسائل في المحادثة دي.</p>
+                )}
+                {(inbox.data?.messages ?? []).map((m) => (
+                  <div
+                    key={m.id}
+                    className={
+                      m.from === 'DESK'
+                        ? 'rounded-xl border border-gold-300/20 bg-gold-300/[0.06] px-3 py-2 text-[12px] text-white/80'
+                        : 'rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2 text-[12px] text-white/70'
+                    }
+                  >
+                    <p className="text-[10px] text-white/40">{m.from === 'DESK' ? 'الإدارة' : 'الشريك'}</p>
+                    <p className="mt-0.5 whitespace-pre-line">{m.body}</p>
+                  </div>
+                ))}
+              </div>
+              <textarea
+                className="input mt-3 min-h-16 w-full text-[11px]"
+                maxLength={1000}
+                placeholder="ردك على الشريك (٥ حروف على الأقل)"
+                value={replyBody}
+                onChange={(e) => setReplyBody(e.target.value)}
+              />
+              <button
+                className="btn btn-luxe mt-2 h-8 px-3 text-[11px]"
+                disabled={replyBody.trim().length < 5}
+                onClick={sendReply}
+              >
+                ابعت الرد
+              </button>
+              {replyMsg && <p className="mt-1 text-[11px] text-red-300">{replyMsg}</p>}
+            </Panel>
+          )}
+        </>
       )}
 
       {tab === 'commissions' && (
