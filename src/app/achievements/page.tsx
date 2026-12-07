@@ -32,25 +32,40 @@ export default async function AchievementsPage() {
       {achievements.length === 0 ? (
         <Empty title={lang === 'ar' ? 'مفيش إنجازات معرّفة في النظام.' : 'No achievements are defined yet.'} />
       ) : (
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {achievements.map((a) => (
-            <li key={a.code} className={`panel p-4 ${a.unlocked ? 'border-gold-500/40' : ''}`}>
-              <div className="flex items-start gap-3">
-                <span className="text-2xl" aria-hidden="true">
-                  {a.icon}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-white/90">{lang === 'ar' ? a.titleAr : a.titleEn}</p>
-                  <p className="muted mt-0.5 text-[11px]">{a.description}</p>
-                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                    <div className="h-full rounded-full bg-gold-500" style={{ width: `${a.percent}%` }} />
-                  </div>
-                  <p className="muted mt-1 text-[10px]">
-                    {a.current}/{a.target}
-                    {a.points > 0 ? ` · ${a.points} ${lang === 'ar' ? 'نقطة' : 'points'}` : ''}
-                    {a.unlocked ? ` · ✓ ${lang === 'ar' ? 'مفتوح' : 'unlocked'}` : ''}
-                  </p>
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {achievements.map((a, i) => (
+            <li
+              key={a.code}
+              className={`overflow-hidden rounded-2xl border bg-ink-850/70 ${
+                a.unlocked ? 'border-gold-500/40 shadow-[0_24px_70px_-50px_rgba(232,182,76,0.7)]' : 'border-white/[0.07]'
+              }`}
+            >
+              <div className="relative h-24 overflow-hidden bg-ink-900">
+                <img
+                  src={`/ach-art/${a.code}.webp`}
+                  alt={lang === 'ar' ? a.titleAr : a.titleEn}
+                  width={640}
+                  height={360}
+                  loading={i < 4 ? 'eager' : 'lazy'}
+                  decoding="async"
+                  className={`h-full w-full object-cover ${a.unlocked ? '' : 'opacity-40 grayscale'}`}
+                />
+                {a.unlocked && (
+                  <span className="absolute end-2 top-2 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300 backdrop-blur">
+                    {lang === 'ar' ? 'مفتوح ✓' : 'Unlocked ✓'}
+                  </span>
+                )}
+              </div>
+              <div className="space-y-1.5 p-3">
+                <p className="text-sm font-semibold text-white/90">{lang === 'ar' ? a.titleAr : a.titleEn}</p>
+                <p className="muted text-[11px] leading-relaxed">{a.description}</p>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                  <div className="h-full rounded-full bg-gold-500" style={{ width: `${a.percent}%` }} />
                 </div>
+                <p className="muted text-[10px]">
+                  {a.current}/{a.target}
+                  {a.points > 0 ? ` · ${a.points} ${lang === 'ar' ? 'نقطة' : 'points'}` : ''}
+                </p>
               </div>
             </li>
           ))}

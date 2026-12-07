@@ -436,37 +436,53 @@ export default function StorePage() {
               <button className="btn-outline mt-4" onClick={() => setTab('points')}>اتفرج على المتجر</button>
             </div>
           )}
-          <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-3">
             {inventory.map((item) => (
-              <div key={item.id} className="luxe-flat flex items-center gap-3 p-3">
-                {artFor(item.code) ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={artFor(item.code) as string} alt="" width={44} height={44} loading="lazy" decoding="async" className="h-11 w-11 shrink-0 rounded-xl object-cover" />
-                ) : (
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/5 text-xl text-gold-300/70" aria-hidden="true">♛</div>
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-bold text-white">{item.nameAr}</p>
-                  <p className="text-[11px] text-white/50">
-                    {CATEGORIES.find((c) => c.id === categoryOf(item.code, item.kind))?.label ?? KIND_LABEL[item.kind]} · اشتريته بـ {pts(item.pricePaid)} نقطة
-                  </p>
+              <article key={item.id} className="overflow-hidden rounded-2xl border border-white/[0.07] bg-ink-850/70">
+                <div className="relative h-24 overflow-hidden bg-ink-900">
+                  {artFor(item.code) ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={artFor(item.code) as string}
+                      alt={item.nameAr}
+                      width={640}
+                      height={360}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center text-3xl text-gold-300/70" aria-hidden="true">
+                      ♛
+                    </div>
+                  )}
+                  {item.equipped && (
+                    <span className="absolute end-2 top-2 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300 backdrop-blur">
+                      متجهّز ✓
+                    </span>
+                  )}
                 </div>
-                {item.kind === 'VIP' ? (
-                  <span className="text-[11px] text-emerald-300">مفعّل</span>
-                ) : !isEquippable(item.kind) ? (
-                  <span className="text-[11px] text-white/50">في مجموعتك</span>
-                ) : item.equipped ? (
-                  <span className="text-[11px] text-emerald-300">متجهّز ✓</span>
-                ) : (
-                  <button
-                    className="btn btn-ghost h-8 px-3 text-[11px]"
-                    disabled={busy === item.code}
-                    onClick={() => equip(item)}
-                  >
-                    {busy === item.code ? '…' : 'جهّز'}
-                  </button>
-                )}
-              </div>
+                <div className="space-y-1.5 p-3">
+                  <p className="truncate text-[13px] font-bold text-white">{item.nameAr}</p>
+                  <p className="text-[10px] text-white/45">
+                    {CATEGORIES.find((c) => c.id === categoryOf(item.code, item.kind))?.label ?? KIND_LABEL[item.kind]} ·{' '}
+                    {pts(item.pricePaid)} نقطة
+                  </p>
+                  {item.kind === 'VIP' ? (
+                    <span className="text-[11px] text-emerald-300">مفعّل</span>
+                  ) : !isEquippable(item.kind) ? (
+                    <span className="text-[11px] text-white/50">في مجموعتك</span>
+                  ) : item.equipped ? null : (
+                    <button
+                      className="btn btn-ghost h-8 w-full text-[11px]"
+                      disabled={busy === item.code}
+                      onClick={() => equip(item)}
+                    >
+                      {busy === item.code ? '…' : 'جهّز'}
+                    </button>
+                  )}
+                </div>
+              </article>
             ))}
           </div>
           {equippedCount > 0 && (
