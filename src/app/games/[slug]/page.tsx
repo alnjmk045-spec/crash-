@@ -18,7 +18,8 @@ export default async function GamePage({ params }: { params: { slug: string } })
   if (game.type.startsWith('CASINO_')) redirect(`/casino/${game.slug}`);
 
   const cfg = publicConfig(game);
-  const arcade = game.type === 'ARCADE' && isEngine(cfg.engine);
+  // A game whose config names a real engine is an arcade game, whatever row type it was written with.
+  const arcade = isEngine(cfg.engine);
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">

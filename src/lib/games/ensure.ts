@@ -541,6 +541,7 @@ export function ensureGames(): Promise<void> {
               icon: g.icon,
               pointsReward: g.pointsReward,
               config: g.config,
+              type: 'ARCADE',
               active: true
             },
             create: {
