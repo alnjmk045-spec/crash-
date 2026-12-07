@@ -240,9 +240,14 @@ export default function StorePage() {
           <h1 className="text-2xl font-black leading-tight text-white">متجر فورتريس</h1>
         </div>
         {points?.signedIn && (
-          <div className="rounded-2xl border border-gold-400/30 bg-black/50 px-3 py-1.5 text-left">
-            <p className="text-[10px] text-white/50">رصيدك</p>
-            <p className="text-base font-black leading-tight text-gold-300">{pts(points.balance)}</p>
+          <div className="flex items-center gap-2 rounded-2xl border border-gold-400/35 bg-[linear-gradient(140deg,rgba(212,175,55,.22),rgba(0,0,0,.66))] px-3 py-1.5">
+            <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[radial-gradient(circle_at_30%_25%,#fde68a,#b8860b)] text-[13px] font-black text-black shadow-[0_0_12px_-2px_rgba(212,175,55,.85)]">♛</span>
+            <div className="text-left">
+              <p className="text-[10px] font-bold text-gold-200/70">رصيدك</p>
+              <p className="text-base font-black leading-tight text-gold-300">
+                {pts(points.balance)} <span className="text-[10px] font-bold text-gold-200/60">نقطة</span>
+              </p>
+            </div>
           </div>
         )}
       </header>
@@ -341,8 +346,8 @@ export default function StorePage() {
                   onClick={() => setCat(c.id)}
                   className={
                     cat === c.id
-                      ? 'h-9 shrink-0 rounded-full bg-gold-sheen px-4 text-xs font-black text-black'
-                      : 'h-9 shrink-0 rounded-full border border-white/15 bg-white/[0.04] px-4 text-xs font-bold text-white/70'
+                      ? 'h-9 shrink-0 rounded-xl bg-gold-sheen px-4 text-xs font-black text-black shadow-[0_6px_18px_-8px_rgba(212,175,55,.9)]'
+                      : 'h-9 shrink-0 rounded-xl border border-gold-400/20 bg-[linear-gradient(160deg,rgba(212,175,55,.10),rgba(255,255,255,.02))] px-4 text-xs font-bold text-white/75 transition hover:border-gold-400/40 hover:text-white'
                   }
                 >
                   {c.label}
@@ -431,9 +436,17 @@ export default function StorePage() {
             </div>
           )}
           {points?.signedIn && inventory.length === 0 && (
-            <div className="panel p-8 text-center">
-              <p className="text-sm text-white/60">لسه مفيش حاجة في متجرك.</p>
-              <button className="btn-outline mt-4" onClick={() => setTab('points')}>اتفرج على المتجر</button>
+            <div className="overflow-hidden rounded-2xl border border-gold-400/20 bg-ink-850/70">
+              <div className="relative h-32 overflow-hidden bg-ink-900">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/store-art/empty-mine.webp" alt="" className="h-full w-full object-cover" loading="eager" />
+                <div className="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/25 to-transparent" />
+              </div>
+              <div className="p-5 text-center">
+                <p className="text-sm font-black text-white">لسه مفيش حاجة في متجرك</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-white/55">أي حاجة تشتريها بالنقاط بتظهر هنا، وتقدر تجهّزها على حسابك.</p>
+                <button className="btn-outline mt-4" onClick={() => setTab('points')}>اتفرج على المتجر</button>
+              </div>
             </div>
           )}
           <div className="grid grid-cols-2 gap-3">
