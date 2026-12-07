@@ -55,6 +55,12 @@ export default function PartnerPage() {
   const [parentCode, setParentCode] = useState('');
   const [origin, setOrigin] = useState('');
   const [agreed, setAgreed] = useState(false);
+  const [range, setRange] = useState<7 | 30 | 90>(30);
+  const [daily, setDaily] = useState<{ date: string; clicks: number; signups: number; commissionPoints: number }[]>([]);
+  const [codes, setCodes] = useState<{ id: string; code: string; label: string | null; active: boolean; clicks: number }[]>([]);
+  const [newCode, setNewCode] = useState('');
+  const [newLabel, setNewLabel] = useState('');
+  const [codeMsg, setCodeMsg] = useState('');
 
   function load() {
     api<Payload>('/api/partner')
@@ -66,6 +72,48 @@ export default function PartnerPage() {
     setOrigin(window.location.origin);
     load();
   }, []);
+
+  const partnerId = data?.partner?.id;
+  const partnerActive = data?.partner?.status === 'ACTIVE';
+
+  useEffect(() => {
+    if (!partnerId || !partnerActive) return;
+    api<{ series: typeof daily }>(`/api/partner/stats?days=${range}`)
+      .then((r) => setDaily(r.series ?? []))
+      .catch(() => setDaily([]));
+  }, [partnerId, partnerActive, range]);
+
+  useEffect(() => {
+    if (!partnerId || !partnerActive) return;
+    api<{ items: typeof codes }>('/api/partner/codes')
+      .then((r) => setCodes(r.items ?? []))
+      .catch(() => setCodes([]));
+  }, [partnerId, partnerActive]);
+
+  async function addCode(e: React.FormEvent) {
+    e.preventDefault();
+    setCodeMsg('');
+    try {
+      const row = await api<{ code: string }>('/api/partner/codes', { method: 'POST', json: { code: newCode, label: newLabel } });
+      setCodeMsg(`الكود ${row.code} جاهز.`);
+      setNewCode('');
+      setNewLabel('');
+      const r = await api<{ items: typeof codes }>('/api/partner/codes');
+      setCodes(r.items ?? []);
+    } catch (err) {
+      setCodeMsg(err instanceof ApiClientError ? err.message : 'تعذّر إنشاء الكود');
+    }
+  }
+
+  async function stopCode(id: string) {
+    setCodeMsg('');
+    try {
+      await api('/api/partner/codes', { method: 'DELETE', json: { id } });
+      setCodes((prev) => prev.map((c) => (c.id === id ? { ...c, active: false } : c)));
+    } catch (err) {
+      setCodeMsg(err instanceof ApiClientError ? err.message : 'تعذّر إيقاف الكود');
+    }
+  }
 
   async function apply(e: React.FormEvent) {
     e.preventDefault();
@@ -234,6 +282,113 @@ export default function PartnerPage() {
               ))}
             </div>
           )}
+
+          <div className="luxe-flat p-5">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-bold text-white">أرقامك يوم بيوم</p>
+              <div className="flex gap-1">
+                {([7, 30, 90] as const).map((d) => (
+                  <button
+                    key={d}
+                    className={range === d ? 'btn-luxe h-7 px-2 text-[11px]' : 'btn btn-ghost h-7 px-2 text-[11px]'}
+                    onClick={() => setRange(d)}
+                  >
+                    {d} يوم
+                  </button>
+                ))}
+              </div>
+            </div>
+            {(() => {
+              const max = Math.max(1, ...daily.map((d) => d.clicks));
+              const totals = daily.reduce(
+                (acc, d) => ({
+                  clicks: acc.clicks + d.clicks,
+                  signups: acc.signups + d.signups,
+                  points: acc.points + d.commissionPoints
+                }),
+                { clicks: 0, signups: 0, points: 0 }
+              );
+              return (
+                <>
+                  <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                    <div>
+                      <p className="text-base font-black text-white">{pts(totals.clicks)}</p>
+                      <p className="text-[10px] text-white/45">زيارات</p>
+                    </div>
+                    <div>
+                      <p className="text-base font-black text-white">{pts(totals.signups)}</p>
+                      <p className="text-[10px] text-white/45">تسجيلات</p>
+                    </div>
+                    <div>
+                      <p className="text-base font-black text-gold-300">{pts(totals.points)}</p>
+                      <p className="text-[10px] text-white/45">نقاط عمولة</p>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex h-20 items-end gap-[3px]" dir="ltr" aria-label="زيارات يومية">
+                    {daily.map((d) => (
+                      <div
+                        key={d.date}
+                        title={`${d.date}: ${d.clicks}`}
+                        className="flex-1 rounded-t bg-gold-400/70"
+                        style={{ height: `${Math.max(2, Math.round((d.clicks / max) * 100))}%` }}
+                      />
+                    ))}
+                  </div>
+                  <p className="mt-1 text-[10px] text-white/35">
+                    {daily[0]?.date ?? ''} — {daily[daily.length - 1]?.date ?? ''}
+                  </p>
+                </>
+              );
+            })()}
+          </div>
+
+          <div className="luxe-flat p-5">
+            <p className="text-sm font-bold text-white">أكواد دعوة خاصة</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-white/50">
+              كود زيادة تحت حسابك، لكل قناة كود. لو كود اتسرّب، وقفه من غير ما رابطك الأساسي يتغير.
+            </p>
+            {codes.length > 0 && (
+              <ul className="mt-3 space-y-2">
+                {codes.map((c) => (
+                  <li key={c.id} className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2 text-[12px]">
+                    <span>
+                      <span dir="ltr" className="font-bold text-gold-300">{c.code}</span>
+                      {c.label && <span className="ml-2 text-white/45">{c.label}</span>}
+                      <span className="ml-2 text-white/35">{pts(c.clicks)} زيارة</span>
+                    </span>
+                    {c.active ? (
+                      <button className="btn btn-ghost h-7 px-2 text-[11px]" onClick={() => stopCode(c.id)}>إيقاف</button>
+                    ) : (
+                      <span className="text-[11px] text-white/35">موقوف</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <form className="mt-3 space-y-2" onSubmit={addCode}>
+              <div className="flex gap-2">
+                <input
+                  className="input h-9 flex-1 text-[12px]"
+                  dir="ltr"
+                  placeholder="KEMO-TIKTOK"
+                  value={newCode}
+                  onChange={(e) => setNewCode(e.target.value.toUpperCase())}
+                  maxLength={16}
+                />
+                <input
+                  className="input h-9 flex-1 text-[12px]"
+                  placeholder="اسم القناة (اختياري)"
+                  value={newLabel}
+                  onChange={(e) => setNewLabel(e.target.value)}
+                  maxLength={60}
+                />
+              </div>
+              <button className="btn btn-luxe h-9 w-full text-[11px]" disabled={newCode.trim().length < 4}>
+                اعمل كود
+              </button>
+            </form>
+            {codeMsg && <p className="mt-2 text-[11px] text-gold-300">{codeMsg}</p>}
+          </div>
 
           <div className="luxe-flat p-5">
             <p className="text-sm font-bold text-white">آخر العمولات</p>

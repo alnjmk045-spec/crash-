@@ -3557,9 +3557,30 @@ model Partner {
   clicks      PartnerClick[]
   commissions CommissionEntry[]
   agreements  PartnerAgreement[]
+  inviteCodes PartnerInviteCode[]
 
   @@index([parentId, status])
   @@index([status, createdAt])
+}
+
+/// A partner's own shareable code, separate from the account's code.
+/// The account code is the permanent link; these are extra handles a partner
+/// can hand out per channel, so a click can be told apart, and so a leaked code
+/// can be retired without changing the account's link. `PartnerClick.code`
+/// stores whichever code was used, so a visit always points at the right handle.
+model PartnerInviteCode {
+  id         String    @id @default(cuid())
+  partnerId  String
+  code       String    @unique
+  label      String?
+  active     Boolean   @default(true)
+  uses       Int       @default(0)
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  partner Partner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+
+  @@index([partnerId, active])
 }
 
 /// One row per landing on a partner link. `convertedUserId` is set once when the
