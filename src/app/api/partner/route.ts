@@ -3,9 +3,11 @@ import { prisma } from '@/lib/db';
 import { getCurrentUser, requireUser } from '@/lib/auth';
 import { ok, handleError, readJson } from '@/lib/http';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { audit } from '@/lib/audit';
 import { getEntitlements } from '@/lib/entitlements';
 import { partnerChain, partnerForUser, partnerStats } from '@/lib/partners';
 import { latestApplicationFor, submitApplication } from '@/lib/partner/applications';
+import { acceptAgreement, agentPowersFor, networkFor } from '@/lib/partner/agents';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -52,7 +54,7 @@ export async function GET() {
       });
     }
 
-    const [stats, commissions, chain, downline] = await Promise.all([
+    const [stats, commissions, chain, downline, network, powers] = await Promise.all([
       partnerStats(partner.id),
       prisma.commissionEntry.findMany({
         where: { partnerId: partner.id },
@@ -65,7 +67,9 @@ export async function GET() {
         orderBy: { createdAt: 'desc' },
         take: 50,
         include: { user: { select: { username: true } } }
-      })
+      }),
+      networkFor(partner.id),
+      agentPowersFor(partner.id)
     ]);
 
     return ok({
@@ -76,6 +80,9 @@ export async function GET() {
       stats,
       commissions,
       depthAbove: Math.max(0, chain.length - 1),
+      network,
+      powers,
+      needsAgreement: Boolean(powers && !powers.acceptedAgreement),
       downline: downline.map((d) => ({
         id: d.id,
         username: d.user.username,
@@ -89,12 +96,35 @@ export async function GET() {
   }
 }
 
-/** Applies to the partner program. Approval is a staff action. */
+const acceptSchema = z.object({
+  action: z.literal('acceptAgreement'),
+  agreed: z.literal(true)
+});
+
+/**
+ * Applies to the partner program, or accepts the agreement on an account that
+ * was created beneath another partner. Approval is a staff action either way.
+ */
 export async function POST(req: Request) {
   try {
     const user = await requireUser();
+    const raw = await readJson(req);
+
+    if (raw && typeof raw === 'object' && (raw as { action?: string }).action === 'acceptAgreement') {
+      acceptSchema.parse(raw);
+      const row = await acceptAgreement({ userId: user.id, ip: req.headers.get('x-forwarded-for') });
+      await audit({
+        actorId: user.id,
+        action: 'PARTNER_REVIEW',
+        targetType: 'partner_agreement',
+        targetId: row.id,
+        metadata: { event: 'agreement_accept' }
+      });
+      return ok({ accepted: true });
+    }
+
     await checkRateLimit(`partner-apply:${user.id}`, 5, 24 * 60 * 60);
-    const body = applySchema.parse(await readJson(req));
+    const body = applySchema.parse(raw);
     // The application is written first; the Partner row is created when the
     // partner desk approves it (see /api/admin/partners action=review).
     const application = await submitApplication(user.id, {

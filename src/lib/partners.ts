@@ -4,6 +4,7 @@ import { ApiError } from './http';
 import { awardPoints } from './points';
 import { ensureReferralCode } from './referral';
 import { effectiveTerms } from './partner/rates';
+import { AGREEMENT_VERSION } from './partner/foundation';
 
 /**
  * Partner and agent program.
@@ -176,6 +177,16 @@ export async function applyAsPartner(userId: string, input: { note?: string; par
 export async function approvePartner(partnerId: string, level: PartnerLevel) {
   const partner = await prisma.partner.findUnique({ where: { id: partnerId } });
   if (!partner) throw new ApiError(404, 'الشريك مش موجود.', 'PARTNER_NOT_FOUND');
+  // A partner created beneath another partner never filled in the apply form,
+  // so their signature on the agreement has to exist before the desk can
+  // approve them. Self-applied partners accepted at application time.
+  if (partner.parentId) {
+    const accepted = await prisma.partnerAgreement.findFirst({
+      where: { partnerId: partner.id, version: AGREEMENT_VERSION },
+      select: { id: true }
+    });
+    if (!accepted) throw new ApiError(409, 'الشريك ده لسه مقبلش الاتفاقية.', 'AGREEMENT_REQUIRED');
+  }
   return prisma.partner.update({
     where: { id: partnerId },
     data: { status: 'ACTIVE', level, approvedAt: new Date() }

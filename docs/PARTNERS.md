@@ -53,8 +53,16 @@ conversion.
    top of `PartnerClick`.
 4. **Commission engine**: configurable rules per partner, accrual log UI,
    disputes and reversals on `CommissionEntry`.
-5. **Agent hierarchy**: sub-agent creation, per-level permission matrix,
-   suspension, agreements.
+5. **Agent hierarchy** (done): `src/lib/partner/level-permissions.ts` holds the
+   per-level powers as data (no level may approve a partner or move points),
+   `src/lib/partner/agents.ts` holds depth, tree, creation and suspension.
+   `/api/partner/agents` creates a sub-agent and suspends or reactivates a
+   direct child; the partner page shows the tree and the creation form. A
+   sub-agent is written as APPLIED and never approved by being created: they
+   must accept the agreement on their own page (`POST /api/partner`
+   `action=acceptAgreement`), and `approvePartner` refuses a partner created
+   beneath someone until that signature exists. `PARTNERS_AGENTS_ENABLED` is
+   now on unless set to `0`, matching `PARTNERS_ENABLED`.
 6. **Dashboards**: partner and agent consoles, network view, dues, messaging.
 7. **Admin sections, reports, API**: new nav group, four staff departments,
    CSV/Excel/PDF export, hashed API keys with scopes, signed webhooks.

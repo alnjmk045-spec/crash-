@@ -10,6 +10,15 @@ type Partner = { id: string; code: string; level: 'DIRECTOR' | 'MANAGER' | 'AGEN
 
 type Stats = { clicks: number; signups: number; members: number; pendingPoints: number; approvedPoints: number; reversedPoints: number };
 
+type NetworkNode = {
+  id: string;
+  username: string;
+  level: string;
+  status: string;
+  createdAt: string;
+  children: NetworkNode[];
+};
+
 type Commission = {
   id: string;
   level: number;
@@ -28,6 +37,17 @@ type Payload = {
   stats?: Stats;
   commissions?: Commission[];
   downline?: { id: string; username: string; level: string; status: string; createdAt: string }[];
+  network?: NetworkNode[];
+  powers?: {
+    level: string;
+    status: string;
+    createLevels: string[];
+    suspendChildren: boolean;
+    viewChildStats: boolean;
+    depth: number;
+    acceptedAgreement: boolean;
+  } | null;
+  needsAgreement?: boolean;
   application?: {
     id: string;
     status: 'SUBMITTED' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN';
@@ -40,7 +60,15 @@ type Payload = {
   } | null;
 };
 
-const LEVEL_AR: Record<string, string> = { DIRECTOR: 'مدير شبكة', MANAGER: 'مدير', AGENT: 'وكيل' };
+const LEVEL_AR: Record<string, string> = {
+  DIRECTOR: 'مدير شبكة',
+  MANAGER: 'مدير',
+  AGENT: 'وكيل',
+  MASTER_AGENT: 'ماستر إيجنت',
+  SENIOR_AGENT: 'سينيور إيجنت',
+  SUB_AGENT: 'وكيل فرعي',
+  PARTNER_MANAGER: 'مدير شركاء'
+};
 const STATUS_AR: Record<string, string> = { APPLIED: 'طلب جديد', ACTIVE: 'نشط', SUSPENDED: 'موقوف' };
 const COMM_STATUS_AR: Record<string, string> = { PENDING: 'مستحق', APPROVED: 'مدفوع', REVERSED: 'ملغي' };
 
@@ -65,6 +93,12 @@ export default function PartnerPage() {
   const [disputeReason, setDisputeReason] = useState('');
   const [disputed, setDisputed] = useState<string[]>([]);
   const [disputeMsg, setDisputeMsg] = useState('');
+  const [agentUser, setAgentUser] = useState('');
+  const [agentLevel, setAgentLevel] = useState('');
+  const [agentNote, setAgentNote] = useState('');
+  const [agentMsg, setAgentMsg] = useState('');
+  const [agentBusy, setAgentBusy] = useState(false);
+  const [agreeBusy, setAgreeBusy] = useState(false);
 
   async function submitDispute(entryId: string) {
     setDisputeMsg('');
@@ -76,6 +110,49 @@ export default function PartnerPage() {
       setDisputeMsg('اتقدّم اعتراضك، وهيتراجع من الإدارة.');
     } catch (e) {
       setDisputeMsg(e instanceof ApiClientError ? e.message : 'تعذّر إرسال الاعتراض');
+    }
+  }
+
+  async function acceptTerms() {
+    setAgreeBusy(true);
+    setError('');
+    try {
+      await api('/api/partner', { method: 'POST', json: { action: 'acceptAgreement', agreed: true } });
+      load();
+    } catch (e) {
+      setError(e instanceof ApiClientError ? e.message : 'تعذّر تسجيل الموافقة');
+    } finally {
+      setAgreeBusy(false);
+    }
+  }
+
+  async function createAgent() {
+    setAgentBusy(true);
+    setAgentMsg('');
+    try {
+      const res = await api<{ username: string }>('/api/partner/agents', {
+        method: 'POST',
+        json: { action: 'create', username: agentUser.trim(), level: agentLevel, note: agentNote.trim() || undefined }
+      });
+      setAgentMsg(`اتعمل طلب انضمام لـ @${res.username} — محتاج موافقته على الاتفاقية وموافقة الإدارة.`);
+      setAgentUser('');
+      setAgentNote('');
+      load();
+    } catch (e) {
+      setAgentMsg(e instanceof ApiClientError ? e.message : 'تعذّر إنشاء الوكيل');
+    } finally {
+      setAgentBusy(false);
+    }
+  }
+
+  async function toggleChild(id: string, status: 'SUSPENDED' | 'ACTIVE') {
+    setAgentMsg('');
+    try {
+      await api('/api/partner/agents', { method: 'POST', json: { action: 'status', id, status } });
+      setAgentMsg(status === 'SUSPENDED' ? 'اتوقف الوكيل.' : 'اتفعّل الوكيل.');
+      load();
+    } catch (e) {
+      setAgentMsg(e instanceof ApiClientError ? e.message : 'تعذّر تغيير حالة الوكيل');
     }
   }
 
@@ -256,6 +333,22 @@ export default function PartnerPage() {
             كودك جاهز: <span dir="ltr" className="font-bold text-gold-300">{partner.code}</span>. أول ما الإدارة تفعّل الحساب،
             رابطك وإحصائياتك هتظهر هنا.
           </p>
+          {data?.needsAgreement && (
+            <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+              <p className="text-[11px] font-bold text-white/80">مطلوب موافقتك على اتفاقية الشراكة</p>
+              <ul className="mt-2 max-h-48 space-y-1.5 overflow-y-auto text-[11px] leading-relaxed text-white/60">
+                {AGREEMENT_CLAUSES_AR.map((clause, i) => (
+                  <li key={i} className="flex gap-1.5">
+                    <span className="text-gold-300/70">{i + 1}.</span>
+                    <span>{clause}</span>
+                  </li>
+                ))}
+              </ul>
+              <button className="btn btn-luxe mt-3 h-9 w-full text-[11px]" disabled={agreeBusy} onClick={acceptTerms}>
+                {agreeBusy ? 'جارٍ التسجيل…' : 'أوافق على الاتفاقية'}
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -475,13 +568,80 @@ export default function PartnerPage() {
             <div className="luxe-flat p-5">
               <p className="text-sm font-bold text-white">شبكتي</p>
               <ul className="mt-3 space-y-2">
-                {(data?.downline ?? []).map((d) => (
-                  <li key={d.id} className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2 text-[12px]">
-                    <span className="text-white/80">@{d.username}</span>
-                    <span className="text-white/50">{LEVEL_AR[d.level] ?? d.level} · {STATUS_AR[d.status] ?? d.status}</span>
+                {(data?.network ?? []).map((d) => (
+                  <li key={d.id} className="rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2 text-[12px]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-white/80">@{d.username}</span>
+                      <span className="text-white/50">
+                        {LEVEL_AR[d.level] ?? d.level} · {STATUS_AR[d.status] ?? d.status}
+                      </span>
+                    </div>
+                    {data?.powers?.suspendChildren && (
+                      <button
+                        className="mt-1 text-[11px] text-white/45 underline"
+                        onClick={() => toggleChild(d.id, d.status === 'SUSPENDED' ? 'ACTIVE' : 'SUSPENDED')}
+                      >
+                        {d.status === 'SUSPENDED' ? 'فعّل الوكيل' : 'وقف الوكيل'}
+                      </button>
+                    )}
+                    {d.children.length > 0 && (
+                      <ul className="mt-2 space-y-1 border-r border-white/10 pr-2">
+                        {d.children.map((c) => (
+                          <li key={c.id} className="flex items-center justify-between text-[11px] text-white/55">
+                            <span>@{c.username}</span>
+                            <span>
+                              {LEVEL_AR[c.level] ?? c.level} · {STATUS_AR[c.status] ?? c.status}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </li>
                 ))}
+                {(data?.network ?? []).length === 0 && (
+                  <li className="text-[11px] text-white/45">لسه مفيش وكلاء تحتك.</li>
+                )}
               </ul>
+
+              {(data?.powers?.createLevels ?? []).length > 0 && (
+                <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.02] p-3">
+                  <p className="text-[11px] font-bold text-white/80">ضيف وكيل تحتك</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <input
+                      className="input h-9 flex-1 text-[11px]"
+                      placeholder="اسم المستخدم"
+                      value={agentUser}
+                      onChange={(e) => setAgentUser(e.target.value)}
+                    />
+                    <select className="input h-9 text-[11px]" value={agentLevel} onChange={(e) => setAgentLevel(e.target.value)}>
+                      <option value="">المستوى</option>
+                      {(data?.powers?.createLevels ?? []).map((l) => (
+                        <option key={l} value={l}>
+                          {LEVEL_AR[l] ?? l}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <input
+                    className="input mt-2 h-9 w-full text-[11px]"
+                    placeholder="ملاحظة (اختياري)"
+                    value={agentNote}
+                    maxLength={300}
+                    onChange={(e) => setAgentNote(e.target.value)}
+                  />
+                  <button
+                    className="btn btn-luxe mt-2 h-9 w-full text-[11px]"
+                    disabled={agentBusy || agentUser.trim().length < 3 || !agentLevel}
+                    onClick={createAgent}
+                  >
+                    {agentBusy ? 'جارٍ الإنشاء…' : 'ابعت طلب الانضمام'}
+                  </button>
+                  <p className="mt-1 text-[10px] leading-relaxed text-white/40">
+                    الوكيل بيتعمل بحالة «طلب جديد»: مفيش تفعيل ولا أرباح قبل موافقته على الاتفاقية وموافقة الإدارة.
+                  </p>
+                </div>
+              )}
+              {agentMsg && <p className="mt-2 text-[11px] text-gold-300">{agentMsg}</p>}
             </div>
           )}
 

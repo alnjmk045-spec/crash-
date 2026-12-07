@@ -43,7 +43,8 @@ export const PARTNERS_ENABLED = process.env.PARTNERS_ENABLED !== '0';
 /**
  * The agent network the V4.0 spec adds on top of the program: hierarchy
  * levels, sub-agent creation, agreements and the partner/agent dashboards.
- * Off by default; the screens that read it ship in the same release that
- * gates them, so a half-built screen can never appear to a member.
+ * On unless explicitly turned off with PARTNERS_AGENTS_ENABLED=0, matching
+ * PARTNERS_ENABLED. Creating a sub-agent only files a pending account: it is
+ * never approved by the act of creating it, and the desk still decides.
  */
-export const PARTNER_AGENTS_ENABLED = process.env.PARTNERS_AGENTS_ENABLED === '1';
+export const PARTNER_AGENTS_ENABLED = process.env.PARTNERS_AGENTS_ENABLED !== '0';
