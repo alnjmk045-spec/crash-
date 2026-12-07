@@ -61,6 +61,23 @@ export default function PartnerPage() {
   const [newCode, setNewCode] = useState('');
   const [newLabel, setNewLabel] = useState('');
   const [codeMsg, setCodeMsg] = useState('');
+  const [disputingId, setDisputingId] = useState('');
+  const [disputeReason, setDisputeReason] = useState('');
+  const [disputed, setDisputed] = useState<string[]>([]);
+  const [disputeMsg, setDisputeMsg] = useState('');
+
+  async function submitDispute(entryId: string) {
+    setDisputeMsg('');
+    try {
+      await api('/api/partner/commissions', { method: 'POST', json: { entryId, reason: disputeReason.trim() } });
+      setDisputed((prev) => [...prev, entryId]);
+      setDisputingId('');
+      setDisputeReason('');
+      setDisputeMsg('اتقدّم اعتراضك، وهيتراجع من الإدارة.');
+    } catch (e) {
+      setDisputeMsg(e instanceof ApiClientError ? e.message : 'تعذّر إرسال الاعتراض');
+    }
+  }
 
   function load() {
     api<Payload>('/api/partner')
@@ -395,17 +412,63 @@ export default function PartnerPage() {
             {(data?.commissions ?? []).length === 0 && <p className="mt-2 text-xs text-white/50">لسه مفيش عمولات. أول ما أعضاؤك يكسبوا نقاط، هتظهر هنا.</p>}
             <ul className="mt-3 space-y-2">
               {(data?.commissions ?? []).map((c) => (
-                <li key={c.id} className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2 text-[12px]">
-                  <span className="text-white/70">
-                    مستوى {c.level} · {pts(c.amountPoints)} نقطة
-                    <span className="ml-1 text-white/35">({(c.rateBps / 100).toFixed(0)}% من {pts(c.basisPoints)})</span>
-                  </span>
-                  <span className={c.status === 'APPROVED' ? 'text-emerald-300' : c.status === 'REVERSED' ? 'text-white/35' : 'text-gold-300'}>
-                    {COMM_STATUS_AR[c.status]}
-                  </span>
+                <li key={c.id} className="rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2 text-[12px]">
+                  <div className="flex items-center justify-between">
+                    <span className="text-white/70">
+                      مستوى {c.level} · {pts(c.amountPoints)} نقطة
+                      <span className="ml-1 text-white/35">({(c.rateBps / 100).toFixed(0)}% من {pts(c.basisPoints)})</span>
+                    </span>
+                    <span className={c.status === 'APPROVED' ? 'text-emerald-300' : c.status === 'REVERSED' ? 'text-white/35' : 'text-gold-300'}>
+                      {COMM_STATUS_AR[c.status]}
+                    </span>
+                  </div>
+                  {c.status === 'PENDING' &&
+                    (disputed.includes(c.id) ? (
+                      <p className="mt-1 text-[11px] text-gold-300">اعتراضك تحت المراجعة.</p>
+                    ) : disputingId === c.id ? (
+                      <div className="mt-2">
+                        <textarea
+                          className="input min-h-[64px] w-full text-[11px]"
+                          maxLength={500}
+                          placeholder="اكتب سبب الاعتراض (٥ حروف على الأقل)"
+                          value={disputeReason}
+                          onChange={(e) => setDisputeReason(e.target.value)}
+                        />
+                        <div className="mt-1 flex gap-1">
+                          <button
+                            className="btn btn-luxe h-7 px-2 text-[11px]"
+                            disabled={disputeReason.trim().length < 5}
+                            onClick={() => submitDispute(c.id)}
+                          >
+                            ابعت
+                          </button>
+                          <button
+                            className="btn btn-ghost h-7 px-2 text-[11px]"
+                            onClick={() => {
+                              setDisputingId('');
+                              setDisputeReason('');
+                            }}
+                          >
+                            إلغاء
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        className="mt-1 text-[11px] text-white/45 underline"
+                        onClick={() => {
+                          setDisputingId(c.id);
+                          setDisputeReason('');
+                          setDisputeMsg('');
+                        }}
+                      >
+                        اعترض على العمولة
+                      </button>
+                    ))}
                 </li>
               ))}
             </ul>
+            {disputeMsg && <p className="mt-2 text-[11px] text-gold-300">{disputeMsg}</p>}
           </div>
 
           {(data?.downline ?? []).length > 0 && (

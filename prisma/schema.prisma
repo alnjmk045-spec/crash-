@@ -3558,6 +3558,7 @@ model Partner {
   commissions CommissionEntry[]
   agreements  PartnerAgreement[]
   inviteCodes PartnerInviteCode[]
+  commissionRule PartnerCommissionRule?
 
   @@index([parentId, status])
   @@index([status, createdAt])
@@ -3626,11 +3627,53 @@ model CommissionEntry {
   createdAt    DateTime         @default(now())
   approvedAt   DateTime?
 
-  partner Partner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  partner  Partner             @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  disputes CommissionDispute[]
 
   @@index([partnerId, status, createdAt])
   @@index([sourceUserId])
   @@index([status, createdAt])
+}
+
+/// A partner's own commission terms. Missing row = the program defaults in
+/// src/lib/partners.ts. Rates are basis points per level, highest level first,
+/// and an empty list means "use the defaults" for that partner.
+model PartnerCommissionRule {
+  id               String   @id @default(cuid())
+  partnerId        String   @unique
+  ratesBps         Int[]    @default([])
+  monthlyCapPoints Int?
+  note             String?
+  updatedById      String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  partner Partner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+}
+
+enum CommissionDisputeStatus {
+  OPEN
+  RESOLVED
+  REJECTED
+}
+
+/// A partner contesting one commission row. Kept after the decision, so a
+/// dispute has a history instead of only a current state.
+model CommissionDispute {
+  id             String                 @id @default(cuid())
+  entryId        String
+  openedById     String
+  reason         String
+  status         CommissionDisputeStatus @default(OPEN)
+  resolvedById   String?
+  resolvedAt     DateTime?
+  resolutionNote String?
+  createdAt      DateTime               @default(now())
+
+  entry CommissionEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([entryId])
 }
 
 enum PartnerApplicationStatus {

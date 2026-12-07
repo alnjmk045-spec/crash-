@@ -42,6 +42,24 @@ type ApplicationRow = {
   applicant: { id: string; username: string; email: string; pointsBalance: number; createdAt: string };
 };
 
+type DisputeRow = {
+  id: string;
+  reason: string;
+  createdAt: string;
+  entry: { id: string; amountPoints: number; level: number; status: 'PENDING' | 'APPROVED' | 'REVERSED'; partnerCode: string; partner: string };
+};
+
+type RuleRow = {
+  id: string;
+  partnerId: string;
+  partnerCode: string;
+  partner: string;
+  ratesBps: number[];
+  monthlyCapPoints: number | null;
+  note: string | null;
+  updatedAt: string;
+};
+
 type CommissionRow = {
   id: string;
   partner: string;
@@ -64,12 +82,18 @@ const pts = (n: number) => n.toLocaleString('en-US');
 export default function AdminPartnersPage() {
   const [tab, setTab] = useState<'applications' | 'partners' | 'commissions'>('applications');
   const [level, setLevel] = useState<'AGENT' | 'MANAGER' | 'DIRECTOR'>('AGENT');
+  const [disputeNote, setDisputeNote] = useState('');
+  const [rulePartnerId, setRulePartnerId] = useState('');
+  const [ruleRates, setRuleRates] = useState(['10', '3', '1']);
+  const [ruleCap, setRuleCap] = useState('');
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
 
   const partners = useAdminData<{ totals: Totals; items: PartnerRow[]; applications: ApplicationRow[] }>('/api/admin/partners');
-  const commissions = useAdminData<{ totals: Totals; items: CommissionRow[] }>('/api/admin/commissions');
+  const commissions = useAdminData<{ totals: Totals; items: CommissionRow[]; disputes: DisputeRow[]; rules: RuleRow[] }>(
+    '/api/admin/commissions'
+  );
 
   async function act(partnerId: string, action: 'approve' | 'suspend' | 'activate', level?: PartnerRow['level']) {
     setMsg('');
@@ -94,6 +118,43 @@ export default function AdminPartnersPage() {
       partners.reload();
     } catch (e) {
       setErr(e instanceof ApiClientError ? e.message : 'فشل قرار الطلب');
+    }
+  }
+
+  async function resolveDisputeAction(id: string, decision: 'RESOLVED' | 'REJECTED') {
+    setMsg('');
+    setErr('');
+    try {
+      await api('/api/admin/commissions', {
+        method: 'POST',
+        json: { action: 'resolveDispute', id, decision, note: disputeNote || undefined }
+      });
+      setMsg(decision === 'RESOLVED' ? 'اتقبل الاعتراض واتلغت العمولة.' : 'اترفض الاعتراض.');
+      setDisputeNote('');
+      commissions.reload();
+    } catch (e) {
+      setErr(e instanceof ApiClientError ? e.message : 'فشل قرار الاعتراض');
+    }
+  }
+
+  async function saveRule(e: React.FormEvent) {
+    e.preventDefault();
+    setMsg('');
+    setErr('');
+    try {
+      await api('/api/admin/commissions', {
+        method: 'POST',
+        json: {
+          action: 'setRule',
+          partnerId: rulePartnerId,
+          ratesBps: ruleRates.map((r) => Math.round(Number(r || '0') * 100)),
+          monthlyCapPoints: ruleCap ? Number(ruleCap) : undefined
+        }
+      });
+      setMsg('اتحفظت قاعدة العمولة.');
+      commissions.reload();
+    } catch (err) {
+      setErr(err instanceof ApiClientError ? err.message : 'فشل حفظ القاعدة');
     }
   }
 
@@ -301,6 +362,106 @@ export default function AdminPartnersPage() {
 
       {tab === 'commissions' && (
         <>
+          <Panel>
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-bold text-white">اعتراضات مفتوحة ({commissions.data?.disputes.length ?? 0})</p>
+              <input
+                className="input h-8 w-40 text-[11px]"
+                placeholder="ملاحظة القرار (اختياري)"
+                value={disputeNote}
+                onChange={(e) => setDisputeNote(e.target.value)}
+                maxLength={200}
+              />
+            </div>
+            {(commissions.data?.disputes.length ?? 0) === 0 && (
+              <p className="mt-2 text-[11px] text-white/45">مفيش اعتراضات مفتوحة.</p>
+            )}
+            <ul className="mt-2 space-y-2">
+              {(commissions.data?.disputes ?? []).map((d) => (
+                <li key={d.id} className="rounded-xl border border-white/10 bg-white/[0.02] p-3 text-[12px]">
+                  <p className="text-white/80">
+                    @{d.entry.partner} · <span dir="ltr">{d.entry.partnerCode}</span> · مستوى {d.entry.level} ·{' '}
+                    <span className="text-gold-300">{pts(d.entry.amountPoints)} نقطة</span> · {COMM_AR[d.entry.status]}
+                  </p>
+                  <p className="mt-1 text-white/55">{d.reason}</p>
+                  <div className="mt-2 flex gap-1">
+                    <button className="btn-luxe h-7 px-2 text-[11px]" onClick={() => resolveDisputeAction(d.id, 'RESOLVED')}>
+                      قبول الاعتراض (إلغاء العمولة)
+                    </button>
+                    <button className="btn btn-ghost h-7 px-2 text-[11px]" onClick={() => resolveDisputeAction(d.id, 'REJECTED')}>
+                      رفض الاعتراض
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+
+          <Panel>
+            <p className="text-sm font-bold text-white">قواعد عمولة خاصة</p>
+            <p className="mt-1 text-[11px] text-white/45">
+              نسب لكل مستوى بالنسبة المئوية، وسقف شهري اختياري. من غير قاعدة، الشريك على نسب البرنامج 10% / 3% / 1%.
+            </p>
+            {(commissions.data?.rules.length ?? 0) > 0 && (
+              <ul className="mt-2 space-y-1">
+                {(commissions.data?.rules ?? []).map((r) => (
+                  <li key={r.id} className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.02] px-3 py-1.5 text-[11px]">
+                    <span>
+                      @{r.partner} <span dir="ltr" className="text-white/40">{r.partnerCode}</span>
+                    </span>
+                    <span className="text-white/70">
+                      {(r.ratesBps.length ? r.ratesBps : []).map((b) => `${(b / 100).toFixed(0)}%`).join(' / ') || 'افتراضي'}
+                      {r.monthlyCapPoints ? ` · سقف ${pts(r.monthlyCapPoints)}` : ''}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={saveRule}>
+              <label className="text-[11px] text-white/50">
+                الشريك
+                <select
+                  className="input mt-1 block h-8 text-[11px]"
+                  value={rulePartnerId}
+                  onChange={(e) => setRulePartnerId(e.target.value)}
+                >
+                  <option value="">اختار</option>
+                  {(partners.data?.items ?? []).map((p) => (
+                    <option key={p.id} value={p.id}>
+                      @{p.user.username} · {p.code}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {[0, 1, 2].map((i) => (
+                <label key={i} className="text-[11px] text-white/50">
+                  مستوى {i + 1} %
+                  <input
+                    className="input mt-1 block h-8 w-16 text-[11px]"
+                    type="number"
+                    min={0}
+                    max={50}
+                    value={ruleRates[i]}
+                    onChange={(e) => setRuleRates((prev) => prev.map((v, idx) => (idx === i ? e.target.value : v)))}
+                  />
+                </label>
+              ))}
+              <label className="text-[11px] text-white/50">
+                سقف شهري (نقطة)
+                <input
+                  className="input mt-1 block h-8 w-24 text-[11px]"
+                  type="number"
+                  min={0}
+                  value={ruleCap}
+                  onChange={(e) => setRuleCap(e.target.value)}
+                />
+              </label>
+              <button className="btn-luxe h-8 px-3 text-[11px]" disabled={!rulePartnerId}>
+                احفظ القاعدة
+              </button>
+            </form>
+          </Panel>
+
           <div className="flex flex-wrap gap-2">
             <button className="btn btn-ghost h-8 px-3 text-xs" onClick={accrue}>احسب عمولات آخر ٧ أيام</button>
             <button className="btn btn-luxe h-8 px-3 text-xs" disabled={selected.length === 0} onClick={approve}>

@@ -3,6 +3,7 @@ import { prisma } from './db';
 import { ApiError } from './http';
 import { awardPoints } from './points';
 import { ensureReferralCode } from './referral';
+import { effectiveTerms } from './partner/rates';
 
 /**
  * Partner and agent program.
@@ -266,6 +267,12 @@ export async function accrueCommissions(input: { hours?: number; limit?: number 
   const capPoints = Number(capRow?.value ?? NaN);
   const monthlyCap = Number.isFinite(capPoints) && capPoints > 0 ? capPoints : DEFAULT_MONTHLY_CAP_POINTS;
 
+  // Per-partner terms, if any partner in the network carries their own rule.
+  const rules = await prisma.partnerCommissionRule
+    .findMany({ select: { partnerId: true, ratesBps: true, monthlyCapPoints: true } })
+    .catch(() => []);
+  const ruleByPartner = new Map(rules.map((rule) => [rule.partnerId, rule]));
+
   const monthStart = new Date();
   monthStart.setDate(1);
   monthStart.setHours(0, 0, 0, 0);
@@ -316,8 +323,10 @@ export async function accrueCommissions(input: { hours?: number; limit?: number 
     let currentId: string | null = direct.id;
     for (let level = 1; level <= MAX_COMMISSION_LEVELS && currentId; level++) {
       const partnerId: string = currentId;
-      const rateBps = rates[level - 1] ?? 0;
-      const allowance = remainingMonthlyAllowance(accruedThisMonth.get(partnerId) ?? 0, monthlyCap);
+      // A partner's own rule wins over the program defaults, level by level.
+      const terms = effectiveTerms({ rates, monthlyCap }, ruleByPartner.get(partnerId) ?? null);
+      const rateBps = terms.rates[level - 1] ?? 0;
+      const allowance = remainingMonthlyAllowance(accruedThisMonth.get(partnerId) ?? 0, terms.monthlyCap);
       const amountPoints = capCommission(commissionPoints(earning.amount, rateBps), allowance);
       if (amountPoints >= MIN_COMMISSION_POINTS) {
         accruedThisMonth.set(partnerId, (accruedThisMonth.get(partnerId) ?? 0) + amountPoints);
