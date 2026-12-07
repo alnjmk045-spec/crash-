@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { Ratio } from '@/components/Ratio';
 import Link from 'next/link';
 import { api, ApiClientError } from '@/lib/client';
 import type { ScreenPayload, Metric, TableBlock, SeriesBlock } from '@/lib/command/types';
@@ -114,7 +115,7 @@ export function Table({ table }: { table: TableBlock }) {
         <h3 className="text-sm font-semibold text-white/90">{table.title}</h3>
         <div className="flex items-center gap-2">
           <span className="text-[10px] text-white/55" dir="ltr">
-            {rows.length}/{table.rows.length}
+            <Ratio a={rows.length} b={table.rows.length} />
           </span>
           {table.rows.length > 6 && (
             <input

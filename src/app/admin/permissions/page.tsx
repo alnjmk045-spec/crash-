@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { Ratio } from '@/components/Ratio';
 import { useMemo, useState } from 'react';
 import { AdminHeading, Badge, Panel, State, useAdminData } from '@/components/admin/AdminUI';
 
@@ -117,7 +118,7 @@ export default function AdminPermissionsPage() {
                       <Badge tone="amber">لا أحد</Badge>
                     ) : (
                       <span dir="ltr" className="text-xs text-white/70">
-                        {r.activeHolders}/{r.holders}
+                        <Ratio a={r.activeHolders} b={r.holders} />
                       </span>
                     )}
                   </td>

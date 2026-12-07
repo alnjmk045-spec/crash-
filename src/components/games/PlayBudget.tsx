@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Ratio } from '@/components/Ratio';
 import { api } from '@/lib/client';
 
 type Payload = {
@@ -49,7 +50,7 @@ export function PlayBudget() {
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] text-white/45">وقت اللعب النهاردة</span>
         <span className="tabular-nums text-[11px] text-white/60">
-          {w.playedMinutes} / {w.limitMinutes} دقيقة
+          <Ratio a={w.playedMinutes} b={w.limitMinutes} /> دقيقة
         </span>
       </div>
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">

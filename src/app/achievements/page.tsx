@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Ratio } from '@/components/Ratio';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
@@ -63,7 +64,7 @@ export default async function AchievementsPage() {
                   <div className="h-full rounded-full bg-gold-500" style={{ width: `${a.percent}%` }} />
                 </div>
                 <p className="muted text-[10px]">
-                  {a.current}/{a.target}
+                  <Ratio a={a.current} b={a.target} />
                   {a.points > 0 ? ` · ${a.points} ${lang === 'ar' ? 'نقطة' : 'points'}` : ''}
                 </p>
               </div>

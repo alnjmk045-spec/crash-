@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { Ratio } from '@/components/Ratio';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiClientError } from '@/lib/client';
 import { ENGINE_ASPECT, ENGINE_PAD, type EngineName, type Input } from '@/lib/arcade';
@@ -287,7 +288,7 @@ export function ArcadePlayer({ game }: { game: ArcadeGameInfo }) {
               {game.titleAr}
             </span>
             <span className="rounded-full bg-gold-500/15 px-3 py-1 text-sm font-black text-gold-200 backdrop-blur">
-              {score} / {game.maxScore}
+              <Ratio a={score} b={game.maxScore} />
             </span>
           </div>
         )}

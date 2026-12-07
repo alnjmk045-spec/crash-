@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Ratio } from '@/components/Ratio';
 import { AdminHeading, Panel, State, Badge, Th, Td, useAdminData } from '@/components/admin/AdminUI';
 import { api, ApiClientError } from '@/lib/client';
 
@@ -539,7 +540,7 @@ export default function AutoPilotPage() {
                         {r.trigger.label}
                         <span className="muted">
                           {' '}
-                          ({r.trigger.count}/{r.trigger.threshold} خلال {r.trigger.windowHours}س)
+                          (<Ratio a={r.trigger.count} b={r.trigger.threshold} /> خلال {r.trigger.windowHours}س)
                         </span>
                         {r.trigger.alreadyFired && <Badge tone="muted">أُطلقت</Badge>}
                       </span>

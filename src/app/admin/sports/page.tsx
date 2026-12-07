@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Isolate, Ratio } from '@/components/Ratio';
 import { useAdminData, AdminHeading, Panel, State, Badge, Th, Td } from '@/components/admin/AdminUI';
 import { api, fmt, ago, ApiClientError } from '@/lib/client';
 import { SPORTS_ENABLED } from '@/lib/feature-flags';
@@ -90,7 +91,7 @@ export default function AdminSports() {
                   <Td className="text-xs">{e.leagueAr || e.league}</Td>
                   <Td className="text-xs text-gray-500">{ago(e.startsAt)}</Td>
                   <Td className="font-mono text-xs">
-                    {e.oddsHome} / {e.oddsDraw} / {e.oddsAway}
+                    <Isolate>{e.oddsHome} / {e.oddsDraw} / {e.oddsAway}</Isolate>
                   </Td>
                   <Td>{e.homeScore === null ? '—' : `${e.homeScore} - ${e.awayScore}`}</Td>
                   <Td>

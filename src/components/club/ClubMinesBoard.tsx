@@ -1,6 +1,7 @@
 'use client';
 
 import { money } from '@/lib/client';
+import { Ratio } from '@/components/Ratio';
 import { MINES_CELLS } from '@/lib/club/mines';
 
 /**
@@ -65,7 +66,7 @@ export function ClubMinesBoard({ round, currency, busy, lang, canStart, onStart,
         <span className="club-mines-meta">
           {round ? round.mines : 3} {ar ? 'ألغام' : 'mines'} ·{' '}
           <bdi dir="ltr">
-            {revealed.length}/{safe}
+            <Ratio a={revealed.length} b={safe} />
           </bdi>{' '}
           {ar ? 'مفتوح' : 'open'}
         </span>

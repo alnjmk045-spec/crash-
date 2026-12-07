@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { Ratio } from '@/components/Ratio';
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiClientError } from '@/lib/client';
 import { cn } from '@/lib/utils';
@@ -172,7 +173,7 @@ function QuizGame({
     <div className="panel mx-auto max-w-xl p-6">
       <div className="mb-4 flex items-center justify-between text-xs text-white/50">
         <span>
-          سؤال {idx + 1} / {questions.length}
+          سؤال <Ratio a={idx + 1} b={questions.length} />
         </span>
         <span className="chip-gold text-[10px]">{config.timeLimitSec ? `${config.timeLimitSec}s` : 'ذكاء'}</span>
       </div>
@@ -274,7 +275,7 @@ function MemoryGame({
   return (
     <div className="panel mx-auto max-w-xl p-5">
       <div className="mb-3 flex items-center justify-between text-xs text-white/50">
-        <span>أزواج: {matched.length / 2} / {pairs}</span>
+        <span>أزواج: <Ratio a={matched.length / 2} b={pairs} /></span>
         <span>محاولات: {moves}</span>
       </div>
       <div className="grid grid-cols-4 gap-2">
@@ -377,7 +378,7 @@ function ReactionGame({
 
   return (
     <div className="panel mx-auto max-w-md p-6 text-center">
-      <p className="text-xs text-white/50">الجولة {Math.min(round + 1, rounds)} / {rounds}</p>
+      <p className="text-xs text-white/50">الجولة <Ratio a={Math.min(round + 1, rounds)} b={rounds} /></p>
       <button
         onClick={state === 'idle' ? () => void begin() : () => void hit()}
         className={cn(

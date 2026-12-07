@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Ratio } from '@/components/Ratio';
 import { api, ApiClientError } from '@/lib/client';
 
 export function useAdminData<T>(path: string) {
@@ -128,7 +129,7 @@ export function Pager({ page, pages, setPage }: { page: number; pages: number; s
   return (
     <div className="mt-3 flex items-center justify-center gap-2 text-xs">
       <button type="button" className="btn btn-ghost h-8 px-3" disabled={page === 0} onClick={() => setPage(page - 1)}>السابق</button>
-      <span className="text-white/50">{page + 1} / {pages}</span>
+      <span className="text-white/50"><Ratio a={page + 1} b={pages} /></span>
       <button type="button" className="btn btn-ghost h-8 px-3" disabled={page >= pages - 1} onClick={() => setPage(page + 1)}>التالي</button>
     </div>
   );
