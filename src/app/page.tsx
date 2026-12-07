@@ -96,37 +96,24 @@ export default async function HomePage() {
         <div className="relative grid gap-10 lg:grid-cols-[1.35fr_1fr] lg:items-center">
           <div>
             <span className="eyebrow">{c.badge}</span>
-            <h1 className="display-xl mt-4">
+            <h1 className="display-xl fx-hero-title mt-4">
               {c.titleLead} <span className="gold-text">{c.titleGold}</span>
             </h1>
             <p className="lede mt-5 max-w-xl">{c.sub}</p>
 
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Link href={me ? '/shorts' : '/register'} className="btn-luxe">
+            <div className="mt-7">
+              <Link href={me ? '/shorts' : '/register'} className="btn-luxe fx-hero-cta">
                 {me ? c.ctaPrimary : c.ctaJoin}
               </Link>
-              {!me && (
-                <Link href="/login" className="btn-outline">
-                  {c.ctaLogin}
-                </Link>
-              )}
-              <Link href="/games" className="btn-outline">
-                {c.ctaGames}
-              </Link>
-              <Link href="/download" className="btn-outline">
-                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14" />
-                </svg>
-                {c.ctaApp}
-              </Link>
-              {me && (
-                <Link href="/upload" className="btn-outline">
-                  {c.ctaUpload}
-                </Link>
-              )}
+              <div className="fx-hero-links">
+                {!me && <Link href="/login">{c.ctaLogin}</Link>}
+                <Link href="/games">{c.ctaGames}</Link>
+                <Link href="/download">{c.ctaApp}</Link>
+                {me && <Link href="/upload">{c.ctaUpload}</Link>}
+              </div>
             </div>
 
-            <div className="mt-8 grid grid-cols-4 gap-2 sm:gap-3">
+            <div className="fx-goldband mt-8">
               {[
                 [fmt(isOwner ? realUsers : usersCount), c.sUsers],
                 [fmt(isOwner ? realVideos : videosCount), c.sVideos],
@@ -364,6 +351,7 @@ function MoneyDoors({ lang }: { lang: Lang }) {
           { href: '/premium', label: 'بريميوم', note: 'باقة شهرية بمزايا مفتوحة', tag: 'شهري', icon: ICON.vip },
           { href: '/partner', label: 'الشركاء', note: 'نسبة من نقاط كل عضو تجيبه', tag: 'عمولة', icon: ICON.invite },
           { href: '/clubs', label: 'النوادي', note: 'اشترك في نادي أو افتح ناديك', tag: 'بالنقاط', icon: ICON.casino },
+          { href: '/boost', label: 'بوست الترند', note: 'فيديوهاتك تطلع فوق أسرع', tag: 'بالنقاط', icon: ICON.shorts },
           { href: '/verify', label: 'التوثيق', note: 'الشارة الزرقاء جنب اسمك', tag: 'مرة واحدة', icon: ICON.support },
           { href: '/advertise', label: 'أعلن معانا', note: 'براندك على المنصة', tag: 'للشركات', icon: ICON.ads }
         ]
@@ -372,6 +360,7 @@ function MoneyDoors({ lang }: { lang: Lang }) {
           { href: '/premium', label: 'Premium', note: 'A monthly plan that opens perks', tag: 'Monthly', icon: ICON.vip },
           { href: '/partner', label: 'Partners', note: 'A cut of every member you bring', tag: 'Commission', icon: ICON.invite },
           { href: '/clubs', label: 'Clubs', note: 'Join a club or open your own', tag: 'Points', icon: ICON.casino },
+          { href: '/boost', label: 'Boost', note: 'Your videos climb the rail faster', tag: 'Points', icon: ICON.shorts },
           { href: '/verify', label: 'Verified', note: 'The blue badge next to your name', tag: 'One time', icon: ICON.support },
           { href: '/advertise', label: 'Advertise', note: 'Your brand on the platform', tag: 'Business', icon: ICON.ads }
         ];

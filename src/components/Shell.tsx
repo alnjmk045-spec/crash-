@@ -278,6 +278,7 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
       { href: '/partner', label: lang === 'ar' ? 'برنامج الشركاء' : 'Partner program', group: shortcuts, icon: ICON.crown },
       { href: '/clubs', label: lang === 'ar' ? 'النوادي' : 'Clubs', group: shortcuts, icon: ICON.crown },
       { href: '/verify', label: lang === 'ar' ? 'التوثيق' : 'Get verified', group: shortcuts, icon: ICON.crown },
+      { href: '/boost', label: lang === 'ar' ? 'بوست الترند' : 'Boost', group: shortcuts, icon: ICON.crown },
       { href: '/contest', label: t.contest, group: shortcuts, icon: ICON.crown },
       ...(isStaff ? [{ href: '/admin', label: t.admin, group: shortcuts, icon: ICON.gear }] : [])
     ];

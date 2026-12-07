@@ -100,6 +100,20 @@ export default function ClubsPage() {
         </section>
       )}
 
+      {(() => {
+        // The house club: pinned above the list so it is never buried.
+        const gold = (groups ?? []).find((g) => g.slug === 'fortress-golden-club');
+        if (!gold) return null;
+        return (
+          <Link href="/clubs/fortress-golden-club" className="door">
+            <span className="door__tag">النادي الذهبي</span>
+            <span className="door__icon">♛</span>
+            <span className="door__label">{gold.name}</span>
+            <span className="door__note">نادي فورتريس الرسمي - اشترك بالنقاط وادخل معانا.</span>
+          </Link>
+        );
+      })()}
+
       <div className="flex items-center justify-between">
         <p className="muted text-xs">{groups ? `${groups.length} نادي` : 'بيتحمّل…'}</p>
         {signedIn ? (

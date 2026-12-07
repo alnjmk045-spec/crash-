@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, ApiClientError } from '@/lib/client';
+import { PageHero } from '@/components/PageHero';
 
 type Option = { hours: number; points: number };
 type Payload = {
@@ -62,14 +63,11 @@ export default function BoostPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5 py-6">
-      <header>
-        <p className="eyebrow">بوست</p>
-        <h1 className="display-lg mt-2 !text-2xl">بوست الترند</h1>
-        <p className="lede mt-2">
-          خلّي حسابك يبان أكتر في الترند لمدة محددة. البوست بيزوّد وزنك {data?.weight ?? 3} أضعاف،
-          وبالنقاط بس.
-        </p>
-      </header>
+      <PageHero
+        kicker="بوست"
+        title="بوست الترند"
+        sub={`خلّي حسابك يبان أكتر في الترند لمدة محددة. البوست بيزوّد وزنك ${data?.weight ?? 3} أضعاف، وبالنقاط بس.`}
+      />
 
       {err && <div className="panel border-red-500/40 p-3 text-sm text-red-300">{err}</div>}
       {msg && <div className="panel border-emerald-500/40 p-3 text-sm text-emerald-300">{msg}</div>}
