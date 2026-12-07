@@ -327,6 +327,13 @@ export default function AdminPartnersPage() {
       )}
 
       {tab === 'partners' && (
+        <div className="flex justify-end">
+          <a className="btn btn-ghost h-7 px-2 text-[11px]" href="/api/admin/partners/report">
+            تصدير CSV
+          </a>
+        </div>
+      )}
+      {tab === 'partners' && (
         <Panel>
           <State loading={partners.loading} error={partners.error} empty={partners.data?.items.length === 0} />
           {partners.data && partners.data.items.length > 0 && (

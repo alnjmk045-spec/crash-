@@ -17,6 +17,7 @@ type NetworkNode = {
   status: string;
   createdAt: string;
   children: NetworkNode[];
+  stats?: { clicks: number; signups: number; pendingPoints: number; paidPoints: number } | null;
 };
 
 type Commission = {
@@ -663,6 +664,15 @@ export default function PartnerPage() {
                         {LEVEL_AR[d.level] ?? d.level} · {STATUS_AR[d.status] ?? d.status}
                       </span>
                     </div>
+                    {data?.powers?.viewChildStats && (
+                      <p className="mt-1 text-[10px] text-white/40">
+                        {d.stats
+                          ? `${pts(d.stats.clicks)} زيارة · ${pts(d.stats.signups)} تسجيل · ${pts(
+                              d.stats.pendingPoints + d.stats.paidPoints
+                            )} نقطة`
+                          : 'لسه مفيش أرقام'}
+                      </p>
+                    )}
                     {data?.powers?.suspendChildren && (
                       <button
                         className="mt-1 text-[11px] text-white/45 underline"

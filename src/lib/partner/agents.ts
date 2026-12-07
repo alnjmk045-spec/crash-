@@ -63,6 +63,7 @@ export type NetworkNode = {
   status: PartnerStatus;
   createdAt: Date;
   children: NetworkNode[];
+  stats?: ChildStats | null;
 };
 
 /** The tree below a partner, at most the payable depth. */
@@ -86,6 +87,69 @@ export async function networkFor(partnerId: string): Promise<NetworkNode[]> {
     });
   }
   return nodes;
+}
+
+export type ChildStats = { clicks: number; signups: number; pendingPoints: number; paidPoints: number };
+
+/**
+ * Numbers for every partner in a tree: clicks, signups, and what each of them
+ * has earned. One query per measure for the whole tree, not per row.
+ */
+export async function statsForPartners(partnerIds: string[]): Promise<Map<string, ChildStats>> {
+  const out = new Map<string, ChildStats>();
+  if (partnerIds.length === 0) return out;
+  const [clicks, signups, sums] = await Promise.all([
+    prisma.partnerClick.groupBy({
+      by: ['partnerId'],
+      where: { partnerId: { in: partnerIds } },
+      _count: { _all: true }
+    }),
+    prisma.partnerClick.groupBy({
+      by: ['partnerId'],
+      where: { partnerId: { in: partnerIds }, convertedUserId: { not: null } },
+      _count: { _all: true }
+    }),
+    prisma.commissionEntry.groupBy({
+      by: ['partnerId', 'status'],
+      where: { partnerId: { in: partnerIds } },
+      _sum: { amountPoints: true }
+    })
+  ]);
+  for (const id of partnerIds) out.set(id, { clicks: 0, signups: 0, pendingPoints: 0, paidPoints: 0 });
+  for (const row of clicks) {
+    const cur = out.get(row.partnerId);
+    if (cur) cur.clicks = row._count._all;
+  }
+  for (const row of signups) {
+    const cur = out.get(row.partnerId);
+    if (cur) cur.signups = row._count._all;
+  }
+  for (const row of sums) {
+    const cur = out.get(row.partnerId);
+    if (!cur) continue;
+    const amount = row._sum.amountPoints ?? 0;
+    if (row.status === 'PENDING') cur.pendingPoints += amount;
+    if (row.status === 'APPROVED') cur.paidPoints += amount;
+  }
+  return out;
+}
+
+/** Every id in a tree, for one stats query. */
+function treeIds(nodes: NetworkNode[]): string[] {
+  const ids: string[] = [];
+  for (const node of nodes) {
+    ids.push(node.id, ...treeIds(node.children));
+  }
+  return ids;
+}
+
+/** The tree with each node carrying its own numbers. */
+export async function networkWithStats(partnerId: string): Promise<NetworkNode[]> {
+  const nodes = await networkFor(partnerId);
+  const stats = await statsForPartners(treeIds(nodes));
+  const apply = (list: NetworkNode[]): NetworkNode[] =>
+    list.map((node) => ({ ...node, stats: stats.get(node.id) ?? null, children: apply(node.children) }));
+  return apply(nodes);
 }
 
 /** What the signed-in partner may do, for the partner page. */

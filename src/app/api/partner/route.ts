@@ -7,7 +7,7 @@ import { audit } from '@/lib/audit';
 import { getEntitlements } from '@/lib/entitlements';
 import { partnerChain, partnerForUser, partnerStats } from '@/lib/partners';
 import { latestApplicationFor, submitApplication } from '@/lib/partner/applications';
-import { acceptAgreement, agentPowersFor, networkFor } from '@/lib/partner/agents';
+import { acceptAgreement, agentPowersFor, networkWithStats } from '@/lib/partner/agents';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -68,7 +68,7 @@ export async function GET() {
         take: 50,
         include: { user: { select: { username: true } } }
       }),
-      networkFor(partner.id),
+      networkWithStats(partner.id),
       agentPowersFor(partner.id)
     ]);
 
