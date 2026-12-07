@@ -61,7 +61,10 @@ export type EngineName =
   | 'connect4'
   | 'minesweeper'
   | 'penalty'
-  | 'sudoku';
+  | 'sudoku'
+  | 'catch'
+  | 'math'
+  | 'colour';
 
 export const ENGINE_LABEL: Record<EngineName, { ar: string; en: string }> = {
   runner: { ar: 'عدّاء النيون', en: 'Neon Runner' },
@@ -83,7 +86,10 @@ export const ENGINE_LABEL: Record<EngineName, { ar: string; en: string }> = {
   connect4: { ar: 'أربعة في صف', en: 'Four in a Row' },
   minesweeper: { ar: 'حقل الألغام', en: 'Gold Mines' },
   penalty: { ar: 'ركلات الترجيح', en: 'Gold Penalty' },
-  sudoku: { ar: 'سودوكو', en: 'Gold Sudoku' }
+  sudoku: { ar: 'سودوكو', en: 'Gold Sudoku' },
+  catch: { ar: 'جمع الذهب', en: 'Gold Catch' },
+  math: { ar: 'سباق الحساب', en: 'Math Sprint' },
+  colour: { ar: 'طابق اللون', en: 'Colour Match' }
 };
 
 /**
@@ -111,7 +117,10 @@ export const ENGINE_PAD: Record<EngineName, 'dpad' | 'tap'> = {
   connect4: 'tap',
   minesweeper: 'tap',
   penalty: 'tap',
-  sudoku: 'tap'
+  sudoku: 'tap',
+  catch: 'dpad',
+  math: 'tap',
+  colour: 'tap'
 };
 
 /** Canvas height as a multiple of its width, per game shape. */
@@ -135,7 +144,10 @@ export const ENGINE_ASPECT: Record<EngineName, number> = {
   connect4: 0.9,
   minesweeper: 1.2,
   penalty: 1.0,
-  sudoku: 1.25
+  sudoku: 1.25,
+  catch: 1.1,
+  math: 1.05,
+  colour: 1.15
 };
 
 // ---------------------------------------------------------------------------

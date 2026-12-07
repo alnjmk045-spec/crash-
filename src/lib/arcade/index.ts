@@ -19,6 +19,9 @@ import { createConnect4 } from './connect4';
 import { createMinesweeper } from './minesweeper';
 import { createPenalty } from './penalty';
 import { createSudoku } from './sudoku';
+import { createCatch } from './catch';
+import { createMath } from './math';
+import { createColour } from './colour';
 
 export const ENGINES: Record<EngineName, () => ArcadeGame> = {
   runner: createRunner,
@@ -40,7 +43,10 @@ export const ENGINES: Record<EngineName, () => ArcadeGame> = {
   connect4: createConnect4,
   minesweeper: createMinesweeper,
   penalty: createPenalty,
-  sudoku: createSudoku
+  sudoku: createSudoku,
+  catch: createCatch,
+  math: createMath,
+  colour: createColour
 };
 
 export function isEngine(value: unknown): value is EngineName {

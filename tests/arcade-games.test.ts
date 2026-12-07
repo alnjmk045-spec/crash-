@@ -80,6 +80,9 @@ const BOTS: Record<EngineName, Bot> = {
   connect4: (s) => (s % 16 === 0 ? tap(W * (0.2 + ((s / 16) % 6) * 0.12), H / 2) : none),
   minesweeper: (s) => (s % 10 === 0 ? tap(W * 0.2 + ((s * 13) % (W * 0.6)), 80 + ((s * 17) % (H * 0.6))) : none),
   penalty: (s) => (s % 40 === 0 ? tap(W * 0.5, H * 0.3) : none),
+  catch: (s) => ({ mask: 0, px: Math.round(W / 2 + Math.sin(s / 26) * W * 0.42), py: 0 }),
+  math: (s) => (s % 40 === 0 ? tap(W * 0.7, H * 0.62) : none),
+  colour: (s) => (s % 40 === 0 ? tap(W * 0.28, H * 0.64) : none),
   sudoku: (s) => {
     const k = Math.floor(s / 12);
     if (s % 12 !== 0) return none;
@@ -120,7 +123,10 @@ const MAX: Record<EngineName, number> = {
   connect4: 500,
   minesweeper: 900,
   penalty: 500,
-  sudoku: 1000
+  sudoku: 1000,
+  catch: 600,
+  math: 300,
+  colour: 300
 };
 
 const NAMES = Object.keys(ENGINES) as EngineName[];
@@ -150,7 +156,10 @@ const SCORES: Record<EngineName, number> = {
   connect4: 0,
   minesweeper: 1,
   penalty: 1,
-  sudoku: 0
+  sudoku: 0,
+  catch: 1,
+  math: 0,
+  colour: 0
 };
 
 describe('arcade catalogue', () => {

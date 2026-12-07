@@ -232,6 +232,117 @@ export const ARCADE_CATALOG: CatalogGame[] = [
     }
   },
   {
+    slug: 'gold-catch',
+    titleAr: 'جمع الذهب',
+    titleEn: 'Gold Catch',
+    description: 'سلة تحت، وذهب وقنابل بتنزل — لمّ الذهب وابعد عن القنابل. تلات قنابل وتخلص.',
+    icon: '🧺',
+    pointsReward: 20,
+    config: {
+      engine: 'catch',
+      maxScore: 600,
+      accent: 'rgba(232,182,76,0.5)',
+      hintAr: 'حرّك السلة بإصبعك أو بالأزرار تحت',
+      hintEn: 'Move the basket with your finger or the pad'
+    }
+  },
+  {
+    slug: 'math-sprint',
+    titleAr: 'سباق الحساب',
+    titleEn: 'Math Sprint',
+    description: 'اتناشر مسألة حساب وأربع إجابات لكل واحدة — السرعة بتزود النقاط.',
+    icon: '➗',
+    pointsReward: 20,
+    config: {
+      engine: 'math',
+      maxScore: 300,
+      accent: 'rgba(127,209,224,0.5)',
+      hintAr: 'دوس على الإجابة الصح قبل ما الوقت يخلص',
+      hintEn: 'Tap the right answer before the clock runs out'
+    }
+  },
+  {
+    slug: 'colour-match',
+    titleAr: 'طابق اللون',
+    titleEn: 'Colour Match',
+    description: 'الكلمة واللون مختلفين — دوس على لون الحبر مش الكلمة. خمسة عشر جولة.',
+    icon: '🎨',
+    pointsReward: 20,
+    config: {
+      engine: 'colour',
+      maxScore: 300,
+      accent: 'rgba(200,160,255,0.45)',
+      hintAr: 'دوس على اللون اللي الكلمة مكتوبة بيه',
+      hintEn: 'Tap the colour the word is written in'
+    }
+  },
+  {
+    slug: 'gold-memory',
+    titleAr: 'ذاكرة الذهب',
+    titleEn: 'Gold Memory',
+    description: 'اقلب البطاقات وطابق كل زوجين — المحاولات والوقت بيحددوا النقاط.',
+    icon: '🃏',
+    pointsReward: 15,
+    config: { pairs: 8 }
+  },
+  {
+    slug: 'gold-reflex',
+    titleAr: 'سرعة الاستجابة',
+    titleEn: 'Reflex Gold',
+    description: 'استنى اللون الذهبي ودوس بأسرع ما يمكن — خمس محاولات والمتوسط هو النتيجة.',
+    icon: '⚡',
+    pointsReward: 15,
+    config: { rounds: 5 }
+  },
+  {
+    slug: 'quiz-pack-2',
+    titleAr: 'تحدي المعلومات ٢',
+    titleEn: 'Quiz Pack 2',
+    description: 'باقة أسئلة جديدة — جغرافيا وعلوم وتاريخ — كل إجابة صحيحة بعشر نقاط.',
+    icon: '🧠',
+    pointsReward: 20,
+    config: {
+      timeLimitSec: 120,
+      questions: [
+        { q: 'ما أطول جبل في العالم ارتفاعًا؟', options: ['كليمنجارو', 'إيفرست', 'كي٢', 'مونت بلان'], answer: 1 },
+        { q: 'كم عدد أضلاع المسدس؟', options: ['5', '6', '7', '8'], answer: 1 },
+        { q: 'ما العنصر الكيميائي رمزه Fe؟', options: ['الفضة', 'الحديد', 'النحاس', 'الزنك'], answer: 1 },
+        { q: 'في أي قارة تقع مصر؟', options: ['آسيا', 'أوروبا', 'أفريقيا', 'أمريكا الجنوبية'], answer: 2 },
+        { q: 'ما أكبر دولة في العالم مساحة؟', options: ['الصين', 'كندا', 'أمريكا', 'روسيا'], answer: 3 },
+        { q: 'كم عدد لاعبي فريق كرة القدم في الملعب؟', options: ['9', '10', '11', '12'], answer: 2 },
+        { q: 'ما الكوكب المعروف بالكوكب الأحمر؟', options: ['الزهرة', 'المريخ', 'المشتري', 'عطارد'], answer: 1 },
+        { q: 'من رسم لوحة الموناليزا؟', options: ['بيكاسو', 'مايكل أنجلو', 'دافنشي', 'فان جوخ'], answer: 2 },
+        { q: 'كم دقيقة في ساعتين ونصف؟', options: ['120', '150', '180', '210'], answer: 1 },
+        { q: 'ما العملة المستخدمة في مصر؟', options: ['الريال', 'الجنيه', 'الدرهم', 'الدينار'], answer: 1 },
+        { q: 'ما الجهاز الذي يضخ الدم في الجسم؟', options: ['الكبد', 'القلب', 'الرئة', 'الكلى'], answer: 1 },
+        { q: 'ما أكبر مدينة في العالم عددًا للسكان؟', options: ['طوكيو', 'القاهرة', 'دلهي', 'شنغهاي'], answer: 0 }
+      ]
+    }
+  },
+  {
+    slug: 'trivia-pack-2',
+    titleAr: 'معلومات سريعة ٢',
+    titleEn: 'Trivia Pack 2',
+    description: 'عشر أسئلة سريعة جديدة — كل إجابة صح بعشر نقاط.',
+    icon: '❓',
+    pointsReward: 20,
+    config: {
+      timeLimitSec: 90,
+      questions: [
+        { q: 'ما عاصمة فرنسا؟', options: ['روما', 'باريس', 'مدريد', 'برلين'], answer: 1 },
+        { q: 'كم عدد ألوان قوس قزح؟', options: ['5', '6', '7', '8'], answer: 2 },
+        { q: 'ما أسرع حيوان بري؟', options: ['الأسد', 'الفهد', 'الحصان', 'الغزال'], answer: 1 },
+        { q: 'ما أكبر عضو في جسم الإنسان؟', options: ['الجلد', 'الكبد', 'الدماغ', 'الرئة'], answer: 0 },
+        { q: 'ما الغاز الذي نتنفسه لنعيش؟', options: ['النيتروجين', 'الأكسجين', 'الهيليوم', 'الميثان'], answer: 1 },
+        { q: 'كم ثانية في الدقيقة؟', options: ['30', '45', '60', '100'], answer: 2 },
+        { q: 'ما أكبر صحراء حارة في العالم؟', options: ['الصحراء الكبرى', 'الربع الخالي', 'غوبي', 'كالاهاري'], answer: 0 },
+        { q: 'من كتب مسرحية روميو وجولييت؟', options: ['شكسبير', 'تولستوي', 'ديكنز', 'جوته'], answer: 0 },
+        { q: 'ما اللون الناتج من خلط الأزرق والأصفر؟', options: ['الأحمر', 'الأخضر', 'البنفسجي', 'البرتقالي'], answer: 1 },
+        { q: 'كم عدد أيام شهر فبراير في السنة العادية؟', options: ['28', '29', '30', '31'], answer: 0 }
+      ]
+    }
+  },
+  {
     slug: 'gold-sudoku',
     titleAr: 'سودوكو الذهبية',
     titleEn: 'Gold Sudoku',
