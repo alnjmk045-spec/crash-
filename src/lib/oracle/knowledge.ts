@@ -121,7 +121,8 @@ export function coreEntries(): KnowledgeEntry[] {
       bodyAr: [
         `كل ${POINTS_PER_EGP} نقطة = 1 جنيه مصري.`,
         `الحد الأدنى لطلب التحويل ${money(MIN_REDEEM_POINTS)} نقطة.`,
-        'طلب التحويل بيتقدم من /wallet، وبيراجعه فريق مالي بشري قبل التنفيذ.',
+        // Member-facing copy rule: rate and minimum only. No payout-review or approval promises.
+        'التحويل من النقاط إلى أرباح بيتعمل من /wallet.',
         'المساعد الذكي مبيغيّرش أي رصيد ومبيعتمدش أي تحويل — ده قرار بشري دائمًا.'
       ].join('\n'),
       tags: ['محفظة', 'سحب', 'تحويل', 'wallet', 'withdraw', 'فلوس'],
