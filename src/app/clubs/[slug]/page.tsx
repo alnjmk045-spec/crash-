@@ -108,8 +108,7 @@ export default function ClubPage() {
             <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px]">
               <span className="muted">صاحب النادي: {g.owner}</span>
               <span className="text-gold-300">
-                {g.members}
-                {g.memberLimit ? ` / ${g.memberLimit}` : ''} عضو
+                {g.members === 0 ? 'كن أول عضو' : `${g.members}${g.memberLimit ? ` / ${g.memberLimit}` : ''} عضو`}
               </span>
               <span className="badge text-[10px]">{pts(g.pricePoints)} نقطة/شهر</span>
             </div>
