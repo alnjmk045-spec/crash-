@@ -68,7 +68,8 @@ export const dict = {
     username: 'اسم المستخدم',
     displayName: 'الاسم الظاهر',
     welcome: 'أهلًا بك في فورتريس',
-    pointsDisclaimer: 'النقاط مكافآت داخلية وليست أموالًا ولا تُصرف نقديًا.',
+    pointsDisclaimer:
+      'النقاط مكافآت داخلية تُستخدم في الألعاب والمكافآت، والتحويل لأرباح من المحفظة: 100 نقطة = 1 جنيه، بحد أدنى 5,000 نقطة.',
     payoutDisabled: 'السحب غير متاح حاليًا.'
   },
   en: {
@@ -138,7 +139,8 @@ export const dict = {
     username: 'Username',
     displayName: 'Display name',
     welcome: 'Welcome to FORTRESS',
-    pointsDisclaimer: 'Points are in-app rewards. They are not money and cannot be cashed out.',
+    pointsDisclaimer:
+      'Points are in-app rewards for games and perks. Convert them to earnings in the wallet: 100 points = 1 EGP, minimum 5,000 points.',
     payoutDisabled: 'Cash payouts are disabled until legal review and a licensed payment provider are in place.'
   }
 } as const;

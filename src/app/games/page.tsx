@@ -194,7 +194,7 @@ export default async function GamesPage() {
             <li>• {lang === 'ar' ? 'حد أقصى 150 نقطة من الألعاب يوميًا.' : 'Max 150 points from games per day.'}</li>
             <li>• {lang === 'ar' ? 'النتائج تُحتسب على الخادم لمنع التلاعب.' : 'Scores are computed server-side to prevent cheating.'}</li>
             <li>• {lang === 'ar' ? 'تحدي اليوم مرة واحدة كل 24 ساعة.' : 'Daily challenge is once per 24 hours.'}</li>
-            <li>• {lang === 'ar' ? 'النقاط ليست أموالًا ولا تُصرف نقديًا.' : 'Points are not money and cannot be cashed out.'}</li>
+            <li>• {lang === 'ar' ? 'النقاط مكافآت داخلية. التحويل لأرباح من المحفظة: 100 نقطة = 1 جنيه، بحد أدنى 5,000 نقطة، والصرف بعد مراجعة الإدارة.' : 'Points are in-app rewards. Convert them to earnings in the wallet: 100 points = 1 EGP, minimum 5,000 points, and payouts are reviewed by admin.'}</li>
           </ul>
         </div>
       </section>

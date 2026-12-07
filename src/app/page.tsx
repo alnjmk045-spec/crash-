@@ -634,7 +634,8 @@ const copy = {
     inWallet: 'في المحفظة',
     bOff: 'غير مفعّل',
     bVirtual: 'عملات افتراضية',
-    walletNote: 'الأرصدة منفصلة تمامًا ولا تُحوَّل بينها تلقائيًا. النقاط مكافآت داخلية وليست أموالًا.',
+    walletNote:
+      'الأرصدة منفصلة تمامًا ولا تُحوَّل بينها تلقائيًا. النقاط مكافآت داخلية، وتحويلها لأرباح من المحفظة: 100 نقطة = 1 جنيه، بحد أدنى 5,000 نقطة.',
     walletCta: 'افتح المحفظة',
     quickTitle: 'وصول سريع',
     quickSub: 'كل قسم في المنصة على بُعد ضغطة واحدة',
@@ -650,7 +651,8 @@ const copy = {
     play: 'العب',
     pts: 'نقطة',
     rewardsTitle: 'نقاط ومكافآت',
-    rewardsBody: 'اجمع النقاط من التفاعل والتحديات والألعاب وإعلانات المكافأة. النقاط مكافآت داخلية وليست أموالًا.',
+    rewardsBody:
+      'اجمع النقاط من التفاعل والتحديات والألعاب وإعلانات المكافأة. النقاط مكافآت داخلية، وتقدر تحوّلها لأرباح من المحفظة.',
     rewardsCta: 'افتح المحفظة',
     aiTitle: 'مساعد فورتريس',
     aiBody: 'مساعد ذكي حقيقي يشرح كل قسم، يتابع معاملاتك، ويحوّلك لموظف خدمة عملاء مع كامل سياق المحادثة.',
@@ -712,7 +714,8 @@ const copy = {
     inWallet: 'In wallet',
     bOff: 'Disabled',
     bVirtual: 'Virtual coins',
-    walletNote: 'Balances are fully separate and never auto-converted. Points are in-app rewards, not money.',
+    walletNote:
+      'Balances are fully separate and never auto-converted. Points are in-app rewards; convert them to earnings in the wallet at 100 points = 1 EGP, minimum 5,000 points.',
     walletCta: 'Open wallet',
     quickTitle: 'Quick access',
     quickSub: 'Every section of the platform is one tap away',
@@ -728,7 +731,8 @@ const copy = {
     play: 'Play',
     pts: 'pts',
     rewardsTitle: 'Points & rewards',
-    rewardsBody: 'Earn points from engagement, challenges, games and rewarded ads. Points are in-app rewards, not money.',
+    rewardsBody:
+      'Earn points from engagement, challenges, games and rewarded ads. Points are in-app rewards you can convert to earnings in the wallet.',
     rewardsCta: 'Open wallet',
     aiTitle: 'FORTRESS Assistant',
     aiBody: 'A genuinely real AI assistant that explains every section, tracks your transactions, and hands you to a human agent with full context.',
