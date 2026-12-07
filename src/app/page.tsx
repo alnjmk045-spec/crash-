@@ -365,6 +365,7 @@ function Chapters({ lang }: { lang: Lang }) {
     {
       key: ar ? 'الألعاب' : 'Games',
       icon: ICON.games,
+      art: '/home-art/games.webp',
       items: [
         { href: '/games', label: ar ? 'كل الألعاب' : 'All games' },
         { href: '/tasks', label: ar ? 'المهام اليومية' : 'Daily tasks' },
@@ -374,6 +375,7 @@ function Chapters({ lang }: { lang: Lang }) {
     {
       key: ar ? 'المحتوى' : 'Content',
       icon: ICON.shorts,
+      art: '/home-art/content.webp',
       items: [
         { href: '/shorts', label: ar ? 'فيديو' : 'Shorts' },
         { href: '/news', label: ar ? 'الأخبار' : 'News' },
@@ -384,6 +386,7 @@ function Chapters({ lang }: { lang: Lang }) {
     {
       key: ar ? 'اكسب' : 'Earn',
       icon: ICON.invite,
+      art: '/home-art/earn.webp',
       items: [
         { href: '/earn', label: ar ? 'كل طرق الكسب' : 'All ways to earn' },
         { href: '/affiliate', label: ar ? 'العمولة' : 'Affiliate' },
@@ -394,6 +397,7 @@ function Chapters({ lang }: { lang: Lang }) {
     {
       key: ar ? 'المساعدة' : 'Help',
       icon: ICON.support,
+      art: '/home-art/help.webp',
       items: [
         { href: '/faq', label: ar ? 'أسئلة شائعة' : 'FAQ' },
         { href: '/support', label: ar ? 'الدعم' : 'Support' },
@@ -414,6 +418,17 @@ function Chapters({ lang }: { lang: Lang }) {
       <div className="fx-chapters">
         {groups.map((g) => (
           <div key={g.key} className="fx-chapter">
+            {g.art && (
+              <img
+                src={g.art}
+                alt=""
+                width={640}
+                height={360}
+                loading="lazy"
+                decoding="async"
+                className="mb-3 h-24 w-full rounded-xl object-cover"
+              />
+            )}
             <div className="fx-chapter__head">
               <span className="fx-plate !h-9 !w-9 !rounded-[10px]">
                 <Icon path={g.icon} className="h-4 w-4" />
@@ -441,7 +456,7 @@ function MoneyDoors({ lang }: { lang: Lang }) {
           { href: '/store', label: 'المتجر', note: 'إطارات وشارات وصور بالنقاط', tag: 'بالنقاط', icon: ICON.plans },
           { href: '/premium', label: 'بريميوم', note: 'باقة شهرية بمزايا مفتوحة', tag: 'شهري', icon: ICON.vip },
           { href: '/partner', label: 'الشركاء', note: 'نسبة من نقاط كل عضو تجيبه', tag: 'عمولة', icon: ICON.invite },
-          { href: '/clubs', label: 'النوادي', note: 'اشترك في نادي أو افتح ناديك', tag: 'بالنقاط', icon: ICON.casino },
+          { href: '/clubs', label: 'النوادي', note: 'افتح ناديك وخد 80% من الاشتراكات', tag: 'بالنقاط', icon: ICON.casino },
           { href: '/boost', label: 'بوست الترند', note: 'فيديوهاتك تطلع فوق أسرع', tag: 'بالنقاط', icon: ICON.shorts },
           { href: '/verify', label: 'التوثيق', note: 'الشارة الزرقاء جنب اسمك', tag: 'مرة واحدة', icon: ICON.support },
           { href: '/advertise', label: 'أعلن معانا', note: 'براندك على المنصة', tag: 'للشركات', icon: ICON.ads }
@@ -450,7 +465,7 @@ function MoneyDoors({ lang }: { lang: Lang }) {
           { href: '/store', label: 'Store', note: 'Frames, badges and avatars for points', tag: 'Points', icon: ICON.plans },
           { href: '/premium', label: 'Premium', note: 'A monthly plan that opens perks', tag: 'Monthly', icon: ICON.vip },
           { href: '/partner', label: 'Partners', note: 'A cut of every member you bring', tag: 'Commission', icon: ICON.invite },
-          { href: '/clubs', label: 'Clubs', note: 'Join a club or open your own', tag: 'Points', icon: ICON.casino },
+          { href: '/clubs', label: 'Clubs', note: 'Open your club and keep 80% of dues', tag: 'Points', icon: ICON.casino },
           { href: '/boost', label: 'Boost', note: 'Your videos climb the rail faster', tag: 'Points', icon: ICON.shorts },
           { href: '/verify', label: 'Verified', note: 'The blue badge next to your name', tag: 'One time', icon: ICON.support },
           { href: '/advertise', label: 'Advertise', note: 'Your brand on the platform', tag: 'Business', icon: ICON.ads }

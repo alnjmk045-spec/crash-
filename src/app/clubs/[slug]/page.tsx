@@ -101,16 +101,32 @@ export default function ClubPage() {
 
       {g && (
         <>
-          <header className="panel space-y-2 p-5">
-            <p className="eyebrow">نادي</p>
-            <h1 className="display-lg !text-2xl">{g.name}</h1>
-            {g.description && <p className="lede mt-1">{g.description}</p>}
-            <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px]">
-              <span className="muted">صاحب النادي: {g.owner}</span>
-              <span className="text-gold-300">
-                {g.members === 0 ? 'كن أول عضو' : `${g.members}${g.memberLimit ? ` / ${g.memberLimit}` : ''} عضو`}
-              </span>
-              <span className="badge text-[10px]">{pts(g.pricePoints)} نقطة/شهر</span>
+          <header className="overflow-hidden rounded-3xl border border-gold-500/25 bg-ink-850/70 shadow-[0_30px_80px_-50px_rgba(232,182,76,0.6)]">
+            {slug === 'fortress-golden-club' && (
+              <img
+                src="/club-art/golden.webp"
+                alt={g.name}
+                width={960}
+                height={420}
+                loading="eager"
+                decoding="async"
+                className="h-40 w-full object-cover"
+              />
+            )}
+            <div className="space-y-2 p-5">
+              <p className="eyebrow">نادي</p>
+              <h1 className="display-lg !text-2xl">{g.name}</h1>
+              {g.description && <p className="lede mt-1">{g.description}</p>}
+              <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px]">
+                <span className="muted">صاحب النادي: {g.owner}</span>
+                <span className="text-gold-300">
+                  {g.members === 0 ? 'كن أول عضو' : `${g.members}${g.memberLimit ? ` / ${g.memberLimit}` : ''} عضو`}
+                </span>
+                <span className="badge text-[10px]">{pts(g.pricePoints)} نقطة/شهر</span>
+              </div>
+              <p className="muted text-[11px] leading-relaxed">
+                80% من كل اشتراك لصاحب النادي، و20% للمنصة. الدفع بالنقاط بس — من غير كارت.
+              </p>
             </div>
           </header>
 
