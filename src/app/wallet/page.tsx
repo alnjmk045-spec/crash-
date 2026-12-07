@@ -9,7 +9,7 @@ import { AdsterraSmartlink } from '@/components/Adsterra';
 
 type Points = {
   balance: number;
-  level: { level: number; current: number; next: number; remaining: number };
+  level: { level: number; currentFloor: number; nextThreshold: number; percent: number; remaining: number };
   ledger: { id: string; amount: number; reason: string; balanceAfter: number; createdAt: string }[];
   achievements: { id: string; unlockedAt: string; achievement: { titleAr: string; description: string; points: number } }[];
   disclaimer: string;
@@ -129,7 +129,7 @@ export default function WalletPage() {
 
   if (!points) return <div className="skeleton h-64" />;
 
-  const pct = Math.min(100, Math.round(((points.balance - points.level.current) / Math.max(1, points.level.next - points.level.current)) * 100));
+  const pct = Math.max(0, Math.min(100, Number.isFinite(points.level.percent) ? Math.round(points.level.percent) : 0));
 
   return (
     <div className="space-y-6">
