@@ -1378,7 +1378,7 @@ html .text-\[11px\], html .text-\[11\.5px\] {
 /* Stats as one struck gold band, not four widgets. */
 .fx-goldband {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   border-radius: 14px;
   border: 1px solid rgba(212, 175, 55, 0.34);
   background: linear-gradient(120deg, rgba(212, 175, 55, 0.16), rgba(212, 175, 55, 0.04) 55%, rgba(212, 175, 55, 0.1));

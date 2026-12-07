@@ -67,12 +67,11 @@ export default async function HomePage() {
 
   const gamesCount = await catalogueCount(Boolean(settings?.casinoEnabled)).catch(() => games.length);
   // Breadth, from real rows: points actually paid out and actions actually taken.
-  const [pointsAwarded, activityCount] = await Promise.all([
+  const [pointsAwarded] = await Promise.all([
     prisma.pointsLedger
       .aggregate({ where: { amount: { gt: 0 } }, _sum: { amount: true } })
       .then((r) => r._sum.amount ?? 0)
-      .catch(() => 0),
-    prisma.gameSession.count().catch(() => 0)
+      .catch(() => 0)
   ]);
   const chips = me && settings?.casinoEnabled ? await getChipBalance(me.id).catch(() => 0) : 0;
   const c = copy[lang];
@@ -131,8 +130,7 @@ export default async function HomePage() {
               {[
                 [fmt(isOwner ? realUsers : usersCount), c.sUsers],
                 [fmt(gamesCount), lang === 'ar' ? 'لعبة' : 'games'],
-                [fmt(pointsAwarded), lang === 'ar' ? 'نقطة اتمنحت' : 'points awarded'],
-                [fmt(activityCount), lang === 'ar' ? 'نشاط' : 'activities']
+                [fmt(pointsAwarded), lang === 'ar' ? 'نقطة اتمنحت' : 'points awarded']
               ].map(([v, l]) => (
                 <div key={l} className="fx-stat">
                   <b>{v}</b>
