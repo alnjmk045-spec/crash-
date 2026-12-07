@@ -90,6 +90,22 @@ export function ArcadePlayer({ game }: { game: ArcadeGameInfo }) {
     }
   }, [game.slug, setPhaseSafe]);
 
+  // Size the board before the round starts too, so the start card is not
+  // crammed into the browser's default 300x150 canvas.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const wrap = wrapRef.current;
+    if (!canvas || !wrap) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const cssW = Math.round(wrap.clientWidth);
+    const aspect = ENGINE_ASPECT[game.engine] ?? 0.62;
+    const cssH = Math.round(Math.min(cssW * aspect, window.innerHeight * 0.72));
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+    canvas.style.width = `${cssW}px`;
+    canvas.style.height = `${cssH}px`;
+  }, [game.engine, phase]);
+
   // ---------------------------------------------------------------- game loop
   useEffect(() => {
     if (phase !== 'playing') return;
