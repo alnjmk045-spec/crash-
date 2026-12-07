@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { ConfirmButton } from '@/components/ConfirmButton';
 import { Ratio } from '@/components/Ratio';
 import { AdminHeading, Panel, State, Badge, Th, Td, useAdminData } from '@/components/admin/AdminUI';
 import { api, ApiClientError } from '@/lib/client';
@@ -215,7 +216,6 @@ export default function AutoPilotPage() {
   }
 
   async function remove(rule: Rule) {
-    if (!confirm(`حذف القاعدة «${rule.name}»؟`)) return;
     await act(rule.id, () => api(`/api/admin/autopilot?id=${rule.id}`, { method: 'DELETE' }), 'تم الحذف');
   }
 
@@ -559,9 +559,13 @@ export default function AutoPilotPage() {
                       <button className="btn btn-ghost text-xs" disabled={busy === r.id} onClick={() => toggle(r)}>
                         {r.status === 'ACTIVE' ? 'إيقاف' : 'تفعيل'}
                       </button>
-                      <button className="btn btn-ghost text-xs text-red-300" disabled={busy === r.id} onClick={() => remove(r)}>
-                        حذف
-                      </button>
+                      <ConfirmButton
+                        className="btn btn-ghost text-xs text-red-300"
+                        label="حذف"
+                        question={`حذف القاعدة «${r.name}»؟`}
+                        onConfirm={() => remove(r)}
+                        disabled={busy === r.id}
+                      />
                     </div>
                   </Td>
                 </tr>

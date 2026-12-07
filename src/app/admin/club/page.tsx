@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { ConfirmButton } from '@/components/ConfirmButton';
 import { AdminHeading, Badge, Panel, State, Td, Th } from '@/components/admin/AdminUI';
 import { api, money } from '@/lib/client';
 import './admin-club.css';
@@ -363,7 +364,6 @@ export default function AdminClubPage() {
   }
 
   async function cancelTournament(slug: string) {
-    if (!window.confirm('\u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u0628\u0637\u0648\u0644\u0629\u061f')) return;
     try {
       await api('/api/admin/club/tournaments', { method: 'POST', json: { slug, action: 'CANCEL' } });
       setFlash({ tone: 'good', text: '\u062a\u0645 \u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u0628\u0637\u0648\u0644\u0629' });
@@ -404,7 +404,6 @@ export default function AdminClubPage() {
   }
 
   async function resetAgentPassword(a: AgentRow) {
-    if (!window.confirm(`إعادة تعيين كلمة مرور الوكيل ${a.code}؟`)) return;
     try {
       const res = await api<{ password?: string }>('/api/admin/club/agents', { method: 'PATCH', json: { id: a.id, resetPassword: true } });
       setFlash({ tone: 'good', text: `كلمة مرور جديدة لـ ${a.code}: ${res.password ?? '—'} (تُعرض مرة واحدة فقط)` });
@@ -900,9 +899,12 @@ export default function AdminClubPage() {
                         <button type="button" className="ac-btn ac-btn-line" onClick={() => toggleAgent(a)}>
                           {a.status === 'ACTIVE' ? 'إيقاف' : 'تفعيل'}
                         </button>
-                        <button type="button" className="ac-btn ac-btn-ghost" onClick={() => resetAgentPassword(a)}>
-                          كلمة مرور
-                        </button>
+                        <ConfirmButton
+                          className="ac-btn ac-btn-ghost"
+                          label="كلمة مرور"
+                          question={`إعادة تعيين كلمة مرور الوكيل ${a.code}؟`}
+                          onConfirm={() => resetAgentPassword(a)}
+                        />
                       </div>
                     </Td>
                   </tr>
@@ -1061,7 +1063,12 @@ export default function AdminClubPage() {
                   <Td>{money(t.prizePool, 'USD')}</Td>
                   <Td>
                     {t.status !== 'CANCELLED' && (
-                      <button type="button" className="ac-btn ac-btn-line" onClick={() => cancelTournament(t.slug)}>\u0625\u0644\u063a\u0627\u0621</button>
+                      <ConfirmButton
+                        className="ac-btn ac-btn-line"
+                        label="إلغاء"
+                        question="إلغاء البطولة؟"
+                        onConfirm={() => cancelTournament(t.slug)}
+                      />
                     )}
                   </Td>
                 </tr>

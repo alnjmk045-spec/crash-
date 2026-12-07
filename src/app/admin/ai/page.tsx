@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { ConfirmButton } from '@/components/ConfirmButton';
 import { AdminHeading, Panel, State, Badge } from '@/components/admin/AdminUI';
 import { api, ApiClientError } from '@/lib/client';
 
@@ -119,7 +120,6 @@ export default function AdminAi() {
   }
 
   async function clearKey() {
-    if (!confirm('حذف المفتاح المحفوظ؟ سيعود المساعد للمحرك الاحتياطي.')) return;
     setSaving(true);
     try {
       await api('/api/admin/ai-config', {
@@ -228,9 +228,13 @@ export default function AdminAi() {
                 {testing ? 'جارٍ الاختبار…' : 'اختبار الاتصال'}
               </button>
               {cfg.configured && (
-                <button onClick={clearKey} disabled={saving} className="btn-outline px-4 py-2 text-sm text-ruby-300">
-                  حذف المفتاح
-                </button>
+                <ConfirmButton
+                  className="btn-outline px-4 py-2 text-sm text-ruby-300"
+                  label="حذف المفتاح"
+                  question="حذف المفتاح المحفوظ؟ سيعود المساعد للمحرك الاحتياطي."
+                  onConfirm={clearKey}
+                  disabled={saving}
+                />
               )}
             </div>
 

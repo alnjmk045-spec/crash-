@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { ConfirmButton } from '@/components/ConfirmButton';
 import { api, ApiClientError } from '@/lib/client';
 import { Notice } from '@/components/oracle/Panels';
 import { EmptyState, ErrorState } from '@/components/oracle/States';
@@ -138,7 +139,6 @@ export default function OracleKnowledgePage() {
   }
 
   async function setStatus(id: string, status: 'ARCHIVED' | 'PUBLISHED') {
-    if (status === 'ARCHIVED' && !window.confirm('أرشفة المدخل؟ هيخرج من إجابات المساعد، ومش بيتمسح.')) return;
     setBusyId(id);
     setNote(null);
     try {
@@ -249,14 +249,13 @@ export default function OracleKnowledgePage() {
                               رجّعه للنشر
                             </button>
                           ) : (
-                            <button
-                              type="button"
+                            <ConfirmButton
                               className="btn btn-ghost h-7 px-2 text-[10px] text-amber-200/90"
+                              label="أرشفة"
+                              question="أرشفة المدخل؟ هيخرج من إجابات المساعد، ومش بيتمسح."
+                              onConfirm={() => setStatus(r.id, 'ARCHIVED')}
                               disabled={busyId === r.id}
-                              onClick={() => void setStatus(r.id, 'ARCHIVED')}
-                            >
-                              أرشفة
-                            </button>
+                            />
                           )}
                           <span className="text-[10px] text-white/30">{STATUS_LABEL[r.status ?? 'PUBLISHED'] ?? r.status}</span>
                           <span className="text-[10px] text-white/25">
