@@ -5,6 +5,7 @@ import { awardPoints } from './points';
 import { ensureReferralCode } from './referral';
 import { effectiveTerms } from './partner/rates';
 import { AGREEMENT_VERSION } from './partner/foundation';
+import { notifyPartner } from './partner/webhooks';
 
 /**
  * Partner and agent program.
@@ -187,10 +188,14 @@ export async function approvePartner(partnerId: string, level: PartnerLevel) {
     });
     if (!accepted) throw new ApiError(409, 'الشريك ده لسه مقبلش الاتفاقية.', 'AGREEMENT_REQUIRED');
   }
-  return prisma.partner.update({
+  const updated = await prisma.partner.update({
     where: { id: partnerId },
-    data: { status: 'ACTIVE', level, approvedAt: new Date() }
+    data: { status: 'ACTIVE', level, approvedAt: new Date() },
+    select: { id: true, code: true, parentId: true, level: true, status: true }
   });
+  notifyPartner(updated.id, 'partner.approved', { code: updated.code, level: updated.level });
+  if (updated.parentId) notifyPartner(updated.parentId, 'agent.joined', { code: updated.code, level: updated.level });
+  return updated;
 }
 
 /**
@@ -385,11 +390,12 @@ export async function accrueCommissions(input: { hours?: number; limit?: number 
 export async function approveCommissions(ids: string[], actorId: string) {
   const rows = await prisma.commissionEntry.findMany({
     where: { id: { in: ids }, status: 'PENDING' },
-    include: { partner: { select: { userId: true, status: true } } }
+    include: { partner: { select: { id: true, code: true, userId: true, status: true } } }
   });
 
   let paid = 0;
   let inactive = 0;
+  const paidByPartner = new Map<string, { code: string; amount: number; count: number }>();
   for (const row of rows) {
     if (row.partner.status !== 'ACTIVE') {
       // Never paid silently: the desk gets a count and a reason back.
@@ -410,6 +416,13 @@ export async function approveCommissions(ids: string[], actorId: string) {
       data: { status: 'APPROVED', approvedAt: new Date(), note: `${row.note ?? ''} · approved by ${actorId}`.trim() }
     });
     paid++;
+    const seen = paidByPartner.get(row.partner.id) ?? { code: row.partner.code, amount: 0, count: 0 };
+    seen.amount += row.amountPoints;
+    seen.count += 1;
+    paidByPartner.set(row.partner.id, seen);
+  }
+  for (const [partnerId, sum] of paidByPartner) {
+    notifyPartner(partnerId, 'commission.paid', { code: sum.code, amountPoints: sum.amount, entries: sum.count });
   }
   const notFound = ids.length - rows.length;
   const parts: string[] = [];

@@ -13,6 +13,7 @@ import {
 } from './foundation';
 import { canSuspendChild, powersFor } from './level-permissions';
 import { AGREEMENT_CLAUSES_AR } from './terms-text';
+import { notifyPartner } from './webhooks';
 
 /**
  * The agent hierarchy: who may create whom, how deep the tree goes, and the
@@ -319,9 +320,10 @@ export async function activatePartner(partnerId: string) {
   const row = await prisma.partner.update({
     where: { id: partner.id },
     data: { status: 'ACTIVE' },
-    select: { id: true, status: true }
+    select: { id: true, status: true, code: true, level: true }
   });
-  return row;
+  if (partner.parentId) notifyPartner(partner.parentId, 'agent.joined', { code: row.code, level: row.level });
+  return { id: row.id, status: row.status };
 }
 
 /** Levels a partner of this level may create, for the UI. */

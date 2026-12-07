@@ -439,67 +439,59 @@ export default function AdminPartnersPage() {
       )}
 
       {tab === 'partners' && (
-        <div className="flex justify-end">
-          <a className="btn btn-ghost h-7 px-2 text-[11px]" href="/api/admin/partners/report">
-            تصدير CSV
-          </a>
-        </div>
-      )}
-      {tab === 'partners' && (
         <Panel>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm font-bold text-white">الشركاء</p>
+            <a className="btn btn-ghost h-7 px-2 text-[11px]" href="/api/admin/partners/report">
+              تصدير CSV
+            </a>
+          </div>
           <State loading={partners.loading} error={partners.error} empty={partners.data?.items.length === 0} />
-          {partners.data && partners.data.items.length > 0 && (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] text-right text-xs">
-                <thead>
-                  <tr>
-                    <Th>الشريك</Th>
-                    <Th>الكود</Th>
-                    <Th>المستوى</Th>
-                    <Th>الحالة</Th>
-                    <Th>زيارات</Th>
-                    <Th>مستحق</Th>
-                    <Th>مدفوع</Th>
-                    <Th>إجراء</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {partners.data.items.map((p) => (
-                    <tr key={p.id} className="border-t border-white/5">
-                      <Td>
-                        <span className="text-white/90">@{p.user.username}</span>
-                        {p.note && <span className="block text-[10px] text-white/40">{p.note}</span>}
-                      </Td>
-                      <Td><span dir="ltr">{p.code}</span></Td>
-                      <Td>{LEVEL_AR[p.level]}</Td>
-                      <Td>
-                        <Badge tone={p.status === 'ACTIVE' ? 'green' : p.status === 'APPLIED' ? 'amber' : 'red'}>
-                          {STATUS_AR[p.status]}
-                        </Badge>
-                      </Td>
-                      <Td>{pts(p.clicks)}</Td>
-                      <Td>{pts(p.pendingPoints)}</Td>
-                      <Td>{pts(p.approvedPoints)}</Td>
-                      <Td>
-                        <div className="flex flex-wrap gap-1">
-                          {p.status !== 'ACTIVE' && (
-                            <button className="btn-luxe h-7 px-2 text-[11px]" onClick={() => act(p.id, 'approve', p.level)}>
-                              تفعيل
-                            </button>
-                          )}
-                          {p.status === 'ACTIVE' && (
-                            <button className="btn btn-ghost h-7 px-2 text-[11px]" onClick={() => act(p.id, 'suspend')}>
-                              إيقاف
-                            </button>
-                          )}
-                        </div>
-                      </Td>
-                    </tr>
+          <ul className="mt-2 space-y-2">
+            {(partners.data?.items ?? []).map((p) => (
+              <li key={p.id} className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs text-white/90">@{p.user.username}</p>
+                    <p dir="ltr" className="mt-0.5 text-[10px] text-white/40">{p.code}</p>
+                  </div>
+                  <Badge tone={p.status === 'ACTIVE' ? 'green' : p.status === 'APPLIED' ? 'amber' : 'red'}>
+                    {STATUS_AR[p.status]}
+                  </Badge>
+                </div>
+                <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+                  {[
+                    { label: 'زيارات', value: p.clicks },
+                    { label: 'مستحق', value: p.pendingPoints },
+                    { label: 'مدفوع', value: p.approvedPoints }
+                  ].map((n) => (
+                    <div key={n.label} className="rounded-lg bg-white/[0.03] py-1">
+                      <p className="text-[10px] text-white/45">{n.label}</p>
+                      <p className="text-xs font-black text-white">{pts(n.value)}</p>
+                    </div>
                   ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+                </div>
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <span className="min-w-0 truncate text-[10px] text-white/40">
+                    {LEVEL_AR[p.level]}
+                    {p.note ? ` · ${p.note}` : ''}
+                  </span>
+                  <div className="flex shrink-0 gap-1">
+                    {p.status !== 'ACTIVE' && (
+                      <button className="btn-luxe h-7 px-2 text-[11px]" onClick={() => act(p.id, 'approve', p.level)}>
+                        تفعيل
+                      </button>
+                    )}
+                    {p.status === 'ACTIVE' && (
+                      <button className="btn btn-ghost h-7 px-2 text-[11px]" onClick={() => act(p.id, 'suspend')}>
+                        إيقاف
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
         </Panel>
       )}
 

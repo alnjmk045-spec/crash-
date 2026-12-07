@@ -43,7 +43,8 @@ The response:
 ```
 
 Answers: `401` for a missing, unknown or revoked key, `403` for a missing scope
-or a suspended partner, `429` once a key exceeds its rate limit.
+or a suspended partner, `429` once a key passes 120 calls a minute. The limit is
+per key, so one integration cannot spend another partner's budget.
 
 Every call is logged in `PartnerApiLog` with method, path, status, duration and
 a hashed IP. Request bodies are never logged.
@@ -68,4 +69,7 @@ x-fortress-signature: t=1700000000,v1=<hex hmac>
 The signature is `HMAC-SHA256(secret, "<t>.<raw body>")`. Verify it against the
 raw body before parsing, reject anything older than five minutes, and compare in
 constant time. A delivery that fails is counted on the webhook row so the desk
-can see a partner endpoint that stopped answering.
+can see a partner endpoint that stopped answering. Events fire from the desk
+actions that cause them: `partner.approved` on activation, `agent.joined` to
+the parent when a sub-agent goes live, `commission.paid` when the desk approves
+a batch.

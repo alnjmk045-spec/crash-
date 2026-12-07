@@ -2,6 +2,7 @@ import { prisma } from '@/lib/db';
 import { ok, fail, handleError, clientIp } from '@/lib/http';
 import { hashIp } from '@/lib/antifraud';
 import { hashApiKey, hasScope } from '@/lib/partner/api-keys';
+import { checkRateLimit } from '@/lib/rate-limit';
 import { statsForPartners } from '@/lib/partner/agents';
 
 export const runtime = 'nodejs';
@@ -66,6 +67,9 @@ export async function GET(req: Request) {
       await log(403);
       return fail(403, 'المفتاح مش معاه صلاحية partner.read', 'FORBIDDEN');
     }
+
+    // Per key, not per IP: one partner's integration cannot spend another's budget.
+    await checkRateLimit(`partner-api:${key.id}`, 120, 60);
 
     const stats = (await statsForPartners([key.partner.id])).get(key.partner.id) ?? null;
     await prisma.partnerApiKey.update({ where: { id: key.id }, data: { lastUsedAt: new Date() } }).catch(() => null);
