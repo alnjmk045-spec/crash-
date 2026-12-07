@@ -442,9 +442,14 @@ export default function AdminPartnersPage() {
         <Panel>
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm font-bold text-white">الشركاء</p>
-            <a className="btn btn-ghost h-7 px-2 text-[11px]" href="/api/admin/partners/report">
-              تصدير CSV
-            </a>
+            <div className="flex gap-1">
+              <a className="btn btn-ghost h-7 px-2 text-[11px]" href="/api/admin/partners/report">
+                تصدير CSV
+              </a>
+              <a className="btn btn-ghost h-7 px-2 text-[11px]" href="/api/admin/partners/report?format=xlsx">
+                تصدير Excel
+              </a>
+            </div>
           </div>
           <State loading={partners.loading} error={partners.error} empty={partners.data?.items.length === 0} />
           <ul className="mt-2 space-y-2">

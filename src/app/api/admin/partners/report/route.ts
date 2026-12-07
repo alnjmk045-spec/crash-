@@ -4,6 +4,7 @@ import { requirePermission } from '@/lib/rbac';
 import { handleError } from '@/lib/http';
 import { statsForPartners } from '@/lib/partner/agents';
 import { csvRow } from '@/lib/partner/csv';
+import { buildXlsx } from '@/lib/xlsx';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -12,7 +13,7 @@ export const dynamic = 'force-dynamic';
  * The partner report as CSV. One row per partner with the numbers the desk
  * asks for, and a header row in the same order every time.
  */
-export async function GET() {
+export async function GET(req: Request) {
   try {
     const actor = await requireUser();
     await requirePermission(actor, 'users.read');
@@ -54,8 +55,41 @@ export async function GET() {
       );
     }
 
-    const csv = '\uFEFF' + lines.join('\n') + '\n';
     const stamp = new Date().toISOString().slice(0, 10);
+    const format = new URL(req.url).searchParams.get('format');
+
+    if (format === 'xlsx') {
+      // The same rows, with numbers as numbers so Excel can sum a column.
+      const rows: (string | number)[][] = [
+        ['code', 'username', 'email', 'level', 'status', 'parent', 'created_at', 'clicks', 'signups', 'pending_points', 'paid_points']
+      ];
+      for (const p of partners) {
+        const s = stats.get(p.id);
+        rows.push([
+          p.code,
+          p.user.username,
+          p.user.email,
+          p.level,
+          p.status,
+          p.parent?.code ?? '',
+          p.createdAt.toISOString(),
+          s?.clicks ?? 0,
+          s?.signups ?? 0,
+          s?.pendingPoints ?? 0,
+          s?.paidPoints ?? 0
+        ]);
+      }
+      const file = buildXlsx('الشركاء', rows);
+      return new Response(file, {
+        headers: {
+          'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          'content-disposition': `attachment; filename="partners-${stamp}.xlsx"`,
+          'cache-control': 'no-store'
+        }
+      });
+    }
+
+    const csv = '\uFEFF' + lines.join('\n') + '\n';
     return new Response(csv, {
       headers: {
         'content-type': 'text/csv; charset=utf-8',
