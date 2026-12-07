@@ -5,14 +5,18 @@ import { requirePermission } from '@/lib/rbac';
 import { ok, handleError, readJson, ApiError } from '@/lib/http';
 import { audit } from '@/lib/audit';
 import { approvePartner, programTotals, setPartnerStatus } from '@/lib/partners';
+import { decideApplication, reviewQueue } from '@/lib/partner/applications';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const patchSchema = z.object({
   id: z.string().trim().min(1),
-  action: z.enum(['approve', 'suspend', 'activate']),
-  level: z.enum(['DIRECTOR', 'MANAGER', 'AGENT']).optional()
+  action: z.enum(['approve', 'suspend', 'activate', 'review']),
+  level: z.enum(['DIRECTOR', 'MANAGER', 'AGENT']).optional(),
+  /// Required when action is `review`: the decision on an application.
+  decision: z.enum(['APPROVED', 'REJECTED']).optional(),
+  decisionNote: z.string().trim().max(300).optional()
 });
 
 /** Partner desk: the network, its numbers and the queue of applications. */
@@ -24,7 +28,7 @@ export async function GET(req: Request) {
     const url = new URL(req.url);
     const status = url.searchParams.get('status');
 
-    const [totals, partners] = await Promise.all([
+    const [totals, partners, applications] = await Promise.all([
       programTotals(),
       prisma.partner.findMany({
         where: status && status !== 'ALL' ? { status: status as never } : {},
@@ -35,7 +39,8 @@ export async function GET(req: Request) {
           parent: { select: { id: true, code: true } },
           _count: { select: { children: true, clicks: true } }
         }
-      })
+      }),
+      reviewQueue()
     ]);
 
     const sums = await prisma.commissionEntry.groupBy({
@@ -52,6 +57,15 @@ export async function GET(req: Request) {
 
     return ok({
       totals,
+      applications: applications.map((a) => ({
+        id: a.id,
+        status: a.status,
+        note: a.note,
+        parentCode: a.parentCode,
+        termsVersion: a.termsVersion,
+        createdAt: a.createdAt,
+        applicant: a.applicant
+      })),
       items: partners.map((p) => ({
         id: p.id,
         code: p.code,
@@ -79,6 +93,33 @@ export async function PATCH(req: Request) {
     const actor = await requireUser();
     await requirePermission(actor, 'users.write');
     const body = patchSchema.parse(await readJson(req));
+
+    if (body.action === 'review') {
+      if (!body.decision) throw new ApiError(400, 'لازم تحدد القرار: قبول أو رفض.', 'DECISION_REQUIRED');
+      const result = await decideApplication({
+        applicationId: body.id,
+        actorId: actor.id,
+        decision: body.decision,
+        level: body.level,
+        decisionNote: body.decisionNote,
+        ip: req.headers.get('x-forwarded-for')
+      });
+      await audit({
+        actorId: actor.id,
+        action: 'PARTNER_REVIEW',
+        targetType: 'partner_application',
+        targetId: result.application.id,
+        metadata: {
+          decision: body.decision,
+          level: result.partner?.level ?? null,
+          partnerId: result.partner?.id ?? null
+        }
+      });
+      return ok({
+        application: { id: result.application.id, status: result.application.status },
+        partner: result.partner ? { id: result.partner.id, code: result.partner.code, level: result.partner.level } : null
+      });
+    }
 
     if (body.action === 'approve') {
       const row = await approvePartner(body.id, body.level ?? 'AGENT');

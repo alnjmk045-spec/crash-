@@ -4,7 +4,8 @@ import { getCurrentUser, requireUser } from '@/lib/auth';
 import { ok, handleError, readJson } from '@/lib/http';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { getEntitlements } from '@/lib/entitlements';
-import { applyAsPartner, partnerChain, partnerForUser, partnerStats } from '@/lib/partners';
+import { partnerChain, partnerForUser, partnerStats } from '@/lib/partners';
+import { latestApplicationFor, submitApplication } from '@/lib/partner/applications';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -28,7 +29,27 @@ export async function GET() {
     const entitlements = await getEntitlements(user.id);
 
     if (!partner) {
-      return ok({ partner: null, entitlements, canApply: true, signedIn: true });
+      const application = await latestApplicationFor(user.id);
+      const inFlight = Boolean(application && (application.status === 'SUBMITTED' || application.status === 'UNDER_REVIEW'));
+      return ok({
+        partner: null,
+        entitlements,
+        // A member with an application in the queue sees its state instead of the form.
+        canApply: !inFlight,
+        application: application
+          ? {
+              id: application.id,
+              status: application.status,
+              note: application.note,
+              parentCode: application.parentCode,
+              termsVersion: application.termsVersion,
+              decisionNote: application.decisionNote,
+              createdAt: application.createdAt,
+              reviewedAt: application.reviewedAt
+            }
+          : null,
+        signedIn: true
+      });
     }
 
     const [stats, commissions, chain, downline] = await Promise.all([
@@ -74,11 +95,23 @@ export async function POST(req: Request) {
     const user = await requireUser();
     await checkRateLimit(`partner-apply:${user.id}`, 5, 24 * 60 * 60);
     const body = applySchema.parse(await readJson(req));
-    const partner = await applyAsPartner(user.id, {
+    // The application is written first; the Partner row is created when the
+    // partner desk approves it (see /api/admin/partners action=review).
+    const application = await submitApplication(user.id, {
       note: body.note || undefined,
       parentCode: body.parentCode || undefined
     });
-    return ok({ partner: { id: partner.id, code: partner.code, status: partner.status, level: partner.level } }, { status: 201 });
+    return ok(
+      {
+        application: {
+          id: application.id,
+          status: application.status,
+          termsVersion: application.termsVersion,
+          createdAt: application.createdAt
+        }
+      },
+      { status: 201 }
+    );
   } catch (e) {
     return handleError(e);
   }

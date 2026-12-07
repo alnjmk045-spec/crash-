@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, ApiClientError } from '@/lib/client';
 import { PageHero } from '@/components/PageHero';
+import { AGREEMENT_CLAUSES_AR } from '@/lib/partner/terms-text';
 
 type Partner = { id: string; code: string; level: 'DIRECTOR' | 'MANAGER' | 'AGENT'; status: 'APPLIED' | 'ACTIVE' | 'SUSPENDED'; createdAt: string; note: string | null };
 
@@ -27,6 +28,16 @@ type Payload = {
   stats?: Stats;
   commissions?: Commission[];
   downline?: { id: string; username: string; level: string; status: string; createdAt: string }[];
+  application?: {
+    id: string;
+    status: 'SUBMITTED' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN';
+    note: string | null;
+    parentCode: string | null;
+    termsVersion: string | null;
+    decisionNote: string | null;
+    createdAt: string;
+    reviewedAt: string | null;
+  } | null;
 };
 
 const LEVEL_AR: Record<string, string> = { DIRECTOR: 'مدير شبكة', MANAGER: 'مدير', AGENT: 'وكيل' };
@@ -43,6 +54,7 @@ export default function PartnerPage() {
   const [note, setNote] = useState('');
   const [parentCode, setParentCode] = useState('');
   const [origin, setOrigin] = useState('');
+  const [agreed, setAgreed] = useState(false);
 
   function load() {
     api<Payload>('/api/partner')
@@ -116,7 +128,24 @@ export default function PartnerPage() {
         </div>
       )}
 
-      {data && data.signedIn !== false && !partner && (
+      {data?.application && (data.application.status === 'SUBMITTED' || data.application.status === 'UNDER_REVIEW') && (
+        <div className="luxe-flat p-5">
+          <p className="text-sm font-bold text-white">طلبك تحت المراجعة</p>
+          <p className="mt-2 text-xs leading-relaxed text-white/60">
+            وصلنا طلبك واتسجل على اتفاقية الشراكة {data.application.termsVersion}. أول ما الإدارة تقرر، الحالة هتتغير هنا.
+          </p>
+        </div>
+      )}
+
+      {data?.application?.status === 'REJECTED' && (
+        <div className="luxe-flat p-5">
+          <p className="text-sm font-bold text-white">الطلب اترفض</p>
+          {data.application.decisionNote && <p className="mt-2 text-xs leading-relaxed text-white/60">{data.application.decisionNote}</p>}
+          <p className="mt-2 text-xs leading-relaxed text-white/60">تقدر تبعت طلب جديد لو الظروف اتغيرت.</p>
+        </div>
+      )}
+
+      {data && data.signedIn !== false && !partner && data.canApply !== false && (
         <div className="luxe-flat space-y-3 p-5">
           <p className="text-sm font-bold text-white">تقدّم للبرنامج</p>
           <p className="text-xs leading-relaxed text-white/60">
@@ -132,7 +161,22 @@ export default function PartnerPage() {
               <span className="muted">عايز تقولنا حاجة عن جمهورك؟ (اختياري)</span>
               <textarea className="input mt-1 min-h-20 w-full" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />
             </label>
-            <button className="btn btn-luxe h-10 w-full text-xs" disabled={busy}>
+            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+              <p className="text-[11px] font-bold text-white/80">اتفاقية الشراكة</p>
+              <ul className="mt-2 space-y-1.5 text-[11px] leading-relaxed text-white/60">
+                {AGREEMENT_CLAUSES_AR.map((clause, i) => (
+                  <li key={i} className="flex gap-1.5">
+                    <span className="text-gold-300/70">{i + 1}.</span>
+                    <span>{clause}</span>
+                  </li>
+                ))}
+              </ul>
+              <label className="mt-3 flex items-start gap-2 text-[11px] text-white/70">
+                <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5" />
+                <span>قريت الاتفاقية وموافق عليها.</span>
+              </label>
+            </div>
+            <button className="btn btn-luxe h-10 w-full text-xs" disabled={busy || !agreed}>
               {busy ? 'جارٍ الإرسال…' : 'ابعت الطلب'}
             </button>
             <p className="text-[11px] text-white/40">محتاج حساب على المنصة. <Link href="/login" className="text-gold-300">دخول</Link></p>

@@ -32,6 +32,16 @@ type Totals = {
   signups: number;
 };
 
+type ApplicationRow = {
+  id: string;
+  status: 'SUBMITTED' | 'UNDER_REVIEW';
+  note: string | null;
+  parentCode: string | null;
+  termsVersion: string | null;
+  createdAt: string;
+  applicant: { id: string; username: string; email: string; pointsBalance: number; createdAt: string };
+};
+
 type CommissionRow = {
   id: string;
   partner: string;
@@ -52,12 +62,13 @@ const COMM_AR: Record<string, string> = { PENDING: 'مستحق', APPROVED: 'مد
 const pts = (n: number) => n.toLocaleString('en-US');
 
 export default function AdminPartnersPage() {
-  const [tab, setTab] = useState<'partners' | 'commissions'>('partners');
+  const [tab, setTab] = useState<'applications' | 'partners' | 'commissions'>('applications');
+  const [level, setLevel] = useState<'AGENT' | 'MANAGER' | 'DIRECTOR'>('AGENT');
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
 
-  const partners = useAdminData<{ totals: Totals; items: PartnerRow[] }>('/api/admin/partners');
+  const partners = useAdminData<{ totals: Totals; items: PartnerRow[]; applications: ApplicationRow[] }>('/api/admin/partners');
   const commissions = useAdminData<{ totals: Totals; items: CommissionRow[] }>('/api/admin/commissions');
 
   async function act(partnerId: string, action: 'approve' | 'suspend' | 'activate', level?: PartnerRow['level']) {
@@ -68,6 +79,21 @@ export default function AdminPartnersPage() {
       partners.reload();
     } catch (e) {
       setErr(e instanceof ApiClientError ? e.message : 'فشل التحديث');
+    }
+  }
+
+  async function review(id: string, decision: 'APPROVED' | 'REJECTED') {
+    setMsg('');
+    setErr('');
+    try {
+      await api('/api/admin/partners', {
+        method: 'PATCH',
+        json: { id, action: 'review', decision, level: decision === 'APPROVED' ? level : undefined }
+      });
+      setMsg(decision === 'APPROVED' ? 'اتقبل الطلب واتعمل حساب الشريك.' : 'اترفض الطلب.');
+      partners.reload();
+    } catch (e) {
+      setErr(e instanceof ApiClientError ? e.message : 'فشل قرار الطلب');
     }
   }
 
@@ -145,6 +171,7 @@ export default function AdminPartnersPage() {
 
       <div className="flex gap-2">
         {[
+          { id: 'applications', label: `الطلبات (${partners.data?.applications.length ?? 0})` },
           { id: 'partners', label: 'الشركاء' },
           { id: 'commissions', label: 'العمولات' }
         ].map((t) => (
@@ -157,6 +184,62 @@ export default function AdminPartnersPage() {
           </button>
         ))}
       </div>
+
+      {tab === 'applications' && (
+        <Panel>
+          <State
+            loading={partners.loading}
+            error={partners.error}
+            empty={(partners.data?.applications ?? []).length === 0}
+          />
+          {(partners.data?.applications ?? []).length > 0 && (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[720px] text-right text-xs">
+                <thead>
+                  <tr>
+                    <Th>المتقدم</Th>
+                    <Th>الملاحظة</Th>
+                    <Th>كود الشريك</Th>
+                    <Th>الاتفاقية</Th>
+                    <Th>التاريخ</Th>
+                    <Th>قرار</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(partners.data?.applications ?? []).map((a) => (
+                    <tr key={a.id} className="border-t border-white/5">
+                      <Td>
+                        <span className="text-white/90">@{a.applicant.username}</span>
+                        <span className="block text-[10px] text-white/40" dir="ltr">{a.applicant.email}</span>
+                      </Td>
+                      <Td>{a.note || '—'}</Td>
+                      <Td><span dir="ltr">{a.parentCode || '—'}</span></Td>
+                      <Td><span className="text-[10px] text-white/50">{a.termsVersion || '—'}</span></Td>
+                      <Td>{new Date(a.createdAt).toLocaleDateString('ar-EG')}</Td>
+                      <Td>
+                        <div className="flex flex-wrap items-center gap-1">
+                          <select
+                            className="input h-7 px-1 text-[11px]"
+                            value={level}
+                            onChange={(e) => setLevel(e.target.value as typeof level)}
+                            aria-label="مستوى الشريك عند القبول"
+                          >
+                            <option value="AGENT">وكيل</option>
+                            <option value="MANAGER">مدير</option>
+                            <option value="DIRECTOR">مدير شبكة</option>
+                          </select>
+                          <button className="btn-luxe h-7 px-2 text-[11px]" onClick={() => review(a.id, 'APPROVED')}>قبول</button>
+                          <button className="btn btn-ghost h-7 px-2 text-[11px]" onClick={() => review(a.id, 'REJECTED')}>رفض</button>
+                        </div>
+                      </Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Panel>
+      )}
 
       {tab === 'partners' && (
         <Panel>
