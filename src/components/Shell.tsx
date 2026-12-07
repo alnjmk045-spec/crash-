@@ -279,6 +279,13 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
       { href: '/clubs', label: lang === 'ar' ? 'النوادي' : 'Clubs', group: shortcuts, icon: ICON.crown },
       { href: '/verify', label: lang === 'ar' ? 'التوثيق' : 'Get verified', group: shortcuts, icon: ICON.crown },
       { href: '/boost', label: lang === 'ar' ? 'بوست الترند' : 'Boost', group: shortcuts, icon: ICON.crown },
+      { href: '/affiliate', label: lang === 'ar' ? 'برنامج العمولة' : 'Affiliate', group: shortcuts, icon: ICON.crown },
+      { href: '/news', label: lang === 'ar' ? 'الأخبار' : 'News', group: primary, icon: ICON.bell },
+      { href: '/leaderboard', label: lang === 'ar' ? 'المتصدرون' : 'Leaderboard', group: primary, icon: ICON.crown },
+      { href: '/achievements', label: lang === 'ar' ? 'الإنجازات' : 'Achievements', group: primary, icon: ICON.crown },
+      { href: '/tasks', label: lang === 'ar' ? 'المهام اليومية' : 'Daily tasks', group: primary, icon: ICON.crown },
+      { href: '/faq', label: lang === 'ar' ? 'أسئلة شائعة' : 'FAQ', group: shortcuts, icon: ICON.doc },
+      { href: '/contact', label: lang === 'ar' ? 'كلمنا' : 'Contact', group: shortcuts, icon: ICON.mail },
       { href: '/contest', label: t.contest, group: shortcuts, icon: ICON.crown },
       ...(isStaff ? [{ href: '/admin', label: t.admin, group: shortcuts, icon: ICON.gear }] : [])
     ];
@@ -707,7 +714,15 @@ const FOOTER_LINKS = [
   { href: '/clubs', ar: 'النوادي', en: 'Clubs' },
   { href: '/advertise', ar: 'أعلن معانا', en: 'Advertise' },
   { href: '/invite', ar: 'ادعُ أصدقاءك', en: 'Invite' },
-  { href: '/support', ar: 'الدعم', en: 'Support' }
+  { href: '/support', ar: 'الدعم', en: 'Support' },
+  { href: '/faq', ar: 'أسئلة شائعة', en: 'FAQ' },
+  { href: '/contact', ar: 'كلمنا', en: 'Contact' },
+  { href: '/news', ar: 'الأخبار', en: 'News' },
+  { href: '/leaderboard', ar: 'المتصدرون', en: 'Leaderboard' },
+  { href: '/achievements', ar: 'الإنجازات', en: 'Achievements' },
+  { href: '/tasks', ar: 'المهام اليومية', en: 'Daily tasks' },
+  { href: '/affiliate', ar: 'برنامج العمولة', en: 'Affiliate' },
+  { href: '/boost', ar: 'بوست الترند', en: 'Boost' }
 ];
 
 function Footer({ lang }: { lang: Lang }) {

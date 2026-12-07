@@ -63,6 +63,7 @@ export default async function HomePage() {
     decorateForViewer(latest, me?.id)
   ]);
 
+  const gamesCount = await prisma.game.count({ where: { active: true } }).catch(() => games.length);
   const chips = me && settings?.casinoEnabled ? await getChipBalance(me.id).catch(() => 0) : 0;
   const c = copy[lang];
   const casinoOn = Boolean(settings?.casinoEnabled);
@@ -89,6 +90,9 @@ export default async function HomePage() {
     <div className="space-y-12">
       {/* ── Hero ──────────────────────────────────────────────────────── */}
       <section className="fx-hero bracket fx-rise">
+        <div className="fx-hero-art" aria-hidden>
+          <img src="/fortress-icon.png" alt="" />
+        </div>
         <div className="grid-veil pointer-events-none absolute inset-0" />
         <div className="spotlight pointer-events-none absolute inset-x-0 top-0 h-64" />
         <div className="pointer-events-none absolute -end-24 -top-28 h-72 w-72 rounded-full bg-gold-500/15 blur-3xl" />
@@ -159,8 +163,10 @@ export default async function HomePage() {
 
       <MoneyDoors lang={lang} />
 
+      <Chapters lang={lang} />
+
       {/* ── Trending ──────────────────────────────────────────────────── */}
-      <Section index="02" title={c.trending} sub={c.trendingSub} href="/shorts?sort=trending" cta={c.viewAll}>
+      <Section index="03" title={c.trending} sub={c.trendingSub} href="/shorts?sort=trending" cta={c.viewAll}>
         {trendingView.length === 0 ? (
           <Empty text={c.empty} />
         ) : (
@@ -211,7 +217,7 @@ export default async function HomePage() {
 
       {/* ── Quick actions ─────────────────────────────────────────────── */}
       <section>
-        <SectionHeader index="03" title={c.quickTitle} sub={c.quickSub} href="/shorts" cta={c.viewAll} />
+        <SectionHeader index="04" title={c.quickTitle} sub={c.quickSub} href="/shorts" cta={c.viewAll} />
         <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-6">
           {actions.map((a) => (
             <Link
@@ -234,7 +240,13 @@ export default async function HomePage() {
       </section>
 
       <section>
-        <SectionHeader index="04" title={c.games} sub={c.gamesSub} href="/games" cta={c.viewAll} />
+        <SectionHeader
+          index="05"
+          title={c.games}
+          sub={lang === 'ar' ? `${gamesCount} لعبة شغالة — كل واحدة بنقاط` : `${gamesCount} live games — each one pays points`}
+          href="/games"
+          cta={lang === 'ar' ? 'كل الألعاب' : 'All games'}
+        />
         {games.length === 0 ? (
           <Empty text={c.noGames} />
         ) : (
@@ -265,7 +277,7 @@ export default async function HomePage() {
 
       {/* ── Latest + sidebar ──────────────────────────────────────────── */}
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-        <Section index="05" title={c.latest} sub={c.latestSub} href="/shorts?sort=latest" cta={c.viewAll}>
+        <Section index="06" title={c.latest} sub={c.latestSub} href="/shorts?sort=latest" cta={c.viewAll}>
           {latestView.length === 0 ? (
             <Empty text={c.empty} />
           ) : (
@@ -342,6 +354,82 @@ export default async function HomePage() {
 }
 
 /* ── helpers ─────────────────────────────────────────────────────────── */
+
+function Chapters({ lang }: { lang: Lang }) {
+  const ar = lang === 'ar';
+  const groups = [
+    {
+      key: ar ? 'الألعاب' : 'Games',
+      icon: ICON.games,
+      items: [
+        { href: '/games', label: ar ? 'كل الألعاب' : 'All games' },
+        { href: '/tasks', label: ar ? 'المهام اليومية' : 'Daily tasks' },
+        { href: '/leaderboard', label: ar ? 'المتصدرون' : 'Leaderboard' },
+        { href: '/achievements', label: ar ? 'الإنجازات' : 'Achievements' }
+      ]
+    },
+    {
+      key: ar ? 'المحتوى' : 'Content',
+      icon: ICON.shorts,
+      items: [
+        { href: '/shorts', label: ar ? 'فيديو' : 'Shorts' },
+        { href: '/news', label: ar ? 'الأخبار' : 'News' },
+        { href: '/contest', label: ar ? 'المسابقات' : 'Contests' },
+        { href: '/polls', label: ar ? 'الاستطلاعات' : 'Polls' }
+      ]
+    },
+    {
+      key: ar ? 'اكسب' : 'Earn',
+      icon: ICON.invite,
+      items: [
+        { href: '/earn', label: ar ? 'كل طرق الكسب' : 'All ways to earn' },
+        { href: '/affiliate', label: ar ? 'العمولة' : 'Affiliate' },
+        { href: '/offers-wall', label: ar ? 'عروض إضافية' : 'Offer wall' },
+        { href: '/invite', label: ar ? 'ادعُ أصدقاءك' : 'Invite' }
+      ]
+    },
+    {
+      key: ar ? 'المساعدة' : 'Help',
+      icon: ICON.support,
+      items: [
+        { href: '/faq', label: ar ? 'أسئلة شائعة' : 'FAQ' },
+        { href: '/support', label: ar ? 'الدعم' : 'Support' },
+        { href: '/contact', label: ar ? 'كلمنا' : 'Contact' },
+        { href: '/download', label: ar ? 'التطبيق' : 'App' }
+      ]
+    }
+  ];
+  return (
+    <section>
+      <SectionHeader
+        title={ar ? 'أقسام المنصة' : 'Platform sections'}
+        sub={ar ? 'كل قسم هنا بيفتح صفحة شغالة' : 'Every section here opens a working page'}
+        href="/search"
+        cta={ar ? 'ابحث' : 'Search'}
+        index="02"
+      />
+      <div className="fx-chapters">
+        {groups.map((g) => (
+          <div key={g.key} className="fx-chapter">
+            <div className="fx-chapter__head">
+              <span className="fx-plate !h-9 !w-9 !rounded-[10px]">
+                <Icon path={g.icon} className="h-4 w-4" />
+              </span>
+              <p className="fx-chapter__title">{g.key}</p>
+            </div>
+            <div className="fx-chapter__links">
+              {g.items.map((it) => (
+                <Link key={it.href} href={it.href} className="fx-chapter__link">
+                  {it.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 function MoneyDoors({ lang }: { lang: Lang }) {
   const doors =

@@ -113,6 +113,9 @@ export default async function GamesPage() {
         <h1 className="mt-3 font-display text-3xl font-black text-white sm:text-4xl">
           {lang === 'ar' ? 'ألعاب وتحديات' : 'Games & challenges'}
         </h1>
+        <p className="mt-2 text-sm font-bold text-gold-300">
+          {games.length} {lang === 'ar' ? 'لعبة متاحة دلوقتي' : 'games available right now'}
+        </p>
         <p className="mt-2 max-w-2xl text-sm text-white/60">
           {lang === 'ar'
             ? 'العب، اجمع نقاط، وحوّلها فلوس في المحفظة. كل 100 نقطة = 1 جنيه — والنتائج متحقّقة على الخادم.'
