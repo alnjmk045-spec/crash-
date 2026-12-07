@@ -14,6 +14,8 @@ import { LEADERBOARD_ENABLED } from '@/lib/feature-flags';
 import { pointsToEgp } from '@/lib/points';
 import { ensureGames } from '@/lib/games/ensure';
 import type { Lang } from '@/lib/i18n';
+import { GameGlyph } from '@/components/games/GameGlyph';
+import { catalogueWhere, gameHref } from '@/lib/games/catalogue';
 
 export const dynamic = 'force-dynamic';
 
@@ -85,9 +87,7 @@ export default async function GamesPage() {
   const weekStart = new Date(Date.now() - 7 * 24 * 3600 * 1000);
   const [games, top] = await Promise.all([
     prisma.game.findMany({
-      where: casinoOn
-        ? { active: true }
-        : { active: true, type: { notIn: CASINO_TYPES } },
+      where: catalogueWhere(casinoOn),
       orderBy: { createdAt: 'asc' }
     }),
     prisma.gameSession.groupBy({
@@ -151,7 +151,7 @@ export default async function GamesPage() {
             {games.map((g) => (
               <Link
                 key={g.id}
-                href={g.type.startsWith('CASINO_') ? `/casino/${g.slug}` : `/games/${g.slug}`}
+                href={gameHref(g)}
                 className="group relative overflow-hidden rounded-3xl border border-white/[0.07] bg-ink-850/70 transition hover:-translate-y-0.5 hover:border-gold-500/40 hover:shadow-[0_20px_60px_-30px_rgba(232,182,76,0.6)]"
               >
                 <div
@@ -161,8 +161,14 @@ export default async function GamesPage() {
                   }}
                 >
                   <div className="absolute inset-0 opacity-[0.18] [background-image:linear-gradient(rgba(255,255,255,.6)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.6)_1px,transparent_1px)] [background-size:22px_22px]" />
-                  <span className="absolute bottom-2 end-3 text-4xl drop-shadow-[0_0_18px_rgba(0,0,0,0.6)]">
-                    {g.icon || '🎮'}
+                  <span className="absolute bottom-2 end-3 grid h-12 w-12 place-items-center rounded-xl border border-gold-500/30 bg-black/40 text-gold-300 shadow-[0_0_24px_rgba(0,0,0,0.6)]">
+                    <GameGlyph type={g.type} className="h-6 w-6" />
+                  </span>
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute -bottom-3 start-2 select-none font-display text-6xl font-black leading-none text-white/[0.06]"
+                  >
+                    {(lang === 'ar' ? g.titleAr : g.titleEn).slice(0, 1)}
                   </span>
                   <span className="absolute start-3 top-3 chip-gold text-[10px]">
                     {TYPE_LABEL[g.type]?.[lang] || g.type}

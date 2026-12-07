@@ -16,6 +16,8 @@ import { getChipBalance } from '@/lib/chips';
 import { fmt } from '@/lib/utils';
 import { NOT_DEMO_ACCOUNT } from '@/lib/seed-accounts';
 import type { Lang } from '@/lib/i18n';
+import { POINTS_RULES } from '@/lib/points-rules';
+import { catalogueCount, catalogueWhere, gameHref } from '@/lib/games/catalogue';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,7 +40,7 @@ export default async function HomePage() {
         orderBy: { publishedAt: 'desc' },
         take: 8
       }),
-      prisma.game.findMany({ where: { active: true }, orderBy: { createdAt: 'asc' }, take: 6 }),
+      prisma.game.findMany({ where: catalogueWhere(Boolean(settings?.casinoEnabled)), orderBy: { createdAt: 'asc' }, take: 6 }),
       // Seed fixtures are not members: the hero counter must count people.
       prisma.user.count({ where: { status: 'ACTIVE' } }),
       prisma.video.count({ where: { status: 'PUBLISHED' } }),
@@ -63,7 +65,7 @@ export default async function HomePage() {
     decorateForViewer(latest, me?.id)
   ]);
 
-  const gamesCount = await prisma.game.count({ where: { active: true } }).catch(() => games.length);
+  const gamesCount = await catalogueCount(Boolean(settings?.casinoEnabled)).catch(() => games.length);
   const chips = me && settings?.casinoEnabled ? await getChipBalance(me.id).catch(() => 0) : 0;
   const c = copy[lang];
   const casinoOn = Boolean(settings?.casinoEnabled);
@@ -122,7 +124,7 @@ export default async function HomePage() {
                 [fmt(isOwner ? realUsers : usersCount), c.sUsers],
                 [fmt(isOwner ? realVideos : videosCount), c.sVideos],
                 [fmt(isOwner ? realCreators : creatorsCount), c.sCreators],
-                [fmt(sessionsCount), c.sSessions]
+                [fmt(gamesCount), lang === 'ar' ? 'لعبة' : 'games']
               ].map(([v, l]) => (
                 <div key={l} className="fx-stat">
                   <b>{v}</b>
@@ -218,21 +220,16 @@ export default async function HomePage() {
       {/* ── Quick actions ─────────────────────────────────────────────── */}
       <section>
         <SectionHeader index="04" title={c.quickTitle} sub={c.quickSub} href="/shorts" cta={c.viewAll} />
-        <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-6">
+        <div className="fx-rows">
           {actions.map((a) => (
-            <Link
-              key={a.href}
-              href={a.href}
-              className="fx-card fx-rise group relative flex flex-col items-center gap-2.5 !px-3 !py-5 text-center"
-            >
-              {a.hot && (
-                <span className="absolute end-2 top-2 h-1.5 w-1.5 rounded-full bg-gold-400 shadow-[0_0_8px_rgba(212,175,55,0.9)]" />
-              )}
-              <span className="fx-plate">
-                <Icon path={a.icon} className="h-5 w-5" />
+            <Link key={a.href} href={a.href} className="fx-row group">
+              <span className="fx-plate !h-9 !w-9 !rounded-[10px]">
+                <Icon path={a.icon} className="h-4 w-4" />
               </span>
-              <span className="text-[11.5px] font-semibold text-white/70 transition group-hover:text-gold-200">
-                {a.label}
+              <span className="fx-row__label">{a.label}</span>
+              {a.hot && <span className="fx-row__dot" />}
+              <span className="fx-row__chev" aria-hidden>
+                ›
               </span>
             </Link>
           ))}
@@ -250,12 +247,12 @@ export default async function HomePage() {
         {games.length === 0 ? (
           <Empty text={c.noGames} />
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="fx-rail">
             {games.map((g) => (
+              <div key={g.id} className="fx-rail-item">
               <Link
-                key={g.id}
-                href={`/games/${g.slug}`}
-                className="fx-card group relative overflow-hidden"
+                href={gameHref(g)}
+                className="fx-card group relative block overflow-hidden"
               >
                 <div className="mb-3 grid h-10 w-10 place-items-center rounded-xl bg-gold-500/12 text-gold-300">
                   <GameIcon type={g.type} />
@@ -270,6 +267,7 @@ export default async function HomePage() {
                   {c.play} →
                 </span>
               </Link>
+              </div>
             ))}
           </div>
         )}
@@ -592,9 +590,9 @@ const copy = {
     ctaLogin: 'دخول لحسابك',
     stepsEyebrow: 'أول 5 دقائق',
     stepsTitle: 'تبدأ إزاي في فورتريس؟',
-    stepsSub: 'إنشاء الحساب مجاني وبيديك ٥٠ نقطة ترحيبية على طول. وبعد كده كل يوم بيجيبلك نقاط من غير ما تدفع حاجة.',
+    stepsSub: `إنشاء الحساب مجاني وبيديك ${POINTS_RULES.SIGNUP_BONUS} نقطة ترحيبية على طول. وبعد كده كل يوم بيجيبلك نقاط من غير ما تدفع حاجة.`,
     step1T: 'سجّل مجانًا',
-    step1B: 'بريد وكلمة سر بس، و٥٠ نقطة ترحيبية بتتضاف لرصيدك فورًا.',
+    step1B: `بريد وكلمة سر بس، و${POINTS_RULES.SIGNUP_BONUS} نقطة ترحيبية بتتضاف لرصيدك فورًا.`,
     step2T: 'اكسب كل يوم',
     step2B: 'مكافأة يومية وألعاب وفيديوهات، كلها نقاط بتتجمع في محفظتك.',
     step3T: 'خد التطبيق',
@@ -670,9 +668,9 @@ const copy = {
     ctaLogin: 'Sign in',
     stepsEyebrow: 'YOUR FIRST 5 MINUTES',
     stepsTitle: 'How FORTRESS works',
-    stepsSub: 'Signing up is free and pays 50 welcome points immediately. After that you earn points every day without spending anything.',
+    stepsSub: `Signing up is free and pays ${POINTS_RULES.SIGNUP_BONUS} welcome points immediately. After that you earn points every day without spending anything.`,
     step1T: 'Sign up free',
-    step1B: 'Email and password only. 50 welcome points land in your balance right away.',
+    step1B: `Email and password only. ${POINTS_RULES.SIGNUP_BONUS} welcome points land in your balance right away.`,
     step2T: 'Earn every day',
     step2B: 'Daily bonus, games and videos, all collected as points in your wallet.',
     step3T: 'Get the app',

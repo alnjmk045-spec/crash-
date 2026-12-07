@@ -1505,3 +1505,55 @@ html .text-\[11px\], html .text-\[11\.5px\] {
   background: radial-gradient(circle at 50% 45%, rgba(212, 175, 55, 0.28), transparent 62%);
   filter: blur(30px);
 }
+
+/* ── Wide rows: the tool list reads as a product menu, not a tile grid ──── */
+.fx-rows {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 900px) {
+  .fx-rows { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.fx-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background-image:
+    var(--v5-face),
+    linear-gradient(150deg, rgba(240, 205, 92, 0.4) 0%, rgba(255, 255, 255, 0.04) 46%, rgba(212, 175, 55, 0.2) 100%);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  box-shadow: 0 16px 34px -30px rgba(0, 0, 0, 0.95);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.fx-row:active,
+.fx-row:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 20px 40px -28px rgba(212, 175, 55, 0.4);
+}
+.fx-row__label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.82);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fx-row__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #f0cd5c;
+  box-shadow: 0 0 8px rgba(212, 175, 55, 0.9);
+}
+.fx-row__chev {
+  margin-inline-start: auto;
+  color: rgba(212, 175, 55, 0.55);
+  font-size: 16px;
+  line-height: 1;
+}
