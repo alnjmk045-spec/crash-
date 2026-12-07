@@ -80,10 +80,45 @@ const LEVEL_AR: Record<string, string> = { DIRECTOR: 'مدير شبكة', MANAGE
 const STATUS_AR: Record<string, string> = { APPLIED: 'طلب', ACTIVE: 'نشط', SUSPENDED: 'موقوف' };
 const COMM_AR: Record<string, string> = { PENDING: 'مستحق', APPROVED: 'مدفوع', REVERSED: 'ملغي' };
 
+type ApiKeyRow = {
+  id: string;
+  name: string;
+  prefix: string;
+  scopes: string[];
+  lastUsedAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+  code: string;
+  username: string;
+};
+
+type WebhookRow = {
+  id: string;
+  url: string;
+  events: string[];
+  active: boolean;
+  failureCount: number;
+  lastDeliveryAt: string | null;
+  code: string;
+  username: string;
+};
+
+type KeysData = {
+  keys: ApiKeyRow[];
+  partners: { id: string; code: string; status: string; username: string }[];
+  scopes: { id: string; ar: string }[];
+  calls24h: number;
+};
+
+type HooksData = {
+  webhooks: WebhookRow[];
+  events: { id: string; ar: string }[];
+};
+
 const pts = (n: number) => n.toLocaleString('en-US');
 
 export default function AdminPartnersPage() {
-  const [tab, setTab] = useState<'applications' | 'partners' | 'commissions' | 'messages'>('applications');
+  const [tab, setTab] = useState<'applications' | 'partners' | 'commissions' | 'messages' | 'api'>('applications');
   const [msgPartner, setMsgPartner] = useState('');
   const [replyBody, setReplyBody] = useState('');
   const [replyMsg, setReplyMsg] = useState('');
@@ -95,6 +130,16 @@ export default function AdminPartnersPage() {
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
+  const [keyPartner, setKeyPartner] = useState('');
+  const [keyName, setKeyName] = useState('');
+  const [keyScopes, setKeyScopes] = useState<string[]>(['partner.read']);
+  const [newKey, setNewKey] = useState('');
+  const [apiMsg, setApiMsg] = useState('');
+  const [hookPartner, setHookPartner] = useState('');
+  const [hookUrl, setHookUrl] = useState('');
+  const [hookEvents, setHookEvents] = useState<string[]>([]);
+  const [newSecret, setNewSecret] = useState('');
+  const [hookMsg, setHookMsg] = useState('');
 
   const partners = useAdminData<{ totals: Totals; items: PartnerRow[]; applications: ApplicationRow[] }>('/api/admin/partners');
   const commissions = useAdminData<{ totals: Totals; items: CommissionRow[]; disputes: DisputeRow[]; rules: RuleRow[] }>(
@@ -103,6 +148,72 @@ export default function AdminPartnersPage() {
   const inbox = useAdminData<{ threads: ThreadRow[]; messages: ThreadMessage[] }>(
     msgPartner ? `/api/admin/partners/messages?partnerId=${msgPartner}` : '/api/admin/partners/messages'
   );
+  const keys = useAdminData<KeysData>('/api/admin/partners/keys');
+  const hooks = useAdminData<HooksData>('/api/admin/partners/webhooks');
+
+  async function createKey() {
+    setApiMsg('');
+    setNewKey('');
+    try {
+      const r = await api<{ plain: string }>('/api/admin/partners/keys', {
+        method: 'POST',
+        json: { partnerId: keyPartner, name: keyName.trim(), scopes: keyScopes }
+      });
+      setNewKey(r.plain);
+      setKeyName('');
+      setKeyScopes([]);
+      keys.reload();
+    } catch (e) {
+      setApiMsg(e instanceof ApiClientError ? e.message : 'تعذّر إنشاء المفتاح');
+    }
+  }
+
+  async function revokeKey(id: string) {
+    setApiMsg('');
+    try {
+      await api('/api/admin/partners/keys', { method: 'DELETE', json: { id } });
+      keys.reload();
+    } catch (e) {
+      setApiMsg(e instanceof ApiClientError ? e.message : 'تعذّر إلغاء المفتاح');
+    }
+  }
+
+  async function createHook() {
+    setHookMsg('');
+    setNewSecret('');
+    try {
+      const r = await api<{ secret: string }>('/api/admin/partners/webhooks', {
+        method: 'POST',
+        json: { partnerId: hookPartner, url: hookUrl.trim(), events: hookEvents }
+      });
+      setNewSecret(r.secret);
+      setHookUrl('');
+      setHookEvents([]);
+      hooks.reload();
+    } catch (e) {
+      setHookMsg(e instanceof ApiClientError ? e.message : 'تعذّر إضافة الويب هوك');
+    }
+  }
+
+  async function toggleHook(id: string, active: boolean) {
+    setHookMsg('');
+    try {
+      await api('/api/admin/partners/webhooks', { method: 'PATCH', json: { id, active } });
+      hooks.reload();
+    } catch (e) {
+      setHookMsg(e instanceof ApiClientError ? e.message : 'تعذّر التحديث');
+    }
+  }
+
+  async function deleteHook(id: string) {
+    setHookMsg('');
+    try {
+      await api('/api/admin/partners/webhooks', { method: 'DELETE', json: { id } });
+      hooks.reload();
+    } catch (e) {
+      setHookMsg(e instanceof ApiClientError ? e.message : 'تعذّر الحذف');
+    }
+  }
 
   async function act(partnerId: string, action: 'approve' | 'suspend' | 'activate', level?: PartnerRow['level']) {
     setMsg('');
@@ -255,6 +366,7 @@ export default function AdminPartnersPage() {
           { id: 'applications', label: `الطلبات (${partners.data?.applications.length ?? 0})` },
           { id: 'partners', label: 'الشركاء' },
           { id: 'commissions', label: 'العمولات' },
+          { id: 'api', label: 'المفاتيح' },
           {
             id: 'messages',
             label: `الرسائل (${(inbox.data?.threads ?? []).reduce((n, t) => n + (t.unread ?? 0), 0)})`
@@ -456,6 +568,210 @@ export default function AdminPartnersPage() {
               {replyMsg && <p className="mt-1 text-[11px] text-red-300">{replyMsg}</p>}
             </Panel>
           )}
+        </>
+      )}
+
+      {tab === 'api' && (
+        <>
+          <Panel>
+            <p className="text-sm font-bold text-white">مفاتيح API</p>
+            <p className="mt-1 text-[11px] text-white/45">
+              المفتاح بيتعرض مرة واحدة وقت الإنشاء. اللي بيتخزن بصمة منه بس. مفيش مفتاح بيحرك رصيد.
+            </p>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <select
+                className="input h-9 w-full text-[11px]"
+                value={keyPartner}
+                onChange={(e) => setKeyPartner(e.target.value)}
+              >
+                <option value="">اختار الشريك</option>
+                {(keys.data?.partners ?? []).map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.code} · @{p.username}
+                  </option>
+                ))}
+              </select>
+              <input
+                className="input h-9 w-full text-[11px]"
+                maxLength={60}
+                placeholder="اسم المفتاح، مثال: متجر الشركة"
+                value={keyName}
+                onChange={(e) => setKeyName(e.target.value)}
+              />
+            </div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {(keys.data?.scopes ?? []).map((sc) => (
+                <label
+                  key={sc.id}
+                  className={
+                    keyScopes.includes(sc.id)
+                      ? 'rounded-full border border-gold-300/40 bg-gold-300/10 px-2 py-1 text-[10px] text-gold-200'
+                      : 'rounded-full border border-white/10 px-2 py-1 text-[10px] text-white/50'
+                  }
+                >
+                  <input
+                    type="checkbox"
+                    className="sr-only"
+                    checked={keyScopes.includes(sc.id)}
+                    onChange={() => setKeyScopes((prev) => (prev.includes(sc.id) ? prev.filter((x) => x !== sc.id) : [...prev, sc.id]))}
+                  />
+                  {sc.ar}
+                </label>
+              ))}
+            </div>
+            <button
+              className="btn btn-luxe mt-3 h-8 px-3 text-[11px]"
+              disabled={!keyPartner || keyName.trim().length < 2 || keyScopes.length === 0}
+              onClick={createKey}
+            >
+              أنشئ مفتاح
+            </button>
+            {newKey && (
+              <div className="mt-3 rounded-xl border border-gold-300/30 bg-gold-300/[0.06] p-3">
+                <p className="text-[10px] text-gold-200">المفتاح ده مش هيتعرض تاني. انسخه دلوقتي.</p>
+                <p dir="ltr" className="mt-1 break-all font-mono text-[11px] text-white">
+                  {newKey}
+                </p>
+              </div>
+            )}
+            {apiMsg && <p className="mt-2 text-[11px] text-red-300">{apiMsg}</p>}
+            <p className="mt-2 text-[10px] text-white/35">طلبات آخر ٢٤ ساعة: {pts(keys.data?.calls24h ?? 0)}</p>
+          </Panel>
+
+          <Panel>
+            <State loading={keys.loading} error={keys.error} empty={keys.data?.keys.length === 0} />
+            {(keys.data?.keys ?? []).length > 0 && (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[560px] text-right text-xs">
+                  <thead>
+                    <tr>
+                      <Th>الشريك</Th>
+                      <Th>المفتاح</Th>
+                      <Th>الصلاحيات</Th>
+                      <Th>آخر استخدام</Th>
+                      <Th>الحالة</Th>
+                      <Th> </Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(keys.data?.keys ?? []).map((k) => (
+                      <tr key={k.id}>
+                        <Td>{k.code}</Td>
+                        <Td>
+                          <span className="text-white/80">{k.name}</span>
+                          <span dir="ltr" className="block font-mono text-[10px] text-white/35">
+                            {k.prefix}…
+                          </span>
+                        </Td>
+                        <Td>{k.scopes.join(' · ')}</Td>
+                        <Td>{k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleString('en-GB') : '—'}</Td>
+                        <Td>{k.revokedAt ? 'ملغي' : 'شغال'}</Td>
+                        <Td>
+                          {!k.revokedAt && (
+                            <button className="btn btn-ghost h-7 px-2 text-[10px]" onClick={() => revokeKey(k.id)}>
+                              إلغاء
+                            </button>
+                          )}
+                        </Td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Panel>
+
+          <Panel>
+            <p className="text-sm font-bold text-white">ويب هوك</p>
+            <p className="mt-1 text-[11px] text-white/45">
+              كل طلب بيتوقّع بـ HMAC-SHA256 على الهيدر x-fortress-signature بصيغة t=…,v1=…
+            </p>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <select
+                className="input h-9 w-full text-[11px]"
+                value={hookPartner}
+                onChange={(e) => setHookPartner(e.target.value)}
+              >
+                <option value="">اختار الشريك</option>
+                {(keys.data?.partners ?? []).map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.code} · @{p.username}
+                  </option>
+                ))}
+              </select>
+              <input
+                dir="ltr"
+                className="input h-9 w-full text-[11px]"
+                maxLength={500}
+                placeholder="https://partner.example/hooks/fortress"
+                value={hookUrl}
+                onChange={(e) => setHookUrl(e.target.value)}
+              />
+            </div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {(hooks.data?.events ?? []).map((ev) => (
+                <label
+                  key={ev.id}
+                  className={
+                    hookEvents.includes(ev.id)
+                      ? 'rounded-full border border-gold-300/40 bg-gold-300/10 px-2 py-1 text-[10px] text-gold-200'
+                      : 'rounded-full border border-white/10 px-2 py-1 text-[10px] text-white/50'
+                  }
+                >
+                  <input
+                    type="checkbox"
+                    className="sr-only"
+                    checked={hookEvents.includes(ev.id)}
+                    onChange={() => setHookEvents((prev) => (prev.includes(ev.id) ? prev.filter((x) => x !== ev.id) : [...prev, ev.id]))}
+                  />
+                  {ev.ar}
+                </label>
+              ))}
+            </div>
+            <button
+              className="btn btn-luxe mt-3 h-8 px-3 text-[11px]"
+              disabled={!hookPartner || hookUrl.trim().length < 8 || hookEvents.length === 0}
+              onClick={createHook}
+            >
+              أضف ويب هوك
+            </button>
+            {newSecret && (
+              <div className="mt-3 rounded-xl border border-gold-300/30 bg-gold-300/[0.06] p-3">
+                <p className="text-[10px] text-gold-200">سر التوقيع، مش هيتعرض تاني.</p>
+                <p dir="ltr" className="mt-1 break-all font-mono text-[11px] text-white">
+                  {newSecret}
+                </p>
+              </div>
+            )}
+            {hookMsg && <p className="mt-2 text-[11px] text-red-300">{hookMsg}</p>}
+
+            <State loading={hooks.loading} error={hooks.error} empty={hooks.data?.webhooks.length === 0} />
+            <ul className="mt-3 space-y-1">
+              {(hooks.data?.webhooks ?? []).map((h) => (
+                <li key={h.id} className="rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2 text-[11px]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-white/70">{h.code}</span>
+                    <span className={h.active ? 'text-emerald-300' : 'text-white/35'}>{h.active ? 'شغال' : 'متوقف'}</span>
+                  </div>
+                  <p dir="ltr" className="mt-0.5 break-all font-mono text-[10px] text-white/40">
+                    {h.url}
+                  </p>
+                  <p className="mt-0.5 text-[10px] text-white/40">
+                    {h.events.join(' · ')}
+                    {h.failureCount > 0 ? ` · ${h.failureCount} فشل` : ''}
+                  </p>
+                  <div className="mt-1 flex gap-2">
+                    <button className="btn btn-ghost h-7 px-2 text-[10px]" onClick={() => toggleHook(h.id, !h.active)}>
+                      {h.active ? 'إيقاف' : 'تشغيل'}
+                    </button>
+                    <button className="btn btn-ghost h-7 px-2 text-[10px]" onClick={() => deleteHook(h.id)}>
+                      حذف
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Panel>
         </>
       )}
 
