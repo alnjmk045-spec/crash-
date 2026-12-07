@@ -23,6 +23,20 @@ endpoint needs.
 A suspended partner cannot be given a key, and a key issued before a suspension
 stops working.
 
+## Endpoints
+
+| Method | Path | Scope | Returns |
+| --- | --- | --- | --- |
+| GET | `/api/partner/v1/me` | `partner.read` | Code, level, status, totals |
+| GET | `/api/partner/v1/auth` | `partner.read` | Whether the key works, and its scopes |
+| GET | `/api/partner/v1/agents` | `agents.read` | The downline tree, each child with clicks, signups, points |
+| GET | `/api/partner/v1/commissions` | `commissions.read` | Commission rows, newest first (`?status=`, `?limit=`) |
+| GET | `/api/partner/v1/referrals` | `reports.read` | Daily clicks and signups (`?days=`, max 90) |
+| GET | `/api/partner/v1/reports` | `reports.read` | Totals and dues in one answer |
+
+Every endpoint is read-only. There is no write path, no way to approve a
+commission, and nothing that touches a balance.
+
 ## Calling the API
 
 ```bash
@@ -36,7 +50,7 @@ The response:
 
 ```json
 {
-  "partner": { "code": "QA123", "level": "AGENT", "status": "ACTIVE", "createdAt": "..." },
+  "partner": { "code": "QA123", "level": "AGENT", "status": "ACTIVE" },
   "stats": { "clicks": 0, "signups": 0, "pendingPoints": 0, "paidPoints": 0 },
   "scopes": ["partner.read"]
 }
