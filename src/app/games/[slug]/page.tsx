@@ -6,10 +6,13 @@ import { pointsToEgp, POINTS_PER_EGP } from '@/lib/points';
 import { GamePlayer } from '@/components/GamePlayer';
 import { ArcadePlayer } from '@/components/ArcadePlayer';
 import { isEngine, type EngineName } from '@/lib/arcade';
+import { ensureGames } from '@/lib/games/ensure';
 
 export const dynamic = 'force-dynamic';
 
 export default async function GamePage({ params }: { params: { slug: string } }) {
+  // A direct link to a game the catalogue has not written yet must not 404.
+  await ensureGames().catch(() => null);
   const game = await prisma.game.findUnique({ where: { slug: params.slug } });
   if (!game || !game.active) notFound();
   if (game.type.startsWith('CASINO_')) redirect(`/casino/${game.slug}`);
