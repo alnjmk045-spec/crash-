@@ -31,6 +31,7 @@ export function AccountClient({
   const [lossLimit, setLossLimit] = useState<number | ''>(initial.dailyLossLimit ?? '');
   const [sessionLimit, setSessionLimit] = useState<number | ''>(initial.sessionLimitMin ?? '');
   const [excludeDays, setExcludeDays] = useState<number | ''>('');
+  const [excludeArmed, setExcludeArmed] = useState(false);
   const [msg, setMsg] = useState<{ tone: 'good' | 'bad' | 'warn'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -62,7 +63,6 @@ export function AccountClient({
       return;
     }
     const days = Math.floor(Number(excludeDays));
-    if (!window.confirm(ar ? `سيتم إيقاف حسابك عن اللعب لمدة ${days} يومًا. لا يمكن التراجع.` : `Your account will be blocked from play for ${days} days. This cannot be undone.`)) return;
     setBusy(true);
     setMsg(null);
     try {
@@ -230,9 +230,48 @@ export function AccountClient({
                 placeholder={ar ? 'مثال: 30' : 'e.g. 30'}
               />
             </div>
-            <button type="button" className="club-btn club-btn-ghost" style={{ width: '100%', borderColor: 'var(--c-loss)', color: 'var(--c-loss)' }} onClick={selfExclude} disabled={busy || excluded}>
-              {ar ? 'تفعيل الاستبعاد الذاتي' : 'Activate self-exclusion'}
-            </button>
+            {excludeArmed ? (
+              <div className="rounded-xl border border-red-500/30 bg-red-500/5 p-3">
+                <p className="text-xs text-red-200">
+                  {ar
+                    ? `سيتم إيقاف حسابك عن اللعب لمدة ${Math.floor(Number(excludeDays))} يومًا. لا يمكن التراجع.`
+                    : `Your account will be blocked from play for ${Math.floor(Number(excludeDays))} days. This cannot be undone.`}
+                </p>
+                <div className="mt-2 flex gap-2">
+                  <button
+                    type="button"
+                    className="club-btn club-btn-ghost"
+                    style={{ borderColor: 'var(--c-loss)', color: 'var(--c-loss)' }}
+                    onClick={() => {
+                      setExcludeArmed(false);
+                      void selfExclude();
+                    }}
+                    disabled={busy}
+                  >
+                    {ar ? 'تأكيد الاستبعاد' : 'Confirm'}
+                  </button>
+                  <button type="button" className="club-btn club-btn-ghost" onClick={() => setExcludeArmed(false)} disabled={busy}>
+                    {ar ? 'إلغاء' : 'Cancel'}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="club-btn club-btn-ghost"
+                style={{ width: '100%', borderColor: 'var(--c-loss)', color: 'var(--c-loss)' }}
+                onClick={() => {
+                  if (!excludeDays || Number(excludeDays) < 1) {
+                    setMsg({ tone: 'warn', text: ar ? 'اختر عدد الأيام أولًا.' : 'Choose a number of days first.' });
+                    return;
+                  }
+                  setExcludeArmed(true);
+                }}
+                disabled={busy || excluded}
+              >
+                {ar ? 'تفعيل الاستبعاد الذاتي' : 'Activate self-exclusion'}
+              </button>
+            )}
           </div>
         </div>
       </div>

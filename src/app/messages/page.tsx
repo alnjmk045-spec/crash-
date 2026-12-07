@@ -35,6 +35,7 @@ function Inner() {
   const [error, setError] = useState('');
   const [sound, setSound] = useState(true);
   const [reporting, setReporting] = useState(false);
+  const [confirmBlock, setConfirmBlock] = useState(false);
   const [note, setNote] = useState('');
   const lastIncoming = useRef<string | null>(null);
   const lastTypingSent = useRef(0);
@@ -176,7 +177,7 @@ function Inner() {
   async function toggleBlock() {
     if (!thread) return;
     const block = !thread.blockedByMe;
-    if (block && !window.confirm('حظر هذا المستخدم؟ لن يستطيع مراسلتك.')) return;
+    setConfirmBlock(false);
     await api(`/api/messages/${encodeURIComponent(active)}/block`, { method: 'POST', json: { block } }).catch(() => null);
     await loadThread();
     void loadList();
@@ -253,7 +254,37 @@ function Inner() {
                 </div>
                 <div className="flex gap-2 text-xs">
                   <button type="button" className="chip" onClick={() => setReporting((v) => !v)}>إبلاغ</button>
-                  <button type="button" className="chip" onClick={toggleBlock}>{thread.blockedByMe ? 'إلغاء الحظر' : 'حظر'}</button>
+                  <button
+                    type="button"
+                    className="chip"
+                    onClick={() => {
+                      if (!thread.blockedByMe && !confirmBlock) {
+                        setConfirmBlock(true);
+                        return;
+                      }
+                      void toggleBlock();
+                    }}
+                  >
+                    {thread.blockedByMe ? 'إلغاء الحظر' : 'حظر'}
+                  </button>
+                  {confirmBlock && (
+                    <span className="flex flex-wrap items-center gap-2 rounded-lg bg-white/5 px-2 py-1 text-[11px] text-white/70">
+                      حظر هذا المستخدم؟ لن يستطيع مراسلتك.
+                      <button
+                        type="button"
+                        className="chip text-red-300"
+                        onClick={() => {
+                          setConfirmBlock(false);
+                          void toggleBlock();
+                        }}
+                      >
+                        تأكيد
+                      </button>
+                      <button type="button" className="chip" onClick={() => setConfirmBlock(false)}>
+                        إلغاء
+                      </button>
+                    </span>
+                  )}
                 </div>
               </div>
               {reporting && (
