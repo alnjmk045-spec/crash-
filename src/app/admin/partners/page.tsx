@@ -4,6 +4,14 @@ import { useState } from 'react';
 import { AdminHeading, Badge, Panel, State, Td, Th, useAdminData } from '@/components/admin/AdminUI';
 import { api, ApiClientError } from '@/lib/client';
 
+const SUPPORT_CATEGORY_AR: Record<string, string> = {
+  account: 'الحساب',
+  commissions: 'العمولات',
+  payout: 'الدفع',
+  technical: 'تقني',
+  other: 'أخرى'
+};
+
 type PartnerRow = {
   id: string;
   code: string;
@@ -575,7 +583,7 @@ export default function AdminPartnersPage() {
                 <div className="mt-1 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2">
                   <p className="text-[11px] text-white/80">طلب: {supportBy.get(msgPartner)!.subject}</p>
                   <p className="mt-0.5 text-[10px] text-white/45">
-                    {supportBy.get(msgPartner)!.category}
+                    {SUPPORT_CATEGORY_AR[supportBy.get(msgPartner)!.category] ?? supportBy.get(msgPartner)!.category}
                     {supportBy.get(msgPartner)!.owner ? ' · المسؤول: ' + supportBy.get(msgPartner)!.owner : ' · مفيش مسؤول لسه'}
                   </p>
                   <div className="mt-1 flex flex-wrap gap-1">
