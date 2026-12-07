@@ -411,6 +411,7 @@ model User {
   // Money surfaces (store purchases, partner program, private clubs).
   storeItems  UserItem[]
   partner     Partner?          @relation("PartnerOwner")
+  partnerApplications PartnerApplication[] @relation("PartnerApplicant")
   clubsOwned  ClubGroup[]       @relation("ClubGroupOwner")
   clubMembers ClubGroupMember[]
 
@@ -3518,12 +3519,22 @@ enum PartnerStatus {
   APPLIED
   ACTIVE
   SUSPENDED
+  /// Application refused by the partner desk. Kept so a refused applicant is
+  /// still a row with a reason, instead of vanishing from the queue.
+  REJECTED
 }
 
 enum PartnerLevel {
   DIRECTOR
   MANAGER
   AGENT
+  /// V4.0 hierarchy. DIRECTOR and MANAGER keep their meaning and rank the same
+  /// as MASTER_AGENT and SENIOR_AGENT, so no existing row is re-ranked.
+  MASTER_AGENT
+  SENIOR_AGENT
+  SUB_AGENT
+  /// Management role that vets partners. Not a downline level, earns nothing.
+  PARTNER_MANAGER
 }
 
 /// A partner is a member with a shareable code. The tree is self-referential so
@@ -3545,6 +3556,7 @@ model Partner {
   children    Partner[]         @relation("PartnerTree")
   clicks      PartnerClick[]
   commissions CommissionEntry[]
+  agreements  PartnerAgreement[]
 
   @@index([parentId, status])
   @@index([status, createdAt])
@@ -3598,6 +3610,58 @@ model CommissionEntry {
   @@index([partnerId, status, createdAt])
   @@index([sourceUserId])
   @@index([status, createdAt])
+}
+
+enum PartnerApplicationStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+/// One application to the program, kept after the decision so the queue has a
+/// history instead of only a current state. The Partner row itself stays the
+/// account; this table is what the applicant wrote and who decided it.
+model PartnerApplication {
+  id              String                   @id @default(cuid())
+  applicantUserId String
+  /// Set once the application is approved and a Partner row exists.
+  partnerId       String?
+  /// Code of the partner who recruited this applicant, if any.
+  parentCode      String?
+  note            String?
+  status          PartnerApplicationStatus @default(SUBMITTED)
+  /// Agreement version and terms fingerprint shown at application time.
+  termsVersion    String?
+  termsHash       String?
+  reviewedById    String?
+  reviewedAt      DateTime?
+  decisionNote    String?
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+
+  applicant User @relation("PartnerApplicant", fields: [applicantUserId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([applicantUserId, createdAt])
+}
+
+/// The agreement a partner accepted, one row per version. The stored hash is
+/// the fingerprint of the exact text that was accepted, so a later edit to the
+/// copy cannot silently rewrite what somebody agreed to.
+model PartnerAgreement {
+  id             String   @id @default(cuid())
+  partnerId      String
+  version        String
+  termsHash      String
+  acceptedAt     DateTime @default(now())
+  acceptedIpHash String?
+
+  partner Partner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+
+  @@unique([partnerId, version])
+  @@index([version, acceptedAt])
 }
 
 // ---------------------------------------------------------------------------

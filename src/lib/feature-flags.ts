@@ -29,3 +29,21 @@ export function isSportsPath(pathname: string): boolean {
  * NEXT_PUBLIC_COMMUNITY_NAV=1) in the same release that lands the pages.
  */
 export const COMMUNITY_NAV_ENABLED = process.env.NEXT_PUBLIC_COMMUNITY_NAV === '1';
+
+/**
+ * Partner and agent program (V4.0 partner & agent management spec).
+ *
+ * The affiliate program already ships and is live: partner accounts, links,
+ * click tracking, three-level points commissions, the admin desk and the
+ * accrual cron. This flag is its kill switch, so it defaults ON and only an
+ * explicit PARTNERS_ENABLED=0 turns it off.
+ */
+export const PARTNERS_ENABLED = process.env.PARTNERS_ENABLED !== '0';
+
+/**
+ * The agent network the V4.0 spec adds on top of the program: hierarchy
+ * levels, sub-agent creation, agreements and the partner/agent dashboards.
+ * Off by default; the screens that read it ship in the same release that
+ * gates them, so a half-built screen can never appear to a member.
+ */
+export const PARTNER_AGENTS_ENABLED = process.env.PARTNERS_AGENTS_ENABLED === '1';

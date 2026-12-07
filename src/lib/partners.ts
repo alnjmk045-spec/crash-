@@ -86,13 +86,18 @@ export const COMMISSIONABLE_REASONS: PointsReason[] = [
 export const LEVEL_LABELS: Record<PartnerLevel, string> = {
   DIRECTOR: 'مدير شبكة',
   MANAGER: 'مدير',
-  AGENT: 'وكيل'
+  AGENT: 'وكيل',
+  MASTER_AGENT: 'ماستر إيجنت',
+  SENIOR_AGENT: 'سينيور إيجنت',
+  SUB_AGENT: 'وكيل فرعي',
+  PARTNER_MANAGER: 'مدير شركاء'
 };
 
 export const STATUS_LABELS: Record<PartnerStatus, string> = {
   APPLIED: 'طلب جديد',
   ACTIVE: 'نشط',
-  SUSPENDED: 'موقوف'
+  SUSPENDED: 'موقوف',
+  REJECTED: 'مرفوض'
 };
 
 export const COMMISSION_STATUS_LABELS: Record<CommissionStatus, string> = {
@@ -120,8 +125,9 @@ export function commissionKey(ledgerId: string, partnerId: string): string {
 
 /** How many levels below them a partner may create, by their own level. */
 export function subPartnerDepth(level: PartnerLevel): number {
-  if (level === 'DIRECTOR') return 2;
-  if (level === 'MANAGER') return 1;
+  if (level === 'DIRECTOR' || level === 'MASTER_AGENT') return 2;
+  if (level === 'MANAGER' || level === 'SENIOR_AGENT') return 1;
+  if (level === 'PARTNER_MANAGER') return 2;
   return 0;
 }
 

@@ -39,7 +39,17 @@ export const PERMISSIONS = {
   'staff.daily.read': 'عرض تقارير وحضور كل الموظفين',
   'hiring.manage': 'إدارة الوظائف وطلبات التوظيف',
   'community.moderate': 'إشراف على المجتمع (حذف منشورات وتعليقات)',
-  'help.manage': 'إدارة مركز المساعدة والمقالات'
+  'help.manage': 'إدارة مركز المساعدة والمقالات',
+  'partners.read': 'عرض الشركاء والوكلاء',
+  'partners.review': 'مراجعة طلبات الشركاء واعتمادها',
+  'partners.manage': 'إدارة حسابات الشركاء وإيقافها',
+  'agents.read': 'عرض شبكة الوكلاء',
+  'agents.manage': 'إدارة الوكلاء والوكلاء الفرعيين',
+  'commissions.read': 'عرض العمولات والمستحقات',
+  'commissions.review': 'مراجعة العمولات والاعتراضات',
+  'commissions.approve': 'اعتماد صرف العمولات',
+  'settlements.read': 'عرض التسويات المالية',
+  'settlements.approve': 'اعتماد التسويات (يحتاج موافقة مزدوجة)'
 } as const;
 
 export type Permission = keyof typeof PERMISSIONS;
@@ -111,7 +121,16 @@ export type Principal = Pick<User, 'id' | 'role' | 'isRoot'> & {
 
 /** Broader permissions that implicitly include narrower ones. */
 const IMPLIES: Partial<Record<Permission, Permission[]>> = {
-  'staff.manage': ['staff.shifts']
+  'staff.manage': ['staff.shifts'],
+  // Partner desk. Each step down the ladder includes the one below it, so a
+  // manager never has to be granted read rights separately.
+  'partners.manage': ['partners.review', 'partners.read'],
+  'partners.review': ['partners.read'],
+  'agents.manage': ['agents.read', 'partners.read'],
+  'commissions.approve': ['commissions.review', 'commissions.read'],
+  'commissions.review': ['commissions.read'],
+  'settlements.approve': ['settlements.read', 'commissions.read'],
+  'settlements.read': ['commissions.read']
 };
 
 function expandImplied(perms: Permission[]): Permission[] {
