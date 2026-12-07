@@ -110,25 +110,26 @@ export default function ClubsPage() {
       {gold && (
         <Link
           href={`/clubs/${gold.slug}`}
-          className="group relative block overflow-hidden rounded-3xl border border-gold-500/25 shadow-[0_30px_80px_-40px_rgba(232,182,76,0.55)]"
+          className="group block overflow-hidden rounded-3xl border border-gold-500/25 bg-ink-850/70 transition hover:-translate-y-0.5 hover:border-gold-500/45 hover:shadow-[0_24px_70px_-40px_rgba(232,182,76,0.6)]"
         >
-          <img
-            src="/club-art/golden.webp"
-            alt={gold.name}
-            width={960}
-            height={420}
-            loading="eager"
-            decoding="async"
-            className="h-48 w-full object-cover transition duration-500 group-hover:scale-[1.03]"
-          />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/60 to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 p-4">
-            <span className="chip-gold text-[10px]">النادي الرسمي</span>
-            <h2 className="mt-2 font-display text-2xl font-black leading-tight text-white">{gold.name}</h2>
+          <div className="relative h-40 overflow-hidden">
+            <img
+              src="/club-art/golden.webp"
+              alt={gold.name}
+              width={960}
+              height={420}
+              loading="eager"
+              decoding="async"
+              className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
+            />
+            <span className="absolute start-3 top-3 chip-gold text-[10px]">النادي الرسمي</span>
+          </div>
+          <div className="space-y-2 p-4">
+            <h2 className="font-display text-xl font-black leading-tight text-white">{gold.name}</h2>
             {gold.description && (
-              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-white/65">{gold.description}</p>
+              <p className="line-clamp-2 text-xs leading-relaxed text-white/55">{gold.description}</p>
             )}
-            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
               <span className="font-bold text-gold-300">{pts(gold.pricePoints)} نقطة/شهر</span>
               <span className="text-white/45">صاحب النادي: {gold.owner}</span>
               <span className="text-white/45">
@@ -137,7 +138,7 @@ export default function ClubsPage() {
                   : `${gold.members}${gold.memberLimit ? ` / ${gold.memberLimit}` : ''} عضو`}
               </span>
             </div>
-            <span className="btn-gold mt-3 inline-flex h-10 items-center px-5 text-sm">ادخل النادي</span>
+            <span className="btn-gold mt-1 inline-flex h-10 items-center px-5 text-sm">ادخل النادي</span>
           </div>
         </Link>
       )}
