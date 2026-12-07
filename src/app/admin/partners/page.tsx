@@ -178,11 +178,11 @@ export default function AdminPartnersPage() {
     setMsg('');
     setErr('');
     try {
-      const r = await api<{ paid: number; requested: number }>('/api/admin/commissions', {
+      const r = await api<{ paid: number; requested: number; note: string | null }>('/api/admin/commissions', {
         method: 'POST',
         json: { action: 'approve', ids: selected }
       });
-      setMsg(`اتعتمد ${r.paid} من ${r.requested} عمولة واتحوّلت لنقاط الشركاء.`);
+      setMsg(`اتعتمد ${r.paid} من ${r.requested} عمولة واتحوّلت لنقاط الشركاء.${r.note ? ` ${r.note}` : ''}`);
       setSelected([]);
       commissions.reload();
       partners.reload();

@@ -193,8 +193,14 @@ export async function approvePartner(partnerId: string, level: PartnerLevel) {
   });
 }
 
-export async function setPartnerStatus(partnerId: string, status: PartnerStatus) {
-  return prisma.partner.update({ where: { id: partnerId }, data: { status } });
+/**
+ * Suspends a partner. There is deliberately no way to set ACTIVE from here:
+ * going live must pass the agreement check, and the only door to it is
+ * activatePartner in partner/agents.ts. Keeping a generic status setter is how
+ * the desk ended up with two doors to the same state.
+ */
+export async function suspendPartner(partnerId: string) {
+  return prisma.partner.update({ where: { id: partnerId }, data: { status: 'SUSPENDED' } });
 }
 
 /** Walks up the tree from a partner, nearest first, at most `levels` rows. */
@@ -383,8 +389,13 @@ export async function approveCommissions(ids: string[], actorId: string) {
   });
 
   let paid = 0;
+  let inactive = 0;
   for (const row of rows) {
-    if (row.partner.status !== 'ACTIVE') continue;
+    if (row.partner.status !== 'ACTIVE') {
+      // Never paid silently: the desk gets a count and a reason back.
+      inactive++;
+      continue;
+    }
     await awardPoints({
       userId: row.partner.userId,
       amount: row.amountPoints,
@@ -400,7 +411,17 @@ export async function approveCommissions(ids: string[], actorId: string) {
     });
     paid++;
   }
-  return { paid, requested: ids.length };
+  const notFound = ids.length - rows.length;
+  const parts: string[] = [];
+  if (inactive > 0) parts.push(`${inactive} صف لحساب شريك مش مفعّل`);
+  if (notFound > 0) parts.push(`${notFound} صف مش موجود أو مش مستحق`);
+  return {
+    paid,
+    requested: ids.length,
+    skippedInactivePartner: inactive,
+    skippedNotFound: notFound,
+    note: parts.length > 0 ? `اتخطى ${parts.join(' و')}.` : null
+  };
 }
 
 /** Cancels a pending commission. Approved rows are already paid and cannot be undone here. */

@@ -36,6 +36,14 @@ applies here: the network is extended, not replaced.
    off-limits, and the spec itself says not to rebuild what exists. The new
    network is additive and starts empty.
 
+### One door to going live
+
+A partner account becomes ACTIVE in exactly two places, and both check the
+agreement: `activatePartner` (the desk's تفعيل button) and `decideApplication`
+(application approval). Approval refuses an application with no recorded terms
+version instead of hashing today's terms into a row the applicant never signed.
+`setPartnerStatus` is gone; `suspendPartner` can only suspend.
+
 Section 4 of the spec (payment agents for deposits and withdrawals) is refused
 and not planned: no cash agents, nothing on the withdrawal code, no real-money
 conversion.

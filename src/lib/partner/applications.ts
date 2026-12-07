@@ -98,6 +98,14 @@ export async function decideApplication(input: {
     throw new ApiError(409, 'الطلب ده اتحسم خلاص.', 'APPLICATION_CLOSED');
   }
 
+  // No signature, no approval. An application with no recorded terms version
+  // predates the acceptance step or was written by hand; approving it would
+  // mean hashing today's terms into a row the applicant never agreed to. The
+  // desk sends them back through the form instead.
+  if (input.decision === 'APPROVED' && !application.termsVersion) {
+    throw new ApiError(409, 'الطلب ده من غير موافقة مسجلة على الاتفاقية. ابعته للعضو يقدمه من جديد.', 'AGREEMENT_NOT_RECORDED');
+  }
+
   const reviewedAt = new Date();
   const decisionNote = input.decisionNote?.trim().slice(0, 300) || null;
 
@@ -127,8 +135,8 @@ export async function decideApplication(input: {
     }
   }
 
-  const version = application.termsVersion ?? AGREEMENT_VERSION;
-  const termsHash = application.termsHash ?? agreementHash(AGREEMENT_VERSION, AGREEMENT_TERMS_AR);
+  const version = application.termsVersion!;
+  const termsHash = application.termsHash ?? agreementHash(version, AGREEMENT_TERMS_AR);
 
   const [partner, row] = await prisma.$transaction(async (tx) => {
     const partnerRow = existing

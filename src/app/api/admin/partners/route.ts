@@ -4,7 +4,7 @@ import { requireUser } from '@/lib/auth';
 import { requirePermission } from '@/lib/rbac';
 import { ok, handleError, readJson, ApiError } from '@/lib/http';
 import { audit } from '@/lib/audit';
-import { approvePartner, programTotals, setPartnerStatus } from '@/lib/partners';
+import { approvePartner, programTotals, suspendPartner } from '@/lib/partners';
 import { decideApplication, reviewQueue } from '@/lib/partner/applications';
 import { activatePartner } from '@/lib/partner/agents';
 
@@ -142,7 +142,7 @@ export async function PATCH(req: Request) {
     }
 
     if (body.action === 'suspend') {
-      const row = await setPartnerStatus(body.id, 'SUSPENDED');
+      const row = await suspendPartner(body.id);
       await audit({ actorId: actor.id, action: 'PARTNER_REVIEW', targetType: 'partner', targetId: row.id, metadata: { action: 'suspend' } });
       return ok({ id: row.id, status: row.status });
     }
