@@ -87,3 +87,14 @@ can see a partner endpoint that stopped answering. Events fire from the desk
 actions that cause them: `partner.approved` on activation, `agent.joined` to
 the parent when a sub-agent goes live, `commission.paid` when the desk approves
 a batch.
+
+## Exports
+
+The partner report is available three ways from `/admin/partners`:
+CSV (`?format=` default), Excel (`?format=xlsx`, a real workbook with numeric
+cells) and a print view (`?format=print`), which is laid out for A4 landscape
+and is how a PDF is produced today: the desk prints it and saves as PDF, so the
+Arabic is shaped by the browser.
+
+Known follow-up: a server-side PDF (for a scheduled or emailed report) needs an
+embedded Arabic font and a shaping library. It is deliberately not built yet.

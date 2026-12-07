@@ -449,6 +449,14 @@ export default function AdminPartnersPage() {
               <a className="btn btn-ghost h-7 px-2 text-[11px]" href="/api/admin/partners/report?format=xlsx">
                 تصدير Excel
               </a>
+              <a
+                className="btn btn-ghost h-7 px-2 text-[11px]"
+                href="/api/admin/partners/report?format=print"
+                target="_blank"
+                rel="noreferrer"
+              >
+                نسخة للطباعة
+              </a>
             </div>
           </div>
           <State loading={partners.loading} error={partners.error} empty={partners.data?.items.length === 0} />

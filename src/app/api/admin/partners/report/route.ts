@@ -5,6 +5,7 @@ import { handleError } from '@/lib/http';
 import { statsForPartners } from '@/lib/partner/agents';
 import { csvRow } from '@/lib/partner/csv';
 import { buildXlsx } from '@/lib/xlsx';
+import { partnerReportHtml } from '@/lib/partner/report-html';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -57,6 +58,30 @@ export async function GET(req: Request) {
 
     const stamp = new Date().toISOString().slice(0, 10);
     const format = new URL(req.url).searchParams.get('format');
+
+    if (format === 'print') {
+      const html = partnerReportHtml(
+        partners.map((p) => {
+          const s = stats.get(p.id);
+          return {
+            code: p.code,
+            username: p.user.username,
+            email: p.user.email,
+            level: p.level,
+            status: p.status,
+            parent: p.parent?.code ?? '',
+            createdAt: p.createdAt.toISOString(),
+            clicks: s?.clicks ?? 0,
+            signups: s?.signups ?? 0,
+            pendingPoints: s?.pendingPoints ?? 0,
+            paidPoints: s?.paidPoints ?? 0
+          };
+        })
+      );
+      return new Response(html, {
+        headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }
+      });
+    }
 
     if (format === 'xlsx') {
       // The same rows, with numbers as numbers so Excel can sum a column.
