@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiClientError } from '@/lib/client';
 import { ALLOWED_CTA_ROUTES, CTA_LABEL_MAX } from '@/lib/cta';
+import { LEADERBOARD_ENABLED } from '@/lib/feature-flags';
 import { formatsLabel } from '@/lib/video-upload';
 
 type Sig = {
@@ -36,7 +37,9 @@ const CTA_ROUTES: { href: string; label: string }[] = [
   { href: '/invite', label: 'الدعوات' },
   { href: '/wallet', label: 'المحفظة' },
   { href: '/offers', label: 'العروض' }
-].filter((r) => (ALLOWED_CTA_ROUTES as readonly string[]).includes(r.href));
+]
+  .filter((r) => (ALLOWED_CTA_ROUTES as readonly string[]).includes(r.href))
+  .filter((r) => LEADERBOARD_ENABLED || r.href !== '/leaderboard');
 
 const MB = 1024 * 1024;
 

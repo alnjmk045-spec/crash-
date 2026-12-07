@@ -16,10 +16,11 @@
 import { POINTS_RULES } from '@/lib/points-rules';
 import { VIP_TIERS } from '@/lib/levels';
 import { MIN_REDEEM_POINTS, POINTS_PER_EGP } from '@/lib/points';
+import { LEADERBOARD_ENABLED } from '@/lib/feature-flags';
 import type { OracleAudience, OracleKnowledgeHit, OracleSection } from './types';
 
 /** Real pages of the platform. Every href here exists in src/app. */
-export const PLATFORM_SECTIONS: OracleSection[] = [
+export const PLATFORM_SECTIONS: OracleSection[] = ([
   { key: 'home', ar: 'الرئيسية', en: 'Home', href: '/', blurb: 'الصفحة الأولى وملخص اليوم', audience: 'MEMBER' },
   { key: 'shorts', ar: 'الشورتس', en: 'Shorts', href: '/shorts', blurb: 'الفيديوهات القصيرة', audience: 'MEMBER' },
   { key: 'games', ar: 'الألعاب', en: 'Games', href: '/games', blurb: 'ألعاب المهارة بنقاط', audience: 'MEMBER' },
@@ -51,7 +52,7 @@ export const PLATFORM_SECTIONS: OracleSection[] = [
   { key: 'admin-payouts', ar: 'طلبات الصرف', en: 'Payouts', href: '/admin/payouts', blurb: 'مراجعة التحويلات', audience: 'MANAGEMENT' },
   { key: 'admin-revenue', ar: 'الإيرادات', en: 'Revenue', href: '/admin/revenue', blurb: 'أرقام الإيرادات', audience: 'MANAGEMENT' },
   { key: 'admin-audit', ar: 'سجل العمليات', en: 'Audit log', href: '/admin/audit', blurb: 'كل عملية حساسة مسجّلة', audience: 'MANAGEMENT' }
-];
+] as OracleSection[]).filter((s) => LEADERBOARD_ENABLED || s.href !== '/leaderboard');
 
 export function sectionsFor(audience: OracleAudience): OracleSection[] {
   const order: OracleAudience[] = ['MEMBER', 'STAFF', 'SUPERVISOR', 'MANAGEMENT'];
