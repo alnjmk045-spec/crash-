@@ -76,15 +76,41 @@ export async function createProposal(args: {
   payload: Record<string, unknown>;
   proposedBy: string;
 }) {
-  return prisma.oracleProposal.create({
-    data: {
-      kind: args.kind,
-      title: args.title.slice(0, 160),
-      summary: args.summary.slice(0, 4000),
-      payload: args.payload as never,
-      proposedBy: args.proposedBy
-    },
-    select: { id: true, kind: true, title: true, status: true, createdAt: true }
+  // The proposal and its audit row are written together or not at all. A
+  // proposal with no audit row leaves nobody able to say who raised it or where
+  // it came from, and the row is the record that it changed nothing.
+  return prisma.$transaction(async (tx) => {
+    const proposal = await tx.oracleProposal.create({
+      data: {
+        kind: args.kind,
+        title: args.title.slice(0, 160),
+        summary: args.summary.slice(0, 4000),
+        payload: args.payload as never,
+        proposedBy: args.proposedBy
+      },
+      select: { id: true, kind: true, title: true, status: true, createdAt: true }
+    });
+
+    await tx.auditLog.create({
+      data: {
+        actorId: args.proposedBy,
+        action: 'ORACLE_PROPOSAL_CREATE',
+        targetType: 'OracleProposal',
+        targetId: proposal.id,
+        metadata: {
+          kind: args.kind,
+          // Where it came from. `direct` means someone asked for it in a chat.
+          source: typeof args.payload.source === 'string' ? args.payload.source : 'direct',
+          department: typeof args.payload.department === 'string' ? args.payload.department : null,
+          suggestedOwner: typeof args.payload.suggestedOwner === 'string' ? args.payload.suggestedOwner : null,
+          conversationId: typeof args.payload.conversationId === 'string' ? args.payload.conversationId : null,
+          // Said in the audit trail itself, not only in the UI.
+          performedAction: false
+        }
+      }
+    });
+
+    return proposal;
   });
 }
 

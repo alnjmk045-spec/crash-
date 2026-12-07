@@ -274,6 +274,8 @@ enum AuditAction {
   PARTNER_WEBHOOK_DELETE
   COMMISSION_APPROVE
   COMMISSION_REVERSE
+  /// ORACLE recorded a proposal. The proposal changes nothing on its own.
+  ORACLE_PROPOSAL_CREATE
 }
 
 // ============================ USERS ============================
