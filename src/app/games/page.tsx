@@ -14,7 +14,6 @@ import { LEADERBOARD_ENABLED } from '@/lib/feature-flags';
 import { pointsToEgp } from '@/lib/points';
 import { ensureGames } from '@/lib/games/ensure';
 import type { Lang } from '@/lib/i18n';
-import { GameGlyph } from '@/components/games/GameGlyph';
 import { catalogueWhere, gameHref } from '@/lib/games/catalogue';
 
 export const dynamic = 'force-dynamic';
@@ -44,36 +43,6 @@ const TYPE_LABEL: Record<string, { ar: string; en: string }> = {
   CASINO_BLACKJACK: { ar: 'كازينو', en: 'Casino' }
 };
 
-const ACCENTS: Record<string, string> = {
-  runner: 'rgba(232,182,76,0.55)',
-  shooter: 'rgba(127,209,224,0.5)',
-  stack: 'rgba(167,139,250,0.5)',
-  breaker: 'rgba(255,140,90,0.5)',
-  serpent: 'rgba(120,255,180,0.45)',
-  blocks: 'rgba(120,180,255,0.5)',
-  merge: 'rgba(232,182,76,0.5)',
-  flight: 'rgba(255,214,120,0.5)',
-  tiles: 'rgba(167,139,250,0.5)',
-  moles: 'rgba(255,200,120,0.5)',
-  aim: 'rgba(127,209,224,0.5)',
-  balloons: 'rgba(255,140,180,0.45)',
-  darts: 'rgba(232,182,76,0.55)',
-  hoops: 'rgba(255,170,90,0.5)',
-  pong: 'rgba(232,182,76,0.45)',
-  tictactoe: 'rgba(167,139,250,0.45)',
-  connect4: 'rgba(127,209,224,0.5)',
-  minesweeper: 'rgba(120,255,180,0.45)',
-  penalty: 'rgba(74,222,128,0.45)',
-  sudoku: 'rgba(120,150,255,0.45)'
-};
-
-function accentOf(g: { type: string; config: unknown }): string {
-  const cfg = (g.config ?? {}) as { engine?: string; accent?: string };
-  if (cfg.accent) return cfg.accent;
-  if (cfg.engine && ACCENTS[cfg.engine]) return ACCENTS[cfg.engine];
-  if (g.type === 'QUIZ') return 'rgba(232,182,76,0.45)';
-  return 'rgba(255,255,255,0.16)';
-}
 
 export default async function GamesPage() {
   const lang: Lang = cookies().get('fortress_lang')?.value === 'en' ? 'en' : 'ar';
@@ -148,28 +117,23 @@ export default async function GamesPage() {
           </div>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {games.map((g) => (
+            {games.map((g, idx) => (
               <Link
                 key={g.id}
                 href={gameHref(g)}
                 className="group relative overflow-hidden rounded-3xl border border-white/[0.07] bg-ink-850/70 transition hover:-translate-y-0.5 hover:border-gold-500/40 hover:shadow-[0_20px_60px_-30px_rgba(232,182,76,0.6)]"
               >
-                <div
-                  className="relative h-28 overflow-hidden"
-                  style={{
-                    background: `radial-gradient(120% 140% at 15% 0%, ${accentOf(g)} 0%, rgba(7,8,12,0.9) 62%, #07080c 100%)`
-                  }}
-                >
-                  <div className="absolute inset-0 opacity-[0.18] [background-image:linear-gradient(rgba(255,255,255,.6)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.6)_1px,transparent_1px)] [background-size:22px_22px]" />
-                  <span className="absolute bottom-2 end-3 grid h-12 w-12 place-items-center rounded-xl border border-gold-500/30 bg-black/40 text-gold-300 shadow-[0_0_24px_rgba(0,0,0,0.6)]">
-                    <GameGlyph type={g.type} className="h-6 w-6" />
-                  </span>
-                  <span
-                    aria-hidden
-                    className="pointer-events-none absolute -bottom-3 start-2 select-none font-display text-6xl font-black leading-none text-white/[0.06]"
-                  >
-                    {(lang === 'ar' ? g.titleAr : g.titleEn).slice(0, 1)}
-                  </span>
+                <div className="relative h-32 overflow-hidden bg-ink-900">
+                  <img
+                    src={`/game-art/${g.slug}.webp`}
+                    alt={lang === 'ar' ? g.titleAr : g.titleEn}
+                    width={720}
+                    height={405}
+                    loading={idx < 3 ? 'eager' : 'lazy'}
+                    decoding="async"
+                    className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-950/90 via-ink-950/10 to-transparent" />
                   <span className="absolute start-3 top-3 chip-gold text-[10px]">
                     {TYPE_LABEL[g.type]?.[lang] || g.type}
                   </span>
