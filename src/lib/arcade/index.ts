@@ -22,6 +22,9 @@ import { createSudoku } from './sudoku';
 import { createCatch } from './catch';
 import { createMath } from './math';
 import { createColour } from './colour';
+import { createDodge } from './dodge';
+import { createOdd } from './odd';
+import { createLights } from './lights';
 
 export const ENGINES: Record<EngineName, () => ArcadeGame> = {
   runner: createRunner,
@@ -46,7 +49,10 @@ export const ENGINES: Record<EngineName, () => ArcadeGame> = {
   sudoku: createSudoku,
   catch: createCatch,
   math: createMath,
-  colour: createColour
+  colour: createColour,
+  dodge: createDodge,
+  odd: createOdd,
+  lights: createLights
 };
 
 export function isEngine(value: unknown): value is EngineName {

@@ -356,6 +356,51 @@ export const ARCADE_CATALOG: CatalogGame[] = [
       hintAr: 'اختار مربع فاضي من الشبكة وبعدين دوس على الرقم تحت',
       hintEn: 'Pick an empty square, then tap a digit below'
     }
+  },
+  {
+    slug: 'gold-dodge',
+    titleAr: 'تفادي النيازك',
+    titleEn: 'Gold Dodge',
+    description: 'حرّك المركبة بإصبعك وخلّي الصخور تعدّي — كل صخرة بتعدي بخمس نقاط، وتلات خبطات وتخلص.',
+    icon: '🛸',
+    pointsReward: 25,
+    config: {
+      engine: 'dodge',
+      maxScore: 600,
+      accent: 'rgba(120,180,255,0.5)',
+      hintAr: 'حرّك بإصبعك يمين وشمال — متخليش صخرة تخبطك',
+      hintEn: 'Slide your finger left and right — do not let a rock hit you'
+    }
+  },
+  {
+    slug: 'gold-odd',
+    titleAr: 'اللي مختلف',
+    titleEn: 'Odd One Out',
+    description: 'شبكة فيها شكل واحد مش زي الباقي — دوس عليه قبل ما الوقت يخلص. ١٢ شبكة.',
+    icon: '🔍',
+    pointsReward: 20,
+    config: {
+      engine: 'odd',
+      maxScore: 400,
+      accent: 'rgba(167,139,250,0.5)',
+      hintAr: 'بص على النقطة الصغيرة في كل شكل — واحد بس مكانها مختلف',
+      hintEn: 'Look at the small dot on each tile — one of them sits in the other corner'
+    }
+  },
+  {
+    slug: 'gold-lights',
+    titleAr: 'إطفاء الأنوار',
+    titleEn: 'Lights Out',
+    description: 'كل دوسة بتقلب النور واللي حواليه — طفّي الشبكة كلها قبل ما الـ٢٤ دوسة تخلص.',
+    icon: '💡',
+    pointsReward: 25,
+    config: {
+      engine: 'lights',
+      maxScore: 400,
+      accent: 'rgba(255,214,120,0.5)',
+      hintAr: 'دوس على المربع عشان تقلب النور — الهدف كله مطفي',
+      hintEn: 'Tap a square to flip it and its neighbours — put every light out'
+    }
   }
 ];
 

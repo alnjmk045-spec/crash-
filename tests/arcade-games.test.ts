@@ -83,6 +83,27 @@ const BOTS: Record<EngineName, Bot> = {
   catch: (s) => ({ mask: 0, px: Math.round(W / 2 + Math.sin(s / 26) * W * 0.42), py: 0 }),
   math: (s) => (s % 40 === 0 ? tap(W * 0.7, H * 0.62) : none),
   colour: (s) => (s % 40 === 0 ? tap(W * 0.28, H * 0.64) : none),
+  dodge: (s) => ({ mask: 0, px: Math.round(W / 2 + Math.sin(s / 30) * W * 0.4), py: 0 }),
+  odd: (s) => {
+    if (s % 6 !== 0) return none;
+    const k = Math.floor(s / 6) % 12;
+    const tw = (W * 0.84 - 20) / 3;
+    const th = (H * 0.7 - 30) / 4;
+    return tap(
+      W * 0.08 + (k % 3) * (tw + 10) + tw / 2,
+      H * 0.24 + Math.floor(k / 3) * (th + 10) + th / 2
+    );
+  },
+  lights: (s) => {
+    if (s % 8 !== 0) return none;
+    const k = Math.floor(s / 8) % 25;
+    const size = Math.min(W * 0.9, H * 0.62);
+    const cell = size / 5;
+    return tap(
+      (W - size) / 2 + (k % 5) * cell + cell / 2,
+      H * 0.2 + Math.floor(k / 5) * cell + cell / 2
+    );
+  },
   sudoku: (s) => {
     const k = Math.floor(s / 12);
     if (s % 12 !== 0) return none;
@@ -126,7 +147,10 @@ const MAX: Record<EngineName, number> = {
   sudoku: 1000,
   catch: 600,
   math: 300,
-  colour: 300
+  colour: 300,
+  dodge: 600,
+  odd: 400,
+  lights: 400
 };
 
 const NAMES = Object.keys(ENGINES) as EngineName[];
@@ -159,7 +183,10 @@ const SCORES: Record<EngineName, number> = {
   sudoku: 0,
   catch: 1,
   math: 0,
-  colour: 0
+  colour: 0,
+  dodge: 1,
+  odd: 1,
+  lights: 0
 };
 
 describe('arcade catalogue', () => {

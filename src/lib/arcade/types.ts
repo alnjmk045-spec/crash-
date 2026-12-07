@@ -64,7 +64,10 @@ export type EngineName =
   | 'sudoku'
   | 'catch'
   | 'math'
-  | 'colour';
+  | 'colour'
+  | 'dodge'
+  | 'odd'
+  | 'lights';
 
 export const ENGINE_LABEL: Record<EngineName, { ar: string; en: string }> = {
   runner: { ar: 'عدّاء النيون', en: 'Neon Runner' },
@@ -89,7 +92,10 @@ export const ENGINE_LABEL: Record<EngineName, { ar: string; en: string }> = {
   sudoku: { ar: 'سودوكو', en: 'Gold Sudoku' },
   catch: { ar: 'جمع الذهب', en: 'Gold Catch' },
   math: { ar: 'سباق الحساب', en: 'Math Sprint' },
-  colour: { ar: 'طابق اللون', en: 'Colour Match' }
+  colour: { ar: 'طابق اللون', en: 'Colour Match' },
+  dodge: { ar: 'تفادي النيازك', en: 'Gold Dodge' },
+  odd: { ar: 'اللي مختلف', en: 'Odd One Out' },
+  lights: { ar: 'إطفاء الأنوار', en: 'Lights Out' }
 };
 
 /**
@@ -120,7 +126,10 @@ export const ENGINE_PAD: Record<EngineName, 'dpad' | 'tap'> = {
   sudoku: 'tap',
   catch: 'dpad',
   math: 'tap',
-  colour: 'tap'
+  colour: 'tap',
+  dodge: 'tap',
+  odd: 'tap',
+  lights: 'tap'
 };
 
 /** Canvas height as a multiple of its width, per game shape. */
@@ -147,7 +156,10 @@ export const ENGINE_ASPECT: Record<EngineName, number> = {
   sudoku: 1.25,
   catch: 1.1,
   math: 1.05,
-  colour: 1.15
+  colour: 1.15,
+  dodge: 0.86,
+  odd: 1.12,
+  lights: 1.02
 };
 
 // ---------------------------------------------------------------------------
