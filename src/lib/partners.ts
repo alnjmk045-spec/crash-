@@ -452,6 +452,7 @@ export type PartnerStats = {
   clicks: number;
   signups: number;
   members: number;
+  activeMembers: number;
   pendingPoints: number;
   approvedPoints: number;
   reversedPoints: number;
@@ -459,10 +460,15 @@ export type PartnerStats = {
 
 export async function partnerStats(partnerId: string): Promise<PartnerStats> {
   const partner = await prisma.partner.findUnique({ where: { id: partnerId }, select: { userId: true } });
-  const [clicks, signups, members, sums] = await Promise.all([
+  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const [clicks, signups, members, activeMembers, sums] = await Promise.all([
     prisma.partnerClick.count({ where: { partnerId } }),
     prisma.partnerClick.count({ where: { partnerId, convertedUserId: { not: null } } }),
     partner ? prisma.user.count({ where: { referredById: partner.userId } }) : Promise.resolve(0),
+    // Active in the last 30 days, by the same field the rest of the platform uses.
+    partner
+      ? prisma.user.count({ where: { referredById: partner.userId, lastActiveAt: { gte: since } } })
+      : Promise.resolve(0),
     prisma.commissionEntry.groupBy({
       by: ['status'],
       where: { partnerId },
@@ -475,6 +481,7 @@ export async function partnerStats(partnerId: string): Promise<PartnerStats> {
     clicks,
     signups,
     members,
+    activeMembers,
     pendingPoints: byStatus.get('PENDING') ?? 0,
     approvedPoints: byStatus.get('APPROVED') ?? 0,
     reversedPoints: byStatus.get('REVERSED') ?? 0

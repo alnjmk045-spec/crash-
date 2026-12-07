@@ -16,6 +16,8 @@ type PartnerRow = {
   parentCode: string | null;
   subPartners: number;
   clicks: number;
+  members: number;
+  activeMembers: number;
   pendingPoints: number;
   approvedPoints: number;
 };
@@ -484,6 +486,9 @@ export default function AdminPartnersPage() {
                     </div>
                   ))}
                 </div>
+                <p className="mt-1 text-[10px] text-white/45">
+                  نشطين: {pts(p.activeMembers)} من {pts(p.members)} عضو
+                </p>
                 <div className="mt-2 flex items-center justify-between gap-2">
                   <span className="min-w-0 truncate text-[10px] text-white/40">
                     {LEVEL_AR[p.level]}

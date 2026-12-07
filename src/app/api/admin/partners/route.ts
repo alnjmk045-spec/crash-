@@ -69,6 +69,20 @@ export async function GET(req: Request) {
       byPartner.set(row.partnerId, entry);
     }
 
+    // Active users per partner: the same 30-day field the rest of the platform uses.
+    const partnerUserIds = partners.map((p) => p.user.id);
+    const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const [referred, active] = await Promise.all([
+      prisma.user.groupBy({ by: ['referredById'], where: { referredById: { in: partnerUserIds } }, _count: { _all: true } }),
+      prisma.user.groupBy({
+        by: ['referredById'],
+        where: { referredById: { in: partnerUserIds }, lastActiveAt: { gte: since } },
+        _count: { _all: true }
+      })
+    ]);
+    const referredBy = new Map(referred.map((r) => [r.referredById ?? '', r._count._all]));
+    const activeBy = new Map(active.map((r) => [r.referredById ?? '', r._count._all]));
+
     return ok({
       totals,
       applications: applications.map((a) => ({
@@ -92,6 +106,8 @@ export async function GET(req: Request) {
         parentCode: p.parent?.code ?? null,
         subPartners: p._count.children,
         clicks: p._count.clicks,
+        members: referredBy.get(p.user.id) ?? 0,
+        activeMembers: activeBy.get(p.user.id) ?? 0,
         pendingPoints: byPartner.get(p.id)?.pending ?? 0,
         approvedPoints: byPartner.get(p.id)?.approved ?? 0
       }))

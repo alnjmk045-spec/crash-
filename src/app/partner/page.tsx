@@ -8,7 +8,15 @@ import { AGREEMENT_CLAUSES_AR } from '@/lib/partner/terms-text';
 
 type Partner = { id: string; code: string; level: 'DIRECTOR' | 'MANAGER' | 'AGENT'; status: 'APPLIED' | 'ACTIVE' | 'SUSPENDED'; createdAt: string; note: string | null };
 
-type Stats = { clicks: number; signups: number; members: number; pendingPoints: number; approvedPoints: number; reversedPoints: number };
+type Stats = {
+  clicks: number;
+  signups: number;
+  members: number;
+  activeMembers: number;
+  pendingPoints: number;
+  approvedPoints: number;
+  reversedPoints: number;
+};
 
 type NetworkNode = {
   id: string;
@@ -414,6 +422,7 @@ export default function PartnerPage() {
               {[
                 { label: 'زيارات', value: pts(stats.clicks) },
                 { label: 'تسجيلات', value: pts(stats.signups) },
+                { label: 'أعضاء نشطين', value: `${pts(stats.activeMembers)} من ${pts(stats.members)}` },
                 { label: 'مستحق', value: `${pts(stats.pendingPoints)} نقطة` },
                 { label: 'مدفوع', value: `${pts(stats.approvedPoints)} نقطة` }
               ].map((s) => (
