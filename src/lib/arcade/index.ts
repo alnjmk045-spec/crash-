@@ -29,6 +29,10 @@ import { createSequence } from './sequence';
 import { createSprint } from './sprint';
 import { createSlide } from './slide';
 import { createTiming } from './timing';
+import { createPairs } from './pairs';
+import { createWords } from './words';
+import { createNumline } from './numline';
+import { createCount } from './count';
 
 export const ENGINES: Record<EngineName, () => ArcadeGame> = {
   runner: createRunner,
@@ -60,7 +64,11 @@ export const ENGINES: Record<EngineName, () => ArcadeGame> = {
   sequence: createSequence,
   sprint: createSprint,
   slide: createSlide,
-  timing: createTiming
+  timing: createTiming,
+  pairs: createPairs,
+  words: createWords,
+  numline: createNumline,
+  count: createCount
 };
 
 export function isEngine(value: unknown): value is EngineName {

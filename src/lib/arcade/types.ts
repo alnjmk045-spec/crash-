@@ -71,7 +71,11 @@ export type EngineName =
   | 'sequence'
   | 'sprint'
   | 'slide'
-  | 'timing';
+  | 'timing'
+  | 'pairs'
+  | 'words'
+  | 'numline'
+  | 'count';
 
 export const ENGINE_LABEL: Record<EngineName, { ar: string; en: string }> = {
   runner: { ar: 'عدّاء النيون', en: 'Neon Runner' },
@@ -103,7 +107,11 @@ export const ENGINE_LABEL: Record<EngineName, { ar: string; en: string }> = {
   sequence: { ar: 'تسلسل الذهب', en: 'Gold Sequence' },
   sprint: { ar: 'سباق الأرقام', en: 'Number Sprint' },
   slide: { ar: 'البلاطات الذكية', en: 'Gold Slide' },
-  timing: { ar: 'توقيت الذهب', en: 'Gold Timing' }
+  timing: { ar: 'توقيت الذهب', en: 'Gold Timing' },
+  pairs: { ar: 'أزواج الذهب', en: 'Gold Pairs' },
+  words: { ar: 'كلمات الذهب', en: 'Gold Words' },
+  numline: { ar: 'خط الأرقام', en: 'Number Line' },
+  count: { ar: 'عد النقط', en: 'Gold Count' }
 };
 
 /**
@@ -141,7 +149,11 @@ export const ENGINE_PAD: Record<EngineName, 'dpad' | 'tap'> = {
   sequence: 'tap',
   sprint: 'tap',
   slide: 'tap',
-  timing: 'tap'
+  timing: 'tap',
+  pairs: 'tap',
+  words: 'tap',
+  numline: 'tap',
+  count: 'tap'
 };
 
 /** Canvas height as a multiple of its width, per game shape. */
@@ -175,7 +187,11 @@ export const ENGINE_ASPECT: Record<EngineName, number> = {
   sequence: 1.0,
   sprint: 1.06,
   slide: 1.06,
-  timing: 0.74
+  timing: 0.74,
+  pairs: 1.15,
+  words: 1.0,
+  numline: 0.8,
+  count: 1.05
 };
 
 // ---------------------------------------------------------------------------

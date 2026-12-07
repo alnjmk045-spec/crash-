@@ -110,6 +110,22 @@ const BOTS: Record<EngineName, Bot> = {
     return tap(14.3 + (k % 4) * 82.35 + 41.2, 96 + Math.floor(k / 4) * 82.35 + 41.2);
   },
   timing: (s) => (s % 20 === 0 ? tap(W / 2, H * 0.42) : none),
+  pairs: (s) => {
+    if (s % 8 !== 0) return none;
+    const k = Math.floor(s / 8) % 20;
+    const cell = Math.min((W * 0.92) / 4, (H * 0.72) / 5);
+    return tap((W - cell * 4) / 2 + (k % 4) * cell + cell / 2, H * 0.2 + Math.floor(k / 4) * cell + cell / 2);
+  },
+  words: (s) => {
+    if (s % 8 !== 0) return none;
+    const k = Math.floor(s / 8) % 5;
+    const gap = 10;
+    const tW = Math.min((W * 0.86 - gap * 4) / 5, 58);
+    const tx = (W - (tW * 5 + gap * 4)) / 2;
+    return tap(tx + k * (tW + gap) + tW / 2, H * 0.62 + tW / 2);
+  },
+  numline: (s) => (s % 20 === 0 ? tap(W / 2, H * 0.52) : none),
+  count: (s) => (s % 40 === 0 ? tap(W * 0.3, H * 0.72) : none),
   lights: (s) => {
     if (s % 8 !== 0) return none;
     const k = Math.floor(s / 8) % 25;
@@ -170,7 +186,11 @@ const MAX: Record<EngineName, number> = {
   sequence: 600,
   sprint: 600,
   slide: 400,
-  timing: 400
+  timing: 400,
+  pairs: 400,
+  words: 500,
+  numline: 300,
+  count: 300
 };
 
 const NAMES = Object.keys(ENGINES) as EngineName[];
@@ -210,7 +230,11 @@ const SCORES: Record<EngineName, number> = {
   sequence: 0,
   sprint: 0,
   slide: 0,
-  timing: 0
+  timing: 0,
+  pairs: 0,
+  words: 0,
+  numline: 0,
+  count: 0
 };
 
 describe('arcade catalogue', () => {

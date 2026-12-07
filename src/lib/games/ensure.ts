@@ -461,6 +461,66 @@ export const ARCADE_CATALOG: CatalogGame[] = [
       hintAr: 'دوس والعلامة في نص المنطقة الذهبية',
       hintEn: 'Tap while the marker is inside the gold zone'
     }
+  },
+  {
+    slug: 'gold-pairs',
+    titleAr: 'أزواج الذهب',
+    titleEn: 'Gold Pairs',
+    description: 'عشرين كارت مقلوب — اقلب اتنين وطابق كل زوج. أربعين قلب والشبكة لازم تخلص.',
+    icon: '🎴',
+    pointsReward: 20,
+    config: {
+      engine: 'pairs',
+      maxScore: 400,
+      accent: 'rgba(232,182,76,0.55)',
+      hintAr: 'اقلب كرتين — لو نفس الرقم بيفضلوا مكشوفين',
+      hintEn: 'Flip two cards — a matching pair stays face up'
+    }
+  },
+  {
+    slug: 'gold-words',
+    titleAr: 'كلمات الذهب',
+    titleEn: 'Gold Words',
+    description: 'حروف الكلمة مبعترة — دوس عليها بالترتيب عشان تكوّن الكلمة. تلات غلطات وتخلص.',
+    icon: '🔤',
+    pointsReward: 25,
+    config: {
+      engine: 'words',
+      maxScore: 500,
+      accent: 'rgba(167,139,250,0.5)',
+      hintAr: 'دوس على الحروف بالترتيب · تقدر ترجع حرف بالضغط على مكانه',
+      hintEn: 'Tap the letters in order · tap a filled slot to take a letter back'
+    }
+  },
+  {
+    slug: 'gold-numline',
+    titleAr: 'خط الأرقام',
+    titleEn: 'Number Line',
+    description: 'رقم بيظهر وخط من ٠ لـ١٠٠ — دوس في مكانه الصح. الدقة هي النقاط.',
+    icon: '📏',
+    pointsReward: 20,
+    config: {
+      engine: 'numline',
+      maxScore: 300,
+      accent: 'rgba(127,209,224,0.5)',
+      hintAr: 'قدّر مكان الرقم على الخط ودوس عليه',
+      hintEn: 'Judge where the number sits on the line and tap it'
+    }
+  },
+  {
+    slug: 'gold-count',
+    titleAr: 'عد النقط',
+    titleEn: 'Gold Count',
+    description: 'نقط بتنور لحظة وتختفي — اختار عددها الصح من أربع إجابات. عشر لوحات.',
+    icon: '🔵',
+    pointsReward: 20,
+    config: {
+      engine: 'count',
+      maxScore: 300,
+      accent: 'rgba(255,140,180,0.45)',
+      hintAr: 'بص على النقط بسرعة قبل ما تختفي وبعدين اختار العدد',
+      hintEn: 'Count the dots before they vanish, then pick the number'
+    }
   }
 ];
 
