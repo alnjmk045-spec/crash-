@@ -123,6 +123,7 @@ enum PointsReason {
   VERIFICATION_REFUND
   BOOST_PURCHASE
   COMPETITION_SPONSOR
+  AFFILIATE_EARNING
 }
 
 enum EarningsReason {
@@ -330,6 +331,8 @@ model User {
   verificationRequests VerificationRequest[]
   profileBoosts        ProfileBoost[]
   competitionSponsors  CompetitionSponsor[]
+  affiliateLinks       AffiliateLink[]
+  affiliateEarnings    AffiliateEarning[]
   videos               Video[]
   comments             Comment[]
   likes                Like[]
@@ -3670,6 +3673,87 @@ model ClubGroupPayment {
 
   @@index([groupId, createdAt])
   @@index([userId, createdAt])
+}
+
+/// A product a member can promote with their own affiliate link. The payout is
+/// what the merchant programme pays us; we pay it onward in points. No EGP is
+/// moved by this table or by anything that reads it.
+model AffiliateProduct {
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  merchant      String
+  titleAr       String
+  descriptionAr String?
+  imageUrl      String?
+  /// Where the affiliate link sends the buyer.
+  targetUrl     String
+  category      String?
+  /// Points paid to the member per confirmed conversion.
+  rewardPoints  Int      @default(500)
+  active        Boolean  @default(true)
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+
+  links AffiliateLink[]
+
+  @@index([active, sortOrder])
+}
+
+/// One member's shareable link for one product.
+model AffiliateLink {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  userId    String
+  productId String
+  clicks    Int      @default(0)
+  createdAt DateTime @default(now())
+
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   AffiliateProduct   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  clickRows AffiliateClick[]
+  earnings  AffiliateEarning[]
+
+  @@unique([userId, productId])
+  @@index([userId, createdAt])
+}
+
+/// A visit through an affiliate link.
+model AffiliateClick {
+  id        String   @id @default(cuid())
+  linkId    String
+  createdAt DateTime @default(now())
+  referrer  String?
+
+  link AffiliateLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+
+  @@index([linkId, createdAt])
+}
+
+/// A conversion the merchant programme confirmed. Points are only credited once
+/// the earning is CONFIRMED, never on the click.
+model AffiliateEarning {
+  id          String                 @id @default(cuid())
+  linkId      String
+  userId      String
+  points      Int
+  /// The merchant's own reference for the conversion, so a replay cannot pay twice.
+  externalRef String                 @unique
+  status      AffiliateEarningStatus @default(PENDING)
+  note        String?
+  confirmedAt DateTime?
+  createdAt   DateTime               @default(now())
+
+  link AffiliateLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  user User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([status, createdAt])
+}
+
+enum AffiliateEarningStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
 }
 
 /// A merchant putting points behind a competition so their brand rides it.
