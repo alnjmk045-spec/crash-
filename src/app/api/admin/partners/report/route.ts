@@ -28,14 +28,24 @@ export async function GET(req: Request) {
         level: true,
         status: true,
         createdAt: true,
-        user: { select: { username: true, email: true } },
+        user: { select: { id: true, username: true, email: true } },
         parent: { select: { code: true } }
       }
     });
     const stats = await statsForPartners(partners.map((p) => p.id));
 
+    // Active members per partner, so the file matches what the screens show.
+    const partnerUserIds = partners.map((p) => p.user.id);
+    const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const activeRows = await prisma.user.groupBy({
+      by: ['referredById'],
+      where: { referredById: { in: partnerUserIds }, lastActiveAt: { gte: since } },
+      _count: { _all: true }
+    });
+    const activeBy = new Map(activeRows.map((r) => [r.referredById ?? '', r._count._all]));
+
     const lines = [
-      csvRow(['code', 'username', 'email', 'level', 'status', 'parent', 'created_at', 'clicks', 'signups', 'pending_points', 'paid_points'])
+      csvRow(['code', 'username', 'email', 'level', 'status', 'parent', 'created_at', 'clicks', 'signups', 'active_members', 'pending_points', 'paid_points'])
     ];
     for (const p of partners) {
       const s = stats.get(p.id);
@@ -50,6 +60,7 @@ export async function GET(req: Request) {
           p.createdAt.toISOString(),
           s?.clicks ?? 0,
           s?.signups ?? 0,
+          activeBy.get(p.id) ?? 0,
           s?.pendingPoints ?? 0,
           s?.paidPoints ?? 0
         ])
@@ -73,6 +84,7 @@ export async function GET(req: Request) {
             createdAt: p.createdAt.toISOString(),
             clicks: s?.clicks ?? 0,
             signups: s?.signups ?? 0,
+            activeMembers: activeBy.get(p.user.id) ?? 0,
             pendingPoints: s?.pendingPoints ?? 0,
             paidPoints: s?.paidPoints ?? 0
           };
@@ -86,7 +98,7 @@ export async function GET(req: Request) {
     if (format === 'xlsx') {
       // The same rows, with numbers as numbers so Excel can sum a column.
       const rows: (string | number)[][] = [
-        ['code', 'username', 'email', 'level', 'status', 'parent', 'created_at', 'clicks', 'signups', 'pending_points', 'paid_points']
+        ['code', 'username', 'email', 'level', 'status', 'parent', 'created_at', 'clicks', 'signups', 'active_members', 'pending_points', 'paid_points']
       ];
       for (const p of partners) {
         const s = stats.get(p.id);
@@ -100,6 +112,7 @@ export async function GET(req: Request) {
           p.createdAt.toISOString(),
           s?.clicks ?? 0,
           s?.signups ?? 0,
+          activeBy.get(p.id) ?? 0,
           s?.pendingPoints ?? 0,
           s?.paidPoints ?? 0
         ]);

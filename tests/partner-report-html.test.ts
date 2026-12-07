@@ -12,6 +12,7 @@ const rows = [
     createdAt: '2026-12-01T09:15:00.000Z',
     clicks: 12,
     signups: 3,
+    activeMembers: 2,
     pendingPoints: 400,
     paidPoints: 100
   },
@@ -25,6 +26,7 @@ const rows = [
     createdAt: '2026-12-02T09:15:00.000Z',
     clicks: 5,
     signups: 1,
+    activeMembers: 1,
     pendingPoints: 0,
     paidPoints: 50
   }
@@ -44,7 +46,7 @@ describe('partner report print view', () => {
   });
 
   it('carries every column, so the printed page is complete', () => {
-    for (const header of ['الكود', 'الشريك', 'البريد', 'المستوى', 'الحالة', 'الأب', 'زيارات', 'تسجيلات', 'مستحق', 'مدفوع', 'تاريخ']) {
+    for (const header of ['الكود', 'الشريك', 'البريد', 'المستوى', 'الحالة', 'الأب', 'زيارات', 'تسجيلات', 'نشطين', 'مستحق', 'مدفوع', 'تاريخ']) {
       expect(html).toContain(header);
     }
   });

@@ -15,6 +15,7 @@ export type ReportRow = {
   createdAt: string;
   clicks: number;
   signups: number;
+  activeMembers: number;
   pendingPoints: number;
   paidPoints: number;
 };
@@ -31,10 +32,11 @@ export function partnerReportHtml(rows: ReportRow[], generatedAt = new Date()): 
     (acc, r) => ({
       clicks: acc.clicks + r.clicks,
       signups: acc.signups + r.signups,
+      active: acc.active + r.activeMembers,
       pending: acc.pending + r.pendingPoints,
       paid: acc.paid + r.paidPoints
     }),
-    { clicks: 0, signups: 0, pending: 0, paid: 0 }
+    { clicks: 0, signups: 0, active: 0, pending: 0, paid: 0 }
   );
 
   const body = rows
@@ -48,6 +50,7 @@ export function partnerReportHtml(rows: ReportRow[], generatedAt = new Date()): 
       <td class="ltr">${esc(r.parent)}</td>
       <td class="num">${r.clicks}</td>
       <td class="num">${r.signups}</td>
+      <td class="num">${r.activeMembers}</td>
       <td class="num">${r.pendingPoints}</td>
       <td class="num">${r.paidPoints}</td>
       <td class="ltr small">${esc(r.createdAt.slice(0, 10))}</td>
@@ -76,17 +79,18 @@ export function partnerReportHtml(rows: ReportRow[], generatedAt = new Date()): 
   table { width: 100%; border-collapse: collapse; table-layout: fixed; }
   th, td { border: 1px solid #bbb; padding: 4px 5px; font-size: 8.5pt; text-align: right; overflow-wrap: anywhere; }
   th { background: #f0f0f0; font-size: 8pt; }
-  th:nth-child(1), td:nth-child(1) { width: 7%; }
-  th:nth-child(2), td:nth-child(2) { width: 13%; }
-  th:nth-child(3), td:nth-child(3) { width: 20%; }
-  th:nth-child(4), td:nth-child(4) { width: 9%; }
-  th:nth-child(5), td:nth-child(5) { width: 7%; }
-  th:nth-child(6), td:nth-child(6) { width: 7%; }
+  th:nth-child(1), td:nth-child(1) { width: 6%; }
+  th:nth-child(2), td:nth-child(2) { width: 12%; }
+  th:nth-child(3), td:nth-child(3) { width: 18%; }
+  th:nth-child(4), td:nth-child(4) { width: 8%; }
+  th:nth-child(5), td:nth-child(5) { width: 6.5%; }
+  th:nth-child(6), td:nth-child(6) { width: 6.5%; }
   th:nth-child(7), td:nth-child(7),
   th:nth-child(8), td:nth-child(8),
   th:nth-child(9), td:nth-child(9),
-  th:nth-child(10), td:nth-child(10) { width: 6%; }
-  th:nth-child(11), td:nth-child(11) { width: 9%; }
+  th:nth-child(10), td:nth-child(10),
+  th:nth-child(11), td:nth-child(11) { width: 5.5%; }
+  th:nth-child(12), td:nth-child(12) { width: 8%; }
   .num { text-align: left; font-variant-numeric: tabular-nums; }
   .ltr { direction: ltr; text-align: left; }
   .small { font-size: 7.5pt; }
@@ -105,6 +109,7 @@ export function partnerReportHtml(rows: ReportRow[], generatedAt = new Date()): 
   <div class="cards">
     <div class="card"><span>زيارات</span><b>${totals.clicks}</b></div>
     <div class="card"><span>تسجيلات</span><b>${totals.signups}</b></div>
+    <div class="card"><span>أعضاء نشطين</span><b>${totals.active}</b></div>
     <div class="card"><span>نقاط مستحقة</span><b>${totals.pending}</b></div>
     <div class="card"><span>نقاط مدفوعة</span><b>${totals.paid}</b></div>
   </div>
@@ -112,15 +117,16 @@ export function partnerReportHtml(rows: ReportRow[], generatedAt = new Date()): 
     <thead>
       <tr>
         <th>الكود</th><th>الشريك</th><th>البريد</th><th>المستوى</th><th>الحالة</th><th>الأب</th>
-        <th>زيارات</th><th>تسجيلات</th><th>مستحق</th><th>مدفوع</th><th>تاريخ</th>
+        <th>زيارات</th><th>تسجيلات</th><th>نشطين</th><th>مستحق</th><th>مدفوع</th><th>تاريخ</th>
       </tr>
     </thead>
-    <tbody>${body || '<tr><td colspan="11">لا يوجد شركاء بعد.</td></tr>'}</tbody>
+    <tbody>${body || '<tr><td colspan="12">لا يوجد شركاء بعد.</td></tr>'}</tbody>
     <tfoot>
       <tr>
         <td colspan="6">الإجمالي</td>
         <td class="num">${totals.clicks}</td>
         <td class="num">${totals.signups}</td>
+        <td class="num">${totals.active}</td>
         <td class="num">${totals.pending}</td>
         <td class="num">${totals.paid}</td>
         <td></td>
