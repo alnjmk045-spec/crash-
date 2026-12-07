@@ -83,6 +83,21 @@ const LEVEL_AR: Record<string, string> = {
 const STATUS_AR: Record<string, string> = { APPLIED: 'طلب جديد', ACTIVE: 'نشط', SUSPENDED: 'موقوف' };
 const COMM_STATUS_AR: Record<string, string> = { PENDING: 'مستحق', APPROVED: 'مدفوع', REVERSED: 'ملغي' };
 
+const SUPPORT_STATUS_AR: Record<string, string> = {
+  OPEN: 'مفتوح',
+  REVIEW: 'قيد المراجعة',
+  RESOLVED: 'محلول',
+  CLOSED: 'مغلق'
+};
+
+const SUPPORT_CATS_FALLBACK = [
+  { id: 'account', ar: 'الحساب' },
+  { id: 'commissions', ar: 'العمولات' },
+  { id: 'payout', ar: 'الدفع' },
+  { id: 'technical', ar: 'تقني' },
+  { id: 'other', ar: 'أخرى' }
+];
+
 const pts = (n: number) => n.toLocaleString('en-US');
 
 export default function PartnerPage() {
@@ -95,6 +110,13 @@ export default function PartnerPage() {
   const [origin, setOrigin] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [range, setRange] = useState<7 | 30 | 90>(30);
+  const [support, setSupport] = useState<{ subject: string; category: string; status: string } | null>(null);
+  const [supportCats, setSupportCats] = useState<{ id: string; ar: string }[]>([]);
+  const [supSubject, setSupSubject] = useState('');
+  const [supCategory, setSupCategory] = useState('account');
+  const [supBody, setSupBody] = useState('');
+  const [supMsg, setSupMsg] = useState('');
+  const [supBusy, setSupBusy] = useState(false);
   const [daily, setDaily] = useState<{ date: string; clicks: number; signups: number; commissionPoints: number }[]>([]);
   const [codes, setCodes] = useState<{ id: string; code: string; label: string | null; active: boolean; clicks: number }[]>([]);
   const [newCode, setNewCode] = useState('');
@@ -177,6 +199,29 @@ export default function PartnerPage() {
       .catch(() => setThread([]));
   }
 
+  async function openSupportRequest() {
+    setSupBusy(true);
+    setSupMsg('');
+    try {
+      const r = await api<{ support: { subject: string; category: string; status: string }; reused: boolean }>(
+        '/api/partner/support',
+        { method: 'POST', json: { subject: supSubject.trim(), category: supCategory, body: supBody.trim() } }
+      );
+      setSupport(r.support);
+      setSupSubject('');
+      setSupBody('');
+      setSupMsg(
+        r.reused
+          ? 'المحادثة اللي بينك وبين الإدارة مفتوحة بالفعل، فطلبك اتسجل فيها بدل ما يفتح محادثة تانية. الرد هيجي هناك.'
+          : 'اتفتح طلبك، والرد هيجي في المحادثة اللي فوق.'
+      );
+    } catch (e) {
+      setSupMsg(e instanceof ApiClientError ? e.message : 'تعذّر فتح الطلب');
+    } finally {
+      setSupBusy(false);
+    }
+  }
+
   async function sendMessage() {
     setMsgBusy(true);
     setMsgError('');
@@ -196,6 +241,17 @@ export default function PartnerPage() {
       .then(setData)
       .catch((e) => setError(e instanceof ApiClientError ? e.message : 'تعذّر تحميل بيانات الشراكة'));
   }
+
+  useEffect(() => {
+    api<{ support: { subject: string; category: string; status: string } | null; categories: { id: string; ar: string }[] }>(
+      '/api/partner/support'
+    )
+      .then((r) => {
+        setSupport(r.support);
+        setSupportCats(r.categories ?? []);
+      })
+      .catch(() => null);
+  }, []);
 
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -659,6 +715,50 @@ export default function PartnerPage() {
               {msgBusy ? 'جارٍ الإرسال…' : 'ابعت'}
             </button>
             {msgError && <p className="mt-1 text-[11px] text-red-300">{msgError}</p>}
+
+            <div className="mt-4 border-t border-white/10 pt-3">
+              <p className="text-[11px] font-bold text-white/80">طلب دعم</p>
+              {support ? (
+                <p className="mt-1 text-[10px] text-white/50">
+                  طلبك الحالي: «{support.subject}» · {SUPPORT_STATUS_AR[support.status] ?? support.status}
+                </p>
+              ) : (
+                <p className="mt-1 text-[10px] text-white/45">افتح طلب بموضوع ونوع، والرد هيجي في نفس المحادثة دي.</p>
+              )}
+              <input
+                className="input mt-2 h-9 w-full text-[11px]"
+                maxLength={120}
+                placeholder="موضوع الطلب"
+                value={supSubject}
+                onChange={(e) => setSupSubject(e.target.value)}
+              />
+              <select
+                className="input mt-2 h-9 w-full text-[11px]"
+                value={supCategory}
+                onChange={(e) => setSupCategory(e.target.value)}
+              >
+                {(supportCats.length ? supportCats : SUPPORT_CATS_FALLBACK).map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.ar}
+                  </option>
+                ))}
+              </select>
+              <textarea
+                className="input mt-2 min-h-14 w-full text-[11px]"
+                maxLength={1000}
+                placeholder="تفاصيل الطلب"
+                value={supBody}
+                onChange={(e) => setSupBody(e.target.value)}
+              />
+              <button
+                className="btn btn-luxe mt-2 h-9 w-full text-[11px]"
+                disabled={supBusy || supSubject.trim().length < 4 || supBody.trim().length < 5}
+                onClick={openSupportRequest}
+              >
+                {supBusy ? 'جارٍ الإرسال…' : 'افتح الطلب'}
+              </button>
+              {supMsg && <p className="mt-1 text-[11px] text-gold-200">{supMsg}</p>}
+            </div>
           </div>
 
           {(data?.downline ?? []).length > 0 && (

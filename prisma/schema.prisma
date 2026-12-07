@@ -3565,6 +3565,7 @@ model Partner {
   inviteCodes PartnerInviteCode[]
   apiKeys     PartnerApiKey[]
   webhooks    PartnerWebhook[]
+  support     PartnerSupport?
   commissionRule PartnerCommissionRule?
 
   @@index([parentId, status])
@@ -3629,6 +3630,24 @@ model PartnerApiLog {
 
   @@index([createdAt])
   @@index([keyId, createdAt])
+}
+
+/// The desk request attached to a partner's thread. It is not a second inbox:
+/// the messages stay in PartnerMessage, and this row carries only the subject,
+/// the category, the state and who is holding it.
+model PartnerSupport {
+  id        String   @id @default(cuid())
+  partnerId String   @unique
+  subject   String
+  category  String
+  status    String   @default("OPEN")
+  ownerId   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  partner Partner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+
+  @@index([status, updatedAt])
 }
 
 model PartnerInviteCode {

@@ -63,6 +63,17 @@ type RuleRow = {
 };
 
 type ThreadRow = { id: string; code: string; username: string; status: string; unread: number };
+
+type SupportRow = {
+  partnerId: string;
+  code: string;
+  username: string;
+  subject: string;
+  category: string;
+  status: string;
+  owner: string | null;
+  updatedAt: string;
+};
 type ThreadMessage = { id: string; from: 'PARTNER' | 'DESK'; body: string; createdAt: string };
 
 type CommissionRow = {
@@ -150,6 +161,21 @@ export default function AdminPartnersPage() {
   const inbox = useAdminData<{ threads: ThreadRow[]; messages: ThreadMessage[] }>(
     msgPartner ? `/api/admin/partners/messages?partnerId=${msgPartner}` : '/api/admin/partners/messages'
   );
+  const support = useAdminData<{ requests: SupportRow[]; statuses: { id: string; ar: string }[] }>(
+    '/api/admin/partners/support'
+  );
+  const supportBy = new Map((support.data?.requests ?? []).map((r) => [r.partnerId, r]));
+
+  async function setTicketStatus(partnerId: string, status: string) {
+    setReplyMsg('');
+    try {
+      await api('/api/admin/partners/support', { method: 'PATCH', json: { partnerId, status } });
+      support.reload();
+    } catch (e) {
+      setReplyMsg(e instanceof ApiClientError ? e.message : 'تعذّر تحديث الطلب');
+    }
+  }
+
   const keys = useAdminData<KeysData>('/api/admin/partners/keys');
   const hooks = useAdminData<HooksData>('/api/admin/partners/webhooks');
 
@@ -531,6 +557,8 @@ export default function AdminPartnersPage() {
                   >
                     <span className="text-white/80">@{t.username}</span>
                     <span className="text-white/45">
+                      {supportBy.get(t.id)?.status === 'OPEN' && <span className="ml-1 text-gold-300">· طلب مفتوح</span>}
+                      {supportBy.get(t.id)?.status === 'REVIEW' && <span className="ml-1 text-sky-300">· مراجعة</span>}
                       {t.code}
                       {t.unread > 0 ? <span className="ml-1 text-gold-300">· {t.unread} جديد</span> : null}
                     </span>
@@ -543,6 +571,35 @@ export default function AdminPartnersPage() {
           {msgPartner && (
             <Panel>
               <p className="text-sm font-bold text-white">المحادثة</p>
+              {supportBy.get(msgPartner) && (
+                <div className="mt-1 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2">
+                  <p className="text-[11px] text-white/80">طلب: {supportBy.get(msgPartner)!.subject}</p>
+                  <p className="mt-0.5 text-[10px] text-white/45">
+                    {supportBy.get(msgPartner)!.category}
+                    {supportBy.get(msgPartner)!.owner ? ' · المسؤول: ' + supportBy.get(msgPartner)!.owner : ' · مفيش مسؤول لسه'}
+                  </p>
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {[
+                      { id: 'OPEN', label: 'مفتوح' },
+                      { id: 'REVIEW', label: 'مراجعة' },
+                      { id: 'RESOLVED', label: 'محلول' },
+                      { id: 'CLOSED', label: 'مغلق' }
+                    ].map((st) => (
+                      <button
+                        key={st.id}
+                        className={
+                          supportBy.get(msgPartner)!.status === st.id
+                            ? 'rounded-full border border-gold-300/40 bg-gold-300/10 px-2 py-0.5 text-[10px] text-gold-200'
+                            : 'rounded-full border border-white/10 px-2 py-0.5 text-[10px] text-white/50'
+                        }
+                        onClick={() => setTicketStatus(msgPartner, st.id)}
+                      >
+                        {st.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div className="mt-2 max-h-72 space-y-2 overflow-y-auto">
                 {(inbox.data?.messages ?? []).length === 0 && (
                   <p className="text-[11px] text-white/45">مفيش رسائل في المحادثة دي.</p>
