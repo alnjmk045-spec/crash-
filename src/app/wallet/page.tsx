@@ -27,8 +27,8 @@ type Earnings = {
     paidCents: number;
     lifetimeCents: number;
   };
-  ledger: { id: string; amountCents: number; status: string; reason: string; createdAt: string; campaign: { name: string } | null }[];
-  payouts: { id: string; amountCents: number; status: string; requestedAt: string }[];
+  ledger: { id: string; amountCents: number; currency: string; status: string; reason: string; createdAt: string; campaign: { name: string } | null }[];
+  payouts: { id: string; amountCents: number; currency: string; status: string; requestedAt: string }[];
   availableCents: number;
   payoutsEnabled: boolean;
   minPayoutCents: number;
@@ -57,6 +57,14 @@ export default function WalletPage() {
   const [points, setPoints] = useState<Points | null>(null);
   const [earnings, setEarnings] = useState<Earnings | null>(null);
   const [tab, setTab] = useState<'points' | 'earnings'>('points');
+  // Creator money can be recorded in more than one currency. When it is, the
+  // summed tiles would be a false number, so they are replaced by a note and
+  // every entry below shows its own currency.
+  const earningsCurrencies = earnings
+    ? [...new Set(earnings.ledger.map((l) => (l.currency || 'EGP').toUpperCase()))].sort()
+    : [];
+  const mixedEarnings = earningsCurrencies.length > 1;
+  const earningsCurrency = earningsCurrencies[0] ?? 'EGP';
   const [error, setError] = useState('');
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState<'vodafone_cash' | 'instapay' | 'bank_transfer' | 'wise' | 'paypal'>('vodafone_cash');
@@ -259,21 +267,30 @@ export default function WalletPage() {
             <div className="skeleton h-40" />
           ) : (
             <>
-              <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {[
-                  ['معلّق', earnings.summary.pendingCents],
-                  ['موثّق', earnings.summary.verifiedCents],
-                  ['معتمد', earnings.summary.approvedCents],
-                  ['قابل للصرف', earnings.summary.payableCents],
-                  ['مدفوع', earnings.summary.paidCents],
-                  ['الإجمالي', earnings.summary.lifetimeCents]
-                ].map(([label, cents]) => (
-                  <div key={label as string} className="stat">
-                    <p className="text-[10px] text-white/40">{label}</p>
-                    <p className="mt-1 text-lg font-bold text-gold-300">{money(cents as number, 'EGP', 'ar-EG')}</p>
-                  </div>
-                ))}
-              </section>
+              {mixedEarnings ? (
+                <section className="panel p-4">
+                  <p className="text-sm font-bold text-amber-300">أرباحك مسجّلة بأكثر من عملة ({earningsCurrencies.join(' / ')})</p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-white/55">
+                    مش بنعرض أرقام مجمّعة هنا لأن جمع مبالغ بعملات مختلفة يطلع رقم غلط. كل قيد في «سجل الأرباح» تحت معروض بعملته، وطلب السحب متوقف لحد ما فريق الدفع يراجع الحساب.
+                  </p>
+                </section>
+              ) : (
+                <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {[
+                    ['معلّق', earnings.summary.pendingCents],
+                    ['موثّق', earnings.summary.verifiedCents],
+                    ['معتمد', earnings.summary.approvedCents],
+                    ['قابل للصرف', earnings.summary.payableCents],
+                    ['مدفوع', earnings.summary.paidCents],
+                    ['الإجمالي', earnings.summary.lifetimeCents]
+                  ].map(([label, cents]) => (
+                    <div key={label as string} className="stat">
+                      <p className="text-[10px] text-white/40">{label}</p>
+                      <p className="mt-1 text-lg font-bold text-gold-300">{money(cents as number, earningsCurrency, 'ar-EG')}</p>
+                    </div>
+                  ))}
+                </section>
+              )}
 
               <section className="panel p-5">
                 <h2 className="font-display text-base font-bold text-white">طلب سحب</h2>
@@ -281,7 +298,10 @@ export default function WalletPage() {
                   اكتب المبلغ واختار طريقة الاستلام، وفريق الدفع يحوّلك خلال ٢٤–٤٨ ساعة.
                 </p>
                 <p className="mt-2 text-xs text-white/60">
-                  المتاح للسحب الآن: <span className="font-bold text-gold-300">{money(earnings.availableCents, 'EGP', 'ar-EG')}</span>
+                  المتاح للسحب الآن:{' '}
+                  <span className="font-bold text-gold-300">
+                    {mixedEarnings ? 'قيد المراجعة — الأرباح بأكثر من عملة' : money(earnings.availableCents, earningsCurrency, 'ar-EG')}
+                  </span>
                 </p>
                 <form onSubmit={requestPayout} className="mt-3 space-y-2">
                   <select value={method} onChange={(e) => setMethod(e.target.value as typeof method)} className="input">
@@ -319,7 +339,7 @@ export default function WalletPage() {
                       placeholder={`الحد الأدنى ${money(earnings.minPayoutCents, 'EGP', 'ar-EG')}`}
                     />
                     <button
-                      disabled={busy || !amount || reference.trim().length < 3 || earnings.availableCents < earnings.minPayoutCents}
+                      disabled={busy || mixedEarnings || !amount || reference.trim().length < 3 || earnings.availableCents < earnings.minPayoutCents}
                       className="btn-gold"
                     >
                       إرسال
@@ -364,7 +384,7 @@ export default function WalletPage() {
                         <p className="text-[10px] text-white/35">{ago(l.createdAt)}</p>
                       </div>
                       <div className="text-end">
-                        <p className="text-sm font-bold text-gold-300">{money(l.amountCents, 'EGP', 'ar-EG')}</p>
+                        <p className="text-sm font-bold text-gold-300">{money(l.amountCents, l.currency || 'EGP', 'ar-EG')}</p>
                         <span className="chip text-[9px]">{l.status}</span>
                       </div>
                     </div>
@@ -379,7 +399,7 @@ export default function WalletPage() {
                     {earnings.payouts.map((p) => (
                       <div key={p.id} className="flex items-center justify-between px-4 py-3">
                         <div>
-                          <p className="text-sm text-white/85">{money(p.amountCents, 'EGP', 'ar-EG')}</p>
+                          <p className="text-sm text-white/85">{money(p.amountCents, p.currency || 'EGP', 'ar-EG')}</p>
                           <p className="text-[10px] text-white/35">{ago(p.requestedAt)}</p>
                         </div>
                         <span className="chip text-[9px]">{p.status}</span>

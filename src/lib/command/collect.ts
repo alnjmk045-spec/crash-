@@ -10,6 +10,7 @@
  */
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
+import { MEMBER_PAYOUT_WHERE } from '@/lib/payouts';
 import { ApiError } from '@/lib/http';
 import { ONLINE_WINDOW_MS } from '@/lib/presence';
 import { cairoClock, isInShift, isOnlineAt, shiftSummaryAr } from '@/lib/shift';
@@ -78,7 +79,7 @@ async function overview(ctx: CollectorContext): Promise<ScreenPayload> {
     prisma.payout.aggregate({
       _count: { _all: true },
       _sum: { amountCents: true },
-      where: { status: { in: ['REQUESTED', 'APPROVED', 'PROCESSING'] } }
+      where: { status: { in: ['REQUESTED', 'APPROVED', 'PROCESSING'] }, ...MEMBER_PAYOUT_WHERE }
     }),
     prisma.supportTicket.count({ where: { status: 'OPEN' } }),
     prisma.report.count({ where: { status: 'OPEN' } }),
@@ -333,7 +334,7 @@ async function financial(ctx: CollectorContext): Promise<ScreenPayload> {
     prisma.pointsLedger.groupBy({ by: ['reason'], _sum: { amount: true }, _count: { _all: true }, where: { createdAt: { gte: range.from } } }),
     prisma.walletAccount.groupBy({ by: ['kind'], _sum: { balance: true }, _count: { _all: true } }),
     prisma.earningsLedger.groupBy({ by: ['status'], _sum: { amountCents: true }, _count: { _all: true } }),
-    prisma.payout.groupBy({ by: ['status'], _sum: { amountCents: true }, _count: { _all: true } }),
+    prisma.payout.groupBy({ by: ['status'], where: MEMBER_PAYOUT_WHERE, _sum: { amountCents: true }, _count: { _all: true } }),
     prisma.user.aggregate({ _sum: { pointsBalance: true } }),
     prisma.adEvent.aggregate({ _sum: { revenueCents: true }, where: { createdAt: { gte: dayStart } } }),
     prisma.casinoBet.aggregate({ _sum: { betPoints: true, payoutPoints: true }, where: { createdAt: { gte: range.from } } })
@@ -403,7 +404,7 @@ async function financial(ctx: CollectorContext): Promise<ScreenPayload> {
 async function withdrawals(ctx: CollectorContext): Promise<ScreenPayload> {
   const { range, now } = ctx;
   const [byStatus, recent, oldest, settings] = await Promise.all([
-    prisma.payout.groupBy({ by: ['status'], _sum: { amountCents: true }, _count: { _all: true } }),
+    prisma.payout.groupBy({ by: ['status'], where: MEMBER_PAYOUT_WHERE, _sum: { amountCents: true }, _count: { _all: true } }),
     prisma.payout.findMany({
       orderBy: { requestedAt: 'desc' },
       take: 15,

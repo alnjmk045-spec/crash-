@@ -15,14 +15,14 @@ describe('money is gated behind a financial permission', () => {
   it('does not return pending earnings to a user without earnings.read', () => {
     const stats = api.slice(api.indexOf("case 'stats': {"), api.indexOf("case 'users': {\n        await requirePermission(actor, 'users.read');\n        const q ="));
     expect(stats).toContain("hasPermission({ ...actor, permissions: await permissionsFor(actor) }, 'earnings.read')");
-    expect(stats).toContain('...(canEarnings ? { pendingEarningsCents:');
+    expect(stats).toContain('...(canEarnings\n            ? {');
     // The aggregate must not run at all without the permission.
-    expect(stats).toContain('canEarnings\n            ? prisma.earningsLedger.aggregate');
+    expect(stats).toContain('canEarnings\n            ? prisma.earningsLedger.groupBy');
   });
 
   it('hides the tile on the overview page instead of showing a zero', () => {
-    expect(overviewPage).toContain("typeof data.pendingEarningsCents === 'number'");
-    expect(overviewPage).toContain('pendingEarningsCents?: number;');
+    expect(overviewPage).toContain('...(data.pendingEarnings');
+    expect(overviewPage).toContain('pendingEarnings?: { currency: string; cents: number }[];');
   });
 
   it('drops money tiles from the live screen for a non-financial viewer', () => {

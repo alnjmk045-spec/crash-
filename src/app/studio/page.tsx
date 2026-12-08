@@ -27,11 +27,22 @@ type Stats = {
     createdAt: string;
   }[];
   earnings: { pendingCents: number; verifiedCents: number; approvedCents: number; payableCents: number; paidCents: number; lifetimeCents: number };
-  ledger: { id: string; amountCents: number; status: string; createdAt: string }[];
+  payable: { currency: string; cents: number }[];
+  ledger: { id: string; amountCents: number; currency: string; status: string; createdAt: string }[];
   violations: { id: string; title: string; body: string; createdAt: string }[];
 };
 
 /** Arabic labels for the two status chips under each post. */
+/**
+ * Payable earnings with their own currency. When the entries span more than one
+ * currency the figure is withheld, because adding them would be a false total.
+ */
+function payableLabel(rows: { currency: string; cents: number }[]): string {
+  if (rows.length === 0) return money(0, 'EGP', 'ar-EG');
+  if (rows.length > 1) return 'عملات مختلفة';
+  return money(rows[0].cents, rows[0].currency, 'ar-EG');
+}
+
 const STATUS_LABEL: Record<string, string> = {
   DRAFT: 'قيد المراجعة',
   PUBLISHED: 'منشور',
@@ -109,7 +120,7 @@ export default function StudioPage() {
           ['إعجابات', fmt(data.totals.likes)],
           ['تعليقات', fmt(data.totals.comments)],
           ['متابعون', fmt(data.totals.followers)],
-          ['أرباح قابلة للصرف', money(data.earnings.payableCents, 'EGP', 'ar-EG')]
+          ['أرباح قابلة للصرف', payableLabel(data.payable)]
         ].map(([label, value]) => (
           <div key={label} className="stat">
             <p className="text-[10px] text-white/40">{label}</p>
@@ -174,7 +185,7 @@ export default function StudioPage() {
             {data.ledger.map((l) => (
               <div key={l.id} className="flex items-center justify-between px-4 py-2.5">
                 <span className="text-[11px] text-white/40">{ago(l.createdAt)}</span>
-                <span className="text-sm font-semibold text-gold-300">{money(l.amountCents, 'EGP', 'ar-EG')}</span>
+                <span className="text-sm font-semibold text-gold-300">{money(l.amountCents, l.currency || 'EGP', 'ar-EG')}</span>
                 <span className="chip text-[9px]">{l.status}</span>
               </div>
             ))}

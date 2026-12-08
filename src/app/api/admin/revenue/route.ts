@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/db';
+import { MEMBER_PAYOUT_WHERE } from '@/lib/payouts';
 import { requireUser } from '@/lib/auth';
 import { requirePermission } from '@/lib/rbac';
 import { ok, handleError } from '@/lib/http';
@@ -6,6 +7,13 @@ import { expireStaleSubscriptions } from '@/lib/membership';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+/** Collapse a per-currency groupBy into rows the screen can label individually. */
+function byCurrency(rows: { currency: string; _sum: { amountCents: number | null } }[]) {
+  return rows
+    .map((r) => ({ currency: r.currency, cents: r._sum.amountCents ?? 0 }))
+    .sort((a, b) => a.currency.localeCompare(b.currency));
+}
 
 /**
  * The money page.
@@ -40,9 +48,15 @@ export async function GET() {
       prisma.paymentOrder.aggregate({ where: { status: 'PAID', reviewedAt: { gte: last30 } }, _sum: { amountCents: true } }),
       prisma.subscription.count({ where: { status: 'ACTIVE', endsAt: { gt: now } } }),
       prisma.paymentOrder.count({ where: { status: 'AWAITING_REVIEW' } }),
-      prisma.earningsLedger.aggregate({ where: { status: 'PENDING' }, _sum: { amountCents: true } }),
-      prisma.earningsLedger.aggregate({ where: { status: 'PAID' }, _sum: { amountCents: true } }),
-      prisma.payout.aggregate({ where: { status: { in: ['REQUESTED', 'APPROVED'] } }, _sum: { amountCents: true } }),
+      // Creator money is kept per currency (content earnings are USD, manual
+      // credits EGP), so these are grouped rather than summed into one figure.
+      prisma.earningsLedger.groupBy({ by: ['currency'], where: { status: 'PENDING' }, _sum: { amountCents: true } }),
+      prisma.earningsLedger.groupBy({ by: ['currency'], where: { status: 'PAID' }, _sum: { amountCents: true } }),
+      prisma.payout.groupBy({
+        by: ['currency'],
+        where: { status: { in: ['REQUESTED', 'APPROVED'] }, ...MEMBER_PAYOUT_WHERE },
+        _sum: { amountCents: true }
+      }),
       prisma.campaign.aggregate({ _sum: { spentCents: true } }),
       prisma.subscription.groupBy({
         by: ['tier'],
@@ -95,9 +109,9 @@ export async function GET() {
       },
       queue: { pendingOrders },
       creators: {
-        owedCents: earningsPending._sum.amountCents ?? 0,
-        paidCents: earningsPaid._sum.amountCents ?? 0,
-        payoutsRequestedCents: payoutsRequested._sum.amountCents ?? 0
+        owed: byCurrency(earningsPending),
+        paid: byCurrency(earningsPaid),
+        payoutsRequested: byCurrency(payoutsRequested)
       },
       ads: { spentCents: adSpend._sum.spentCents ?? 0 },
       chart: Array.from(buckets.entries()).map(([date, cents]) => ({ date, cents })),

@@ -91,6 +91,32 @@ export function money(cents: number, currency = 'USD', locale = 'en-US'): string
   return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(cents / 100);
 }
 
+/**
+ * The distinct currencies present in a set of money rows.
+ *
+ * Two rows in different currencies are not comparable amounts, so anything that
+ * adds them up has to look here first instead of assuming one currency.
+ */
+export function currenciesOf(rows: { currency?: string | null }[], fallback = 'EGP'): string[] {
+  const seen = new Set<string>();
+  for (const row of rows) seen.add((row.currency || fallback).toUpperCase());
+  return [...seen].sort();
+}
+
+/**
+ * A single total, only when every row shares one currency.
+ * Returns null when the rows mix currencies: there is no honest number to show.
+ */
+export function totalInOneCurrency<T extends { currency?: string | null }>(
+  rows: T[],
+  amountOf: (row: T) => number,
+  fallback = 'EGP'
+): { total: number; currency: string } | null {
+  const currencies = currenciesOf(rows, fallback);
+  if (currencies.length !== 1) return null;
+  return { total: rows.reduce((sum, row) => sum + amountOf(row), 0), currency: currencies[0] };
+}
+
 export function ago(input: string | Date, lang: 'ar' | 'en' = 'ar'): string {
   const d = typeof input === 'string' ? new Date(input) : input;
   const sec = Math.max(1, Math.floor((Date.now() - d.getTime()) / 1000));

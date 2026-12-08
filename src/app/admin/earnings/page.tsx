@@ -7,6 +7,7 @@ import { api, money, ago, ApiClientError } from '@/lib/client';
 type Row = {
   id: string;
   amountCents: number;
+  currency: string;
   status: string;
   reason: string;
   note: string | null;
@@ -66,7 +67,7 @@ export default function AdminEarnings() {
               {data.items.map((r) => (
                 <tr key={r.id} className="border-b border-[color:var(--line)]/50">
                   <Td>@{r.user.username}</Td>
-                  <Td className="font-semibold">{money(r.amountCents)}</Td>
+                  <Td className="font-semibold">{money(r.amountCents, r.currency)}</Td>
                   <Td className="text-xs">{r.reason}{r.campaign ? ` · ${r.campaign.name}` : ''}</Td>
                   <Td><Badge tone={r.status === 'PAID' ? 'green' : r.status === 'REJECTED' ? 'red' : r.status === 'PAYABLE' ? 'gold' : 'amber'}>{r.status}</Badge></Td>
                   <Td>{ago(r.createdAt)}</Td>

@@ -42,6 +42,14 @@ export async function GET() {
       _sum: { watchedSeconds: true }
     });
 
+    // Payable earnings grouped by currency: the studio must never present a sum
+    // of USD and EGP as one payable figure.
+    const payableRows = await prisma.earningsLedger.groupBy({
+      by: ['currency'],
+      where: { userId: user.id, status: 'PAYABLE' },
+      _sum: { amountCents: true }
+    });
+
     return ok({
       totals: {
         videos: videos.length,
@@ -54,6 +62,9 @@ export async function GET() {
       },
       videos,
       earnings: summary,
+      payable: payableRows
+        .map((r) => ({ currency: r.currency, cents: r._sum.amountCents ?? 0 }))
+        .sort((x, y) => x.currency.localeCompare(y.currency)),
       ledger: earnings,
       violations
     });

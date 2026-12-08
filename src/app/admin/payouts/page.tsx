@@ -2,11 +2,13 @@
 
 import { useState } from 'react';
 import { useAdminData, AdminHeading, Panel, State, Badge, Th, Td } from '@/components/admin/AdminUI';
-import { api, money, ago, ApiClientError } from '@/lib/client';
+import { api, money, ago, ApiClientError, currenciesOf } from '@/lib/client';
+import { nonMemberPayoutReason } from '@/lib/payouts';
 
 type Row = {
   id: string;
   amountCents: number;
+  currency: string;
   status: string;
   method: string | null;
   reference: string | null;
@@ -49,6 +51,11 @@ export default function AdminPayouts() {
         <input className="input h-8 w-64 text-xs" value={approverId} onChange={(e) => setApproverId(e.target.value)} placeholder="cuid للموظف الآخر" />
       </div>
       {msg && <p className="mb-2 text-sm text-gold-300">{msg}</p>}
+      {data && currenciesOf(data.items).length > 1 && (
+        <div className="mb-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-200">
+          الطلبات المعروضة بعملات مختلفة ({currenciesOf(data.items).join(' / ')}). كل مبلغ معروض بعملته المسجّلة، ولا يوجد إجمالي لأن الجمع بين عملات مختلفة لا يصح.
+        </div>
+      )}
       <State loading={loading} error={error} empty={!data?.items.length} />
       {data && data.items.length > 0 && (
         <Panel>
@@ -59,8 +66,13 @@ export default function AdminPayouts() {
             <tbody>
               {data.items.map((r) => (
                 <tr key={r.id} className="border-b border-[color:var(--line)]/50">
-                  <Td>@{r.user.username}</Td>
-                  <Td className="font-semibold">{money(r.amountCents, 'EGP')}</Td>
+                  <Td>
+                    @{r.user.username}
+                    {nonMemberPayoutReason(r.id) && (
+                      <Badge tone="amber">{nonMemberPayoutReason(r.id)}</Badge>
+                    )}
+                  </Td>
+                  <Td className="font-semibold">{money(r.amountCents, r.currency)}</Td>
                   <Td className="text-xs">{r.method || '—'}</Td>
                   <Td className="text-xs">
                     {r.reference ? (
@@ -76,12 +88,16 @@ export default function AdminPayouts() {
                   <Td><Badge tone={r.status === 'PAID' ? 'green' : r.status === 'REJECTED' ? 'red' : 'amber'}>{r.status}</Badge></Td>
                   <Td>{ago(r.requestedAt)}</Td>
                   <Td>
-                    <div className="flex flex-wrap gap-1">
-                      <button disabled={busy === r.id} onClick={() => move(r.id, 'APPROVED')} className="btn btn-ghost h-7 px-2 text-xs">اعتماد</button>
-                      <button disabled={busy === r.id} onClick={() => move(r.id, 'PROCESSING')} className="btn btn-ghost h-7 px-2 text-xs">قيد التنفيذ</button>
-                      <button disabled={busy === r.id} onClick={() => move(r.id, 'PAID')} className="btn btn-gold h-7 px-2 text-xs">مدفوع</button>
-                      <button disabled={busy === r.id} onClick={() => move(r.id, 'REJECTED')} className="btn btn-danger h-7 px-2 text-xs">رفض</button>
-                    </div>
+                    {r.status === 'PAID' || r.status === 'REJECTED' ? (
+                      <span className="text-xs text-white/40">مغلق</span>
+                    ) : (
+                      <div className="flex flex-wrap gap-1">
+                        <button disabled={busy === r.id} onClick={() => move(r.id, 'APPROVED')} className="btn btn-ghost h-7 px-2 text-xs">اعتماد</button>
+                        <button disabled={busy === r.id} onClick={() => move(r.id, 'PROCESSING')} className="btn btn-ghost h-7 px-2 text-xs">قيد التنفيذ</button>
+                        <button disabled={busy === r.id} onClick={() => move(r.id, 'PAID')} className="btn btn-gold h-7 px-2 text-xs">مدفوع</button>
+                        <button disabled={busy === r.id} onClick={() => move(r.id, 'REJECTED')} className="btn btn-danger h-7 px-2 text-xs">رفض</button>
+                      </div>
+                    )}
                   </Td>
                 </tr>
               ))}

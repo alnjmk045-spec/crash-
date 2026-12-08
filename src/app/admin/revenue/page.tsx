@@ -7,7 +7,11 @@ type Payload = {
   revenue: { allTimeCents: number; allTimeOrders: number; thisMonthCents: number; thisMonthOrders: number; last30Cents: number };
   memberships: { active: number; byTier: { tier: string; count: number; valueCents: number }[] };
   queue: { pendingOrders: number };
-  creators: { owedCents: number; paidCents: number; payoutsRequestedCents: number };
+  creators: {
+    owed: { currency: string; cents: number }[];
+    paid: { currency: string; cents: number }[];
+    payoutsRequested: { currency: string; cents: number }[];
+  };
   ads: { spentCents: number };
   chart: { date: string; cents: number }[];
   topBuyers: { userId: string; username: string; displayName: string | null; avatarUrl: string | null; spentCents: number; orders: number }[];
@@ -15,6 +19,19 @@ type Payload = {
 
 function egp(cents: number) {
   return (cents / 100).toLocaleString('en-US', { maximumFractionDigits: 0 });
+}
+
+/**
+ * Creator money comes in more than one currency, so each currency is shown with
+ * its own figure. Nothing is added across currencies: that number would be false.
+ */
+function moneyByCurrency(rows: { currency: string; cents: number }[]): { value: string; mixed: boolean } {
+  if (rows.length === 0) return { value: `${egp(0)} ج.م`, mixed: false };
+  const label = (c: string) => (c === 'EGP' ? 'ج.م' : c);
+  return {
+    value: rows.map((r) => `${egp(r.cents)} ${label(r.currency)}`).join(' · '),
+    mixed: rows.length > 1
+  };
 }
 
 export default function AdminRevenuePage() {
@@ -80,9 +97,21 @@ export default function AdminRevenuePage() {
           </div>
 
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            <Card label="مستحقات المبدعين" value={`${egp(data.creators.owedCents)} ج.م`} sub="بانتظار الاعتماد" />
-            <Card label="مدفوع للمبدعين" value={`${egp(data.creators.paidCents)} ج.م`} />
-            <Card label="طلبات صرف معلّقة" value={`${egp(data.creators.payoutsRequestedCents)} ج.م`} />
+            <Card
+              label="مستحقات المبدعين"
+              value={moneyByCurrency(data.creators.owed).value}
+              sub={moneyByCurrency(data.creators.owed).mixed ? 'عملات مختلفة — لا تُجمع في رقم واحد' : 'بانتظار الاعتماد'}
+            />
+            <Card
+              label="مدفوع للمبدعين"
+              value={moneyByCurrency(data.creators.paid).value}
+              sub={moneyByCurrency(data.creators.paid).mixed ? 'عملات مختلفة — لا تُجمع في رقم واحد' : undefined}
+            />
+            <Card
+              label="طلبات صرف معلّقة"
+              value={moneyByCurrency(data.creators.payoutsRequested).value}
+              sub={moneyByCurrency(data.creators.payoutsRequested).mixed ? 'عملات مختلفة — لا تُجمع في رقم واحد' : undefined}
+            />
           </div>
 
           <div className="panel mt-4 p-5">

@@ -2,6 +2,7 @@
 
 import { useAdminData, AdminHeading, Panel, State, Badge, Th, Td } from '@/components/admin/AdminUI';
 import { money, ago } from '@/lib/client';
+import { nonMemberPayoutReason } from '@/lib/payouts';
 
 type Payout = {
   id: string;
@@ -19,7 +20,7 @@ type Payout = {
 
 type Payload = {
   items: Payout[];
-  byStatus: { status: string; _sum: { amountCents: number | null }; _count: { _all: number } }[];
+  byStatus: { status: string; currency: string; _sum: { amountCents: number | null }; _count: { _all: number } }[];
   withdrawalsEnabled: boolean;
   note: string;
 };
@@ -35,6 +36,19 @@ const STATUS: Record<string, { label: string; tone: 'gold' | 'green' | 'red' | '
 
 export default function AdminWithdrawals() {
   const { data, loading, error } = useAdminData<Payload>('/api/admin/withdrawals');
+
+  // One tile per status, and inside it one figure per currency. Rows in different
+  // currencies are never added together.
+  const statusTiles = (() => {
+    const map = new Map<string, { status: string; count: number; totals: { currency: string; cents: number }[] }>();
+    for (const s of data?.byStatus ?? []) {
+      const entry = map.get(s.status) ?? { status: s.status, count: 0, totals: [] };
+      entry.count += s._count._all;
+      entry.totals.push({ currency: s.currency, cents: s._sum.amountCents ?? 0 });
+      map.set(s.status, entry);
+    }
+    return [...map.values()];
+  })();
 
   return (
     <div className="space-y-5">
@@ -52,13 +66,18 @@ export default function AdminWithdrawals() {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {(data?.byStatus ?? []).map((s) => {
+        {statusTiles.map((s) => {
           const meta = STATUS[s.status] ?? { label: s.status, tone: 'muted' as const };
           return (
             <div key={s.status} className="panel p-4">
               <Badge tone={meta.tone}>{meta.label}</Badge>
-              <p className="heading mt-2 text-lg">{money(s._sum.amountCents ?? 0, 'EGP')}</p>
-              <p className="text-[11px] text-gray-500">{s._count._all} طلب</p>
+              {s.totals.map((t) => (
+                <p key={t.currency} className="heading mt-2 text-lg">{money(t.cents, t.currency)}</p>
+              ))}
+              {s.totals.length > 1 && (
+                <p className="mt-1 text-[11px] text-amber-300">عملات مختلفة — لا تُجمع في رقم واحد</p>
+              )}
+              <p className="text-[11px] text-gray-500">{s.count} طلب</p>
             </div>
           );
         })}
@@ -68,6 +87,10 @@ export default function AdminWithdrawals() {
           </div>
         )}
       </div>
+
+      <p className="text-[11px] leading-relaxed text-white/40">
+        السطور المعلّمة «سطر تجريبي — مش طلب عضو» محفوظة للمراجعة ومستبعدة من كل إجمالي فوق.
+      </p>
 
       <State loading={loading} error={error} empty={!data?.items.length} />
 
@@ -90,7 +113,12 @@ export default function AdminWithdrawals() {
                 const meta = STATUS[p.status] ?? { label: p.status, tone: 'muted' as const };
                 return (
                   <tr key={p.id} className="border-t border-white/5">
-                    <Td>@{p.user.username}</Td>
+                    <Td>
+                      @{p.user.username}
+                      {nonMemberPayoutReason(p.id) && (
+                        <Badge tone="amber">{nonMemberPayoutReason(p.id)}</Badge>
+                      )}
+                    </Td>
                     <Td className="font-mono">{money(p.amountCents, p.currency)}</Td>
                     <Td>
                       <Badge tone={meta.tone}>{meta.label}</Badge>

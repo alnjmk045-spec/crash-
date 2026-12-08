@@ -12,8 +12,8 @@ type Stats = {
   videos: number;
   pendingReports: number;
   activeCampaigns: number;
-  /** Absent entirely for a staffer without earnings.read. */
-  pendingEarningsCents?: number;
+  /** Absent entirely for a staffer without earnings.read. One row per currency. */
+  pendingEarnings?: { currency: string; cents: number }[];
   gameSessions: number;
   openTickets: number;
   /** The real population, demo rows excluded. Returned to the owner only. */
@@ -99,8 +99,14 @@ export default function AdminHome() {
         { label: 'فيديوهات منشورة', value: fmt(data.videos) },
         { label: 'بلاغات مفتوحة', value: fmt(data.pendingReports), tone: 'text-ruby-300' },
         { label: 'حملات نشطة', value: fmt(data.activeCampaigns) },
-        ...(typeof data.pendingEarningsCents === 'number'
-          ? [{ label: 'أرباح معلّقة', value: money(data.pendingEarningsCents), tone: 'text-jade-300' }]
+        ...(data.pendingEarnings
+          ? [{
+              label: 'أرباح معلّقة',
+              value: data.pendingEarnings.length > 1
+                ? 'عملات مختلفة'
+                : money(data.pendingEarnings[0]?.cents ?? 0, data.pendingEarnings[0]?.currency ?? 'EGP'),
+              tone: 'text-jade-300'
+            }]
           : []),
         { label: 'جلسات ألعاب', value: fmt(data.gameSessions) },
         { label: 'تذاكر مفتوحة', value: fmt(data.openTickets), tone: 'text-gold-300', spark: overview.data?.tickets }

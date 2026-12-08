@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/db';
+import { MEMBER_PAYOUT_WHERE } from '@/lib/payouts';
 import { requireStaff } from '@/lib/auth';
 import { ok, handleError, readJson, clientIp, ApiError } from '@/lib/http';
 import { permissionsFor, requirePermission, hasPermission, DEPARTMENTS, PERMISSIONS, dualApprovalOk, isRootActor } from '@/lib/rbac';
@@ -66,7 +67,8 @@ export async function GET(req: Request, { params }: Ctx) {
           prisma.report.count({ where: { status: 'OPEN' } }),
           prisma.campaign.count({ where: { status: 'ACTIVE' } }),
           canEarnings
-            ? prisma.earningsLedger.aggregate({
+            ? prisma.earningsLedger.groupBy({
+                by: ['currency'],
                 where: { status: { in: ['PENDING', 'VERIFIED', 'APPROVED', 'PAYABLE'] } },
                 _sum: { amountCents: true }
               })
@@ -81,7 +83,13 @@ export async function GET(req: Request, { params }: Ctx) {
           videos,
           pendingReports,
           activeCampaigns,
-          ...(canEarnings ? { pendingEarningsCents: earnings?._sum.amountCents ?? 0 } : {}),
+          ...(canEarnings
+            ? {
+                pendingEarnings: (earnings ?? [])
+                  .map((r) => ({ currency: r.currency, cents: r._sum.amountCents ?? 0 }))
+                  .sort((x, y) => x.currency.localeCompare(y.currency))
+              }
+            : {}),
           gameSessions: sessions,
           openTickets: tickets,
           ...(root ? { realUsers: realUsers ?? 0 } : {})
@@ -273,7 +281,15 @@ export async function GET(req: Request, { params }: Ctx) {
             take: 80,
             include: { user: { select: { username: true, profile: { select: { displayName: true } } } } }
           }),
-          prisma.payout.groupBy({ by: ['status'], _sum: { amountCents: true }, _count: { _all: true } })
+          // Grouped per currency as well as per status: a total that adds EGP to
+          // USD is not a total, so the screen shows one figure per currency and
+          // never merges them.
+          prisma.payout.groupBy({
+            by: ['status', 'currency'],
+            where: MEMBER_PAYOUT_WHERE,
+            _sum: { amountCents: true },
+            _count: { _all: true }
+          })
         ]);
         return ok({
           items: payouts,
@@ -721,6 +737,13 @@ export async function POST(req: Request, { params }: Ctx) {
         await requirePermission(actor, 'payouts.review');
         if (!id) throw new ApiError(422, 'معرّف الطلب مطلوب', 'MISSING_ID');
         if (!isPayoutsEnabled()) throw new ApiError(403, 'الصرف النقدي معطّل', 'PAYOUTS_DISABLED');
+        const current = await prisma.payout.findUnique({ where: { id }, select: { status: true } });
+        if (!current) throw new ApiError(404, 'طلب الصرف غير موجود', 'PAYOUT_NOT_FOUND');
+        // A closed request stays closed. Hiding the buttons is not enough: a paid or
+        // rejected request must not move again through the API either.
+        if (current.status === 'PAID' || current.status === 'REJECTED') {
+          throw new ApiError(409, 'الطلب مغلق ولا يمكن تغيير حالته', 'PAYOUT_CLOSED');
+        }
         const status = z.enum(['APPROVED', 'PROCESSING', 'PAID', 'REJECTED']).parse(body.status);
         if (status === 'PAID') {
           const approverId = typeof body.approverId === 'string' ? body.approverId : null;
@@ -743,7 +766,7 @@ export async function POST(req: Request, { params }: Ctx) {
         // The requester must always know where their money stands.
         const reviewed = await prisma.payout.findUnique({
           where: { id },
-          select: { userId: true, amountCents: true }
+          select: { userId: true, amountCents: true, currency: true }
         });
         if (reviewed) {
           const STATUS_AR: Record<string, string> = {
@@ -756,7 +779,7 @@ export async function POST(req: Request, { params }: Ctx) {
             userId: reviewed.userId,
             type: 'EARNINGS',
             title: STATUS_AR[status] ?? `حالة طلب السحب: ${status}`,
-            body: `المبلغ: ${(reviewed.amountCents / 100).toFixed(2)} ج.م`,
+            body: `المبلغ: ${(reviewed.amountCents / 100).toFixed(2)} ${reviewed.currency}`,
             link: '/wallet'
           }).catch(() => null);
         }
