@@ -63,9 +63,6 @@ export const PUBLIC_AUTHOR: Prisma.UserWhereInput = {
   role: { notIn: ['STAFF', 'ROOT_ADMIN'] },
   isRoot: false,
   username: { notIn: OWNER_SELF_USERNAMES },
-  // A seeded filler account is not a person. Its videos, profile, channel and
-  // place in any listing stay out of every public surface.
-  seeded: false,
   // A deactivated account — a test sign-up we retired, a suspended member — has
   // no public content anywhere: feed, profile, channel, search or sitemap.
   status: 'ACTIVE'
@@ -79,13 +76,11 @@ export function isPublicAuthor(
         isRoot?: boolean | null;
         username?: string | null;
         status?: string | null;
-        seeded?: boolean | null;
       }
     | null
     | undefined
 ): boolean {
   if (!user) return false;
-  if (user.seeded) return false;
   if (user.status && user.status !== 'ACTIVE') return false;
   if (user.isRoot) return false;
   if (user.role === 'STAFF' || user.role === 'ROOT_ADMIN') return false;

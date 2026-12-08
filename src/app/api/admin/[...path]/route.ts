@@ -55,7 +55,11 @@ export async function GET(req: Request, { params }: Ctx) {
         // earnings figure is not queried and not returned at all, so it cannot
         // be read out of the payload by a staffer who has no right to it.
         const canEarnings = hasPermission({ ...actor, permissions: await permissionsFor(actor) }, 'earnings.read');
-        const [users, creators, videos, pendingReports, activeCampaigns, earnings, sessions, tickets] = await Promise.all([
+        // The real population — demo and seed rows excluded — is the owner's
+        // number. It is counted only for the root actor, so a staffer never
+        // receives it, not even in the payload.
+        const root = isRootActor(actor);
+        const [users, creators, videos, pendingReports, activeCampaigns, earnings, sessions, tickets, realUsers] = await Promise.all([
           prisma.user.count(),
           prisma.profile.count({ where: { isCreator: true } }),
           prisma.video.count({ where: { status: 'PUBLISHED' } }),
@@ -68,7 +72,8 @@ export async function GET(req: Request, { params }: Ctx) {
               })
             : null,
           prisma.gameSession.count(),
-          prisma.supportTicket.count({ where: { status: 'OPEN' } })
+          prisma.supportTicket.count({ where: { status: 'OPEN' } }),
+          root ? prisma.user.count({ where: { seeded: false, status: { not: 'DELETED' } } }) : null
         ]);
         return ok({
           users,
@@ -78,7 +83,8 @@ export async function GET(req: Request, { params }: Ctx) {
           activeCampaigns,
           ...(canEarnings ? { pendingEarningsCents: earnings?._sum.amountCents ?? 0 } : {}),
           gameSessions: sessions,
-          openTickets: tickets
+          openTickets: tickets,
+          ...(root ? { realUsers: realUsers ?? 0 } : {})
         });
       }
       case 'users': {

@@ -169,12 +169,12 @@ describe('seed accounts are never shown as real people', () => {
     expect(NOT_SEED_ACCOUNT.email.not.endsWith).toBe('@fortress.local');
   });
 
-  it('is applied on the creator list and the creator channel', () => {
-    // The owner overruled this on the directory page: demo creators are shown on
+  it('is not applied to display: a seeded account has a public page', () => {
+    // The owner overruled this on the directory page: demo accounts are shown on
     // purpose so the platform looks alive. Money and exports stay demo-free.
     expect(src('app/creators/page.tsx')).not.toContain('NOT_SEED_ACCOUNT');
-    expect(src('app/creators/[username]/page.tsx')).toContain('isSeedAccount');
-    expect(src('app/u/[username]/page.tsx')).toContain('isSeedAccount');
+    expect(src('app/creators/[username]/page.tsx')).not.toContain('isSeedAccount');
+    expect(src('app/u/[username]/page.tsx')).not.toContain('isSeedAccount');
   });
 });
 
@@ -190,8 +190,8 @@ describe('every toggle is enforced somewhere real', () => {
   it('search visibility is enforced in the search query', () => {
     const search = src('app/api/search/route.ts');
     expect(search).toContain('searchVisible: true');
-    // Seeded filler accounts are excluded by flag, not by an email suffix.
-    expect(search).toContain('seeded: false');
+    // Demo profiles are listed, but one display name fills one row on the page.
+    expect(search).toContain('const seen = new Set<string>()');
   });
 
   it('notification switches gate push and telegram delivery', () => {

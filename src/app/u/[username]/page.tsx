@@ -15,7 +15,6 @@ import { vipProgress } from '@/lib/levels';
 import { cookies } from 'next/headers';
 import type { Lang } from '@/lib/i18n';
 import { flagOf, countryName } from '@/lib/countries';
-import { isSeedAccount } from '@/lib/seed-accounts';
 import { PageHero } from '@/components/PageHero';
 
 export const dynamic = 'force-dynamic';
@@ -29,8 +28,6 @@ export default async function ProfilePage({ params }: { params: { username: stri
     include: { profile: true }
   });
   if (!user) notFound();
-  // Seeded demo accounts are fixtures, not people: they have no public page.
-  if (isSeedAccount(user)) notFound();
   // Neither does a deactivated account. A test sign-up we retired is gone for
   // everyone holding the link, not just missing from the sitemap.
   if (user.status !== 'ACTIVE') notFound();
@@ -64,9 +61,8 @@ export default async function ProfilePage({ params }: { params: { username: stri
       orderBy: { publishedAt: 'desc' },
       take: 24
     }),
-    // Seeded accounts are not an audience, so they are not counted as followers.
-    prisma.follow.count({ where: { followingId: user.id, follower: { seeded: false } } }),
-    prisma.follow.count({ where: { followerId: user.id, following: { seeded: false } } }),
+    prisma.follow.count({ where: { followingId: user.id } }),
+    prisma.follow.count({ where: { followerId: user.id } }),
     prisma.video.aggregate({
       where: { authorId: user.id, status: 'PUBLISHED' },
       _sum: { viewCount: true, likeCount: true },

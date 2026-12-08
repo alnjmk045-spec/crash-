@@ -11,7 +11,6 @@ import { FavoriteButton } from '@/components/community/FavoriteButton';
 import { TrackView } from '@/components/community/TrackView';
 import { Empty } from '@/components/community/Empty';
 import { timeAgo } from '@/lib/utils';
-import { isSeedAccount } from '@/lib/seed-accounts';
 import { PUBLIC_AUTHOR, isPublicAuthor } from '@/lib/videos';
 import type { Lang } from '@/lib/i18n';
 
@@ -27,8 +26,6 @@ export default async function CreatorChannelPage({ params }: { params: { usernam
     include: { profile: true, _count: { select: { followsTo: true, followsFrom: true } } }
   });
   if (!user) notFound();
-  // Seeded demo accounts are fixtures, not people: no public channel page.
-  if (isSeedAccount(user)) notFound();
   // The owner, staff and the owner's own test sign-ups have no public channel.
   if (!isPublicAuthor(user) && me?.id !== user.id) notFound();
 

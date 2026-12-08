@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { prisma } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
-import { decorateForViewer, videoInclude, visibilityWhere, PUBLIC_AUTHOR } from '@/lib/videos';
+import { decorateForViewer, videoInclude, visibilityWhere } from '@/lib/videos';
 import { getSettings } from '@/lib/settings';
 import { VideoCard, type FeedVideo } from '@/components/VideoCard';
 import StartHere from '@/components/StartHere';
@@ -14,7 +14,6 @@ import { AdsterraNativeBanner } from '@/components/Adsterra';
 import { rankTrending } from '@/lib/trending';
 import { getChipBalance } from '@/lib/chips';
 import { fmt } from '@/lib/utils';
-import { NOT_DEMO_ACCOUNT } from '@/lib/seed-accounts';
 import type { Lang } from '@/lib/i18n';
 import { POINTS_RULES } from '@/lib/points-rules';
 import { catalogueCount, catalogueWhere, gameHref } from '@/lib/games/catalogue';
@@ -41,18 +40,18 @@ export default async function HomePage() {
         take: 8
       }),
       prisma.game.findMany({ where: catalogueWhere(Boolean(settings?.casinoEnabled)), orderBy: { createdAt: 'asc' }, take: 6 }),
-      // Seed fixtures are not members: these are the real figures, for everyone.
-      // The member figure counts accounts that exist, not accounts that were
-      // active recently, so the label can say exactly that.
-      prisma.user.count({ where: { seeded: false, status: { not: 'DELETED' } } }),
-      prisma.video.count({ where: { status: 'PUBLISHED', author: { ...PUBLIC_AUTHOR, seeded: false } } }),
-      prisma.profile.count({ where: { isCreator: true, user: { seeded: false, ...PUBLIC_AUTHOR } } }),
+      // The populated figures: every account that exists, the demo population
+      // included, because the owner wants the platform to read as alive. The
+      // real population is a separate number in the admin area, owner only.
+      prisma.user.count({ where: { status: { not: 'DELETED' } } }),
+      prisma.video.count({ where: { status: 'PUBLISHED' } }),
+      prisma.profile.count({ where: { isCreator: true } }),
       prisma.campaign.count({ where: { status: 'ACTIVE' } }),
       prisma.gameSession.count().catch(() => 0)
     ]);
 
-  // One set of figures for everybody. A generated seed account is not a member,
-  // so it is not counted on the landing page, for the owner or for anyone else.
+  // One set of figures for everybody: owner, staff and visitor see the same
+  // populated numbers. Nothing about the real count is printed on this page.
   const isOwner = Boolean(me?.isRoot) || me?.role === 'ROOT_ADMIN';
 
   const [trendingView, latestView] = await Promise.all([

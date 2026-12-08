@@ -16,13 +16,18 @@ describe('demo accounts in display vs money', () => {
     expect(page).toContain('where: { isCreator: true, user: PUBLIC_AUTHOR }');
   });
 
-  it('the home counters count people, not seeded filler', () => {
+  it('the home counters show the populated platform', () => {
     const page = repo('src/app/page.tsx');
     expect(page).not.toContain('REAL_MEMBER_EMAIL');
-    // The policy changed: a generated account is not a member, so the hero
-    // counter reports the real population instead of the seeded one.
-    expect(page).toContain("prisma.user.count({ where: { seeded: false, status: { not: 'DELETED' } } })");
-    expect(page).toContain('seeded: false');
+    // The owner wants the site to read as alive: the hero counter reports every
+    // account that exists. The real population is an admin number, owner only.
+    expect(page).not.toContain('seeded: false');
+    expect(page).toContain("prisma.user.count({ where: { status: { not: 'DELETED' } } })");
+  });
+
+  it('the public casino leaderboard shows demo accounts too', () => {
+    const route = repo('src/app/api/casino/leaderboard/route.ts');
+    expect(route).not.toContain('seeded: false');
   });
 
   it('the leaderboard no longer hides demo accounts', () => {

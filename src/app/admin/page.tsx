@@ -16,6 +16,8 @@ type Stats = {
   pendingEarningsCents?: number;
   gameSessions: number;
   openTickets: number;
+  /** The real population, demo rows excluded. Returned to the owner only. */
+  realUsers?: number;
 };
 
 type Me = { user: { role: string; isRoot?: boolean; permissions?: string[] } | null };
@@ -90,6 +92,9 @@ export default function AdminHome() {
   const tiles: { label: string; value: string; tone?: string; spark?: Point[] }[] = data
     ? [
         { label: 'المستخدمون', value: fmt(data.users), spark: overview.data?.signups },
+        ...(typeof data.realUsers === 'number'
+          ? [{ label: 'أعضاء حقيقيون (بدون حسابات العرض)', value: fmt(data.realUsers), tone: 'text-jade-300' }]
+          : []),
         { label: 'صنّاع المحتوى', value: fmt(data.creators) },
         { label: 'فيديوهات منشورة', value: fmt(data.videos) },
         { label: 'بلاغات مفتوحة', value: fmt(data.pendingReports), tone: 'text-ruby-300' },
