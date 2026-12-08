@@ -9,8 +9,10 @@ describe('honest counters, for everybody', () => {
     const page = src('src/app/page.tsx');
     // One set of figures. A seeded account is not a member, so the hero count
     // excludes it and nobody — owner included — gets an inflated number.
-    expect(page).toContain("prisma.user.count({ where: { status: 'ACTIVE', seeded: false } })");
+    expect(page).toContain("prisma.user.count({ where: { seeded: false, status: { not: 'DELETED' } } })");
     expect(page).toContain('seeded: false');
+    // The label says what the number measures: registered members, not activity.
+    expect(page).toContain("sUsers: 'عضو مسجّل'");
     // the rule must not be an email comparison at the counter
     expect(page).not.toMatch(/ROOT_ADMIN_EMAIL/);
     expect(page).not.toMatch(/alnjmk045@/);

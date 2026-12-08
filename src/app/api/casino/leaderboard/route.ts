@@ -20,7 +20,9 @@ export async function GET(req: Request) {
     });
 
     const users = await prisma.user.findMany({
-      where: { id: { in: rows.map((r) => r.userId) } },
+      // Display filter only: a seeded filler account is not a person, so it is
+      // not shown on the public board. Scoring, rounds and payouts are untouched.
+      where: { id: { in: rows.map((r) => r.userId) }, seeded: false },
       select: { id: true, username: true, verified: true, role: true, isRoot: true, profile: { select: { displayName: true, avatarUrl: true } } }
     });
     const map = new Map(users.map((u) => [u.id, u]));

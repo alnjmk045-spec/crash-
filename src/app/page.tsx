@@ -42,7 +42,9 @@ export default async function HomePage() {
       }),
       prisma.game.findMany({ where: catalogueWhere(Boolean(settings?.casinoEnabled)), orderBy: { createdAt: 'asc' }, take: 6 }),
       // Seed fixtures are not members: these are the real figures, for everyone.
-      prisma.user.count({ where: { status: 'ACTIVE', seeded: false } }),
+      // The member figure counts accounts that exist, not accounts that were
+      // active recently, so the label can say exactly that.
+      prisma.user.count({ where: { seeded: false, status: { not: 'DELETED' } } }),
       prisma.video.count({ where: { status: 'PUBLISHED', author: { ...PUBLIC_AUTHOR, seeded: false } } }),
       prisma.profile.count({ where: { isCreator: true, user: { seeded: false, ...PUBLIC_AUTHOR } } }),
       prisma.campaign.count({ where: { status: 'ACTIVE' } }),
@@ -614,7 +616,7 @@ const copy = {
     ctaGames: 'استكشف الألعاب',
     ctaApp: 'حمّل التطبيق',
     ctaUpload: 'ارفع فيديو',
-    sUsers: 'مستخدم',
+    sUsers: 'عضو مسجّل',
     sVideos: 'فيديو',
     sCreators: 'مبدع',
     sSessions: 'جلسة لعب',
@@ -694,7 +696,7 @@ const copy = {
     ctaGames: 'Explore games',
     ctaApp: 'Get the app',
     ctaUpload: 'Upload video',
-    sUsers: 'Users',
+    sUsers: 'Members',
     sVideos: 'Videos',
     sCreators: 'Creators',
     sSessions: 'Game sessions',

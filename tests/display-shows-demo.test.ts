@@ -21,7 +21,7 @@ describe('demo accounts in display vs money', () => {
     expect(page).not.toContain('REAL_MEMBER_EMAIL');
     // The policy changed: a generated account is not a member, so the hero
     // counter reports the real population instead of the seeded one.
-    expect(page).toContain("prisma.user.count({ where: { status: 'ACTIVE', seeded: false } })");
+    expect(page).toContain("prisma.user.count({ where: { seeded: false, status: { not: 'DELETED' } } })");
     expect(page).toContain('seeded: false');
   });
 
