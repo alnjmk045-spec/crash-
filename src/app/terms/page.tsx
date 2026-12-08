@@ -7,7 +7,7 @@ export const metadata: Metadata = {
     'شروط استخدام منصة FORTRESS: قواعد المحتوى، الحسابات، النقاط والمكافآت، حدود المسؤولية، وإنهاء الخدمة.'
 };
 
-const updated = '2026-01-01';
+const updated = '2026-12-08';
 
 export default function TermsPage() {
   // The English copy is for the English site: an Arabic reader should not
@@ -32,8 +32,8 @@ export default function TermsPage() {
           <section>
             <h2 className="text-lg font-bold text-white">2. الأهلية</h2>
             <p>
-              يجب أن يكون عمرك 13 عامًا على الأقل لإنشاء حساب. وإذا كان عمرك أقل من سن الرشد
-              القانوني في بلدك، فيجب أن تتم عملية التسجيل بموافقة ولي أمرك.
+              يجب أن يكون عمرك 18 عامًا على الأقل لإنشاء حساب. التسجيل غير مسموح لمن هم تحت هذا
+              السن، وأي حساب يثبت أنه لشخص تحت 18 عامًا يُغلق.
             </p>
           </section>
 
@@ -127,7 +127,8 @@ export default function TermsPage() {
               <h2 className="text-lg font-bold text-white">Terms of Service (English)</h2>
               <p>
                 By using FORTRESS you agree to these terms and to our Privacy Policy. You must be
-                at least 13 years old to create an account. You are responsible for keeping your
+                at least 18 years old to create an account; an account found to belong to someone
+                under 18 is closed. You are responsible for keeping your
                 credentials secure and for all activity under your account; multiple accounts,
                 automated scripts, or artificial engagement are prohibited. You retain ownership
                 of the content you post and grant us a non-exclusive, worldwide, royalty-free

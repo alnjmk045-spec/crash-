@@ -4,12 +4,12 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = {
   title: 'سياسة الخصوصية · Privacy Policy',
   description:
-    'سياسة الخصوصية في FORTRESS: البيانات التي نجمعها، ملفات تعريف الارتباط، إعلانات Google AdSense، وحقوقك في الوصول إلى بياناتك وحذفها.'
+    'سياسة الخصوصية في FORTRESS: البيانات التي نجمعها، ملفات تعريف الارتباط، الإعلانات الخارجية، وحقوقك في الوصول إلى بياناتك وحذفها.'
 };
 
 import { LEADERBOARD_ENABLED } from '@/lib/feature-flags';
 
-const updated = '2026-01-01';
+const updated = '2026-12-08';
 
 export default function PrivacyPage() {
   // The English copy is for the English site: an Arabic reader should not
@@ -84,10 +84,12 @@ export default function PrivacyPage() {
 
           <section>
             <h2 className="text-lg font-bold text-white">
-              5. إعلانات الطرف الثالث وGoogle AdSense
+              5. إعلانات الطرف الثالث
             </h2>
             <p>
-              قد نعرض إعلانات من شبكات إعلانية خارجية، ومنها <strong>Google AdSense</strong>.
+              قد نعرض إعلانات من شبكات إعلانية خارجية، ومنها <strong>Google AdSense</strong> وشبكة{' '}
+              <strong>Adsterra</strong>، عندما تكون الإعلانات مفعّلة على المنصة. إذا كانت الإعلانات
+              موقوفة، فلا يُحمَّل أي كود إعلاني ولا يُطلب من متصفحك أي ملف تعريف ارتباط إعلاني.
               تستخدم Google — كمزوّد طرف ثالث — ملفات تعريف ارتباط لعرض إعلانات مبنية على
               زياراتك السابقة لهذا الموقع أو لمواقع أخرى على الإنترنت. ويتيح استخدام Google
               لملف تعريف الارتباط الإعلاني لها ولشركائها عرض إعلانات لمستخدميها بناءً على
@@ -158,8 +160,8 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-lg font-bold text-white">9. خصوصية الأطفال</h2>
             <p>
-              المنصة غير موجّهة للأطفال دون سن 13 عامًا، ولا نجمع بياناتهم عن قصد. إذا اكتشفنا
-              أن طفلًا دون هذا السن أنشأ حسابًا، سنحذف الحساب وبياناته.
+              المنصة غير موجّهة لمن هم دون 18 عامًا، ولا نجمع بياناتهم عن قصد. إذا اكتشفنا أن
+              شخصًا دون 18 عامًا أنشأ حسابًا، سنحذف الحساب وبياناته.
             </p>
           </section>
 
@@ -202,15 +204,17 @@ export default function PrivacyPage() {
               </p>
               <p>
                 We use strictly necessary cookies for authentication and language preference.
-                Third-party vendors, including Google, use cookies to serve ads based on your prior
-                visits to this website or other websites. Google&apos;s use of advertising cookies
+                When advertising is switched on, third-party vendors, including Google AdSense and
+                Adsterra, use cookies to serve ads based on your prior visits to this website or
+                other websites. When advertising is switched off, no ad code loads and no
+                advertising cookie is set. Google&apos;s use of advertising cookies
                 enables it and its partners to serve ads to you based on your visit to our site
                 and/or other sites on the Internet. You may opt out of personalised advertising by
                 visiting Google Ads Settings or www.aboutads.info. We do not sell personal data; we
                 share it only with service providers (hosting, database, video storage, email, push
                 notifications) and where legally required. You may request access, correction,
                 deletion, restriction, portability, or withdraw consent at any time via our contact
-                page. The platform is not intended for children under 13. We may update this policy
+                page. The platform is not intended for anyone under 18. We may update this policy
                 and will post the revised version on this page.
               </p>
             </section>
