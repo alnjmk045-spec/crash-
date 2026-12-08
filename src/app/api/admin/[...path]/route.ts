@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db';
 import { MEMBER_PAYOUT_WHERE } from '@/lib/payouts';
+import { expirePromotions } from '@/lib/promotions';
 import { requireStaff } from '@/lib/auth';
 import { ok, handleError, readJson, clientIp, ApiError } from '@/lib/http';
 import { permissionsFor, requirePermission, hasPermission, DEPARTMENTS, PERMISSIONS, dualApprovalOk, isRootActor } from '@/lib/rbac';
@@ -298,6 +299,27 @@ export async function GET(req: Request, { params }: Ctx) {
           note:
             '\u0627\u0644\u0633\u062d\u0628 \u0627\u0644\u0646\u0642\u062f\u064a \u0645\u0639\u0637\u0651\u0644 \u062d\u062a\u0649 \u0627\u0633\u062a\u0643\u0645\u0627\u0644 \u0627\u0644\u062a\u0631\u062e\u064a\u0635 \u0648 KYC/AML. \u0627\u0644\u0637\u0644\u0628\u0627\u062a \u0627\u0644\u0645\u0639\u0631\u0648\u0636\u0629 \u0644\u0644\u0645\u0631\u0627\u062c\u0639\u0629 \u0641\u0642\u0637.'
         });
+      }
+      case 'promotions': {
+        await requirePermission(actor, 'settings.read');
+        const now = new Date();
+        // A window that ran out is closed before anything is read, so no screen
+        // ever shows an expired placement as live.
+        await expirePromotions(now);
+        const [products, live, recent] = await Promise.all([
+          prisma.promotionProduct.findMany({ orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] }),
+          prisma.promotionOrder.findMany({
+            where: { status: 'ACTIVE', endsAt: { gt: now } },
+            orderBy: { endsAt: 'asc' },
+            include: { user: { select: { username: true } }, product: { select: { name: true } } }
+          }),
+          prisma.promotionOrder.findMany({
+            orderBy: { createdAt: 'desc' },
+            take: 30,
+            include: { user: { select: { username: true } }, product: { select: { name: true } } }
+          })
+        ]);
+        return ok({ products, live, recent });
       }
       case 'security': {
         await requirePermission(actor, 'audit.read');
@@ -655,6 +677,39 @@ export async function POST(req: Request, { params }: Ctx) {
     const body = bodySchema.parse(await readJson(req));
 
     switch (resource) {
+      case 'promotions': {
+        await requirePermission(actor, 'settings.write');
+        // The product row is the only place a price can come from, so every
+        // field is validated here before it can reach a member's screen.
+        const kind = z.enum(['FEATURED', 'VERIFIED_BADGE', 'UPLOAD_SLOTS', 'BANNER_SLOT']).parse(body.kind);
+        const priceKind = z.enum(['POINTS', 'CASH']).parse(body.priceKind ?? 'POINTS');
+        const name = z.string().trim().min(2).max(80).parse(body.name);
+        const description = typeof body.description === 'string' ? body.description.slice(0, 400) : null;
+        const pricePoints = z.number().int().min(0).max(10_000_000).parse(body.pricePoints ?? 0);
+        const priceCents = z.number().int().min(0).max(100_000_000).parse(body.priceCents ?? 0);
+        const durationDays = z.number().int().min(1).max(365).parse(body.durationDays ?? 7);
+        const stock =
+          body.stock === null || body.stock === undefined
+            ? null
+            : z.number().int().min(0).max(1_000_000).parse(body.stock);
+        const active = body.active === undefined ? true : Boolean(body.active);
+        const sortOrder = z.number().int().min(0).max(9999).parse(body.sortOrder ?? 0);
+        if (priceKind === 'POINTS' && pricePoints <= 0) throw new ApiError(422, 'السعر لازم يكون أكبر من صفر', 'BAD_PRICE');
+        if (priceKind === 'CASH' && priceCents <= 0) throw new ApiError(422, 'السعر لازم يكون أكبر من صفر', 'BAD_PRICE');
+        const data = { kind, name, description, priceKind, pricePoints, priceCents, durationDays, stock, active, sortOrder };
+        const product = id
+          ? await prisma.promotionProduct.update({ where: { id }, data })
+          : await prisma.promotionProduct.create({ data });
+        await audit({
+          actorId: actor.id,
+          action: 'SETTINGS_UPDATE',
+          targetType: 'promotionProduct',
+          targetId: product.id,
+          metadata: { kind, priceKind, pricePoints, priceCents, durationDays, stock, active },
+          ip
+        });
+        return ok({ product });
+      }
       case 'users': {
         await requirePermission(actor, 'users.write');
         if (!id) throw new ApiError(422, 'معرّف المستخدم مطلوب', 'MISSING_ID');

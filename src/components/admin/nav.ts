@@ -69,6 +69,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/admin/campaigns', label: 'الحملات', perm: 'ads.read', icon: ICON.megaphone },
       { href: '/admin/ad-requests', label: 'طلبات الإعلانات', perm: 'ads.read', icon: ICON.megaphone },
       { href: '/admin/revenue', label: 'الإيرادات', perm: 'settings.read', icon: ICON.chart },
+      { href: '/admin/promotions', label: 'ترويج', perm: 'settings.read', icon: ICON.megaphone },
       { href: '/admin/orders', label: 'طلبات الاشتراك', perm: 'settings.read', icon: ICON.card },
       { href: '/admin/store', label: 'متجر الخدمات', perm: 'settings.read', icon: ICON.card },
       { href: '/admin/offerwall', label: 'شبكات العروض', perm: 'settings.read', icon: ICON.megaphone },
