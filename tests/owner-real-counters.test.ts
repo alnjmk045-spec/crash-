@@ -4,25 +4,23 @@ import { isSeedEmail } from '../src/lib/seed-accounts';
 
 const src = (p: string) => readFileSync(p, 'utf8');
 
-describe('owner-only real counters', () => {
-  it('gates the real figures on the server, by role, never by email', () => {
+describe('honest counters, for everybody', () => {
+  it('counts people, not seeded filler, for every visitor', () => {
     const page = src('src/app/page.tsx');
-    expect(page).toContain("me?.isRoot");
-    expect(page).toContain("me?.role === 'ROOT_ADMIN'");
-    expect(page).toContain('isOwner ? realUsers : usersCount');
-    // The hero band no longer advertises the thin library counts; the honest
-    // figures behind them still exist and stay owner-only.
-    expect(page).toContain('realVideos');
-    expect(page).toContain('realCreators');
-    // the gate must not be an email comparison
+    // One set of figures. A seeded account is not a member, so the hero count
+    // excludes it and nobody — owner included — gets an inflated number.
+    expect(page).toContain("prisma.user.count({ where: { status: 'ACTIVE', seeded: false } })");
+    expect(page).toContain('seeded: false');
+    // the rule must not be an email comparison at the counter
     expect(page).not.toMatch(/ROOT_ADMIN_EMAIL/);
     expect(page).not.toMatch(/alnjmk045@/);
   });
 
-  it('labels the real figures so the owner can tell them apart', () => {
+  it('never sends the owner a number the public cannot see', () => {
     const page = src('src/app/page.tsx');
-    expect(page).toContain('ownerNote');
-    expect(page).toContain('تظهر لك وحدك');
+    expect(page).not.toContain('isOwner ? realUsers : usersCount');
+    expect(page).not.toContain('realVideos');
+    expect(page).not.toContain('realCreators');
   });
 
   it('counts a demo account as demo on the seed domain and its subdomains', () => {

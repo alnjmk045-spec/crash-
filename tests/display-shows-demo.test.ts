@@ -16,11 +16,13 @@ describe('demo accounts in display vs money', () => {
     expect(page).toContain('where: { isCreator: true, user: PUBLIC_AUTHOR }');
   });
 
-  it('the home counters count every active account', () => {
+  it('the home counters count people, not seeded filler', () => {
     const page = repo('src/app/page.tsx');
     expect(page).not.toContain('REAL_MEMBER_EMAIL');
-    expect(page).toContain("prisma.user.count({ where: { status: 'ACTIVE' } })");
-    expect(page).toContain('prisma.profile.count({ where: { isCreator: true } })');
+    // The policy changed: a generated account is not a member, so the hero
+    // counter reports the real population instead of the seeded one.
+    expect(page).toContain("prisma.user.count({ where: { status: 'ACTIVE', seeded: false } })");
+    expect(page).toContain('seeded: false');
   });
 
   it('the leaderboard no longer hides demo accounts', () => {

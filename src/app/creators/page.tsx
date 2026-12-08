@@ -24,7 +24,12 @@ export default async function CreatorsPage() {
 
   const ids = profiles.map((p) => p.userId);
   const followerRows = ids.length
-    ? await prisma.follow.groupBy({ by: ['followingId'], where: { followingId: { in: ids } }, _count: { _all: true } })
+    ? await prisma.follow.groupBy({
+        by: ['followingId'],
+        // Seeded accounts following someone are not an audience.
+        where: { followingId: { in: ids }, follower: { seeded: false } },
+        _count: { _all: true }
+      })
     : [];
   const followerMap = new Map(followerRows.map((r) => [r.followingId, r._count._all]));
 

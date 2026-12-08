@@ -326,6 +326,11 @@ model User {
   // Daily return reminder (one evening nudge at most). Users can switch it off in settings.
   dailyReminder Boolean @default(true)
 
+  // Seeded filler account (owner-follower population). Kept out of every public
+  // surface: search, creator lists, follower counts and the counters. The row
+  // stays so the owner can still see it, but it is never presented as a member.
+  seeded Boolean @default(false)
+
   // Notification channels and categories the member controls on /account/notifications.
   // SYSTEM and SUPPORT notifications are account-critical and are never gated.
   notifyPush      Boolean @default(true)

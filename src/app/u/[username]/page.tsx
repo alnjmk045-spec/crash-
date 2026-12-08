@@ -64,8 +64,9 @@ export default async function ProfilePage({ params }: { params: { username: stri
       orderBy: { publishedAt: 'desc' },
       take: 24
     }),
-    prisma.follow.count({ where: { followingId: user.id } }),
-    prisma.follow.count({ where: { followerId: user.id } }),
+    // Seeded accounts are not an audience, so they are not counted as followers.
+    prisma.follow.count({ where: { followingId: user.id, follower: { seeded: false } } }),
+    prisma.follow.count({ where: { followerId: user.id, following: { seeded: false } } }),
     prisma.video.aggregate({
       where: { authorId: user.id, status: 'PUBLISHED' },
       _sum: { viewCount: true, likeCount: true },

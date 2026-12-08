@@ -190,7 +190,8 @@ describe('every toggle is enforced somewhere real', () => {
   it('search visibility is enforced in the search query', () => {
     const search = src('app/api/search/route.ts');
     expect(search).toContain('searchVisible: true');
-    expect(search).toContain('NOT_SEED_ACCOUNT');
+    // Seeded filler accounts are excluded by flag, not by an email suffix.
+    expect(search).toContain('seeded: false');
   });
 
   it('notification switches gate push and telegram delivery', () => {

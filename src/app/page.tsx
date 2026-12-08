@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { prisma } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
-import { decorateForViewer, videoInclude, visibilityWhere } from '@/lib/videos';
+import { decorateForViewer, videoInclude, visibilityWhere, PUBLIC_AUTHOR } from '@/lib/videos';
 import { getSettings } from '@/lib/settings';
 import { VideoCard, type FeedVideo } from '@/components/VideoCard';
 import StartHere from '@/components/StartHere';
@@ -42,9 +42,9 @@ export default async function HomePage() {
       }),
       prisma.game.findMany({ where: catalogueWhere(Boolean(settings?.casinoEnabled)), orderBy: { createdAt: 'asc' }, take: 6 }),
       // Seed fixtures are not members: these are the real figures, for everyone.
-      prisma.user.count({ where: { status: 'ACTIVE', ...NOT_DEMO_ACCOUNT } }),
-      prisma.video.count({ where: { status: 'PUBLISHED', author: NOT_DEMO_ACCOUNT } }),
-      prisma.profile.count({ where: { isCreator: true, user: NOT_DEMO_ACCOUNT } }),
+      prisma.user.count({ where: { status: 'ACTIVE', seeded: false } }),
+      prisma.video.count({ where: { status: 'PUBLISHED', author: { ...PUBLIC_AUTHOR, seeded: false } } }),
+      prisma.profile.count({ where: { isCreator: true, user: { seeded: false, ...PUBLIC_AUTHOR } } }),
       prisma.campaign.count({ where: { status: 'ACTIVE' } }),
       prisma.gameSession.count().catch(() => 0)
     ]);

@@ -3,7 +3,6 @@ import { getCurrentUser } from '@/lib/auth';
 import { ok, handleError, clientIp } from '@/lib/http';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { videoInclude, decorateForViewer, PUBLIC_AUTHOR } from '@/lib/videos';
-import { NOT_SEED_ACCOUNT } from '@/lib/seed-accounts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,9 +19,9 @@ export async function GET(req: Request) {
       prisma.user.findMany({
         where: {
           status: 'ACTIVE',
-          // Members who switched search visibility off, and seeded demo accounts,
-          // never appear in results.
-          ...NOT_SEED_ACCOUNT,
+          // Members who switched search visibility off, and seeded filler
+          // accounts, never appear in results.
+          seeded: false,
           // The owner, staff and the owner's own test sign-ups are not members
           // a stranger should find in search.
           ...PUBLIC_AUTHOR,
