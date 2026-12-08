@@ -88,9 +88,11 @@ export default function AdminTopUps() {
     setBusy(id);
     setMsg(null);
     try {
-      await api('/api/admin/topups', {
+      // The id travels in the path, not the body: the admin route reads it from
+      // the URL, so posting it in the body would answer MISSING_ID.
+      await api(`/api/admin/topups/${id}`, {
         method: 'POST',
-        json: { id, approve, reviewNote: reasons[id]?.trim() || undefined }
+        json: { approve, reviewNote: reasons[id]?.trim() || undefined }
       });
       setMsg(approve ? 'تم التأكيد والنقاط اتضافت.' : 'تم الرفض.');
       reload();
