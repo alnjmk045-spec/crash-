@@ -737,6 +737,7 @@ export async function POST(req: Request, { params }: Ctx) {
         if (body.config && typeof body.config === 'object') {
           const cfg = z
             .object({
+              enabled: z.boolean().optional(),
               egpPer1000Points: z.number().min(0).max(100_000),
               minPoints: z.number().int().min(1).max(10_000_000),
               maxPoints: z.number().int().min(1).max(100_000_000)
@@ -745,6 +746,7 @@ export async function POST(req: Request, { params }: Ctx) {
           if (cfg.maxPoints < cfg.minPoints) {
             throw new ApiError(422, 'الحد الأقصى لازم يكون أكبر من الحد الأدنى', 'BAD_LIMITS');
           }
+          if (typeof cfg.enabled === 'boolean') await setSetting('topupEnabled', cfg.enabled, actor.id);
           await setSetting('topupEgpPer1000Points', cfg.egpPer1000Points, actor.id);
           await setSetting('topupMinPoints', cfg.minPoints, actor.id);
           await setSetting('topupMaxPoints', cfg.maxPoints, actor.id);

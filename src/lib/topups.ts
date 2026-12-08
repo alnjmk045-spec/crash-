@@ -30,9 +30,15 @@ export const TOPUP_METHOD_LABEL: Record<TopUpMethod, string> = {
 
 export type TopUpRoute = { method: TopUpMethod; label: string; handle: string };
 
+export type TopUpClosedReason = 'DISABLED' | 'NO_ROUTE' | 'NO_RATE';
+
 export type TopUpConfig = {
-  /** False while no payment route is filled in, or the rate is not set. */
+  /** False until the owner switches it on, a route exists and a rate is set. */
   open: boolean;
+  /** Why it is shut, so the member is told the truth instead of a guess. */
+  closedReason: TopUpClosedReason | null;
+  /** The owner's switch, separate from whether a route happens to exist. */
+  enabled: boolean;
   egpPer1000Points: number;
   minPoints: number;
   maxPoints: number;
@@ -57,8 +63,20 @@ export async function topUpConfig(): Promise<TopUpConfig> {
 
   const rate = Number(s.topupEgpPer1000Points);
   const egpPer1000Points = Number.isFinite(rate) && rate > 0 ? rate : 0;
+  const enabled = s.topupEnabled === true;
+  // A number in settings is not consent to publish it for a new purchase: the
+  // switch is the owner's word, and it is off until he gives it.
+  const closedReason: TopUpClosedReason | null = !enabled
+    ? 'DISABLED'
+    : routes.length === 0
+      ? 'NO_ROUTE'
+      : egpPer1000Points > 0
+        ? null
+        : 'NO_RATE';
   return {
-    open: routes.length > 0 && egpPer1000Points > 0,
+    open: closedReason === null,
+    closedReason,
+    enabled,
     egpPer1000Points,
     minPoints: Math.max(1, Math.round(Number(s.topupMinPoints) || 1000)),
     maxPoints: Math.max(1, Math.round(Number(s.topupMaxPoints) || 100000)),
@@ -92,7 +110,7 @@ export async function createTopUpRequest(args: {
 }) {
   const config = await topUpConfig();
   if (!config.open) {
-    throw new ApiError(409, 'الشحن مش مفتوح دلوقتي، استنى لحد ما بيانات التحويل تتحدد', 'TOPUP_CLOSED');
+    throw new ApiError(409, 'الشحن مش مفتوح دلوقتي', 'TOPUP_CLOSED');
   }
   const points = Math.round(Number(args.points));
   if (!Number.isInteger(points) || points < config.minPoints || points > config.maxPoints) {

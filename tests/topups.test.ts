@@ -65,7 +65,7 @@ describe('the screen stays shut until there is somewhere to send money', () => {
   const lib = read('src/lib/topups.ts');
 
   it('needs a filled payment route and a rate', () => {
-    expect(lib).toContain('open: routes.length > 0 && egpPer1000Points > 0');
+    expect(lib).toContain('open: closedReason === null');
     expect(lib).toContain('.filter((r) => r.handle.length > 0)');
   });
 

@@ -28,6 +28,12 @@ export type PlatformSettings = {
    * separate from the redeem rate (100 points = 1 EGP): the redeem rate is what
    * points are worth back, this is what they cost. 0 closes the top-up screen.
    */
+  /**
+   * Whether members may buy points with money. Off until the owner turns it on:
+   * the screen publishes a number members send real money to, so it is a switch
+   * he owns, not a side effect of a route happening to be filled in.
+   */
+  topupEnabled: boolean;
   topupEgpPer1000Points: number;
   /** Smallest and largest top-up a member may file, in points. */
   topupMinPoints: number;
@@ -52,6 +58,7 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
   paypalEmail: '',
   // 1,000 points cost 12 EGP while redeeming them back is worth 10 EGP: the
   // margin is what keeps the platform above water on a top-up.
+  topupEnabled: false,
   topupEgpPer1000Points: 12,
   topupMinPoints: 1000,
   topupMaxPoints: 100000

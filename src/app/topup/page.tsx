@@ -9,6 +9,7 @@ type Route = { method: 'VODAFONE_CASH' | 'INSTAPAY' | 'BANK'; label: string; han
 
 type Config = {
   open: boolean;
+  closedReason: 'DISABLED' | 'NO_ROUTE' | 'NO_RATE' | null;
   egpPer1000Points: number;
   minPoints: number;
   maxPoints: number;
@@ -125,9 +126,11 @@ export default function TopUpPage() {
 
         {config && !config.open && (
           <div className="panel p-6 text-center">
-            <p className="text-sm font-bold text-white">التحويل مش مفتوح لسه</p>
+            <p className="text-sm font-bold text-white">الشحن مش مفتوح دلوقتي</p>
             <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-white/50">
-              الإدارة لسه محددتش رقم التحويل اللي تبعت عليه. لحد ما يتحدد، تقدر تجمع نقاط من المهام والفيديوهات والهدايا اليومية.
+              {config.closedReason === 'NO_ROUTE'
+                ? 'الإدارة لسه محددتش رقم التحويل اللي تبعت عليه. لحد ما يتحدد، تقدر تجمع نقاط من المهام والفيديوهات والهدايا اليومية.'
+                : 'التحويل بالنقاط مش متاح دلوقتي. تقدر تجمع نقاط من المهام والفيديوهات والهدايا اليومية في الوقت الحالي.'}
             </p>
           </div>
         )}

@@ -6,6 +6,8 @@ import { api, ago, ApiClientError } from '@/lib/client';
 
 type Config = {
   open: boolean;
+  enabled: boolean;
+  closedReason: 'DISABLED' | 'NO_ROUTE' | 'NO_RATE' | null;
   egpPer1000Points: number;
   minPoints: number;
   maxPoints: number;
@@ -42,6 +44,7 @@ export default function AdminTopUps() {
   const { data, loading, error, reload } = useAdminData<{ config: Config; pending: Row[]; recent: Row[] }>(
     '/api/admin/topups'
   );
+  const [enabled, setEnabled] = useState<boolean | null>(null);
   const [rate, setRate] = useState<string>('');
   const [minPoints, setMinPoints] = useState<string>('');
   const [maxPoints, setMaxPoints] = useState<string>('');
@@ -50,6 +53,9 @@ export default function AdminTopUps() {
   const [msg, setMsg] = useState<string | null>(null);
 
   const config = data?.config;
+  // The switch the owner controls: nothing publishes a payment number until he
+  // turns it on, whatever numbers happen to sit in settings.
+  const switchOn = enabled ?? config?.enabled ?? false;
 
   async function saveConfig() {
     setBusy('config');
@@ -59,6 +65,7 @@ export default function AdminTopUps() {
         method: 'POST',
         json: {
           config: {
+            enabled: switchOn,
             egpPer1000Points: Number(rate === '' ? config?.egpPer1000Points ?? 0 : rate),
             minPoints: Number(minPoints === '' ? config?.minPoints ?? 1000 : minPoints),
             maxPoints: Number(maxPoints === '' ? config?.maxPoints ?? 100000 : maxPoints)
@@ -151,6 +158,18 @@ export default function AdminTopUps() {
         </div>
 
         <div className="mt-4 border-t border-white/[0.06] pt-3">
+          <div className="mb-3 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setEnabled(!switchOn)}
+              className={`chip text-[11px] ${switchOn ? 'border-emerald-500/50 text-emerald-300' : 'border-white/15 text-white/50'}`}
+            >
+              {switchOn ? 'الشحن مفتوح للأعضاء' : 'الشحن مقفول'}
+            </button>
+            <span className="text-[11px] text-white/40">
+              الزرار ده هو اللي بيفتح صفحة الشحن. مقفول افتراضيًا، ومحتاج تحفظ بعد ما تغيّره.
+            </span>
+          </div>
           {config && config.routes.length > 0 ? (
             <div className="space-y-1">
               <p className="text-[11px] text-white/45">العضو بيشوف أرقام التحويل دي:</p>
@@ -162,7 +181,16 @@ export default function AdminTopUps() {
             </div>
           ) : (
             <p className="rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
-              صفحة الشحن مقفولة للأعضاء لأن مفيش رقم تحويل متسجل. ضيف رقم فودافون كاش أو إنستاباي من إعدادات المنصة، والصفحة هتفتح لوحدها.
+              صفحة الشحن مقفولة للأعضاء لأن مفيش رقم تحويل متسجل. ضيف رقم فودافون كاش أو إنستاباي من إعدادات المنصة.
+            </p>
+          )}
+          {config && !config.open && (
+            <p className="mt-2 text-[11px] text-white/45">
+              {config.closedReason === 'DISABLED'
+                ? 'الصفحة مقفولة بالزرار. افتحها بعد ما تتأكد إن رقم التحويل صح.'
+                : config.closedReason === 'NO_RATE'
+                  ? 'سعر الألف نقطة صفر، والصفحة مش هتفتح غير لما تحدد سعر.'
+                  : 'مفيش رقم تحويل متسجل.'}
             </p>
           )}
         </div>
