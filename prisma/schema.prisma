@@ -124,6 +124,7 @@ enum PointsReason {
   CLUB_DUES
   VERIFICATION_FEE
   VERIFICATION_REFUND
+  PROMOTION_PURCHASE
   BOOST_PURCHASE
   COMPETITION_SPONSOR
   AFFILIATE_EARNING
@@ -344,6 +345,7 @@ model User {
   profile              Profile?
   verificationRequests VerificationRequest[]
   profileBoosts        ProfileBoost[]
+  promotionOrders      PromotionOrder[]
   competitionSponsors  CompetitionSponsor[]
   affiliateLinks       AffiliateLink[]
   affiliateEarnings    AffiliateEarning[]
@@ -4100,6 +4102,92 @@ model ProfileBoost {
 
   @@index([endsAt])
   @@index([userId, endsAt])
+}
+
+// ======================= ترويج (PROMOTION) =======================
+//
+// Phase 1 is internal promotion only: the member pays in points, the order opens
+// a window, and the window closes itself. Nothing here touches EGP, the casino,
+// or a cash-out path.
+
+enum PromotionKind {
+  FEATURED
+  VERIFIED_BADGE
+  UPLOAD_SLOTS
+  BANNER_SLOT
+}
+
+enum PromotionPriceKind {
+  POINTS
+  /// Paid in EGP through a top-up request that an admin confirms first.
+  CASH
+}
+
+enum PromotionOrderStatus {
+  /// Cash product bought before the money arrived: nothing is applied yet.
+  AWAITING_PAYMENT
+  ACTIVE
+  EXPIRED
+  CANCELED
+}
+
+/// One product the owner edits in admin: what it is, what it costs, how long it
+/// runs and how many can be sold. The member never sees a price that is not a
+/// row here.
+model PromotionProduct {
+  id           String             @id @default(cuid())
+  kind         PromotionKind
+  name         String
+  description  String?
+  priceKind    PromotionPriceKind @default(POINTS)
+  pricePoints  Int                @default(0)
+  priceCents   Int                @default(0)
+  currency     String             @default("EGP")
+  durationDays Int                @default(7)
+  /// null means unlimited stock.
+  stock        Int?
+  active       Boolean            @default(true)
+  sortOrder    Int                @default(0)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  orders PromotionOrder[]
+
+  @@index([active, sortOrder])
+}
+
+/// One purchase. The window is fixed at purchase time from the product's
+/// duration, so editing the product later never moves a live placement.
+model PromotionOrder {
+  id           String                @id @default(cuid())
+  productId    String
+  userId       String
+  kind         PromotionKind
+  priceKind    PromotionPriceKind
+  pricePoints  Int
+  priceCents   Int
+  currency     String                @default("EGP")
+  durationDays Int
+  status       PromotionOrderStatus  @default(ACTIVE)
+  /// What the placement points at: VIDEO, PROFILE or PLATFORM.
+  targetType   String?
+  targetId     String?
+  startsAt     DateTime              @default(now())
+  endsAt       DateTime
+  /// The points ledger row that paid for it, when it was paid in points.
+  ledgerId     String?
+  /// Set when an admin granted it by hand or confirmed the top-up.
+  grantedBy    String?
+  note         String?
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+
+  product PromotionProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user    User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, endsAt])
+  @@index([userId, status])
+  @@index([kind, status, endsAt])
 }
 
 /// Where the notification watcher stopped, per source table. Keyset cursor so a
