@@ -41,24 +41,17 @@ export default async function HomePage() {
         take: 8
       }),
       prisma.game.findMany({ where: catalogueWhere(Boolean(settings?.casinoEnabled)), orderBy: { createdAt: 'asc' }, take: 6 }),
-      // Seed fixtures are not members: the hero counter must count people.
-      prisma.user.count({ where: { status: 'ACTIVE' } }),
-      prisma.video.count({ where: { status: 'PUBLISHED' } }),
-      prisma.profile.count({ where: { isCreator: true } }),
+      // Seed fixtures are not members: these are the real figures, for everyone.
+      prisma.user.count({ where: { status: 'ACTIVE', ...NOT_DEMO_ACCOUNT } }),
+      prisma.video.count({ where: { status: 'PUBLISHED', author: NOT_DEMO_ACCOUNT } }),
+      prisma.profile.count({ where: { isCreator: true, user: NOT_DEMO_ACCOUNT } }),
       prisma.campaign.count({ where: { status: 'ACTIVE' } }),
       prisma.gameSession.count().catch(() => 0)
     ]);
 
-  // The owner alone sees the honest figures; everyone else sees the public ones.
-  // The gate is here on the server so a non-owner never receives these numbers.
+  // One set of figures for everybody. A generated seed account is not a member,
+  // so it is not counted on the landing page, for the owner or for anyone else.
   const isOwner = Boolean(me?.isRoot) || me?.role === 'ROOT_ADMIN';
-  const [realUsers, realVideos, realCreators] = isOwner
-    ? await Promise.all([
-        prisma.user.count({ where: { status: 'ACTIVE', ...NOT_DEMO_ACCOUNT } }),
-        prisma.video.count({ where: { status: 'PUBLISHED', author: NOT_DEMO_ACCOUNT } }),
-        prisma.profile.count({ where: { isCreator: true, user: NOT_DEMO_ACCOUNT } })
-      ])
-    : [usersCount, videosCount, creatorsCount];
 
   const [trendingView, latestView] = await Promise.all([
     rankTrending(trending, 8).then((t) => decorateForViewer(t, me?.id)),
@@ -128,7 +121,7 @@ export default async function HomePage() {
 
             <div className="fx-goldband mt-8">
               {[
-                [fmt(isOwner ? realUsers : usersCount), c.sUsers],
+                [fmt(usersCount), c.sUsers],
                 [fmt(gamesCount), lang === 'ar' ? 'لعبة' : 'games'],
                 [fmt(pointsAwarded), lang === 'ar' ? 'نقطة اتمنحت' : 'points awarded']
               ].map(([v, l]) => (
