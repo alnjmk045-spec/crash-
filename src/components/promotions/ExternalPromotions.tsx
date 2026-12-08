@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { ConfirmButton } from '@/components/ConfirmButton';
 import { api, ApiClientError } from '@/lib/client';
 
@@ -64,6 +65,7 @@ function targetHint(network: Network, kind: Kind): string {
 }
 
 export function ExternalPromotions({ balance }: { balance: number }) {
+  const router = useRouter();
   const [data, setData] = useState<Payload | null>(null);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
@@ -103,6 +105,8 @@ export function ExternalPromotions({ balance }: { balance: number }) {
       setMsg('تم. الطلب دخل قائمة التنفيذ والنقاط اتخصمت.');
       setOpenId(null);
       load();
+      // The balance line above this section is server-rendered; refresh it too.
+      router.refresh();
     } catch (e) {
       setMsg(e instanceof ApiClientError ? e.message : 'مقدرناش نكمل الطلب');
     } finally {
