@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { PageHero } from '@/components/PageHero';
 import { ConfirmButton } from '@/components/ConfirmButton';
+import { ExternalPromotions } from '@/components/promotions/ExternalPromotions';
 import { api, ApiClientError } from '@/lib/client';
 
 type Kind = 'FEATURED' | 'VERIFIED_BADGE' | 'UPLOAD_SLOTS' | 'BANNER_SLOT';
@@ -130,6 +131,8 @@ export default function PromotionsPage() {
             </div>
           ))}
         </div>
+
+        <ExternalPromotions balance={data?.pointsBalance ?? 0} />
 
         {data && data.mine.length > 0 && (
           <section>
