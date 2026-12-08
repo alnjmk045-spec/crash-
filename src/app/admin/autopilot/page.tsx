@@ -253,7 +253,7 @@ export default function AutoPilotPage() {
           { label: 'القواعد', value: data?.rules.length ?? 0 },
           { label: 'نشطة', value: active },
           { label: 'أقصى وصول', value: totalReach },
-          { label: 'القناة', value: data?.channelId ? 'مضبوطة' : 'غير مضبوطة' }
+          { label: 'القناة', value: data?.channelId ? 'مربوطة' : 'غير مربوطة' }
         ].map((k) => (
           <div key={k.label} className="panel p-4">
             <p className="muted text-xs">{k.label}</p>

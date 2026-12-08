@@ -6,19 +6,26 @@ import type { StateCopy } from '@/lib/oracle/states';
 /**
  * The one way an ORACLE screen says "there is nothing here" or "this failed".
  *
- * Arabic first, English underneath, both always present. A screen never shows a
- * blank panel, and a failed read never renders as a zero (that would read as
- * "no usage" when the truth is "no data was read").
+ * The admin panel is Arabic, so a state renders its Arabic copy only: an English
+ * paragraph in the middle of an Arabic screen reads as a defect, not a courtesy.
+ * The English strings stay in the data for an English surface and render when a
+ * caller asks for them with showEnglish.
+ *
+ * A screen never shows a blank panel, and a failed read never renders as a zero
+ * (that would read as "no usage" when the truth is "no data was read").
  */
 export function EmptyState({
   copy,
   onRetry,
   compact = false,
+  showEnglish = false,
   testId
 }: {
   copy: StateCopy;
   onRetry?: () => void;
   compact?: boolean;
+  /** Render the English block too. Off by default: the panel is Arabic. */
+  showEnglish?: boolean;
   testId?: string;
 }) {
   return (
@@ -56,7 +63,7 @@ export function EmptyState({
         {copy.hintAr && <p className="mt-2 text-[10px] text-white/35">{copy.hintAr}</p>}
       </div>
 
-      <div dir="ltr" lang="en" className="mt-3 border-t border-white/[0.06] pt-2 text-start">
+      {showEnglish && <div dir="ltr" lang="en" className="mt-3 border-t border-white/[0.06] pt-2 text-start">
         <h4 className={`text-center font-semibold text-white/60 ${compact ? 'text-[11px]' : 'text-xs'}`}>{copy.titleEn}</h4>
         <p className={`mt-0.5 max-w-prose leading-relaxed text-white/40 ${compact ? 'text-[10px]' : 'text-[11px]'}`}>{copy.bodyEn}</p>
         {copy.bulletsEn && copy.bulletsEn.length > 0 && (
@@ -74,6 +81,7 @@ export function EmptyState({
         {copy.hintEn && <p className="mt-1.5 text-[10px] text-white/25">{copy.hintEn}</p>}
       </div>
 
+      }
       {(copy.action || onRetry) && (
         <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
           {onRetry && (
@@ -104,12 +112,15 @@ export function ErrorState({
   detail,
   onRetry,
   compact = false,
+  showEnglish = false,
   testId
 }: {
   copy: StateCopy;
   detail?: string | null;
   onRetry?: () => void;
   compact?: boolean;
+  /** Render the English block too. Off by default: the panel is Arabic. */
+  showEnglish?: boolean;
   testId?: string;
 }) {
   return (
@@ -129,11 +140,12 @@ export function ErrorState({
             <p className={`mt-0.5 leading-relaxed text-amber-200/70 ${compact ? 'text-[11px]' : 'text-xs'}`}>{copy.bodyAr}</p>
             {copy.hintAr && <p className="mt-1 text-[10px] text-amber-200/50">{copy.hintAr}</p>}
           </div>
-          <div dir="ltr" lang="en" className="mt-1.5">
+          {showEnglish && <div dir="ltr" lang="en" className="mt-1.5">
             <h4 className={`font-semibold text-amber-100/70 ${compact ? 'text-[11px]' : 'text-xs'}`}>{copy.titleEn}</h4>
             <p className={`mt-0.5 leading-relaxed text-amber-200/50 ${compact ? 'text-[10px]' : 'text-[11px]'}`}>{copy.bodyEn}</p>
             {copy.hintEn && <p className="mt-1 text-[10px] text-amber-200/40">{copy.hintEn}</p>}
           </div>
+          }
           {detail && (
             <p className="mt-2 truncate rounded-lg bg-black/20 px-2 py-1 text-[10px] text-amber-200/60" dir="auto">
               {detail}
