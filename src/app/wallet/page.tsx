@@ -46,6 +46,7 @@ const REASON_AR: Record<string, string> = {
   GAME_ACHIEVEMENT: 'إنجاز في لعبة',
   DAILY_CHALLENGE: 'تحدي اليوم',
   REFERRAL: 'إحالة',
+  REFERRAL_JOIN: 'مكافأة انضمام بدعوة',
   ADMIN_ADJUSTMENT: 'تعديل إداري',
   REDEMPTION: 'استبدال',
   TASK_REWARD: 'مكافأة مهمة',

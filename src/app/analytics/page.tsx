@@ -12,7 +12,7 @@ const REASON_LABEL: Record<string, string> = {
   TASK_REWARD: 'مهام', VIDEO_WATCHED: 'مشاهدة', SIGNUP_BONUS: 'تسجيل', DAILY_LOGIN: 'دخول يومي',
   VIDEO_PUBLISHED: 'نشر فيديو', VIDEO_LIKE_RECEIVED: 'إعجابات', COMMENT_RECEIVED: 'تعليقات',
   GAME_COMPLETED: 'ألعاب', GAME_ACHIEVEMENT: 'إنجازات', DAILY_CHALLENGE: 'تحدي يومي',
-  REFERRAL: 'إحالات', AD_REWARDED: 'إعلانات', POLL_REWARD: 'تصويت', DAILY_BONUS: 'بونص يومي'
+  REFERRAL: 'إحالات', REFERRAL_JOIN: 'انضمام بدعوة', AD_REWARDED: 'إعلانات', POLL_REWARD: 'تصويت', DAILY_BONUS: 'بونص يومي'
 };
 
 export default async function PersonalAnalyticsPage() {

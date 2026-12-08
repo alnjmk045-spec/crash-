@@ -17,6 +17,7 @@ type Payload = {
 const RULE_LABELS: Record<string, string> = {
   VIDEO_WATCHED: 'مشاهدة فيديو',
   SIGNUP_BONUS: 'مكافأة التسجيل',
+  REFERRAL_JOIN: 'مكافأة انضمام بدعوة',
   DAILY_LOGIN: 'دخول يومي',
   VIDEO_PUBLISHED: 'نشر بوست',
   VIDEO_LIKE_RECEIVED: 'إعجاب على بوستك',

@@ -92,10 +92,13 @@ export async function attachReferral(newUserId: string, code: string | undefined
     idempotencyKey: `referral:signup:${newUserId}`
   });
 
+  // The joining gift is its own ledger reason: the invited account's history
+  // must say what the 100 points were for, and the inviter's rows must not be
+  // mixed with it. The idempotency key makes a retry or a double submit free.
   await awardPoints({
     userId: newUserId,
     amount: REFERRAL_JOINEE_POINTS,
-    reason: 'REFERRAL',
+    reason: 'REFERRAL_JOIN',
     refType: 'user',
     refId: referrer.id,
     note: 'مكافأة انضمام عبر رابط دعوة',

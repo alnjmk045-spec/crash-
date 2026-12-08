@@ -105,6 +105,9 @@ enum PointsReason {
   GAME_ACHIEVEMENT
   DAILY_CHALLENGE
   REFERRAL
+  /// The joining gift paid to an invited account, separate from the inviter's
+  /// REFERRAL rows so the two are auditable apart.
+  REFERRAL_JOIN
   ADMIN_ADJUSTMENT
   REDEMPTION
   CASINO_BET
