@@ -125,6 +125,9 @@ enum PointsReason {
   VERIFICATION_FEE
   VERIFICATION_REFUND
   PROMOTION_PURCHASE
+  /// Points bought with money: credited only after the owner confirms the
+  /// transfer arrived, never on the member's word.
+  TOPUP_CONFIRMED
   BOOST_PURCHASE
   COMPETITION_SPONSOR
   AFFILIATE_EARNING
@@ -280,6 +283,12 @@ enum AuditAction {
   COMMISSION_REVERSE
   /// ORACLE recorded a proposal. The proposal changes nothing on its own.
   ORACLE_PROPOSAL_CREATE
+  /// A member filed a top-up request: they say they sent money for points.
+  TOPUP_REQUEST
+  /// The owner confirmed the money arrived and the points were credited.
+  TOPUP_CONFIRM
+  TOPUP_REJECT
+  TOPUP_CANCEL
 }
 
 // ============================ USERS ============================
@@ -346,6 +355,7 @@ model User {
   verificationRequests VerificationRequest[]
   profileBoosts        ProfileBoost[]
   promotionOrders      PromotionOrder[]
+  topUpRequests        TopUpRequest[]
   competitionSponsors  CompetitionSponsor[]
   affiliateLinks       AffiliateLink[]
   affiliateEarnings    AffiliateEarning[]
@@ -425,11 +435,11 @@ model User {
   adminNotes   AdminNote[]
 
   // Money surfaces (store purchases, partner program, private clubs).
-  storeItems  UserItem[]
-  partner     Partner?          @relation("PartnerOwner")
+  storeItems          UserItem[]
+  partner             Partner?             @relation("PartnerOwner")
   partnerApplications PartnerApplication[] @relation("PartnerApplicant")
-  clubsOwned  ClubGroup[]       @relation("ClubGroupOwner")
-  clubMembers ClubGroupMember[]
+  clubsOwned          ClubGroup[]          @relation("ClubGroupOwner")
+  clubMembers         ClubGroupMember[]
 
   @@index([role, status])
   @@index([createdAt])
@@ -3561,29 +3571,29 @@ enum PartnerLevel {
 /// a partner can own sub-partners; commissions flow up the tree one row per
 /// partner per source event.
 model Partner {
-  id         String        @id @default(cuid())
-  userId     String        @unique
-  code       String        @unique
-  level      PartnerLevel  @default(AGENT)
-  parentId   String?
-  status     PartnerStatus @default(APPLIED)
-  note       String?
-  approvedAt DateTime?
+  id          String        @id @default(cuid())
+  userId      String        @unique
+  code        String        @unique
+  level       PartnerLevel  @default(AGENT)
+  parentId    String?
+  status      PartnerStatus @default(APPLIED)
+  note        String?
+  approvedAt  DateTime?
   /// When the partner stopped their own participation (status WITHDRAWN).
   withdrawnAt DateTime?
-  createdAt  DateTime      @default(now())
+  createdAt   DateTime      @default(now())
 
-  user        User              @relation("PartnerOwner", fields: [userId], references: [id], onDelete: Cascade)
-  parent      Partner?          @relation("PartnerTree", fields: [parentId], references: [id], onDelete: SetNull)
-  children    Partner[]         @relation("PartnerTree")
-  clicks      PartnerClick[]
-  commissions CommissionEntry[]
-  agreements  PartnerAgreement[]
-  messages    PartnerMessage[]
-  inviteCodes PartnerInviteCode[]
-  apiKeys     PartnerApiKey[]
-  webhooks    PartnerWebhook[]
-  support     PartnerSupport?
+  user           User                   @relation("PartnerOwner", fields: [userId], references: [id], onDelete: Cascade)
+  parent         Partner?               @relation("PartnerTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children       Partner[]              @relation("PartnerTree")
+  clicks         PartnerClick[]
+  commissions    CommissionEntry[]
+  agreements     PartnerAgreement[]
+  messages       PartnerMessage[]
+  inviteCodes    PartnerInviteCode[]
+  apiKeys        PartnerApiKey[]
+  webhooks       PartnerWebhook[]
+  support        PartnerSupport?
   commissionRule PartnerCommissionRule?
   termsVersions  PartnerTermsVersion[]
 
@@ -3712,18 +3722,18 @@ enum CommissionStatus {
 /// by one referred member, at one depth. `dedupeKey` makes accrual idempotent:
 /// re-running the job can never pay the same event twice.
 model CommissionEntry {
-  id           String           @id @default(cuid())
-  partnerId    String
-  sourceUserId String
-  level        Int
-  basisPoints  Int
-  rateBps      Int
-  amountPoints Int
-  status       CommissionStatus @default(PENDING)
-  dedupeKey    String           @unique
-  refType      String?
-  refId        String?
-  note         String?
+  id               String           @id @default(cuid())
+  partnerId        String
+  sourceUserId     String
+  level            Int
+  basisPoints      Int
+  rateBps          Int
+  amountPoints     Int
+  status           CommissionStatus @default(PENDING)
+  dedupeKey        String           @unique
+  refType          String?
+  refId            String?
+  note             String?
   /// Set when a fraud signal names the partner or the earning member. A held
   /// row cannot be approved until the desk resolves it, so suspicion never
   /// pays out. holdDecision is RELEASED or VOIDED once the desk decides.
@@ -3732,8 +3742,8 @@ model CommissionEntry {
   holdResolvedAt   DateTime?
   holdResolvedById String?
   holdDecision     String?
-  createdAt    DateTime         @default(now())
-  approvedAt   DateTime?
+  createdAt        DateTime         @default(now())
+  approvedAt       DateTime?
 
   partner  Partner             @relation(fields: [partnerId], references: [id], onDelete: Cascade)
   disputes CommissionDispute[]
@@ -3802,7 +3812,7 @@ enum CommissionDisputeStatus {
 /// A partner contesting one commission row. Kept after the decision, so a
 /// dispute has a history instead of only a current state.
 model CommissionDispute {
-  id             String                 @id @default(cuid())
+  id             String                  @id @default(cuid())
   entryId        String
   openedById     String
   reason         String
@@ -3810,7 +3820,7 @@ model CommissionDispute {
   resolvedById   String?
   resolvedAt     DateTime?
   resolutionNote String?
-  createdAt      DateTime               @default(now())
+  createdAt      DateTime                @default(now())
 
   entry CommissionEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
 
@@ -3858,14 +3868,14 @@ model PartnerApplication {
 /// copy cannot silently rewrite what somebody agreed to.
 /// One message in the partner's thread with the partner desk.
 model PartnerMessage {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   partnerId  String
   /// USER for the partner, STAFF for the desk.
   authorRole String
   authorId   String
   body       String
   readAt     DateTime?
-  createdAt  DateTime @default(now())
+  createdAt  DateTime  @default(now())
 
   partner Partner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
 
@@ -4123,6 +4133,14 @@ enum PromotionPriceKind {
   CASH
 }
 
+enum TopUpStatus {
+  /// The member says they sent the money; nothing is credited yet.
+  PENDING
+  PAID
+  REJECTED
+  CANCELED
+}
+
 enum PromotionOrderStatus {
   /// Cash product bought before the money arrived: nothing is applied yet.
   AWAITING_PAYMENT
@@ -4159,28 +4177,28 @@ model PromotionProduct {
 /// One purchase. The window is fixed at purchase time from the product's
 /// duration, so editing the product later never moves a live placement.
 model PromotionOrder {
-  id           String                @id @default(cuid())
+  id           String               @id @default(cuid())
   productId    String
   userId       String
   kind         PromotionKind
   priceKind    PromotionPriceKind
   pricePoints  Int
   priceCents   Int
-  currency     String                @default("EGP")
+  currency     String               @default("EGP")
   durationDays Int
-  status       PromotionOrderStatus  @default(ACTIVE)
+  status       PromotionOrderStatus @default(ACTIVE)
   /// What the placement points at: VIDEO, PROFILE or PLATFORM.
   targetType   String?
   targetId     String?
-  startsAt     DateTime              @default(now())
+  startsAt     DateTime             @default(now())
   endsAt       DateTime
   /// The points ledger row that paid for it, when it was paid in points.
   ledgerId     String?
   /// Set when an admin granted it by hand or confirmed the top-up.
   grantedBy    String?
   note         String?
-  createdAt    DateTime              @default(now())
-  updatedAt    DateTime              @updatedAt
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
 
   product PromotionProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
   user    User             @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -4197,4 +4215,37 @@ model NotifyWatchCursor {
   lastTs    DateTime
   lastId    String
   updatedAt DateTime @updatedAt
+}
+
+/// One member asking to buy points with money. The money moves outside the app
+/// (Vodafone Cash / InstaPay / bank), so the only thing that can credit points is
+/// the owner confirming the transfer arrived. The price is fixed at request time
+/// from the rate in settings, so changing the rate never rewrites a live request.
+model TopUpRequest {
+  id          String      @id @default(cuid())
+  userId      String
+  /// How many points the member is buying.
+  points      Int
+  /// What the member must send for them, in cents, at the rate in force when
+  /// the request was filed.
+  amountCents Int
+  currency    String      @default("EGP")
+  /// Which of the owner's payment routes the member says they used.
+  method      String
+  /// The number or reference the transfer came from, so it can be matched.
+  reference   String?
+  note        String?
+  status      TopUpStatus @default(PENDING)
+  reviewerId  String?
+  reviewNote  String?
+  /// The points ledger row that credited the member, once confirmed.
+  ledgerId    String?
+  decidedAt   DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([userId, status])
 }

@@ -23,6 +23,15 @@ export type PlatformSettings = {
   instapayHandle: string;
   bankDetails: string;
   paypalEmail: string;
+  /**
+   * What a member pays for 1,000 points when topping up with money. Deliberately
+   * separate from the redeem rate (100 points = 1 EGP): the redeem rate is what
+   * points are worth back, this is what they cost. 0 closes the top-up screen.
+   */
+  topupEgpPer1000Points: number;
+  /** Smallest and largest top-up a member may file, in points. */
+  topupMinPoints: number;
+  topupMaxPoints: number;
 };
 
 export const DEFAULT_SETTINGS: PlatformSettings = {
@@ -40,7 +49,12 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
   vodafoneCashNumber: '',
   instapayHandle: '',
   bankDetails: '',
-  paypalEmail: ''
+  paypalEmail: '',
+  // 1,000 points cost 12 EGP while redeeming them back is worth 10 EGP: the
+  // margin is what keeps the platform above water on a top-up.
+  topupEgpPer1000Points: 12,
+  topupMinPoints: 1000,
+  topupMaxPoints: 100000
 };
 
 export async function getSettings(): Promise<PlatformSettings> {

@@ -81,9 +81,14 @@ export default function PromotionsPage() {
         {error && <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">{error}</p>}
 
         {data && (
-          <p className="text-xs text-white/55">
-            رصيدك: <span className="font-bold text-gold-300">{data.pointsBalance.toLocaleString('en-US')}</span> نقطة
-          </p>
+          <div className="flex flex-wrap items-center gap-3 text-xs text-white/55">
+            <p>
+              رصيدك: <span className="font-bold text-gold-300">{data.pointsBalance.toLocaleString('en-US')}</span> نقطة
+            </p>
+            <a href="/topup" className="text-gold-300/90 underline-offset-2 hover:underline">
+              محتاج نقاط؟ اشحن رصيدك
+            </a>
+          </div>
         )}
 
         {data && data.products.length === 0 && (

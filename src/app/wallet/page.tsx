@@ -195,6 +195,8 @@ export default function WalletPage() {
 
           <a href="/tasks" className="btn-ghost w-full">🎯 المهام اليومية والمكافآت</a>
 
+          <a href="/topup" className="btn-ghost w-full">💳 اشحن رصيدك بفلوس</a>
+
           <RewardedAdCard onCredited={load} />
 
           <section className="panel p-5">

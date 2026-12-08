@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/db';
 import { MEMBER_PAYOUT_WHERE } from '@/lib/payouts';
 import { expirePromotions } from '@/lib/promotions';
+import { topUpConfig, decideTopUpRequest } from '@/lib/topups';
 import { requireStaff } from '@/lib/auth';
 import { ok, handleError, readJson, clientIp, ApiError } from '@/lib/http';
 import { permissionsFor, requirePermission, hasPermission, DEPARTMENTS, PERMISSIONS, dualApprovalOk, isRootActor } from '@/lib/rbac';
@@ -320,6 +321,25 @@ export async function GET(req: Request, { params }: Ctx) {
           })
         ]);
         return ok({ products, live, recent });
+      }
+      case 'topups': {
+        await requirePermission(actor, 'settings.read');
+        // Pending first, oldest first: the owner works the queue from the top.
+        const [config, pending, recent] = await Promise.all([
+          topUpConfig(),
+          prisma.topUpRequest.findMany({
+            where: { status: 'PENDING' },
+            orderBy: { createdAt: 'asc' },
+            include: { user: { select: { username: true, pointsBalance: true } } }
+          }),
+          prisma.topUpRequest.findMany({
+            where: { status: { in: ['PAID', 'REJECTED', 'CANCELED'] } },
+            orderBy: { decidedAt: 'desc' },
+            take: 30,
+            include: { user: { select: { username: true } } }
+          })
+        ]);
+        return ok({ config, pending, recent });
       }
       case 'security': {
         await requirePermission(actor, 'audit.read');
@@ -709,6 +729,43 @@ export async function POST(req: Request, { params }: Ctx) {
           ip
         });
         return ok({ product });
+      }
+      case 'topups': {
+        await requirePermission(actor, 'settings.write');
+        // Two jobs on this screen: the rate the owner edits, and the decision on
+        // one waiting request. The rate never rewrites a request already filed.
+        if (body.config && typeof body.config === 'object') {
+          const cfg = z
+            .object({
+              egpPer1000Points: z.number().min(0).max(100_000),
+              minPoints: z.number().int().min(1).max(10_000_000),
+              maxPoints: z.number().int().min(1).max(100_000_000)
+            })
+            .parse(body.config);
+          if (cfg.maxPoints < cfg.minPoints) {
+            throw new ApiError(422, 'الحد الأقصى لازم يكون أكبر من الحد الأدنى', 'BAD_LIMITS');
+          }
+          await setSetting('topupEgpPer1000Points', cfg.egpPer1000Points, actor.id);
+          await setSetting('topupMinPoints', cfg.minPoints, actor.id);
+          await setSetting('topupMaxPoints', cfg.maxPoints, actor.id);
+          await audit({
+            actorId: actor.id,
+            action: 'SETTINGS_UPDATE',
+            targetType: 'topup_config',
+            metadata: cfg,
+            ip
+          });
+          return ok({ config: await topUpConfig() });
+        }
+        if (!id) throw new ApiError(422, 'معرّف الطلب مطلوب', 'MISSING_ID');
+        const res = await decideTopUpRequest({
+          id,
+          reviewerId: actor.id,
+          approve: Boolean(body.approve),
+          reviewNote: typeof body.reviewNote === 'string' ? body.reviewNote : null,
+          ip
+        });
+        return ok(res);
       }
       case 'users': {
         await requirePermission(actor, 'users.write');
