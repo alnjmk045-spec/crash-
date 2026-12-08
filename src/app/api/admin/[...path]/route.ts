@@ -2,6 +2,7 @@ import { prisma } from '@/lib/db';
 import { MEMBER_PAYOUT_WHERE } from '@/lib/payouts';
 import { expirePromotions } from '@/lib/promotions';
 import { topUpConfig, decideTopUpRequest } from '@/lib/topups';
+import { decideExternalOrder, externalProviderConfigured } from '@/lib/external-promotions';
 import { requireStaff } from '@/lib/auth';
 import { ok, handleError, readJson, clientIp, ApiError } from '@/lib/http';
 import { permissionsFor, requirePermission, hasPermission, DEPARTMENTS, PERMISSIONS, dualApprovalOk, isRootActor } from '@/lib/rbac';
@@ -340,6 +341,25 @@ export async function GET(req: Request, { params }: Ctx) {
           })
         ]);
         return ok({ config, pending, recent });
+      }
+      case 'promotions-external': {
+        await requirePermission(actor, 'settings.read');
+        const [services, queue, recent, providerConfigured] = await Promise.all([
+          prisma.promotionService.findMany({ orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] }),
+          prisma.externalOrder.findMany({
+            where: { status: { in: ['PAID', 'SENT_TO_PROVIDER'] } },
+            orderBy: { createdAt: 'asc' },
+            include: { user: { select: { username: true } }, service: { select: { name: true } } }
+          }),
+          prisma.externalOrder.findMany({
+            where: { status: { in: ['DELIVERED', 'FAILED', 'REFUNDED', 'CANCELED'] } },
+            orderBy: { updatedAt: 'desc' },
+            take: 30,
+            include: { user: { select: { username: true } }, service: { select: { name: true } } }
+          }),
+          externalProviderConfigured()
+        ]);
+        return ok({ services, queue, recent, providerConfigured });
       }
       case 'security': {
         await requirePermission(actor, 'audit.read');
@@ -766,6 +786,71 @@ export async function POST(req: Request, { params }: Ctx) {
           approve: Boolean(body.approve),
           reviewNote: typeof body.reviewNote === 'string' ? body.reviewNote : null,
           ip
+        });
+        return ok(res);
+      }
+      case 'promotions-external': {
+        await requirePermission(actor, 'settings.write');
+        // Two jobs here: the service row the owner edits, and the decision on one
+        // order. A service with no price stays unbuyable no matter what else is set.
+        if (body.service && typeof body.service === 'object') {
+          const raw = body.service as Record<string, unknown>;
+          const svc = z
+            .object({
+              id: z.string().optional(),
+              network: z.enum(['TELEGRAM', 'TIKTOK', 'INSTAGRAM', 'FACEBOOK']),
+              kind: z.enum(['MEMBERS', 'VIEWS', 'FOLLOWERS', 'LIKES']),
+              name: z.string().trim().min(2).max(80),
+              description: z.string().max(400).nullable().optional(),
+              pricePointsPer1000: z.number().int().min(0).max(100_000_000),
+              minQuantity: z.number().int().min(1).max(100_000_000),
+              maxQuantity: z.number().int().min(1).max(1_000_000_000),
+              providerCostCents: z.number().int().min(0).max(1_000_000_000).nullable().optional(),
+              providerServiceId: z.string().max(80).nullable().optional(),
+              active: z.boolean(),
+              sortOrder: z.number().int().min(0).max(9999).optional()
+            })
+            .parse(raw);
+          if (svc.maxQuantity < svc.minQuantity) {
+            throw new ApiError(422, 'الحد الأقصى لازم يكون أكبر من الأدنى', 'BAD_LIMITS');
+          }
+          if (svc.active && svc.pricePointsPer1000 <= 0) {
+            throw new ApiError(422, 'مش ينفع تفتح خدمة من غير سعر', 'BAD_PRICE');
+          }
+          const data = {
+            network: svc.network,
+            kind: svc.kind,
+            name: svc.name,
+            description: svc.description ?? null,
+            pricePointsPer1000: svc.pricePointsPer1000,
+            minQuantity: svc.minQuantity,
+            maxQuantity: svc.maxQuantity,
+            providerCostCents: svc.providerCostCents ?? null,
+            providerServiceId: svc.providerServiceId?.trim() || null,
+            active: svc.active,
+            sortOrder: svc.sortOrder ?? 0
+          };
+          const service = svc.id
+            ? await prisma.promotionService.update({ where: { id: svc.id }, data })
+            : await prisma.promotionService.create({ data });
+          await audit({
+            actorId: actor.id,
+            action: 'SETTINGS_UPDATE',
+            targetType: 'promotionService',
+            targetId: service.id,
+            metadata: { network: svc.network, kind: svc.kind, pricePointsPer1000: svc.pricePointsPer1000, active: svc.active },
+            ip
+          });
+          return ok({ service });
+        }
+        const orderId = typeof body.orderId === 'string' ? body.orderId : id;
+        if (!orderId) throw new ApiError(422, 'معرّف الطلب مطلوب', 'MISSING_ID');
+        const action = z.enum(['DELIVER', 'FAIL']).parse(body.action);
+        const res = await decideExternalOrder({
+          id: orderId,
+          actorId: actor.id,
+          action,
+          note: typeof body.note === 'string' ? body.note : null
         });
         return ok(res);
       }
