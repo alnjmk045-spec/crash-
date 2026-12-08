@@ -20,6 +20,7 @@ export const PARTNER_API_SCOPE_IDS: string[] = PARTNER_API_SCOPES.map((s) => s.i
 export const PARTNER_WEBHOOK_EVENTS = [
   { id: 'partner.approved', ar: 'اعتماد شريك' },
   { id: 'agent.joined', ar: 'انضمام وكيل' },
+  { id: 'agent.left', ar: 'انسحاب وكيل' },
   { id: 'commission.created', ar: 'عمولة جديدة' },
   { id: 'commission.paid', ar: 'عمولة مدفوعة' }
 ] as const;

@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, ApiClientError } from '@/lib/client';
 import { PageHero } from '@/components/PageHero';
-import { AGREEMENT_CLAUSES_AR } from '@/lib/partner/terms-text';
+import { ConfirmButton } from '@/components/ConfirmButton';
+import { AGREEMENT_CLAUSES_AR, AGREEMENT_VERSION } from '@/lib/partner/terms-text';
 
-type Partner = { id: string; code: string; level: 'DIRECTOR' | 'MANAGER' | 'AGENT'; status: 'APPLIED' | 'ACTIVE' | 'SUSPENDED'; createdAt: string; note: string | null };
+type Partner = { id: string; code: string; level: 'DIRECTOR' | 'MANAGER' | 'AGENT'; status: 'APPLIED' | 'ACTIVE' | 'SUSPENDED' | 'WITHDRAWN'; createdAt: string; note: string | null };
 
 type Stats = {
   clicks: number;
@@ -80,7 +81,7 @@ const LEVEL_AR: Record<string, string> = {
   SUB_AGENT: 'وكيل فرعي',
   PARTNER_MANAGER: 'مدير شركاء'
 };
-const STATUS_AR: Record<string, string> = { APPLIED: 'طلب جديد', ACTIVE: 'نشط', SUSPENDED: 'موقوف' };
+const STATUS_AR: Record<string, string> = { APPLIED: 'طلب جديد', ACTIVE: 'نشط', SUSPENDED: 'موقوف', WITHDRAWN: 'منسحب' };
 const COMM_STATUS_AR: Record<string, string> = { PENDING: 'مستحق', APPROVED: 'مدفوع', REVERSED: 'ملغي' };
 
 const SUPPORT_STATUS_AR: Record<string, string> = {
@@ -147,6 +148,19 @@ export default function PartnerPage() {
       setDisputeMsg('اتقدّم اعتراضك، وهيتراجع من الإدارة.');
     } catch (e) {
       setDisputeMsg(e instanceof ApiClientError ? e.message : 'تعذّر إرسال الاعتراض');
+    }
+  }
+
+  /** Clause 9: stop my own participation. Inline two-step, never window.confirm. */
+  async function stopMine() {
+    setError('');
+    setMsg('');
+    try {
+      await api('/api/partner', { method: 'POST', json: { action: 'stopParticipation' } });
+      setMsg('اتوقفت مشاركتك. اللي كسبته قبل كده محفوظ.');
+      load();
+    } catch (e) {
+      setError(e instanceof ApiClientError ? e.message : 'تعذّر إيقاف المشاركة');
     }
   }
 
@@ -311,7 +325,7 @@ export default function PartnerPage() {
     setBusy(true);
     setError('');
     try {
-      await api('/api/partner', { method: 'POST', json: { note, parentCode } });
+      await api('/api/partner', { method: 'POST', json: { note, parentCode, termsVersion: AGREEMENT_VERSION, agreed: true } });
       setMsg('وصلنا طلبك. الإدارة بتراجع الطلبات وبتفعّل الحساب.');
       load();
     } catch (err) {
@@ -453,6 +467,34 @@ export default function PartnerPage() {
         <div className="luxe-flat p-5">
           <p className="text-sm font-bold text-white">الحساب موقوف</p>
           <p className="mt-2 text-xs text-white/60">كلم الدعم لو في حاجة مش واضحة.</p>
+        </div>
+      )}
+
+      {partner && partner.status === 'WITHDRAWN' && (
+        <div className="luxe-flat p-5">
+          <p className="text-sm font-bold text-white">مشاركتك متوقفة</p>
+          <p className="mt-2 text-xs leading-relaxed text-white/60">
+            أوقفت مشاركتك بنفسك. مفيش عمولة جديدة بتتحسب من دلوقتي، وكل اللي كسبته قبل كده محفوظ، والعمولة المستحقة بتتعتمد زي العادة.
+          </p>
+          <p className="mt-2 text-xs leading-relaxed text-white/60">لو حابب ترجع للبرنامج، كلم الدعم.</p>
+        </div>
+      )}
+
+      {partner && partner.status === 'ACTIVE' && (
+        <div className="luxe-flat p-5">
+          <p className="text-sm font-bold text-white">إيقاف المشاركة</p>
+          <p className="mt-1 text-xs leading-relaxed text-white/60">
+            تقدر توقف مشاركتك في أي وقت. اللي كسبته قبل كده بيفضل محفوظ، والعمولة المستحقة بتتعتمد زي العادة.
+          </p>
+          <div className="mt-3">
+            <ConfirmButton
+              label="أوقف مشاركتي"
+              question="متأكد؟"
+              confirmLabel="أيوه، أوقف"
+              className="btn btn-ghost h-9 w-full text-xs"
+              onConfirm={stopMine}
+            />
+          </div>
         </div>
       )}
 

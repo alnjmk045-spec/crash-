@@ -100,7 +100,8 @@ export const STATUS_LABELS: Record<PartnerStatus, string> = {
   APPLIED: 'طلب جديد',
   ACTIVE: 'نشط',
   SUSPENDED: 'موقوف',
-  REJECTED: 'مرفوض'
+  REJECTED: 'مرفوض',
+  WITHDRAWN: 'منسحب'
 };
 
 export const COMMISSION_STATUS_LABELS: Record<CommissionStatus, string> = {
@@ -206,6 +207,46 @@ export async function approvePartner(partnerId: string, level: PartnerLevel) {
  */
 export async function suspendPartner(partnerId: string) {
   return prisma.partner.update({ where: { id: partnerId }, data: { status: 'SUSPENDED' } });
+}
+
+/**
+ * Statuses whose pending commission may still be paid. A partner who stopped
+ * participating still gets what they earned before they stopped; only a desk
+ * suspension or a partner who never went live is held back.
+ */
+export function commissionPayable(status: PartnerStatus): boolean {
+  return status === 'ACTIVE' || status === 'WITHDRAWN';
+}
+
+/**
+ * The partner stopping their own participation (agreement clause 9).
+ *
+ * It takes effect immediately for new accrual: a partner who is not ACTIVE
+ * earns nothing new and passes nothing up the chain, because the accrual only
+ * walks through ACTIVE partners. Nothing is deleted. The partner row, the
+ * accepted agreement, every commission row and the downline stay readable, and
+ * pending commission still settles under the normal approval rules.
+ */
+export async function stopParticipation(input: { userId: string }) {
+  const partner = await prisma.partner.findUnique({
+    where: { userId: input.userId },
+    select: { id: true, status: true }
+  });
+  if (!partner) throw new ApiError(404, 'مفيش حساب شراكة على العضو ده.', 'NOT_A_PARTNER');
+  if (partner.status === 'WITHDRAWN') {
+    return prisma.partner.findUniqueOrThrow({ where: { id: partner.id } });
+  }
+  if (partner.status !== 'ACTIVE') {
+    throw new ApiError(409, 'الحساب مش نشط، فمفيش مشاركة تتوقف.', 'PARTNER_NOT_ACTIVE');
+  }
+
+  const row = await prisma.partner.update({
+    where: { id: partner.id },
+    data: { status: 'WITHDRAWN', withdrawnAt: new Date() }
+  });
+  // The upline must not keep counting on a line that left.
+  if (row.parentId) notifyPartner(row.parentId, 'agent.left', { code: row.code, level: row.level });
+  return row;
 }
 
 /** Walks up the tree from a partner, nearest first, at most `levels` rows. */
@@ -397,7 +438,7 @@ export async function approveCommissions(ids: string[], actorId: string) {
   let inactive = 0;
   const paidByPartner = new Map<string, { code: string; amount: number; count: number }>();
   for (const row of rows) {
-    if (row.partner.status !== 'ACTIVE') {
+    if (!commissionPayable(row.partner.status)) {
       // Never paid silently: the desk gets a count and a reason back.
       inactive++;
       continue;

@@ -123,8 +123,12 @@ export function isFinalApplicationStatus(status: PartnerApplicationStatus): bool
  * Version of the partner agreement. Bump it whenever the terms change: the
  * accepted version is stored per partner, so a change is visible instead of
  * silently applying to people who agreed to something else.
+ *
+ * The constant itself lives in terms-text.ts so the partner page (a client
+ * component) can send the exact version it displayed. This re-export keeps the
+ * server modules that already import it from here working unchanged.
  */
-export const AGREEMENT_VERSION = '2026-12-07-v1';
+export { AGREEMENT_VERSION } from './terms-text';
 
 /**
  * Fingerprint of the exact terms text that was accepted. Stored with the

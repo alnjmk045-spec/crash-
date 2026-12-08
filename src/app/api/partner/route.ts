@@ -5,7 +5,7 @@ import { ok, handleError, readJson } from '@/lib/http';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { audit } from '@/lib/audit';
 import { getEntitlements } from '@/lib/entitlements';
-import { partnerChain, partnerForUser, partnerStats } from '@/lib/partners';
+import { partnerChain, partnerForUser, partnerStats, stopParticipation } from '@/lib/partners';
 import { latestApplicationFor, submitApplication } from '@/lib/partner/applications';
 import { acceptAgreement, agentPowersFor, networkWithStats } from '@/lib/partner/agents';
 
@@ -14,7 +14,11 @@ export const dynamic = 'force-dynamic';
 
 const applySchema = z.object({
   note: z.string().trim().max(300).optional().or(z.literal('')),
-  parentCode: z.string().trim().max(40).optional().or(z.literal(''))
+  parentCode: z.string().trim().max(40).optional().or(z.literal('')),
+  // The version the page displayed. The server refuses anything else and
+  // stamps its own copy, so a recorded acceptance always matches the text.
+  termsVersion: z.string().trim().min(1).max(40),
+  agreed: z.literal(true)
 });
 
 /**
@@ -123,13 +127,27 @@ export async function POST(req: Request) {
       return ok({ accepted: true });
     }
 
+    // Clause 9: a partner may stop their own participation at any time.
+    if (raw && typeof raw === 'object' && (raw as { action?: string }).action === 'stopParticipation') {
+      const row = await stopParticipation({ userId: user.id });
+      await audit({
+        actorId: user.id,
+        action: 'PARTNER_REVIEW',
+        targetType: 'partner',
+        targetId: row.id,
+        metadata: { event: 'self_withdraw' }
+      });
+      return ok({ status: row.status, withdrawnAt: row.withdrawnAt });
+    }
+
     await checkRateLimit(`partner-apply:${user.id}`, 5, 24 * 60 * 60);
     const body = applySchema.parse(raw);
     // The application is written first; the Partner row is created when the
     // partner desk approves it (see /api/admin/partners action=review).
     const application = await submitApplication(user.id, {
       note: body.note || undefined,
-      parentCode: body.parentCode || undefined
+      parentCode: body.parentCode || undefined,
+      termsVersion: body.termsVersion
     });
     return ok(
       {

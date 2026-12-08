@@ -18,11 +18,13 @@ function auditEnumValues(): string[] {
 }
 
 describe('ORACLE proposal audit trail', () => {
-  it('ships its own migration, named after a timestamp later than the last one', () => {
+  it('ships its own migration, named after a timestamp later than the last one at the time', () => {
     expect(auditDir).toBeTruthy();
-    const dirs = readdirSync(MIGRATIONS).filter((d) => /^\d{14}_/.test(d)).sort();
-    const last = dirs[dirs.length - 1];
-    expect(auditDir).toBe(last);
+    // Later migrations may land after this one, so it cannot be asserted to be
+    // the newest forever. What matters is that it sorts after everything that
+    // existed when it was written, so `migrate deploy` applies it in order.
+    const previous = '20270102001400_partner_support';
+    expect(auditDir! > previous).toBe(true);
   });
 
   it('adds exactly one enum value and nothing else', () => {

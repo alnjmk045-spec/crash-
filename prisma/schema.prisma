@@ -3528,6 +3528,10 @@ enum PartnerStatus {
   /// Application refused by the partner desk. Kept so a refused applicant is
   /// still a row with a reason, instead of vanishing from the queue.
   REJECTED
+  /// The partner stopped their own participation from the partner page. Not a
+  /// punishment and not a suspension: they earn nothing new from this moment,
+  /// but everything they already earned stays readable and still settles.
+  WITHDRAWN
 }
 
 enum PartnerLevel {
@@ -3555,6 +3559,8 @@ model Partner {
   status     PartnerStatus @default(APPLIED)
   note       String?
   approvedAt DateTime?
+  /// When the partner stopped their own participation (status WITHDRAWN).
+  withdrawnAt DateTime?
   createdAt  DateTime      @default(now())
 
   user        User              @relation("PartnerOwner", fields: [userId], references: [id], onDelete: Cascade)

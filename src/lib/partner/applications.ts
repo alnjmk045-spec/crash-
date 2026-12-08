@@ -9,7 +9,7 @@ import {
   canTransitionApplication,
   isFinalApplicationStatus
 } from './foundation';
-import { AGREEMENT_TERMS_AR } from './terms';
+import { AGREEMENT_TERMS_AR, termsAcceptanceProblem } from './terms';
 
 /**
  * Applications to the partner program.
@@ -42,11 +42,24 @@ export async function latestApplicationFor(userId: string) {
  * Submits an application. Idempotent: a member with an application in flight
  * gets that row back instead of a second one, and a member who is already a
  * partner is refused.
+ *
+ * The acceptance is checked here, not only on the page: the request has to
+ * carry the version the applicant actually read, and the version and hash are
+ * stamped from the server's own copy of the terms. A request with no version
+ * is refused rather than recorded as agreement.
  */
 export async function submitApplication(
   userId: string,
-  input: { note?: string; parentCode?: string }
+  input: { note?: string; parentCode?: string; termsVersion: string }
 ) {
+  const problem = termsAcceptanceProblem(input.termsVersion);
+  if (problem === 'AGREEMENT_VERSION_REQUIRED') {
+    throw new ApiError(422, 'لازم توافق على اتفاقية الشراكة قبل ما تبعت الطلب.', problem);
+  }
+  if (problem === 'AGREEMENT_VERSION_STALE') {
+    throw new ApiError(409, 'اتفاقية الشراكة اتحدّثت. راجع البنود ووافق على النسخة الجديدة.', problem);
+  }
+
   const partner = await prisma.partner.findUnique({ where: { userId }, select: { id: true } });
   if (partner) throw new ApiError(409, 'عندك حساب شريك بالفعل.', 'PARTNER_EXISTS');
 

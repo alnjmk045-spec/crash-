@@ -11,7 +11,8 @@ import {
   hashPart,
   MAX_COMMISSION_LEVELS,
   rateForLevel,
-  subPartnerDepth
+  subPartnerDepth,
+  commissionPayable
 } from '../src/lib/partners';
 
 describe('commission rates', () => {
@@ -97,5 +98,16 @@ describe('partner hierarchy', () => {
     expect(hashPart('1.2.3.4')).toBe(a);
     expect(hashPart('1.2.3.5')).not.toBe(a);
     expect(hashPart(null)).toBeNull();
+  });
+});
+
+describe('who may still be paid after leaving', () => {
+  it('pays a partner who stopped participating, holds a suspended one', () => {
+    // Clause 9: leaving stops new accrual, not the commission already earned.
+    expect(commissionPayable('ACTIVE')).toBe(true);
+    expect(commissionPayable('WITHDRAWN')).toBe(true);
+    expect(commissionPayable('SUSPENDED')).toBe(false);
+    expect(commissionPayable('APPLIED')).toBe(false);
+    expect(commissionPayable('REJECTED')).toBe(false);
   });
 });
