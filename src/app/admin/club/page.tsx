@@ -773,6 +773,13 @@ export default function AdminClubPage() {
               </tr>
             </thead>
             <tbody>
+              {deposits.length === 0 && (
+                <tr>
+                  <Td colSpan={7} className="!whitespace-normal py-8 text-center text-white/45">
+                    لا توجد طلبات إيداع. أول ما حد يطلب إيداع، الطلب يظهر هنا بحالته وزرار الاعتماد أو الرفض.
+                  </Td>
+                </tr>
+              )}
               {deposits.map((r) => (
                 <tr key={r.id}>
                   <Td>{new Date(r.createdAt).toLocaleString('ar-EG')}</Td>
@@ -817,6 +824,13 @@ export default function AdminClubPage() {
               </tr>
             </thead>
             <tbody>
+              {withdrawals.length === 0 && (
+                <tr>
+                  <Td colSpan={7} className="!whitespace-normal py-8 text-center text-white/45">
+                    لا توجد طلبات سحب. الطلبات اللي اللاعبين يقدّموها تظهر هنا، ومعاها الوجهة والمرجع قبل أي اعتماد.
+                  </Td>
+                </tr>
+              )}
               {withdrawals.map((r) => (
                 <tr key={r.id}>
                   <Td>{new Date(r.createdAt).toLocaleString('ar-EG')}</Td>

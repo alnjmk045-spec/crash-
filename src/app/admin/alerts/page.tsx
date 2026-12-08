@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, ago, ApiClientError } from '@/lib/client';
+import { ICON } from '@/components/admin/nav';
 
 type Alert = {
   id: string;
@@ -25,20 +26,20 @@ type Queues = {
 };
 
 const TYPE_META: Record<string, { icon: string; label: string; tone: string }> = {
-  EARNINGS: { icon: '💰', label: 'سحب وأرباح', tone: 'text-amber-300 border-amber-400/30 bg-amber-400/10' },
-  SUPPORT: { icon: '🎫', label: 'الدعم', tone: 'text-sky-300 border-sky-400/30 bg-sky-400/10' },
-  CAMPAIGN: { icon: '📣', label: 'حملات', tone: 'text-violet-300 border-violet-400/30 bg-violet-400/10' },
-  VIDEO_STATUS: { icon: '🎥', label: 'فيديوهات', tone: 'text-emerald-300 border-emerald-400/30 bg-emerald-400/10' },
-  SYSTEM: { icon: '🔔', label: 'النظام', tone: 'text-white/70 border-white/15 bg-white/5' }
+  EARNINGS: { icon: ICON.coins, label: 'سحب وأرباح', tone: 'text-amber-300 border-amber-400/30 bg-amber-400/10' },
+  SUPPORT: { icon: ICON.ticket, label: 'الدعم', tone: 'text-sky-300 border-sky-400/30 bg-sky-400/10' },
+  CAMPAIGN: { icon: ICON.megaphone, label: 'حملات', tone: 'text-violet-300 border-violet-400/30 bg-violet-400/10' },
+  VIDEO_STATUS: { icon: ICON.video, label: 'فيديوهات', tone: 'text-emerald-300 border-emerald-400/30 bg-emerald-400/10' },
+  SYSTEM: { icon: ICON.bell, label: 'النظام', tone: 'text-white/70 border-white/15 bg-white/5' }
 };
 
 const QUEUE_CARDS: { key: keyof Queues; label: string; href: string; icon: string }[] = [
-  { key: 'payouts', label: 'طلبات سحب معلّقة', href: '/admin/payouts', icon: '💰' },
-  { key: 'tickets', label: 'تذاكر مفتوحة', href: '/admin/tickets', icon: '🎫' },
-  { key: 'reports', label: 'بلاغات مفتوحة', href: '/admin/reports', icon: '🚩' },
-  { key: 'verifications', label: 'طلبات توثيق', href: '/admin/verifications', icon: '✔️' },
-  { key: 'campaigns', label: 'حملات للمراجعة', href: '/admin/campaigns', icon: '📣' },
-  { key: 'drafts', label: 'بوستات للمراجعة', href: '/admin/videos?status=DRAFT', icon: '🎬' }
+  { key: 'payouts', label: 'طلبات سحب معلّقة', href: '/admin/payouts', icon: ICON.coins },
+  { key: 'tickets', label: 'تذاكر مفتوحة', href: '/admin/tickets', icon: ICON.ticket },
+  { key: 'reports', label: 'بلاغات مفتوحة', href: '/admin/reports', icon: ICON.flag },
+  { key: 'verifications', label: 'طلبات توثيق', href: '/admin/verifications', icon: ICON.badge },
+  { key: 'campaigns', label: 'حملات للمراجعة', href: '/admin/campaigns', icon: ICON.megaphone },
+  { key: 'drafts', label: 'بوستات للمراجعة', href: '/admin/videos?status=DRAFT', icon: ICON.video }
 ];
 
 export default function AdminAlertsPage() {
@@ -102,7 +103,9 @@ export default function AdminAlertsPage() {
                 href={card.href}
                 className={`panel p-4 transition hover:border-gold-400/40 ${value > 0 ? 'border-amber-400/30' : ''}`}
               >
-                <div className="text-lg">{card.icon}</div>
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d={card.icon} />
+                </svg>
                 <div className={`mt-1 font-display text-2xl font-bold ${value > 0 ? 'text-amber-300' : 'text-white/60'}`}>
                   {value}
                 </div>
@@ -123,7 +126,9 @@ export default function AdminAlertsPage() {
         </div>
       ) : alerts.length === 0 ? (
         <div className="panel p-10 text-center">
-          <div className="text-3xl">🛡️</div>
+          <svg viewBox="0 0 24 24" className="mx-auto h-8 w-8 text-white/30" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={ICON.shield} />
+          </svg>
           <p className="mt-3 text-sm text-white/60">لا توجد تنبيهات بعد — كل شيء تحت السيطرة.</p>
         </div>
       ) : (
@@ -135,8 +140,10 @@ export default function AdminAlertsPage() {
                 key={a.id}
                 className={`panel flex flex-wrap items-start gap-3 p-4 ${a.read ? 'opacity-60' : 'border-gold-400/25'}`}
               >
-                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl border text-base ${meta.tone}`}>
-                  {meta.icon}
+                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl border ${meta.tone}`}>
+                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d={meta.icon} />
+                  </svg>
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">

@@ -91,8 +91,12 @@ export function Th({ children }: { children?: ReactNode }) {
   return <th className="sticky top-0 whitespace-nowrap bg-ink-850/95 px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wide text-gold-200/70">{children}</th>;
 }
 
-export function Td({ children, className = '' }: { children?: ReactNode; className?: string }) {
-  return <td className={`whitespace-nowrap px-3 py-2.5 text-sm ${className}`}>{children}</td>;
+export function Td({ children, className = '', colSpan }: { children?: ReactNode; className?: string; colSpan?: number }) {
+  return (
+    <td colSpan={colSpan} className={`whitespace-nowrap px-3 py-2.5 text-sm ${className}`}>
+      {children}
+    </td>
+  );
 }
 
 /** Client-side search + pagination over a list that is already loaded. */
