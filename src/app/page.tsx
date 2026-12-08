@@ -453,6 +453,7 @@ function MoneyDoors({ lang }: { lang: Lang }) {
           { href: '/clubs', label: 'النوادي', note: 'افتح ناديك وخد 80% من الاشتراكات', tag: 'بالنقاط', icon: ICON.casino },
           { href: '/boost', label: 'بوست الترند', note: 'فيديوهاتك تطلع فوق أسرع', tag: 'بالنقاط', icon: ICON.shorts },
           { href: '/verify', label: 'التوثيق', note: 'الشارة الزرقاء جنب اسمك', tag: 'مرة واحدة', icon: ICON.support },
+          { href: '/promotions', label: 'ترويج', note: 'ظهور أعلى وشارة توثيق بالنقاط', tag: 'بالنقاط', icon: ICON.ads },
           { href: '/advertise', label: 'أعلن معانا', note: 'براندك على المنصة', tag: 'للشركات', icon: ICON.ads }
         ]
       : [
@@ -462,6 +463,7 @@ function MoneyDoors({ lang }: { lang: Lang }) {
           { href: '/clubs', label: 'Clubs', note: 'Open your club and keep 80% of dues', tag: 'Points', icon: ICON.casino },
           { href: '/boost', label: 'Boost', note: 'Your videos climb the rail faster', tag: 'Points', icon: ICON.shorts },
           { href: '/verify', label: 'Verified', note: 'The blue badge next to your name', tag: 'One time', icon: ICON.support },
+          { href: '/promotions', label: 'Promote', note: 'Higher placement and the badge, paid in points', tag: 'Points', icon: ICON.ads },
           { href: '/advertise', label: 'Advertise', note: 'Your brand on the platform', tag: 'Business', icon: ICON.ads }
         ];
   return (
