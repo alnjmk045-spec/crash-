@@ -13,7 +13,7 @@ describe('the joining gift is paid once, and says what it is', () => {
   const referral = read('src/lib/referral.ts');
 
   it('pays the invitee the promised amount under its own reason', () => {
-    expect(referral).toContain('export const REFERRAL_JOINEE_POINTS = 100;');
+    expect(referral).toContain('export const REFERRAL_JOINEE_POINTS = 1000;');
     const block = referral.slice(referral.indexOf('userId: newUserId'), referral.indexOf("return { attached: true"));
     expect(block).toContain('amount: REFERRAL_JOINEE_POINTS');
     expect(block).toContain("reason: 'REFERRAL_JOIN'");

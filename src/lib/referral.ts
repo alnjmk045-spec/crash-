@@ -16,8 +16,14 @@ import { awardPoints } from './points';
 export const REFERRAL_SIGNUP_POINTS = 150;
 /** Points paid to the inviter once the invitee becomes genuinely active. */
 export const REFERRAL_ACTIVE_POINTS = 250;
-/** Points paid to the invitee on top of the normal signup bonus. */
-export const REFERRAL_JOINEE_POINTS = 100;
+/**
+ * Points paid to the invitee on top of the normal signup bonus.
+ * Kareem raised this from 100 to 1,000 on 2026-12-08. The invite page, the
+ * /join/<code> landing page, the rewards page and the Telegram command all read
+ * this constant, so the copy moves with it. Existing accounts keep what they
+ * were paid; there is no backfill.
+ */
+export const REFERRAL_JOINEE_POINTS = 1000;
 
 /** Ambiguous characters removed so codes survive being read aloud. */
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
