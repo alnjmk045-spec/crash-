@@ -2,6 +2,7 @@ import { prisma } from '../db';
 import { ApiError } from '../http';
 import { DEFAULT_MONTHLY_CAP_POINTS } from '../partners';
 import { cleanRates, effectiveTerms } from './rates';
+import { nextMonthStart } from './terms-schedule';
 
 /**
  * Per-partner commission terms and disputes.
@@ -41,6 +42,20 @@ export async function setPartnerRule(input: {
     typeof input.monthlyCapPoints === 'number' && input.monthlyCapPoints > 0
       ? Math.trunc(input.monthlyCapPoints)
       : null;
+
+  // The change is dated: it applies from the first day of the following month
+  // and the month already running keeps the terms it started with.
+  const effectiveFrom = nextMonthStart(new Date());
+  await prisma.partnerTermsVersion.create({
+    data: {
+      partnerId: input.partnerId,
+      ratesBps: rates,
+      monthlyCapPoints: cap,
+      note: input.note?.trim().slice(0, 200) || null,
+      createdById: input.actorId,
+      effectiveFrom
+    }
+  });
 
   return prisma.partnerCommissionRule.upsert({
     where: { partnerId: input.partnerId },
@@ -161,4 +176,91 @@ export async function resolveDispute(input: {
       }
     });
   });
+}
+
+/** When a change written right now starts to apply: the first of next month. */
+export function upcomingEffectiveFrom(now = new Date()): Date {
+  return nextMonthStart(now);
+}
+
+/**
+ * Writes the program-wide terms as a dated version. Same rule as a partner's
+ * own rule: the running month is untouched and the change starts on the first
+ * of the following month.
+ */
+export async function setProgramTerms(input: {
+  ratesBps?: number[];
+  monthlyCapPoints?: number | null;
+  note?: string;
+  actorId: string;
+}) {
+  const rates = cleanRates(input.ratesBps ?? []);
+  const cap =
+    typeof input.monthlyCapPoints === 'number' && input.monthlyCapPoints > 0
+      ? Math.trunc(input.monthlyCapPoints)
+      : null;
+  return prisma.partnerTermsVersion.create({
+    data: {
+      partnerId: null,
+      ratesBps: rates,
+      monthlyCapPoints: cap,
+      note: input.note?.trim().slice(0, 200) || null,
+      createdById: input.actorId,
+      effectiveFrom: nextMonthStart(new Date())
+    }
+  });
+}
+
+/**
+ * Voids every commission a member's earnings produced, now and later. This is
+ * the deterministic half of clause 6: once an account is voided for fraud,
+ * accrual writes no payable row for it again and pending rows are reversed on
+ * the spot with the reason attached.
+ */
+export async function voidSourceUser(input: { userId: string; reason: string; actorId: string }) {
+  const reason = input.reason.trim().slice(0, 200);
+  if (!reason) throw new ApiError(422, 'لازم سبب للإلغاء.', 'REASON_REQUIRED');
+
+  const voidRow = await prisma.commissionVoid.upsert({
+    where: { sourceUserId: input.userId },
+    create: { sourceUserId: input.userId, reason, createdById: input.actorId },
+    update: { reason, createdById: input.actorId }
+  });
+
+  const reversed = await prisma.commissionEntry.updateMany({
+    where: { sourceUserId: input.userId, status: 'PENDING' },
+    data: { status: 'REVERSED', note: `void: ${reason}` }
+  });
+
+  return { voidRow, reversed: reversed.count };
+}
+
+/**
+ * The desk clearing a hold. RELEASED makes the row approvable again; VOIDED
+ * reverses it. Either way the decision and who made it stay on the row.
+ */
+export async function resolveHolds(input: {
+  ids: string[];
+  decision: 'RELEASED' | 'VOIDED';
+  actorId: string;
+}) {
+  const rows = await prisma.commissionEntry.findMany({
+    where: { id: { in: input.ids }, holdReason: { not: null }, holdResolvedAt: null },
+    select: { id: true }
+  });
+  if (rows.length === 0) return { resolved: 0, reversed: 0 };
+  const ids = rows.map((r) => r.id);
+  const now = new Date();
+
+  if (input.decision === 'VOIDED') {
+    await prisma.commissionEntry.updateMany({
+      where: { id: { in: ids }, status: 'PENDING' },
+      data: { status: 'REVERSED' }
+    });
+  }
+  const updated = await prisma.commissionEntry.updateMany({
+    where: { id: { in: ids } },
+    data: { holdResolvedAt: now, holdResolvedById: input.actorId, holdDecision: input.decision }
+  });
+  return { resolved: updated.count, reversed: input.decision === 'VOIDED' ? ids.length : 0 };
 }

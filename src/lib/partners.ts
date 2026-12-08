@@ -4,6 +4,7 @@ import { ApiError } from './http';
 import { awardPoints } from './points';
 import { ensureReferralCode } from './referral';
 import { effectiveTerms } from './partner/rates';
+import { termsAt } from './partner/terms-schedule';
 import { AGREEMENT_VERSION } from './partner/foundation';
 import { notifyPartner } from './partner/webhooks';
 
@@ -311,7 +312,15 @@ export async function attributeSignup(userId: string, code: string) {
   return { attributed: true as const, clickId: created.id };
 }
 
-export type AccrualResult = { scanned: number; written: number; skipped: number };
+export type AccrualResult = {
+  scanned: number;
+  written: number;
+  skipped: number;
+  /** Rows written already reversed because the member is voided for fraud. */
+  voided?: number;
+  /** Rows written but held from approval while the fraud lab's signal is open. */
+  held?: number;
+};
 
 /**
  * Scans recent member earnings and writes one commission row per partner per
@@ -335,6 +344,41 @@ export async function accrueCommissions(input: { hours?: number; limit?: number 
     .findMany({ select: { partnerId: true, ratesBps: true, monthlyCapPoints: true } })
     .catch(() => []);
   const ruleByPartner = new Map(rules.map((rule) => [rule.partnerId, rule]));
+
+  // Dated terms. A change written today is stamped with the first of next
+  // month, so accrual has to ask which version was in force at each earning
+  // instead of reading the newest one.
+  const versions = await prisma.partnerTermsVersion
+    .findMany({
+      select: { partnerId: true, ratesBps: true, monthlyCapPoints: true, effectiveFrom: true },
+      orderBy: { effectiveFrom: 'asc' }
+    })
+    .catch(() => [] as { partnerId: string | null; ratesBps: number[]; monthlyCapPoints: number | null; effectiveFrom: Date }[]);
+  const programVersions = versions.filter((v) => !v.partnerId);
+  const versionsByPartner = new Map<string, { ratesBps: number[]; monthlyCapPoints: number | null; effectiveFrom: Date }[]>();
+  for (const v of versions) {
+    if (!v.partnerId) continue;
+    const list = versionsByPartner.get(v.partnerId) ?? [];
+    list.push(v);
+    versionsByPartner.set(v.partnerId, list);
+  }
+
+  // Deterministic fraud: members already voided never produce a payable row.
+  const voids = await prisma.commissionVoid
+    .findMany({ select: { sourceUserId: true, reason: true } })
+    .catch(() => [] as { sourceUserId: string; reason: string }[]);
+  const voidReason = new Map(voids.map((v) => [v.sourceUserId, v.reason]));
+
+  // Suspicion from the fraud lab holds a row instead of paying it. Nothing is
+  // voided on a guess; the desk sees the reason and decides.
+  const signals = await prisma.fraudSignal
+    .findMany({
+      where: { status: 'OPEN', kind: { in: ['referral_burst', 'shared_ip'] } },
+      select: { kind: true, subjectId: true }
+    })
+    .catch(() => [] as { kind: string; subjectId: string }[]);
+  const burstUserIds = new Set(signals.filter((s) => s.kind === 'referral_burst').map((s) => s.subjectId));
+  const sharedIps = new Set(signals.filter((s) => s.kind === 'shared_ip').map((s) => s.subjectId));
 
   const monthStart = new Date();
   monthStart.setDate(1);
@@ -373,6 +417,8 @@ export async function accrueCommissions(input: { hours?: number; limit?: number 
 
   const rows: Prisma.CommissionEntryCreateManyInput[] = [];
   let skipped = 0;
+  let voidedCount = 0;
+  let heldCount = 0;
 
   for (const earning of earnings) {
     const referrerId = referrerByUser.get(earning.userId);
@@ -386,14 +432,23 @@ export async function accrueCommissions(input: { hours?: number; limit?: number 
     let currentId: string | null = direct.id;
     for (let level = 1; level <= MAX_COMMISSION_LEVELS && currentId; level++) {
       const partnerId: string = currentId;
-      // A partner's own rule wins over the program defaults, level by level.
-      const terms = effectiveTerms({ rates, monthlyCap }, ruleByPartner.get(partnerId) ?? null);
+      // A partner's own dated version wins over the program's, level by level.
+      const rule = ruleByPartner.get(partnerId) ?? null;
+      const ownVersions =
+        versionsByPartner.get(partnerId) ??
+        (rule ? [{ ratesBps: rule.ratesBps, monthlyCapPoints: rule.monthlyCapPoints, effectiveFrom: new Date(0) }] : []);
+      const terms = termsAt({
+        at: earning.createdAt,
+        partnerVersions: ownVersions,
+        programVersions,
+        fallback: { rates, monthlyCap }
+      });
       const rateBps = terms.rates[level - 1] ?? 0;
       const allowance = remainingMonthlyAllowance(accruedThisMonth.get(partnerId) ?? 0, terms.monthlyCap);
       const amountPoints = capCommission(commissionPoints(earning.amount, rateBps), allowance);
       if (amountPoints >= MIN_COMMISSION_POINTS) {
-        accruedThisMonth.set(partnerId, (accruedThisMonth.get(partnerId) ?? 0) + amountPoints);
-        rows.push({
+        const voided = voidReason.get(earning.userId);
+        const base = {
           partnerId,
           sourceUserId: earning.userId,
           level,
@@ -402,9 +457,16 @@ export async function accrueCommissions(input: { hours?: number; limit?: number 
           amountPoints,
           dedupeKey: commissionKey(earning.id, partnerId),
           refType: 'points_ledger',
-          refId: earning.id,
-          note: `${earning.reason} · ${level}`
-        });
+          refId: earning.id
+        };
+        if (voided) {
+          // Visible on the ledger, never payable, and it does not eat the cap.
+          rows.push({ ...base, status: 'REVERSED', note: `${earning.reason} · ${level} · void: ${voided}` });
+          voidedCount++;
+        } else {
+          accruedThisMonth.set(partnerId, (accruedThisMonth.get(partnerId) ?? 0) + amountPoints);
+          rows.push({ ...base, note: `${earning.reason} · ${level}` });
+        }
       }
       const next: { parentId: string | null; status: PartnerStatus } | null = await prisma.partner.findUnique({
         where: { id: partnerId },
@@ -418,10 +480,47 @@ export async function accrueCommissions(input: { hours?: number; limit?: number 
     }
   }
 
-  if (rows.length === 0) return { scanned: earnings.length, written: 0, skipped };
+  if (rows.length === 0) return { scanned: earnings.length, written: 0, skipped, voided: voidedCount, held: 0 };
+
+  // Hold anything the fraud lab is currently flagging. The row is written but
+  // cannot be approved until the desk clears it.
+  if (burstUserIds.size > 0 || sharedIps.size > 0) {
+    const partnerIds = Array.from(new Set(rows.map((r) => r.partnerId)));
+    const holders = await prisma.partner.findMany({
+      where: { id: { in: partnerIds } },
+      select: { id: true, userId: true }
+    });
+    const events = await prisma.loginEvent.findMany({
+      where: { userId: { in: holders.map((h) => h.userId) } },
+      orderBy: { createdAt: 'desc' },
+      select: { userId: true, ipMasked: true }
+    });
+    const lastIp = new Map<string, string | null>();
+    for (const e of events) if (!lastIp.has(e.userId)) lastIp.set(e.userId, e.ipMasked);
+
+    const holdByPartner = new Map<string, string>();
+    for (const holder of holders) {
+      if (burstUserIds.has(holder.userId)) {
+        holdByPartner.set(holder.id, 'تسجيلات إحالة متلاحقة على حساب الشريك خلال ٧ أيام');
+        continue;
+      }
+      const ip = lastIp.get(holder.userId);
+      if (ip && sharedIps.has(ip)) holdByPartner.set(holder.id, `شبكة مشتركة: ${ip}`);
+    }
+    const now = new Date();
+    for (const row of rows) {
+      if (row.status === 'REVERSED') continue;
+      const reason = holdByPartner.get(row.partnerId);
+      if (reason) {
+        row.holdReason = reason;
+        row.heldAt = now;
+        heldCount++;
+      }
+    }
+  }
 
   const created = await prisma.commissionEntry.createMany({ data: rows, skipDuplicates: true });
-  return { scanned: earnings.length, written: created.count, skipped };
+  return { scanned: earnings.length, written: created.count, skipped, voided: voidedCount, held: heldCount };
 }
 
 /**
@@ -436,8 +535,14 @@ export async function approveCommissions(ids: string[], actorId: string) {
 
   let paid = 0;
   let inactive = 0;
+  let held = 0;
   const paidByPartner = new Map<string, { code: string; amount: number; count: number }>();
   for (const row of rows) {
+    if (row.holdReason && !row.holdResolvedAt) {
+      // Under suspicion: never paid while it is held.
+      held++;
+      continue;
+    }
     if (!commissionPayable(row.partner.status)) {
       // Never paid silently: the desk gets a count and a reason back.
       inactive++;
@@ -467,11 +572,13 @@ export async function approveCommissions(ids: string[], actorId: string) {
   }
   const notFound = ids.length - rows.length;
   const parts: string[] = [];
+  if (held > 0) parts.push(`${held} صف موقوف لحين مراجعة إشارة احتيال`);
   if (inactive > 0) parts.push(`${inactive} صف لحساب شريك مش مفعّل`);
   if (notFound > 0) parts.push(`${notFound} صف مش موجود أو مش مستحق`);
   return {
     paid,
     requested: ids.length,
+    skippedHeld: held,
     skippedInactivePartner: inactive,
     skippedNotFound: notFound,
     note: parts.length > 0 ? `اتخطى ${parts.join(' و')}.` : null

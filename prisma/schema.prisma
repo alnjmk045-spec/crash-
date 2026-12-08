@@ -3575,6 +3575,7 @@ model Partner {
   webhooks    PartnerWebhook[]
   support     PartnerSupport?
   commissionRule PartnerCommissionRule?
+  termsVersions  PartnerTermsVersion[]
 
   @@index([parentId, status])
   @@index([status, createdAt])
@@ -3713,6 +3714,14 @@ model CommissionEntry {
   refType      String?
   refId        String?
   note         String?
+  /// Set when a fraud signal names the partner or the earning member. A held
+  /// row cannot be approved until the desk resolves it, so suspicion never
+  /// pays out. holdDecision is RELEASED or VOIDED once the desk decides.
+  holdReason       String?
+  heldAt           DateTime?
+  holdResolvedAt   DateTime?
+  holdResolvedById String?
+  holdDecision     String?
   createdAt    DateTime         @default(now())
   approvedAt   DateTime?
 
@@ -3738,6 +3747,40 @@ model PartnerCommissionRule {
   updatedAt        DateTime @updatedAt
 
   partner Partner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+}
+
+/// A dated set of commission terms. partnerId null means the program defaults.
+/// Nothing overwrites an older version: a change written today is stamped with
+/// the first day of the following month, so accrual can read the version that
+/// was in force at the moment a member actually earned the points.
+model PartnerTermsVersion {
+  id               String   @id @default(cuid())
+  partnerId        String?
+  ratesBps         Int[]
+  monthlyCapPoints Int?
+  note             String?
+  createdById      String?
+  /// The first instant this version applies. Midnight on the first of a month.
+  effectiveFrom    DateTime
+  createdAt        DateTime @default(now())
+
+  partner Partner? @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+
+  @@index([partnerId, effectiveFrom])
+  @@index([effectiveFrom])
+}
+
+/// A member whose commissions are void for fraud. Deterministic: once an
+/// account is voided, accrual writes no payable row for it again, and the desk
+/// can see the reason on every row it touches.
+model CommissionVoid {
+  id           String   @id @default(cuid())
+  sourceUserId String   @unique
+  reason       String
+  createdById  String?
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
 }
 
 enum CommissionDisputeStatus {

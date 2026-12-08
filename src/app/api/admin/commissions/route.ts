@@ -5,7 +5,14 @@ import { requirePermission } from '@/lib/rbac';
 import { ok, handleError, readJson } from '@/lib/http';
 import { audit } from '@/lib/audit';
 import { accrueCommissions, approveCommissions, programTotals, reverseCommission } from '@/lib/partners';
-import { openDisputes, resolveDispute, setPartnerRule } from '@/lib/partner/commission';
+import {
+  openDisputes,
+  resolveDispute,
+  resolveHolds,
+  setPartnerRule,
+  setProgramTerms,
+  voidSourceUser
+} from '@/lib/partner/commission';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -26,6 +33,25 @@ const postSchema = z.discriminatedUnion('action', [
     id: z.string().trim().min(1),
     decision: z.enum(['RESOLVED', 'REJECTED']),
     note: z.string().trim().max(500).optional()
+  }),
+  // Program-wide terms, dated: applies from the first of the following month.
+  z.object({
+    action: z.literal('setProgramTerms'),
+    ratesBps: z.array(z.coerce.number().int().min(0).max(5000)).max(3).optional(),
+    monthlyCapPoints: z.coerce.number().int().min(0).max(10_000_000).optional(),
+    note: z.string().trim().max(200).optional()
+  }),
+  // Clause 6, deterministic half: a member voided for fraud never pays again.
+  z.object({
+    action: z.literal('voidSource'),
+    userId: z.string().trim().min(1),
+    reason: z.string().trim().min(1).max(200)
+  }),
+  // Clause 6, suspicion half: the desk decides what a held row becomes.
+  z.object({
+    action: z.literal('resolveHolds'),
+    ids: z.array(z.string().trim().min(1)).min(1).max(200),
+    decision: z.enum(['RELEASED', 'VOIDED'])
   })
 ]);
 
@@ -94,10 +120,14 @@ export async function GET(req: Request) {
         partnerCode: r.partner.code,
         level: r.level,
         source: sourceName.get(r.sourceUserId) ?? r.sourceUserId,
+        sourceUserId: r.sourceUserId,
         basisPoints: r.basisPoints,
         rateBps: r.rateBps,
         amountPoints: r.amountPoints,
         status: r.status,
+        holdReason: r.holdReason,
+        heldAt: r.heldAt,
+        holdDecision: r.holdDecision,
         createdAt: r.createdAt,
         approvedAt: r.approvedAt
       }))
@@ -148,6 +178,49 @@ export async function POST(req: Request) {
         metadata: { partnerId: body.partnerId, ratesBps: rule.ratesBps, cap: rule.monthlyCapPoints }
       });
       return ok({ id: rule.id, ratesBps: rule.ratesBps, monthlyCapPoints: rule.monthlyCapPoints });
+    }
+
+    if (body.action === 'setProgramTerms') {
+      await requirePermission(actor, 'earnings.review');
+      const row = await setProgramTerms({
+        ratesBps: body.ratesBps,
+        monthlyCapPoints: body.monthlyCapPoints,
+        note: body.note,
+        actorId: actor.id
+      });
+      await audit({
+        actorId: actor.id,
+        action: 'SETTINGS_UPDATE',
+        targetType: 'partner_terms_version',
+        targetId: row.id,
+        metadata: { scope: 'program', ratesBps: row.ratesBps, cap: row.monthlyCapPoints, effectiveFrom: row.effectiveFrom }
+      });
+      return ok({ id: row.id, effectiveFrom: row.effectiveFrom, ratesBps: row.ratesBps, monthlyCapPoints: row.monthlyCapPoints });
+    }
+
+    if (body.action === 'voidSource') {
+      await requirePermission(actor, 'earnings.review');
+      const result = await voidSourceUser({ userId: body.userId, reason: body.reason, actorId: actor.id });
+      await audit({
+        actorId: actor.id,
+        action: 'COMMISSION_REVERSE',
+        targetType: 'commission_source',
+        targetId: body.userId,
+        metadata: { reason: body.reason, reversed: result.reversed }
+      });
+      return ok({ userId: body.userId, reversed: result.reversed, reason: body.reason });
+    }
+
+    if (body.action === 'resolveHolds') {
+      await requirePermission(actor, 'earnings.review');
+      const result = await resolveHolds({ ids: body.ids, decision: body.decision, actorId: actor.id });
+      await audit({
+        actorId: actor.id,
+        action: 'COMMISSION_REVERSE',
+        targetType: 'commission_hold',
+        metadata: { decision: body.decision, resolved: result.resolved }
+      });
+      return ok(result);
     }
 
     if (body.action === 'resolveDispute') {

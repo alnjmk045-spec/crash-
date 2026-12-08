@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { AdminHeading, Badge, Panel, State, Td, Th, useAdminData } from '@/components/admin/AdminUI';
 import { api, ApiClientError } from '@/lib/client';
+import { ConfirmButton } from '@/components/ConfirmButton';
 
 const SUPPORT_CATEGORY_AR: Record<string, string> = {
   account: 'الحساب',
@@ -91,6 +92,10 @@ type CommissionRow = {
   level: number;
   source: string;
   basisPoints: number;
+  holdReason: string | null;
+  heldAt: string | null;
+  holdDecision: string | null;
+  sourceUserId: string;
   rateBps: number;
   amountPoints: number;
   status: 'PENDING' | 'APPROVED' | 'REVERSED';
@@ -145,6 +150,8 @@ export default function AdminPartnersPage() {
   const [replyMsg, setReplyMsg] = useState('');
   const [level, setLevel] = useState<'AGENT' | 'MANAGER' | 'DIRECTOR'>('AGENT');
   const [disputeNote, setDisputeNote] = useState('');
+  const [programRates, setProgramRates] = useState(['10', '3', '1']);
+  const [programCap, setProgramCap] = useState('50000');
   const [rulePartnerId, setRulePartnerId] = useState('');
   const [ruleRates, setRuleRates] = useState(['10', '3', '1']);
   const [ruleCap, setRuleCap] = useState('');
@@ -307,10 +314,59 @@ export default function AdminPartnersPage() {
           monthlyCapPoints: ruleCap ? Number(ruleCap) : undefined
         }
       });
-      setMsg('اتحفظت قاعدة العمولة.');
+      setMsg('اتحفظت قاعدة العمولة، وبتسري من أول الشهر اللي بعده.');
       commissions.reload();
     } catch (err) {
       setErr(err instanceof ApiClientError ? err.message : 'فشل حفظ القاعدة');
+    }
+  }
+
+  /** Clause 6, deterministic half: void every commission this member earned. */
+  async function voidSource(userId: string, who: string) {
+    setMsg('');
+    setErr('');
+    try {
+      const r = await api<{ reversed: number }>('/api/admin/commissions', {
+        method: 'POST',
+        json: { action: 'voidSource', userId, reason: `حساب موهوم · @${who}` }
+      });
+      setMsg(`اتقفلت عمولات @${who}، واتلغى ${r.reversed} سطر مستحق. مش هتتحسب عمولات جديدة منه.`);
+      commissions.reload();
+    } catch (e) {
+      setErr(e instanceof ApiClientError ? e.message : 'فشل إلغاء عمولات العضو');
+    }
+  }
+
+  /** Clause 6, suspicion half: the desk decides what a held row becomes. */
+  async function resolveHold(id: string, decision: 'RELEASED' | 'VOIDED') {
+    setMsg('');
+    setErr('');
+    try {
+      await api('/api/admin/commissions', { method: 'POST', json: { action: 'resolveHolds', ids: [id], decision } });
+      setMsg(decision === 'RELEASED' ? 'اتفك الإيقاف، السطر رجع قابل للاعتماد.' : 'اتلغى السطر.');
+      commissions.reload();
+    } catch (e) {
+      setErr(e instanceof ApiClientError ? e.message : 'فشل قرار الإيقاف');
+    }
+  }
+
+  async function saveProgramTerms(e: React.FormEvent) {
+    e.preventDefault();
+    setMsg('');
+    setErr('');
+    try {
+      const r = await api<{ effectiveFrom: string }>('/api/admin/commissions', {
+        method: 'POST',
+        json: {
+          action: 'setProgramTerms',
+          ratesBps: programRates.map((r) => Math.round(Number(r || '0') * 100)),
+          monthlyCapPoints: programCap ? Number(programCap) : undefined
+        }
+      });
+      setMsg(`اتحفظت نسب البرنامج، وبتسري من ${new Date(r.effectiveFrom).toLocaleDateString('ar-EG')}.`);
+      commissions.reload();
+    } catch (err) {
+      setErr(err instanceof ApiClientError ? err.message : 'فشل حفظ نسب البرنامج');
     }
   }
 
@@ -888,6 +944,39 @@ export default function AdminPartnersPage() {
           </Panel>
 
           <Panel>
+            <p className="text-sm font-bold text-white">نسب البرنامج</p>
+            <p className="mt-1 text-[11px] text-white/45">
+              النسب والسقف الافتراضيين لكل شريك من غير قاعدة خاصة. أي تغيير بيسري من أول الشهر اللي بعده، والشهر الجاري بيفضل بنسبه.
+            </p>
+            <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={saveProgramTerms}>
+              {[0, 1, 2].map((i) => (
+                <label key={i} className="text-[11px] text-white/50">
+                  مستوى {i + 1} %
+                  <input
+                    className="input mt-1 block h-8 w-16 text-[11px]"
+                    type="number"
+                    min={0}
+                    max={50}
+                    value={programRates[i]}
+                    onChange={(e) => setProgramRates((prev) => prev.map((v, idx) => (idx === i ? e.target.value : v)))}
+                  />
+                </label>
+              ))}
+              <label className="text-[11px] text-white/50">
+                سقف شهري (نقطة)
+                <input
+                  className="input mt-1 block h-8 w-24 text-[11px]"
+                  type="number"
+                  min={0}
+                  value={programCap}
+                  onChange={(e) => setProgramCap(e.target.value)}
+                />
+              </label>
+              <button className="btn-luxe h-8 px-3 text-[11px]">احفظ نسب البرنامج</button>
+            </form>
+          </Panel>
+
+          <Panel>
             <p className="text-sm font-bold text-white">قواعد عمولة خاصة</p>
             <p className="mt-1 text-[11px] text-white/45">
               نسب لكل مستوى بالنسبة المئوية، وسقف شهري اختياري. من غير قاعدة، الشريك على نسب البرنامج 10% / 3% / 1%.
@@ -1000,13 +1089,40 @@ export default function AdminPartnersPage() {
                           <Badge tone={c.status === 'APPROVED' ? 'green' : c.status === 'PENDING' ? 'amber' : 'muted'}>
                             {COMM_AR[c.status]}
                           </Badge>
+                          {c.holdReason && (
+                            <span className="mt-1 block text-[10px] leading-relaxed text-amber-300/90">
+                              {c.holdDecision
+                                ? c.holdDecision === 'RELEASED'
+                                  ? 'اتفك الإيقاف'
+                                  : 'اتلغى بعد المراجعة'
+                                : `موقوف: ${c.holdReason}`}
+                            </span>
+                          )}
                         </Td>
                         <Td>
-                          {c.status === 'PENDING' && (
-                            <button className="btn btn-ghost h-7 px-2 text-[11px]" onClick={() => reverse(c.id)}>
-                              إلغاء
-                            </button>
-                          )}
+                          {c.status === 'PENDING' && c.holdReason && !c.holdDecision ? (
+                            <span className="inline-flex gap-1">
+                              <button className="btn btn-ghost h-7 px-2 text-[11px]" onClick={() => resolveHold(c.id, 'RELEASED')}>
+                                إفراج
+                              </button>
+                              <button className="btn btn-ghost h-7 px-2 text-[11px]" onClick={() => resolveHold(c.id, 'VOIDED')}>
+                                إلغاء
+                              </button>
+                            </span>
+                          ) : c.status === 'PENDING' ? (
+                            <span className="inline-flex flex-wrap gap-1">
+                              <button className="btn btn-ghost h-7 px-2 text-[11px]" onClick={() => reverse(c.id)}>
+                                إلغاء
+                              </button>
+                              <ConfirmButton
+                                label="إلغاء العضو"
+                                question="كل عمولاته؟"
+                                confirmLabel="أيوه"
+                                className="btn btn-ghost h-7 px-2 text-[11px]"
+                                onConfirm={() => voidSource(c.sourceUserId, c.source)}
+                              />
+                            </span>
+                          ) : null}
                         </Td>
                       </tr>
                     ))}
