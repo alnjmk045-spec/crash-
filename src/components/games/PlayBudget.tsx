@@ -86,8 +86,8 @@ export function PlayBudget({ lang = 'ar' }: { lang?: Lang }) {
       ) : (
         <p className="mt-2 text-[10px] leading-relaxed text-white/30">
           {ar
-            ? `تذكير بس، مش قفل — ${w.remainingMinutes} دقيقة فاضلة في ميزانية النهاردة.`
-            : `Just a reminder, not a lock — ${w.remainingMinutes} minutes left in today's budget.`}
+            ? `تذكير بس، مش قفل. ${w.remainingMinutes} دقيقة فاضلة في ميزانية النهاردة.`
+            : `Just a reminder, not a lock. ${w.remainingMinutes} minutes left in today's budget.`}
         </p>
       )}
     </div>
