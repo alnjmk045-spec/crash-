@@ -168,7 +168,7 @@ export default function SlotMachine({ theme, bet, busy, onPlay, last, nameAr, na
             </div>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="slot-pill">عائد اللاعب {rtp}</span>
+            <span className="slot-pill">{lang === 'ar' ? 'عائد اللاعب' : 'Player RTP'} {rtp}</span>
             <span className="slot-pill slot-pill--gold">10 {lang === 'ar' ? 'خط' : 'lines'}</span>
           </div>
         </div>

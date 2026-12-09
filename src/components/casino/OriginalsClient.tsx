@@ -937,7 +937,7 @@ export function OriginalsClient({
           </div>
 
           <div className="casino-card p-4">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-white/45">عائد اللاعب</h2>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-white/45">{lang === 'ar' ? 'عائد اللاعب' : 'Player RTP'}</h2>
             <p className="mt-1 text-lg font-black text-gold-300">{game.rtp}</p>
             <p className="mt-2 text-[11px] leading-relaxed text-white/45">{t.demo}</p>
             <p className="mt-1 text-[11px] leading-relaxed text-white/30">
