@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { points } from '@/lib/format/money';
 import { PageHero } from '@/components/PageHero';
 import { SlugArt } from '@/components/casino/SlugArt';
 import { LOBBY_ART, TILE_ART } from '@/lib/casino/art';
@@ -70,7 +71,7 @@ export default async function CasinoLobby() {
                 <span className="text-[11px] uppercase tracking-widest text-white/45">
                   {lang === 'ar' ? 'النقاط الترفيهية (بلا قيمة نقدية)' : 'Entertainment points (no cash value)'}
                 </span>
-                <span className="text-2xl font-black text-gold-300">{fmt(chips)} 🪙</span>
+                <span className="text-2xl font-black text-gold-300">{points(chips, lang)} 🪙</span>
               </div>
               <Link href="/wallet" className="chip-btn">
                 {lang === 'ar' ? 'المحفظة' : 'Wallet'}
