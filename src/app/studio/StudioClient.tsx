@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { egp } from '@/lib/format/money';
 import { useEffect, useState } from 'react';
 import { api, money, fmt, ago, ApiClientError } from '@/lib/client';
 
@@ -38,9 +39,9 @@ type Stats = {
  * currency the figure is withheld, because adding them would be a false total.
  */
 function payableLabel(rows: { currency: string; cents: number }[]): string {
-  if (rows.length === 0) return money(0, 'EGP', 'ar-EG');
+  if (rows.length === 0) return egp(0, 'ar');
   if (rows.length > 1) return 'عملات مختلفة';
-  return money(rows[0].cents, rows[0].currency, 'ar-EG');
+  return rows[0].currency === 'EGP' ? egp(rows[0].cents, 'ar') : `${money(rows[0].cents, rows[0].currency, 'ar-EG')}`;
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -185,7 +186,7 @@ export default function StudioClient() {
             {data.ledger.map((l) => (
               <div key={l.id} className="flex items-center justify-between px-4 py-2.5">
                 <span className="text-[11px] text-white/40">{ago(l.createdAt)}</span>
-                <span className="text-sm font-semibold text-gold-300">{money(l.amountCents, l.currency || 'EGP', 'ar-EG')}</span>
+                <span className="text-sm font-semibold text-gold-300">{l.currency && l.currency !== 'EGP' ? money(l.amountCents, l.currency, 'ar-EG') : egp(l.amountCents, 'ar')}</span>
                 <span className="chip text-[9px]">{l.status}</span>
               </div>
             ))}

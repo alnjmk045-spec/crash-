@@ -1,5 +1,6 @@
 'use client';
 import { PageHero } from '@/components/PageHero';
+import { points as fmtPoints, egpValue as fmtEgpValue } from '@/lib/format/money';
 
 import { useEffect, useState } from 'react';
 import { api, money, ago, ApiClientError } from '@/lib/client';
@@ -158,7 +159,7 @@ export default function WalletClient() {
           <section id="redeem" className="panel-gold fx-rise relative overflow-hidden p-6 shadow-[0_0_50px_-20px_rgba(212,175,55,.5)]">
             <div className="pointer-events-none absolute -end-10 -top-10 h-40 w-40 rounded-full bg-gold-500/20 blur-3xl" />
             <p className="text-xs text-white/50">رصيد النقاط</p>
-            <p className="mt-1 font-display text-4xl font-black text-gold-300">{points.balance.toLocaleString()} ★</p>
+            <p className="mt-1 font-display text-4xl font-black text-gold-300">{fmtPoints(points.balance, 'ar')} ★</p>
             <div className="mt-4">
               <div className="flex items-center justify-between text-[11px] text-white/50">
                 <span>المستوى {points.level.level}</span>
@@ -185,8 +186,8 @@ export default function WalletClient() {
               {busy
                 ? 'جارٍ التحويل…'
                 : points.balance < points.minRedeemPoints
-                  ? `يحتاج ${(points.minRedeemPoints - points.balance).toLocaleString()} نقطة أكثر للتحويل`
-                  : `حوّل ${points.balance.toLocaleString()} نقطة إلى ${points.egpValue} جنيه`}
+                  ? `يحتاج ${fmtPoints(points.minRedeemPoints - points.balance, 'ar')} نقطة أكثر للتحويل`
+                  : `حوّل ${fmtPoints(points.balance, 'ar')} نقطة إلى ${fmtEgpValue(points.egpValue, 'ar')}`}
             </button>
             {redeemed && (
               <p className="mt-2 text-center text-[11px] text-emerald-300">{redeemed}</p>

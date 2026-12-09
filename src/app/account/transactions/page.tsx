@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { api, fmt } from '@/lib/client';
+import { api } from '@/lib/client';
+import { points as fmtPoints } from '@/lib/format/money';
 import { cn } from '@/lib/utils';
 
 type Entry = {
@@ -105,10 +106,10 @@ export default function TransactionsPage() {
                 { PLAY: 'Play', DEMO: 'Demo', REWARD: 'Reward', CASH: 'Cash' }[k]
               )}
             </p>
-            <p className="mt-1 text-lg font-black text-gold-300">{data ? fmt(data.balances[k]) : '—'}</p>
+            <p className="mt-1 text-lg font-black text-gold-300">{data ? fmtPoints(data.balances[k], lang) : '—'}</p>
             <p className={cn('mt-0.5 text-[10px]', (totals[k] ?? 0) >= 0 ? 'text-jade-400' : 'text-ruby-400')}>
               {(totals[k] ?? 0) >= 0 ? '+' : ''}
-              {fmt(totals[k] ?? 0)} {t('في هذه الصفحة', 'on this page')}
+              {fmtPoints(totals[k] ?? 0, lang)} {t('في هذه الصفحة', 'on this page')}
             </p>
           </div>
         ))}
@@ -168,9 +169,9 @@ export default function TransactionsPage() {
                 <div className="text-end">
                   <p className={cn('text-sm font-black', e.delta >= 0 ? 'text-jade-400' : 'text-ruby-400')}>
                     {e.delta >= 0 ? '+' : ''}
-                    {fmt(e.delta)}
+                    {fmtPoints(e.delta, lang)}
                   </p>
-                  <p className="text-[10px] text-white/30">{fmt(e.balanceAfter)}</p>
+                  <p className="text-[10px] text-white/30">{fmtPoints(e.balanceAfter, lang)}</p>
                 </div>
               </li>
             ))}

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { points as fmtPoints } from '@/lib/format/money';
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { getCurrentUser } from '@/lib/auth';
@@ -82,7 +83,7 @@ export default async function AccountPage() {
         <div className="relative mt-5">
           <div className="flex justify-between text-[11px] text-white/45">
             <span>
-              {fmt(me.pointsBalance)} ★ {lang === 'ar' ? 'نقطة' : 'pts'}
+              {fmtPoints(me.pointsBalance, lang)} ★ {lang === 'ar' ? 'نقطة' : 'pts'}
             </span>
             <span>
               {vip.isMax
@@ -108,7 +109,7 @@ export default async function AccountPage() {
           <div key={kind} className="fx-card">
             <p className="text-[10px] uppercase tracking-widest text-white/40">{label}</p>
             <p className="mt-1 font-display text-2xl font-black text-gold-300">
-              {fmt(balances[kind])} <span className="text-sm text-white/35">{sym}</span>
+              {fmtPoints(balances[kind], lang)} <span className="text-sm text-white/35">{sym}</span>
             </p>
             {kind === 'CASH' && (
               <p className="mt-1 text-[10px] text-white/30">{lang === 'ar' ? 'السحب معطّل (وضع تجريبي)' : 'Withdrawals disabled (sandbox mode)'}</p>

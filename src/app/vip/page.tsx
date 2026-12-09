@@ -14,8 +14,8 @@ export const metadata = {
     'ستة مستويات VIP على FORTRESS — من 1,000 نقطة لحد 21,000 نقطة. كل مستوى بيفتح مزايا حقيقية ومضاعف نقاط أعلى.'
 };
 
-function nfmt(n: number): string {
-  return new Intl.NumberFormat('en-US').format(n);
+function nfmt(n: number, lang: 'ar' | 'en'): string {
+  return new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-US').format(Math.trunc(n));
 }
 
 export default async function VipPage() {
@@ -66,7 +66,7 @@ export default async function VipPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="muted text-xs">{isAr ? 'رصيدك الحالي' : 'Your balance'}</p>
-              <p className="gold-text text-2xl font-black">{nfmt(balance)}</p>
+              <p className="gold-text text-2xl font-black">{nfmt(balance, lang)}</p>
             </div>
             <div className="text-end">
               <p className="muted text-xs">{isAr ? 'مستواك' : 'Your level'}</p>
@@ -87,8 +87,8 @@ export default async function VipPage() {
                 ? 'وصلت لأعلى مستوى — VIP 6 🔥'
                 : 'You reached the top — VIP 6 🔥'
               : isAr
-                ? `فاضل ${nfmt(progress.remaining)} نقطة لمستوى ${progress.nextTier?.name}`
-                : `${nfmt(progress.remaining)} points to ${progress.nextTier?.nameEn}`}
+                ? `فاضل ${nfmt(progress.remaining, lang)} نقطة لمستوى ${progress.nextTier?.name}`
+                : `${nfmt(progress.remaining, lang)} points to ${progress.nextTier?.nameEn}`}
           </p>
         </section>
       )}
@@ -124,7 +124,7 @@ export default async function VipPage() {
 
               <div className="mt-4 rounded-xl bg-white/[0.04] px-3 py-2.5">
                 <p className="muted text-[11px]">{isAr ? 'يبدأ من' : 'Starts at'}</p>
-                <p className="text-xl font-black text-white">{nfmt(tier.threshold)}</p>
+                <p className="text-xl font-black text-white">{nfmt(tier.threshold, lang)}</p>
                 <p className="muted text-[11px]">{isAr ? 'نقطة' : 'points'}</p>
               </div>
 

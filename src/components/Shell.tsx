@@ -13,6 +13,7 @@ import { NotificationDrawer } from './v4/NotificationDrawer';
 import { api, fmt } from '@/lib/client';
 import { cn } from '@/lib/utils';
 import { isArabicOnlySurface } from '@/lib/i18n/arabic-surfaces';
+import { points as fmtPoints } from '@/lib/format/money';
 import type { Lang } from '@/lib/i18n';
 import { LEADERBOARD_ENABLED, SPORTS_ENABLED, COMMUNITY_NAV_ENABLED } from '@/lib/feature-flags';
 
@@ -381,7 +382,7 @@ function SiteShell({ cookieLang, children }: { cookieLang: Lang; children: React
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[12.5px] font-semibold text-white">{displayName}</span>
                   <span className="v4-num block truncate text-[10.5px] text-gold-300">
-                    {fmt(me.pointsBalance)} ★ {t.points}
+                    {fmtPoints(me.pointsBalance, lang)} ★ {t.points}
                   </span>
                 </span>
               </Link>
@@ -507,7 +508,7 @@ function SiteShell({ cookieLang, children }: { cookieLang: Lang; children: React
                       aria-expanded={menu}
                     >
                       <Avatar src={me.profile?.avatarUrl} name={displayName} size={28} />
-                      <span className="v4-num hidden text-[11px] font-bold text-gold-200 sm:block">{fmt(me.pointsBalance)} ★</span>
+                      <span className="v4-num hidden text-[11px] font-bold text-gold-200 sm:block">{fmtPoints(me.pointsBalance, lang)} ★</span>
                     </button>
                     {menu && (
                       <div className="absolute end-0 mt-2 w-64 animate-fade-up overflow-hidden rounded-2xl border border-gold-500/25 bg-ink-900/95 shadow-card backdrop-blur-xl">
@@ -515,7 +516,7 @@ function SiteShell({ cookieLang, children }: { cookieLang: Lang; children: React
                           <p className="truncate text-sm font-semibold text-white">{displayName}</p>
                           <p className="truncate text-xs text-white/40">@{me.username}</p>
                           <p className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-gold-500/12 px-2 py-0.5 text-[10px] font-bold text-gold-300">
-                            {fmt(me.pointsBalance)} ★ {t.points}
+                            {fmtPoints(me.pointsBalance, lang)} ★ {t.points}
                           </p>
                         </div>
                         <div className="max-h-[62vh] overflow-y-auto py-1">
