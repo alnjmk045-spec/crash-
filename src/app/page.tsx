@@ -292,7 +292,7 @@ export default async function HomePage() {
           <SponsoredAd />
           {settings?.adsEnabled && <AdSlot placement="BANNER" />}
           <AdSenseUnit format="rectangle" />
-          <AdsterraNativeBanner className="mt-4" />
+          <AdsterraNativeBanner lang={lang} className="mt-4" />
 
           <div className="luxe-flat p-5">
             <h3 className="font-display text-base font-bold text-white">{c.rewardsTitle}</h3>

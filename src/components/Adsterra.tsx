@@ -13,6 +13,7 @@ import {
   ADSTERRA_SOCIALBAR_SRC,
   ADSTERRA_NATIVE_SRC
 } from '@/lib/adsterra';
+import type { Lang } from '@/lib/i18n';
 
 /**
  * Adsterra ad units.
@@ -74,13 +75,17 @@ export function buildNativeSrcDoc(src: string, id: string): string {
 
 export function AdsterraNativeBanner({
   className = '',
-  label = 'إعلان',
+  lang = 'ar',
+  label,
   minHeight = 250
 }: {
   className?: string;
+  /** Screen language from the language cookie; it only picks the word on the label. */
+  lang?: Lang;
   label?: string;
   minHeight?: number;
 }) {
+  const adLabel = label ?? (lang === 'en' ? 'Ad' : 'إعلان');
   const frame = useRef<HTMLIFrameElement | null>(null);
   const [filled, setFilled] = useState(false);
   const ready = nativeBannerReady();
@@ -100,8 +105,8 @@ export function AdsterraNativeBanner({
 
   return (
     <div className={`w-full ${className}`}>
-      {label && filled ? (
-        <div className="mb-1 text-[10px] uppercase tracking-widest text-white/30">{label}</div>
+      {adLabel && filled ? (
+        <div className="mb-1 text-[10px] uppercase tracking-widest text-white/30">{adLabel}</div>
       ) : null}
       <div
         className={filled ? 'overflow-hidden rounded-xl border border-white/[0.06] bg-ink-900/40' : 'overflow-hidden'}
@@ -109,7 +114,7 @@ export function AdsterraNativeBanner({
       >
         <iframe
           ref={frame}
-          title="إعلان"
+          title={adLabel}
           loading="lazy"
           referrerPolicy="no-referrer"
           sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
@@ -126,12 +131,15 @@ export function AdsterraNativeBanner({
  * new tab and is marked as a sponsored link.
  */
 export function AdsterraSmartlink({
-  children = 'اكتشف عروضًا أخرى',
+  children,
+  lang = 'ar',
   className = 'btn-ghost w-full'
 }: {
   children?: React.ReactNode;
+  lang?: Lang;
   className?: string;
 }) {
+  const text = children ?? (lang === 'en' ? 'See more offers' : 'اكتشف عروضًا أخرى');
   if (!smartlinkReady()) return null;
   return (
     <a
@@ -140,7 +148,7 @@ export function AdsterraSmartlink({
       rel="nofollow sponsored noopener noreferrer"
       className={className}
     >
-      {children}
+      {text}
     </a>
   );
 }

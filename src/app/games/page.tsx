@@ -102,12 +102,12 @@ export default async function GamesPage() {
       </header>
 
       {/* How long they have actually played today, from real sessions. */}
-      <PlayBudget />
+      <PlayBudget lang={lang} />
 
       <section className="mx-auto max-w-md">
         <AdSlot placement="GAME" />
-        <AdSenseUnit format="horizontal" className="mt-4" />
-        <AdsterraNativeBanner className="mt-4" />
+        <AdSenseUnit format="horizontal" lang={lang} className="mt-4" />
+        <AdsterraNativeBanner lang={lang} className="mt-4" />
       </section>
 
       <section>

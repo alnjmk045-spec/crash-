@@ -10,6 +10,11 @@
  *
  * /club, /clubs and the casino are deliberately absent: they are out of bounds
  * until the owner says otherwise.
+ *
+ * /games is absent too: it reads the language cookie and writes every line of
+ * its own copy in both languages, so its chrome has to follow the cookie as
+ * well. Its sub-pages (/games/history and the rest) still render Arabic only,
+ * so they stay on the list.
  */
 export const ARABIC_ONLY_ROUTES: string[] = [
   '/admin',
@@ -107,7 +112,6 @@ export const ARABIC_ONLY_ROUTES: string[] = [
   '/earn',
   '/faq',
   '/forgot-password',
-  '/games',
   '/games/challenges',
   '/games/favorites',
   '/games/history',

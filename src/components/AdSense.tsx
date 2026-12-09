@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { Lang } from '@/lib/i18n';
 
 /**
  * Google AdSense integration.
@@ -53,6 +54,8 @@ type AdSenseUnitProps = {
   responsive?: boolean;
   /** Label shown above the unit; set to '' to hide it. */
   label?: string;
+  /** Screen language from the language cookie; it only picks the default label word. */
+  lang?: Lang;
   className?: string;
   /** In-feed units need the layout key + a bit of extra markup. */
   inFeed?: boolean;
@@ -67,11 +70,13 @@ export function AdSenseUnit({
   slot,
   format = 'auto',
   responsive = true,
-  label = 'إعلان',
+  label,
+  lang = 'ar',
   className = '',
   inFeed = false,
   style
 }: AdSenseUnitProps) {
+  const adLabel = label ?? (lang === 'en' ? 'Ad' : 'إعلان');
   const resolvedSlot = (slot || ADSENSE_DEFAULT_SLOT).trim();
   const ready = adsenseReady() && adsenseAllowed() && /^\d{6,20}$/.test(resolvedSlot);
   const pushed = useRef(false);
@@ -106,8 +111,8 @@ export function AdSenseUnit({
 
   return (
     <div className={`w-full ${className}`} hidden={unfilled} style={unfilled ? { display: 'none' } : undefined}>
-      {label && status === 'filled' ? (
-        <div className="mb-1 text-[10px] uppercase tracking-widest text-white/30">{label}</div>
+      {adLabel && status === 'filled' ? (
+        <div className="mb-1 text-[10px] uppercase tracking-widest text-white/30">{adLabel}</div>
       ) : null}
       <ins
         ref={insRef}

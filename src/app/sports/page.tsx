@@ -40,7 +40,7 @@ export default async function SportsPage() {
     <>
       <SportsClient lang={lang} />
       <div className="container-fx pb-8">
-        <AdsterraNativeBanner />
+        <AdsterraNativeBanner lang={lang} />
       </div>
     </>
   );
