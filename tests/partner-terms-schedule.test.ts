@@ -5,16 +5,41 @@ const at = (iso: string) => new Date(iso);
 
 describe('when a terms change starts to apply', () => {
   it('is the first day of the following month, never the month already running', () => {
-    expect(nextMonthStart(at('2026-12-08T10:00:00')).toISOString()).toBe(at('2027-01-01T00:00:00').toISOString());
-    expect(nextMonthStart(at('2026-12-31T23:59:00')).toISOString()).toBe(at('2027-01-01T00:00:00').toISOString());
-    expect(nextMonthStart(at('2027-01-01T00:00:00')).toISOString()).toBe(at('2027-02-01T00:00:00').toISOString());
+    // Cairo is UTC+2 in winter, so midnight on 1 January is 22:00 UTC on 31 December.
+    expect(nextMonthStart(at('2026-12-08T10:00:00Z')).toISOString()).toBe('2026-12-31T22:00:00.000Z');
+    // 21:59 UTC on 31 December is 23:59 in Cairo: still December, so January is next.
+    expect(nextMonthStart(at('2026-12-31T21:59:00Z')).toISOString()).toBe('2026-12-31T22:00:00.000Z');
+    // 23:30 UTC on 31 December is already 01:30 on 1 January in Cairo, so the next month is February.
+    expect(nextMonthStart(at('2026-12-31T23:30:00Z')).toISOString()).toBe('2027-01-31T22:00:00.000Z');
   });
 
-  it('starts the month at midnight on the first', () => {
-    const start = monthStart(at('2026-12-08T10:00:00'));
-    expect(start.getDate()).toBe(1);
-    expect(start.getHours()).toBe(0);
-    expect(start.getMonth()).toBe(11);
+  it('starts the month at Cairo midnight on the first, every month of the year', () => {
+    const fmt = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Africa/Cairo',
+      hourCycle: 'h23',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+    for (let m = 1; m <= 12; m++) {
+      const start = monthStart(new Date(Date.UTC(2027, m - 1, 15, 12)));
+      const parts = fmt.formatToParts(start);
+      const get = (t: string) => parts.find((p) => p.type === t)?.value;
+      expect([get('month'), get('day'), get('hour'), get('minute')]).toEqual([
+        String(m).padStart(2, '0'),
+        '01',
+        '00',
+        '00'
+      ]);
+    }
+  });
+
+  it('hands accrual a stamp that turns over at Cairo midnight', () => {
+    const stamp = nextMonthStart(at('2026-12-08T10:00:00Z'));
+    const rows = [{ effectiveFrom: stamp, ratesBps: [1200], monthlyCapPoints: 80_000 }];
+    expect(versionInForce(rows, at('2026-12-31T21:59:59Z'))).toBeNull();
+    expect(versionInForce(rows, at('2026-12-31T22:00:00Z'))?.monthlyCapPoints).toBe(80_000);
   });
 });
 

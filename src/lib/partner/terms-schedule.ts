@@ -10,22 +10,72 @@
 export type TermsRow = { ratesBps: number[]; monthlyCapPoints: number | null; effectiveFrom: Date };
 export type ResolvedTerms = { rates: number[]; monthlyCap: number };
 
-/** Midnight at the start of the month `at` falls in, in the server's local time. */
-export function monthStart(at: Date): Date {
-  const d = new Date(at);
-  d.setDate(1);
-  d.setHours(0, 0, 0, 0);
-  return d;
+/**
+ * The clock the platform's months turn over on. Egypt is the market, so a month
+ * ends at midnight in Cairo and not two hours into the next day in UTC. This is
+ * the single constant to change if that ever stops being true.
+ */
+export const TERMS_TIMEZONE = 'Africa/Cairo';
+
+/** The wall clock in `timeZone` at `at`, to the second. */
+function zoneParts(at: Date, timeZone: string) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hour12: false,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit'
+  }).formatToParts(at);
+  const get = (type: string) => Number(parts.find((part) => part.type === type)?.value);
+  return {
+    year: get('year'),
+    month: get('month'),
+    day: get('day'),
+    hour: get('hour') % 24,
+    minute: get('minute'),
+    second: get('second')
+  };
+}
+
+/** How far ahead of UTC `timeZone` is at `at`, in milliseconds. */
+function offsetMs(at: Date, timeZone: string): number {
+  const p = zoneParts(at, timeZone);
+  const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+  return asUtc - Math.floor(at.getTime() / 1000) * 1000;
 }
 
 /**
- * The first instant of the month after `at`. This is what a change written
- * today is stamped with: it cannot touch the month already running.
+ * The instant the wall clock in `timeZone` reads midnight on the first of
+ * `month`. The offset is read twice because a zone can change it on the day the
+ * month starts.
+ */
+function zonedMonthStart(year: number, month: number, timeZone: string): Date {
+  const guess = Date.UTC(year, month - 1, 1, 0, 0, 0);
+  let instant = guess - offsetMs(new Date(guess), timeZone);
+  const settled = guess - offsetMs(new Date(instant), timeZone);
+  if (settled !== instant) instant = settled;
+  return new Date(instant);
+}
+
+/** Midnight at the start of the month `at` falls in, on the platform's clock. */
+export function monthStart(at: Date): Date {
+  const p = zoneParts(at, TERMS_TIMEZONE);
+  return zonedMonthStart(p.year, p.month, TERMS_TIMEZONE);
+}
+
+/**
+ * The first instant of the month after `at`, on the platform's clock. This is
+ * what a change written today is stamped with: it cannot touch the month
+ * already running.
  */
 export function nextMonthStart(at: Date): Date {
-  const d = monthStart(at);
-  d.setMonth(d.getMonth() + 1);
-  return d;
+  const p = zoneParts(at, TERMS_TIMEZONE);
+  const year = p.month === 12 ? p.year + 1 : p.year;
+  const month = p.month === 12 ? 1 : p.month + 1;
+  return zonedMonthStart(year, month, TERMS_TIMEZONE);
 }
 
 /** The newest row that was already in force at `at`, or null. */
