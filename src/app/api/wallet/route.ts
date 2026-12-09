@@ -29,7 +29,8 @@ export async function GET(req: Request) {
       dailyDemo: { amount: DAILY_DEMO_GRANT, cap: MAX_DEMO_BALANCE },
       cashEnabled: false,
       payoutsEnabled: Boolean(settings.payoutsEnabled) && false,
-      note: 'المحفظة النقدية والسحب معطّلان حتى تفعيل وضع التشغيل الحقيقي من بيئة الإنتاج.'
+      note: 'المحفظة النقدية والسحب معطّلان حتى تفعيل وضع التشغيل الحقيقي من بيئة الإنتاج.',
+      noteEn: 'The cash balance and withdrawals are disabled until live mode is enabled in production.'
     });
   } catch (e) {
     return handleError(e);

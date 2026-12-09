@@ -14,6 +14,7 @@ type WalletPayload = {
   balances: Balances;
   dailyDemo: { amount: number; cap: number };
   note: string;
+  noteEn: string;
 };
 
 type PointsPayload = {
@@ -102,7 +103,7 @@ const TXT = {
     reward: 'Reward points',
     cash: 'Cash balance',
     playNote: 'Points used inside games and activities.',
-    demoNote: 'Free demo credit — not withdrawable.',
+    demoNote: 'Free demo credit, not withdrawable.',
     rewardNote: 'Reward points convertible to value.',
     daily: 'Daily reward',
     dailySub: 'Collect free demo credit every 24 hours.',
@@ -466,7 +467,7 @@ export default function RewardsPage() {
       </div>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-panel px-5 py-4">
-        <p className="text-xs text-white/40">{wallet?.note}</p>
+        <p className="text-xs text-white/40">{wallet ? (lang === 'ar' ? wallet.note : wallet.noteEn) : ''}</p>
         <Link href="/account/transactions" className="text-xs font-medium text-gold hover:underline">
           {t.allHistory}
         </Link>
