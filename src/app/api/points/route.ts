@@ -48,7 +48,7 @@ export async function GET() {
       pointsPerEgp: POINTS_PER_EGP,
       minRedeemPoints: MIN_REDEEM_POINTS,
       disclaimer: `كل ${POINTS_PER_EGP} نقطة = 1.00 ج.م · الحد الأدنى للتحويل ${MIN_REDEEM_POINTS.toLocaleString('en-US')} نقطة (${pointsToEgp(MIN_REDEEM_POINTS).toFixed(2)} ج.م)`,
-      disclaimerEn: `Every ${POINTS_PER_EGP} points = 1.00 ج.م · Minimum conversion ${MIN_REDEEM_POINTS.toLocaleString('en-US')} points (${pointsToEgp(MIN_REDEEM_POINTS).toFixed(2)} ج.م)`
+      disclaimerEn: `Every ${POINTS_PER_EGP} points = EGP 1.00 · Minimum conversion ${MIN_REDEEM_POINTS.toLocaleString('en-US')} points (EGP ${pointsToEgp(MIN_REDEEM_POINTS).toFixed(2)})`
     });
   } catch (e) {
     return handleError(e);
