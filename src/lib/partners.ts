@@ -480,12 +480,28 @@ export async function accrueCommissions(input: { hours?: number; limit?: number 
     }
   }
 
-  if (rows.length === 0) return { scanned: earnings.length, written: 0, skipped, voided: voidedCount, held: 0 };
+  if (rows.length === 0) return { scanned: earnings.length, written: 0, skipped, voided: 0, held: 0 };
+
+  // The returned totals say how many rows this run actually wrote, because the
+  // desk shows them as such. A re-scan sees the same earnings again and would
+  // otherwise count rows that were already there, so the existing keys are
+  // dropped before counting and before writing.
+  const keys = rows.map((r) => r.dedupeKey).filter((k): k is string => typeof k === 'string');
+  const existing =
+    keys.length > 0
+      ? await prisma.commissionEntry
+          .findMany({ where: { dedupeKey: { in: keys } }, select: { dedupeKey: true } })
+          .catch(() => [] as { dedupeKey: string }[])
+      : [];
+  const alreadyWritten = new Set(existing.map((r) => r.dedupeKey));
+  const fresh = rows.filter((r) => typeof r.dedupeKey === 'string' && !alreadyWritten.has(r.dedupeKey));
+  voidedCount = fresh.filter((r) => r.status === 'REVERSED').length;
+  if (fresh.length === 0) return { scanned: earnings.length, written: 0, skipped, voided: 0, held: 0 };
 
   // Hold anything the fraud lab is currently flagging. The row is written but
   // cannot be approved until the desk clears it.
   if (burstUserIds.size > 0 || sharedIps.size > 0) {
-    const partnerIds = Array.from(new Set(rows.map((r) => r.partnerId)));
+    const partnerIds = Array.from(new Set(fresh.map((r) => r.partnerId)));
     const holders = await prisma.partner.findMany({
       where: { id: { in: partnerIds } },
       select: { id: true, userId: true }
@@ -508,7 +524,7 @@ export async function accrueCommissions(input: { hours?: number; limit?: number 
       if (ip && sharedIps.has(ip)) holdByPartner.set(holder.id, `شبكة مشتركة: ${ip}`);
     }
     const now = new Date();
-    for (const row of rows) {
+    for (const row of fresh) {
       if (row.status === 'REVERSED') continue;
       const reason = holdByPartner.get(row.partnerId);
       if (reason) {
@@ -519,7 +535,7 @@ export async function accrueCommissions(input: { hours?: number; limit?: number 
     }
   }
 
-  const created = await prisma.commissionEntry.createMany({ data: rows, skipDuplicates: true });
+  const created = await prisma.commissionEntry.createMany({ data: fresh, skipDuplicates: true });
   return { scanned: earnings.length, written: created.count, skipped, voided: voidedCount, held: heldCount };
 }
 
