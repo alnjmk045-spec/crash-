@@ -1363,6 +1363,23 @@ h1, h2, h3, .font-display {
     background: radial-gradient(60% 120% at 85% -10%, rgba(240, 205, 92, 0.16), transparent 62%);
     box-shadow: none;
     border: 0;
+    /* One card, not two: the hero fills the band edge to edge, so its corners
+       take the band's radius. A larger radius here paints a second rounded
+       frame inside the band and the two curves cross at the corners. */
+    border-radius: inherit;
+  }
+  /* The kicker pill is one line or it is not a pill: it never wraps, and on a
+     phone it tightens so the whole line fits inside the hero. */
+  .casino-lobby-bg .fx-kicker {
+    white-space: nowrap;
+    max-width: 100%;
+  }
+  @media (max-width: 460px) {
+    .casino-lobby-bg .fx-kicker {
+      font-size: 10px;
+      letter-spacing: 0;
+      padding-inline: 10px;
+    }
   }
 
   @media (min-width: 768px) {
