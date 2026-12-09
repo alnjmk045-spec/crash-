@@ -1357,8 +1357,6 @@ h1, h2, h3, .font-display {
       display: none;
     }
   }
-  /* The hero paints an opaque base; inside the lobby band it has to let the
-     hall through. Keep only the warm glow that sits behind the title. */
   /* v4.css paints the hero with !important, so every override here has to
      match it or the band ends up with a second panel inside it: the hero's own
      gradient, its gold drop shadow and a 30px radius over the band's 22px one,
