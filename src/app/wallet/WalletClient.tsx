@@ -163,7 +163,7 @@ export default function WalletClient() {
             <div className="mt-4">
               <div className="flex items-center justify-between text-[11px] text-white/50">
                 <span>المستوى {points.level.level}</span>
-                <span>{points.level.remaining} نقطة للمستوى التالي</span>
+                <span>{fmtPoints(points.level.remaining, 'ar')} نقطة للمستوى التالي</span>
               </div>
               <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/10">
                 <div className="h-full bg-gold-sheen transition-all" style={{ width: `${pct}%` }} />
@@ -174,7 +174,7 @@ export default function WalletClient() {
               {points.egpValue >= 1 && (
                 <>
                   {' '}
-                  رصيدك الحالي = {points.egpValue.toLocaleString('ar-EG-u-nu-latn')} جنيه.
+                  رصيدك الحالي = {fmtEgpValue(points.egpValue, 'ar')}.
                 </>
               )}
             </p>
@@ -257,9 +257,9 @@ export default function WalletClient() {
                   </div>
                   <div className="text-end">
                     <p className={cn('text-sm font-bold', l.amount >= 0 ? 'text-gold-300' : 'text-red-300')}>
-                      {l.amount >= 0 ? '+' : ''}{l.amount}
+                      {l.amount >= 0 ? '+' : '-'}{fmtPoints(Math.abs(l.amount), 'ar')}
                     </p>
-                    <p className="text-[10px] text-white/30">الرصيد {l.balanceAfter}</p>
+                    <p className="text-[10px] text-white/30">الرصيد {fmtPoints(l.balanceAfter, 'ar')}</p>
                   </div>
                 </div>
               ))}

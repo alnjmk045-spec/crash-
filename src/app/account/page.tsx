@@ -88,7 +88,7 @@ export default async function AccountPage() {
             <span>
               {vip.isMax
                 ? lang === 'ar' ? 'أعلى مستوى' : 'Max level'
-                : `${vip.remaining} ★ → ${lang === 'ar' ? vip.nextTier?.name : vip.nextTier?.nameEn}`}
+                : `${fmtPoints(vip.remaining, lang)} ★ → ${lang === 'ar' ? vip.nextTier?.name : vip.nextTier?.nameEn}`}
             </span>
           </div>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
