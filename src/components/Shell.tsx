@@ -12,6 +12,7 @@ import { CommandPalette, type PaletteItem } from './v4/CommandPalette';
 import { NotificationDrawer } from './v4/NotificationDrawer';
 import { api, fmt } from '@/lib/client';
 import { cn } from '@/lib/utils';
+import { isArabicOnlySurface } from '@/lib/i18n/arabic-surfaces';
 import type { Lang } from '@/lib/i18n';
 import { LEADERBOARD_ENABLED, SPORTS_ENABLED, COMMUNITY_NAV_ENABLED } from '@/lib/feature-flags';
 
@@ -95,6 +96,8 @@ export function Shell({ lang, children }: { lang: Lang; children: React.ReactNod
 
 function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }) {
   const pathname = usePathname();
+  /// A page that is Arabic-only declares it, so an English shell cannot flip its text.
+  const arabicSurface = isArabicOnlySurface(pathname);
   const router = useRouter();
   const [me, setMe] = useState<Me['user']>(null);
   const [ready, setReady] = useState(false);
@@ -538,7 +541,11 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
                 push={Boolean(me.channels?.push)}
               />
             )}
-            {children}
+            {/* A page that renders Arabic declares it here, so an English shell
+                cannot force its headings into a left-to-right layout. */}
+            <div lang={arabicSurface ? 'ar' : undefined} dir={arabicSurface ? 'rtl' : undefined}>
+              {children}
+            </div>
           </main>
 
           <Footer lang={lang} compact={APP_SCREEN_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/'))} />

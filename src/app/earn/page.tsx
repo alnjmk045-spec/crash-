@@ -40,7 +40,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
 
 export default function EarnPage() {
   return (
-    <div lang="ar" dir="rtl" className="mx-auto max-w-3xl space-y-7 py-6">
+    <div className="mx-auto max-w-3xl space-y-7 py-6">
       <header>
         <p className="eyebrow">اكسب</p>
         <h1 className="display-lg mt-2 !text-2xl">اكسب نقاط ومكافآت</h1>
