@@ -111,15 +111,12 @@ export default async function AccountPage() {
             <p className="mt-1 font-display text-2xl font-black text-gold-300">
               {fmtPoints(balances[kind], lang)} <span className="text-sm text-white/35">{sym}</span>
             </p>
-            {kind === 'CASH' && (
-              <p className="mt-1 text-[10px] text-white/30">{lang === 'ar' ? 'السحب معطّل (وضع تجريبي)' : 'Withdrawals disabled (sandbox mode)'}</p>
-            )}
           </div>
         ))}
       </section>
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {SECTIONS.map((s) => (
+        {SECTIONS.filter((s) => s.href !== '/account/delete').map((s) => (
           <Link
             key={s.href}
             href={s.href}
@@ -137,6 +134,25 @@ export default async function AccountPage() {
           </Link>
         ))}
         <LogoutButton label={lang === 'ar' ? 'تسجيل الخروج' : 'Sign out'} />
+      </section>
+
+      <section className="mt-4 border-t border-white/10 pt-4">
+        <p className="mb-2 px-1 text-[10px] uppercase tracking-widest text-white/30">
+          {lang === 'ar' ? 'إجراءات على الحساب' : 'Account actions'}
+        </p>
+        {SECTIONS.filter((s) => s.href === '/account/delete').map((s) => (
+          <Link key={s.href} href={s.href} className="fx-card group flex items-center gap-3 !py-3.5">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-red-500/10 text-red-300">
+              <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                <path d={s.icon} />
+              </svg>
+            </span>
+            <span className="flex-1 text-sm font-semibold text-red-200/80 group-hover:text-red-200">{lang === 'ar' ? s.ar : s.en}</span>
+            <span className="text-white/25 transition group-hover:text-red-300" aria-hidden>
+              →
+            </span>
+          </Link>
+        ))}
       </section>
     </div>
   );

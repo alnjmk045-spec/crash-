@@ -47,7 +47,6 @@ const TXT = {
     playNote: 'نقاط تُستخدم داخل الألعاب والأنشطة.',
     demoNote: 'رصيد تجريبي مجاني — غير قابل للسحب.',
     rewardNote: 'نقاط المكافآت القابلة للتحويل.',
-    cashNote: 'السحب معطّل حتى تفعيل وضع التشغيل الحقيقي.',
     daily: 'المكافأة اليومية',
     dailySub: 'احصل على رصيد تجريبي مجاني كل 24 ساعة.',
     claim: 'استلم المكافأة',
@@ -105,7 +104,6 @@ const TXT = {
     playNote: 'Points used inside games and activities.',
     demoNote: 'Free demo credit — not withdrawable.',
     rewardNote: 'Reward points convertible to value.',
-    cashNote: 'Withdrawals disabled until live mode is enabled.',
     daily: 'Daily reward',
     dailySub: 'Collect free demo credit every 24 hours.',
     claim: 'Claim reward',
@@ -270,7 +268,7 @@ export default function RewardsPage() {
     { key: 'PLAY', label: t.play, value: b.PLAY, note: t.playNote, icon: '★', accent: 'text-gold' },
     { key: 'DEMO', label: t.demo, value: b.DEMO, note: t.demoNote, icon: '◈', accent: 'text-sky-300' },
     { key: 'REWARD', label: t.reward, value: b.REWARD, note: t.rewardNote, icon: '✦', accent: 'text-emerald-300' },
-    { key: 'CASH', label: t.cash, value: b.CASH, note: t.cashNote, icon: '¤', accent: 'text-white/60' }
+    { key: 'CASH', label: t.cash, value: b.CASH, icon: '¤', accent: 'text-white/60' }
   ];
 
   return (

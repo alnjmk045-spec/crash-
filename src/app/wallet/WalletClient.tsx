@@ -276,7 +276,7 @@ export default function WalletClient() {
                 <section className="panel p-4">
                   <p className="text-sm font-bold text-amber-300">أرباحك مسجّلة بأكثر من عملة ({earningsCurrencies.join(' / ')})</p>
                   <p className="mt-1 text-[11px] leading-relaxed text-white/55">
-                    مش بنعرض أرقام مجمّعة هنا لأن جمع مبالغ بعملات مختلفة يطلع رقم غلط. كل قيد في «سجل الأرباح» تحت معروض بعملته، وطلب السحب متوقف لحد ما فريق الدفع يراجع الحساب.
+                    مش بنعرض أرقام مجمّعة هنا لأن جمع مبالغ بعملات مختلفة يطلع رقم غلط. كل قيد في «سجل الأرباح» تحت معروض بعملته.
                   </p>
                 </section>
               ) : (
@@ -300,7 +300,7 @@ export default function WalletClient() {
               <section className="panel p-5">
                 <h2 className="font-display text-base font-bold text-white">طلب سحب</h2>
                 <p className="mt-1 text-[11px] leading-relaxed text-white/45">
-                  اكتب المبلغ واختار طريقة الاستلام، وفريق الدفع يحوّلك خلال ٢٤–٤٨ ساعة.
+                  السحب متوقف لحد ما وضع التشغيل الحقيقي يتفعّل. التحويل من النقاط لرصيد الأرباح هو اللي شغّال دلوقتي.
                 </p>
                 <p className="mt-2 text-xs text-white/60">
                   المتاح للسحب الآن:{' '}
