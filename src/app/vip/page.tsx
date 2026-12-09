@@ -130,11 +130,11 @@ export default async function VipPage() {
 
               <ul className="mt-3 space-y-2">
                 {tier.perks.map((perk) => (
-                  <li key={perk.label} className="flex gap-2 text-xs">
+                  <li key={isAr ? perk.label : perk.labelEn} className="flex gap-2 text-xs">
                     <span className="mt-0.5 text-gold-400">✓</span>
                     <span>
-                      <span className="font-semibold text-white/90">{perk.label}</span>
-                      <span className="muted block text-[11px] leading-relaxed">{perk.detail}</span>
+                      <span className="font-semibold text-white/90">{isAr ? perk.label : perk.labelEn}</span>
+                      <span className="muted block text-[11px] leading-relaxed">{isAr ? perk.detail : perk.detailEn}</span>
                     </span>
                   </li>
                 ))}

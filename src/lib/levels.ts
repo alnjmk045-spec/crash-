@@ -12,10 +12,14 @@
 export type VipLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
 export type VipPerk = {
-  /** Short label shown on cards. */
+  /** Short label shown on cards (Arabic, the source). */
   label: string;
-  /** One-line explanation. */
+  /** One-line explanation (Arabic, the source). */
   detail: string;
+  /** English label, same fact. */
+  labelEn: string;
+  /** English explanation, same fact. */
+  detailEn: string;
 };
 
 export type VipTier = {
@@ -46,9 +50,9 @@ export const VIP_TIERS: VipTier[] = [
     icon: '🥉',
     multiplier: 1.1,
     perks: [
-      { label: 'بدون إعلانات', detail: 'تصفح المنصة بالكامل من غير أي إعلان.' },
-      { label: 'شارة VIP', detail: 'شارة برونزية جنب اسمك في كل مكان.' },
-      { label: 'مضاعف نقاط ×1.1', detail: 'كل نقطة تكسبها بتزيد 10%.' }
+      { label: 'بدون إعلانات', detail: 'تصفح المنصة بالكامل من غير أي إعلان.', labelEn: 'No ads', detailEn: 'Browse the whole platform without a single ad.' },
+      { label: 'شارة VIP', detail: 'شارة برونزية جنب اسمك في كل مكان.', labelEn: 'VIP badge', detailEn: 'A bronze badge next to your name everywhere.' },
+      { label: 'مضاعف نقاط ×1.1', detail: 'كل نقطة تكسبها بتزيد 10%.', labelEn: 'Points multiplier ×1.1', detailEn: 'Every point you earn is 10% higher.' }
     ]
   },
   {
@@ -60,9 +64,9 @@ export const VIP_TIERS: VipTier[] = [
     icon: '🥈',
     multiplier: 1.25,
     perks: [
-      { label: 'تحليلات أساسية', detail: 'مشاهدات، تفاعل، وأفضل أوقات النشر.' },
-      { label: 'مضاعف نقاط ×1.25', detail: 'زيادة 25% على كل نقاط.' },
-      { label: 'أولوية في الطابور', detail: 'فيديوهاتك بتترفع أسرع.' }
+      { label: 'تحليلات أساسية', detail: 'مشاهدات، تفاعل، وأفضل أوقات النشر.', labelEn: 'Basic analytics', detailEn: 'Views, engagement, and the best times to post.' },
+      { label: 'مضاعف نقاط ×1.25', detail: 'زيادة 25% على كل نقاط.', labelEn: 'Points multiplier ×1.25', detailEn: '25% more on every point.' },
+      { label: 'أولوية في الطابور', detail: 'فيديوهاتك بتترفع أسرع.', labelEn: 'Priority queue', detailEn: 'Your videos upload faster.' }
     ]
   },
   {
@@ -74,9 +78,9 @@ export const VIP_TIERS: VipTier[] = [
     icon: '🥇',
     multiplier: 1.4,
     perks: [
-      { label: 'تحليلات متقدمة', detail: 'مصادر المشاهدة ونسب الاستمرار.' },
-      { label: 'مضاعف نقاط ×1.4', detail: 'زيادة 40% على كل نقاط.' },
-      { label: 'ظهور في الاقتراحات', detail: 'فيديوهاتك تظهر لمتابعين جدد.' }
+      { label: 'تحليلات متقدمة', detail: 'مصادر المشاهدة ونسب الاستمرار.', labelEn: 'Advanced analytics', detailEn: 'Where views come from and how long they last.' },
+      { label: 'مضاعف نقاط ×1.4', detail: 'زيادة 40% على كل نقاط.', labelEn: 'Points multiplier ×1.4', detailEn: '40% more on every point.' },
+      { label: 'ظهور في الاقتراحات', detail: 'فيديوهاتك تظهر لمتابعين جدد.', labelEn: 'Suggested to new viewers', detailEn: 'Your videos reach people who do not follow you yet.' }
     ]
   },
   {
@@ -88,9 +92,9 @@ export const VIP_TIERS: VipTier[] = [
     icon: '💎',
     multiplier: 1.6,
     perks: [
-      { label: 'دعم بأولوية', detail: 'تذاكرك بتترد عليها قبل غيرك.' },
-      { label: 'مضاعف نقاط ×1.6', detail: 'زيادة 60% على كل نقاط.' },
-      { label: 'إطار حساب مميز', detail: 'إطار خاص حوالين صورتك.' }
+      { label: 'دعم بأولوية', detail: 'تذاكرك بتترد عليها قبل غيرك.', labelEn: 'Priority support', detailEn: 'Your tickets are answered before the queue.' },
+      { label: 'مضاعف نقاط ×1.6', detail: 'زيادة 60% على كل نقاط.', labelEn: 'Points multiplier ×1.6', detailEn: '60% more on every point.' },
+      { label: 'إطار حساب مميز', detail: 'إطار خاص حوالين صورتك.', labelEn: 'Exclusive profile frame', detailEn: 'A frame of its own around your picture.' }
     ]
   },
   {
@@ -102,9 +106,9 @@ export const VIP_TIERS: VipTier[] = [
     icon: '👑',
     multiplier: 1.8,
     perks: [
-      { label: 'ترويج مجاني شهري', detail: 'بث ترويجي لحسابك مرة كل شهر.' },
-      { label: 'مضاعف نقاط ×1.8', detail: 'زيادة 80% على كل نقاط.' },
-      { label: 'أولوية في الطيار الآلي', detail: 'حسابك يظهر أول في البث.' }
+      { label: 'ترويج مجاني شهري', detail: 'بث ترويجي لحسابك مرة كل شهر.', labelEn: 'Free monthly promotion', detailEn: 'A promotional broadcast for your account once a month.' },
+      { label: 'مضاعف نقاط ×1.8', detail: 'زيادة 80% على كل نقاط.', labelEn: 'Points multiplier ×1.8', detailEn: '80% more on every point.' },
+      { label: 'أولوية في الطيار الآلي', detail: 'حسابك يظهر أول في البث.', labelEn: 'Priority on autopilot', detailEn: 'Your account is shown first in the stream.' }
     ]
   },
   {
@@ -116,10 +120,10 @@ export const VIP_TIERS: VipTier[] = [
     icon: '🔥',
     multiplier: 2,
     perks: [
-      { label: 'كل المزايا السابقة', detail: 'كل حاجة من VIP 1 لحد VIP 5.' },
-      { label: 'مضاعف نقاط ×2', detail: 'ضعف النقاط على كل نشاط.' },
-      { label: 'شارة أسطورية', detail: 'أعلى شارة على المنصة — VIP 6.' },
-      { label: 'ظهور دائم في الصدارة', detail: 'حسابك في قائمة الأفضل دايمًا.' }
+      { label: 'كل المزايا السابقة', detail: 'كل حاجة من VIP 1 لحد VIP 5.', labelEn: 'Every earlier perk', detailEn: 'Everything from VIP 1 through VIP 5.' },
+      { label: 'مضاعف نقاط ×2', detail: 'ضعف النقاط على كل نشاط.', labelEn: 'Points multiplier ×2', detailEn: 'Double points on every activity.' },
+      { label: 'شارة أسطورية', detail: 'أعلى شارة على المنصة — VIP 6.', labelEn: 'Legendary badge', detailEn: 'The highest badge on the platform — VIP 6.' },
+      { label: 'ظهور دائم في الصدارة', detail: 'حسابك في قائمة الأفضل دايمًا.', labelEn: 'Always at the top', detailEn: 'Your account stays on the leaderboard.' }
     ]
   }
 ];

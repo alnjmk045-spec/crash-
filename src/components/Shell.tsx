@@ -780,11 +780,11 @@ function Footer({ lang, compact = false }: { lang: Lang; compact?: boolean }) {
       <div className="container-fx relative py-10">
         {compact ? (
           <div className="flex flex-col gap-3 text-[11px] text-white/35">
-            <p className="text-white/50">© {year} FORTRESS — {lang === 'ar' ? 'جميع الحقوق محفوظة.' : 'All rights reserved.'}</p>
+            <p className="text-white/50">© {year} FORTRESS. {lang === 'ar' ? 'جميع الحقوق محفوظة.' : 'All rights reserved.'}</p>
             <p className="text-[10px] leading-relaxed text-white/25">
               {lang === 'ar'
-                ? 'الرياضة والكازينو والألعاب تعمل بنقاط ترفيهية — لا راهن بمال حقيقي.'
-                : 'Sports, casino and games run on entertainment points — no real-money wagering.'}
+                ? 'الرياضة والكازينو والألعاب تعمل بنقاط ترفيهية. لا راهن بمال حقيقي.'
+                : 'Sports, casino and games run on entertainment points. No real-money wagering.'}
             </p>
             <p className="flex flex-wrap gap-x-3 gap-y-1 text-white/30">
               <Link href="/terms" className="transition hover:text-gold-300">{lang === 'ar' ? 'الشروط' : 'Terms'}</Link>
@@ -799,7 +799,7 @@ function Footer({ lang, compact = false }: { lang: Lang; compact?: boolean }) {
             <p className="mt-4 max-w-sm text-xs leading-relaxed text-white/45">
               {lang === 'ar'
                 ? 'فورترس — منظومة ترفيه ومكافآت عالمية: فيديو، رياضة، ألعاب، نقاط، ومحفظة بأربعة أرصدة منفصلة. أسود وذهبي.'
-                : 'FORTRESS — a global entertainment and rewards ecosystem: video, sports, games, points, and a wallet with four separate balances. Black and gold.'}
+                : 'FORTRESS: a global entertainment and rewards ecosystem: video, sports, games, points, and a wallet with four separate balances. Black and gold.'}
             </p>
             <Link href="/download" className="btn-luxe mt-5 inline-flex h-10 text-xs">
               {lang === 'ar' ? 'حمّل تطبيق الأندرويد' : 'Get the Android app'}
@@ -838,7 +838,7 @@ function Footer({ lang, compact = false }: { lang: Lang; compact?: boolean }) {
 
         <div className={compact ? 'hidden' : 'flex flex-col gap-3 text-[11px] text-white/35 sm:flex-row sm:items-center sm:justify-between'}>
           <p>
-            © {year} FORTRESS — {lang === 'ar' ? 'جميع الحقوق محفوظة.' : 'All rights reserved.'}
+            © {year} FORTRESS. {lang === 'ar' ? 'جميع الحقوق محفوظة.' : 'All rights reserved.'}
           </p>
           <p className="text-white/25">
             {lang === 'ar'
@@ -848,8 +848,8 @@ function Footer({ lang, compact = false }: { lang: Lang; compact?: boolean }) {
         </div>
         <p className={compact ? 'hidden' : 'mt-3 text-[10px] leading-relaxed text-white/20'}>
           {lang === 'ar'
-            ? 'الرياضة والكازينو والألعاب تعمل بنقاط ترفيهية — لا راهن بمال حقيقي. السحب النقدي معطّل حتى تفعيل وضع التشغيل الحقيقي والتحقق من الهوية. اللعب متاح لمن بلغ 18 سنة فقط.'
-            : 'Sports, casino and games run on entertainment points — no real-money wagering. Cash withdrawals are disabled until live mode is enabled and identity verification is complete. Play is for users aged 18+ only.'}
+            ? 'الرياضة والكازينو والألعاب تعمل بنقاط ترفيهية. لا راهن بمال حقيقي. السحب النقدي معطّل حتى تفعيل وضع التشغيل الحقيقي والتحقق من الهوية. اللعب متاح لمن بلغ 18 سنة فقط.'
+            : 'Sports, casino and games run on entertainment points. No real-money wagering. Cash withdrawals are disabled until live mode is enabled and identity verification is complete. Play is for users aged 18+ only.'}
         </p>
       </div>
     </footer>
