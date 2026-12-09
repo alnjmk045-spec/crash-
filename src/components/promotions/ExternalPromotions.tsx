@@ -116,22 +116,21 @@ export function ExternalPromotions({ balance }: { balance: number }) {
 
   const services = data?.services ?? [];
 
+  // Nothing on offer means nothing to say. The section used to render its
+  // heading and a "views, followers and likes" line whether or not any service
+  // was switched on, which advertised an offer the platform may never run, to
+  // signed-out visitors included. It now appears only when a service is live.
+  if (services.length === 0) return null;
+
   return (
     <section>
       <h2 className="heading mb-1 text-lg">ترويج خارجي</h2>
       <p className="mb-3 text-[11px] leading-relaxed text-white/45">
-        مشاهدات ومتابعين ولايكات على حساباتك بره المنصة. بتدفع بنقاط من رصيدك، والسعر لكل 1000 وحدة ظاهر جنب كل خدمة.
+        خدمات على حساباتك على منصات تانية. السعر لكل 1000 وحدة ظاهر قبل ما تأكّد، والطلب بيتنفّذ بعد مراجعة، ولو ما اتنفّذش بترجع نقاطك.
       </p>
 
       {msg && <p className="mb-3 rounded-xl border border-gold-500/25 bg-gold-500/10 px-3 py-2 text-xs text-gold-200">{msg}</p>}
       {error && <p className="mb-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">{error}</p>}
-
-      {data && services.length === 0 && (
-        <div className="panel p-6 text-center">
-          <p className="text-sm text-white/60">مفيش خدمات خارجية معروضة دلوقتي.</p>
-          <p className="mt-1 text-[11px] text-white/35">القسم بيفتح أول ما الإدارة تسعّر خدمة وتفعّلها.</p>
-        </div>
-      )}
 
       <div className="grid gap-3 sm:grid-cols-2">
         {services.map((s) => (
