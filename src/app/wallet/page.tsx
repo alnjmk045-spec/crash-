@@ -155,7 +155,7 @@ export default function WalletPage() {
 
       {tab === 'points' ? (
         <>
-          <section className="panel-gold fx-rise relative overflow-hidden p-6 shadow-[0_0_50px_-20px_rgba(212,175,55,.5)]">
+          <section id="redeem" className="panel-gold fx-rise relative overflow-hidden p-6 shadow-[0_0_50px_-20px_rgba(212,175,55,.5)]">
             <div className="pointer-events-none absolute -end-10 -top-10 h-40 w-40 rounded-full bg-gold-500/20 blur-3xl" />
             <p className="text-xs text-white/50">رصيد النقاط</p>
             <p className="mt-1 font-display text-4xl font-black text-gold-300">{points.balance.toLocaleString()} ★</p>

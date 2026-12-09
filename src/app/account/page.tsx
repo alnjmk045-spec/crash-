@@ -38,7 +38,7 @@ const SECTIONS = [
 export default async function AccountPage() {
   const lang: Lang = cookies().get('fortress_lang')?.value === 'en' ? 'en' : 'ar';
   const me = await getCurrentUser().catch(() => null);
-  if (!me) redirect('/login');
+  if (!me) redirect('/login?next=/account');
 
   await ensureAccounts(me.id);
   const [balances, profile] = await Promise.all([

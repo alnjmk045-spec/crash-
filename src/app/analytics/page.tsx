@@ -21,7 +21,7 @@ export default async function PersonalAnalyticsPage() {
   if (!me) redirect('/login?next=/analytics');
 
   const data = await memberAnalytics(me.id, 30);
-  if (!data) redirect('/login');
+  if (!data) redirect('/login?next=/analytics');
   const max = Math.max(1, ...data.series.map((p) => p.value));
 
   return (
