@@ -91,13 +91,16 @@ export function Shell({ lang, children }: { lang: Lang; children: React.ReactNod
   const path = usePathname();
   if (/^\/casino\/[^/]+\/?$/.test(path ?? '')) return <>{children}</>;
   if (/^\/club(\/|$)/.test(path ?? '')) return <>{children}</>;
-  return <SiteShell lang={lang}>{children}</SiteShell>;
+  return <SiteShell cookieLang={lang}>{children}</SiteShell>;
 }
 
-function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }) {
+function SiteShell({ cookieLang, children }: { cookieLang: Lang; children: React.ReactNode }) {
   const pathname = usePathname();
-  /// A page that is Arabic-only declares it, so an English shell cannot flip its text.
+  /// One language per screen: on a page that only has Arabic, the chrome around
+  /// it is Arabic too, whatever the cookie says. A page that really has both
+  /// keeps following the reader's choice.
   const arabicSurface = isArabicOnlySurface(pathname);
+  const lang: Lang = arabicSurface ? 'ar' : cookieLang;
   const router = useRouter();
   const [me, setMe] = useState<Me['user']>(null);
   const [ready, setReady] = useState(false);
@@ -111,6 +114,14 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
   const [navOpen, setNavOpen] = useState(false);
 
   const t = labels[lang];
+
+  // The document itself carries the language and direction of the screen, so a
+  // screen never mixes an Arabic page into an ltr document.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.lang = lang;
+    root.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  }, [lang]);
 
   useEffect(() => {
     api<Me>('/api/auth/me')
@@ -548,7 +559,7 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
             </div>
           </main>
 
-          <Footer lang={lang} compact={APP_SCREEN_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/'))} />
+          <Footer lang={lang} compact={pathname !== '/' && !MARKETING_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/'))} />
         </div>
       </div>
 
@@ -573,7 +584,7 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
               </Link>
             );
           })}
-          {!pathname.startsWith('/shorts') && (
+          {(
             <button
               type="button"
               className="v4-mobilebar__item"
@@ -738,24 +749,26 @@ const FOOTER_LINKS = [
   { href: '/boost', ar: 'بوست الترند', en: 'Boost' }
 ];
 
-/// Screens that are part of the app rather than the shopfront: they get the
-/// compact footer, so the sitemap never turns up under a chat list or a wallet.
-const APP_SCREEN_PREFIXES = [
-  '/messages',
-  '/shorts',
-  '/rewards',
-  '/vip',
-  '/login',
-  '/register',
-  '/wallet',
-  '/settings',
-  '/studio',
-  '/tasks',
-  '/account',
-  '/notifications',
-  '/chat',
-  '/admin',
-  '/u'
+/// The shopfront. Only these pages carry the full sitemap footer; every other
+/// route is part of the app and gets the compact one, so a member never scrolls
+/// a 15-link EXPLORE list under their own wallet or task list.
+const MARKETING_PREFIXES = [
+  '/about',
+  '/contact',
+  '/faq',
+  '/news',
+  '/privacy',
+  '/terms',
+  '/disclaimer',
+  '/copyright',
+  '/download',
+  '/help',
+  '/support',
+  '/advertise',
+  '/partner',
+  '/affiliate',
+  '/invite',
+  '/news'
 ];
 
 function Footer({ lang, compact = false }: { lang: Lang; compact?: boolean }) {

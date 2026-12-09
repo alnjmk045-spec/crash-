@@ -10,7 +10,7 @@ import { AdsterraSmartlink } from '@/components/Adsterra';
 type Points = {
   balance: number;
   level: { level: number; currentFloor: number; nextThreshold: number; percent: number; remaining: number };
-  ledger: { id: string; amount: number; reason: string; balanceAfter: number; createdAt: string }[];
+  ledger: { id: string; amount: number; reason: string; note: string | null; balanceAfter: number; createdAt: string }[];
   achievements: { id: string; unlockedAt: string; achievement: { titleAr: string; description: string; points: number } }[];
   disclaimer: string;
   egpValue: number;
@@ -250,6 +250,8 @@ export default function WalletClient() {
                 <div key={l.id} className="flex items-center justify-between px-4 py-3">
                   <div>
                     <p className="text-sm text-white/85">{REASON_AR[l.reason] || l.reason}</p>
+                    {/* A row that was not earned says so, right where it is read. */}
+                    {l.note && <p className="text-[10px] leading-relaxed text-amber-300/70">{l.note}</p>}
                     <p className="text-[10px] text-white/35">{ago(l.createdAt)}</p>
                   </div>
                   <div className="text-end">

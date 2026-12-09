@@ -1563,3 +1563,8 @@ html .text-\[11px\], html .text-\[11\.5px\] {
 @media (max-width: 1023px) {
   .fx-hero-art { display: none !important; }
 }
+
+/* Arabic glyphs sit taller than the Latin line box these classes were sized
+   for, so at reading sizes the tops of the letters were being clipped. */
+[dir='rtl'] .lede,
+[dir='rtl'] .muted { line-height: 1.95; }

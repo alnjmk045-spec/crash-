@@ -127,6 +127,10 @@ export function RewardedAdCard({ onCredited }: { onCredited?: () => void }) {
   const remaining = status?.remainingToday ?? 0;
   const disabled = phase === 'loading' || phase === 'showing' || phase === 'waiting' || remaining <= 0;
 
+  // Reward ads are served by the Android wrapper's AdMob bridge. In a browser
+  // there is nothing this button can do, so the card does not render at all.
+  if (!native) return null;
+
   return (
     <section className="panel p-5">
       <div className="flex items-start justify-between gap-3">
@@ -154,13 +158,6 @@ export function RewardedAdCard({ onCredited }: { onCredited?: () => void }) {
         {(phase === 'idle' || phase === 'done' || phase === 'error') &&
           (remaining > 0 ? 'شاهد الإعلان الآن' : 'وصلت للحد اليومي')}
       </button>
-
-      {!native && (
-        <p className="mt-3 rounded-xl border border-white/10 bg-ink-950/50 px-3 py-2 text-[11px] leading-relaxed text-white/50">
-          إعلانات المكافأة متاحة داخل تطبيق FORTRESS للأندرويد فقط (Google AdMob). افتح التطبيق ثم عُد إلى
-          المحفظة لتشاهد الإعلان وتكسب النقاط.
-        </p>
-      )}
 
       {message && (
         <p
