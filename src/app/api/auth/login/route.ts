@@ -1,3 +1,4 @@
+import { cookies } from 'next/headers';
 import { prisma } from '@/lib/db';
 import { verifyPassword, createSessionToken, setSessionCookie, toSafeUser } from '@/lib/auth';
 import { ok, handleError, readJson, clientIp, ApiError } from '@/lib/http';
@@ -19,7 +20,10 @@ export async function POST(req: Request) {
     const email = body.email.toLowerCase().trim();
     await checkRateLimit(`login:${ip}:${email}`, 10, 900);
 
-    const user = await prisma.user.findUnique({ where: { email } });
+    const user = await prisma.user.findUnique({
+      where: { email },
+      include: { profile: { select: { language: true } } }
+    });
     const ua = req.headers.get('user-agent');
     // Records the attempt and applies the per-account failed-login lockout:
     // 5 failures inside 15 minutes lock the account out of password tries.
@@ -77,6 +81,12 @@ export async function POST(req: Request) {
       isRoot: user.isRoot
     });
     setSessionCookie(token);
+    // The cookie is the only language source. An account's stored language is
+    // applied here, once, and never read again at render time.
+    const storedLang = user.profile?.language;
+    if (storedLang === 'ar' || storedLang === 'en') {
+      cookies().set('fortress_lang', storedLang, { path: '/', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' });
+    }
     await recordLoginSession({
       userId: user.id,
       token,

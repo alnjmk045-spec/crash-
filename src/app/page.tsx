@@ -14,6 +14,7 @@ import { AdsterraNativeBanner } from '@/components/Adsterra';
 import { rankTrending } from '@/lib/trending';
 import { getChipBalance } from '@/lib/chips';
 import { fmt } from '@/lib/utils';
+import { points } from '@/lib/format/money';
 import type { Lang } from '@/lib/i18n';
 import { POINTS_RULES } from '@/lib/points-rules';
 import { catalogueCount, catalogueWhere, gameHref } from '@/lib/games/catalogue';
@@ -145,9 +146,9 @@ export default async function HomePage() {
             </div>
             <div className="mt-4 space-y-2.5">
               {[
-                { k: c.bRewards, v: me ? `${fmt(me.pointsBalance)} ★` : '—', tone: 'text-gold-200' },
+                { k: c.bRewards, v: me ? `${points(me.pointsBalance, lang)} ★` : '—', tone: 'text-gold-200' },
                 { k: c.bCashout, v: me ? c.inWallet : '—', tone: 'text-jade-300' },
-                { k: c.bCasino, v: casinoOn ? (me ? `${fmt(chips)} 🪙` : '—') : c.bOff, tone: 'text-sapphire-300' }
+                { k: c.bCasino, v: casinoOn ? (me ? `${points(chips, lang)} 🪙` : '—') : c.bOff, tone: 'text-sapphire-300' }
               ].map((b) => (
                 <div key={b.k} className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-ink-900/60 px-3 py-2.5">
                   <span className="text-[12px] text-white/60">{b.k}</span>
