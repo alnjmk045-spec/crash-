@@ -21,8 +21,8 @@ const SECTIONS = [
   { href: '/vip', ar: 'عضوية VIP', en: 'VIP membership', icon: 'M4 18h16M4 18 3 7l5 4 4-6 4 6 5-4-1 11' },
   { href: '/notifications', ar: 'الإشعارات', en: 'Notifications', icon: 'M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0' },
   { href: '/account/management', ar: 'إدارة الحساب', en: 'Account management', icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7.5 7.5 0 0 0-2-1.2L14.6 3h-4l-.4 2.4a7.5 7.5 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5a7.4 7.4 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-1a7.5 7.5 0 0 0 2 1.2l.4 2.4h4l.4-2.4a7.5 7.5 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2Z' },
-  { href: '/account/privacy', ar: 'الخصوصية', en: 'Privacy', icon: 'M6 11h12v9H6v-9Zm3 0V8a3 3 0 0 1 6 0v3' },
-  { href: '/account/notifications', ar: 'الإشعارات', en: 'Notifications', icon: 'M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0' },
+  { href: '/account/privacy', ar: 'إعدادات الخصوصية', en: 'Privacy settings', icon: 'M6 11h12v9H6v-9Zm3 0V8a3 3 0 0 1 6 0v3' },
+  { href: '/account/notifications', ar: 'إعدادات الإشعارات', en: 'Notification settings', icon: 'M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0' },
   { href: '/account/language', ar: 'اللغة', en: 'Language', icon: 'M4 5h16M9 3v2c0 4-2 7-5 8m4-5c0 3 2 6 5 7m-2 4 4-9 4 9m-7-3h6' },
   { href: '/account/timezone', ar: 'المنطقة الزمنية', en: 'Time zone', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0 0c3-2.5 4.5-5.5 4.5-9S15 5.5 12 3M12 21c-3-2.5-4.5-5.5-4.5-9S9 5.5 12 3M3.5 9h17M3.5 15h17' },
   { href: '/account/display', ar: 'العرض', en: 'Display', icon: 'M3 5h18v11H3V5Zm5 15h8m-4-4v4' },
@@ -33,7 +33,7 @@ const SECTIONS = [
   { href: '/contact', ar: 'اتصل بنا', en: 'Contact us', icon: 'M3 6h18v12H3V6Zm0 0 9 7 9-7' },
   { href: '/support', ar: 'الدعم المباشر', en: 'Live support', icon: 'M4 14v-2a8 8 0 0 1 16 0v2M4 14a2 2 0 0 0 2 2h1v-5H6a2 2 0 0 0-2 2Zm16 0a2 2 0 0 1-2 2h-1v-5h1a2 2 0 0 1 2 2Z' },
   { href: '/terms', ar: 'الشروط والأحكام', en: 'Terms', icon: 'M6 3h8l4 4v14H6V3Zm8 0v4h4M9 12h6M9 16h6' },
-  { href: '/privacy', ar: 'الخصوصية', en: 'Privacy', icon: 'M6 11h12v9H6v-9Zm3 0V8a3 3 0 0 1 6 0v3' }
+  { href: '/privacy', ar: 'سياسة الخصوصية', en: 'Privacy policy', icon: 'M6 11h12v9H6v-9Zm3 0V8a3 3 0 0 1 6 0v3' }
 ] as const;
 
 export default async function AccountPage() {

@@ -47,7 +47,7 @@ export async function GET() {
       egpValue: pointsToEgp(user.pointsBalance),
       pointsPerEgp: POINTS_PER_EGP,
       minRedeemPoints: MIN_REDEEM_POINTS,
-      disclaimer: `كل ${POINTS_PER_EGP} نقطة = 1 جنيه. الحد الأدنى للتحويل ${MIN_REDEEM_POINTS.toLocaleString('en-US')} نقطة (${pointsToEgp(MIN_REDEEM_POINTS)} جنيه).`
+      disclaimer: `كل ${POINTS_PER_EGP} نقطة = 1 جنيه · الحد الأدنى للتحويل ${MIN_REDEEM_POINTS.toLocaleString('en-US')} نقطة (${pointsToEgp(MIN_REDEEM_POINTS).toFixed(2)} ج.م)`
     });
   } catch (e) {
     return handleError(e);

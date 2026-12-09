@@ -173,8 +173,8 @@ export default function WalletClient() {
               {points.disclaimer}
               {points.egpValue >= 1 && (
                 <>
-                  {' '}
-                  رصيدك الحالي = {fmtEgpValue(points.egpValue, 'ar')}.
+                  <br />
+                  رصيدك الحالي = {fmtEgpValue(points.egpValue, 'ar')}
                 </>
               )}
             </p>
