@@ -245,7 +245,7 @@ export default function RewardsPage() {
 
   if (needAuth) {
     return (
-      <div className="mx-auto max-w-2xl space-y-4 px-4 py-8">
+      <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col justify-center gap-4 px-4 py-8">
         <PageHero kicker={t.kicker} icon="★" title={t.title} sub={t.sub} />
         <div className="panel p-5">
           <h2 className="text-base font-bold text-white">{t.signIn}</h2>

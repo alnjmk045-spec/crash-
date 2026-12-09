@@ -71,7 +71,7 @@ export default async function VipPage() {
             <div className="text-end">
               <p className="muted text-xs">{isAr ? 'مستواك' : 'Your level'}</p>
               <p className="text-lg font-bold text-white">
-                {progress.tier ? `${progress.tier.icon} ${progress.tier.name}` : isAr ? 'لسه مش VIP' : 'Not VIP yet'}
+                {progress.tier ? `${progress.tier.icon} ${isAr ? progress.tier.name : progress.tier.nameEn}` : isAr ? 'لسه مش VIP' : 'Not VIP yet'}
               </p>
             </div>
           </div>

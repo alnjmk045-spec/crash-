@@ -336,7 +336,7 @@ export default function StorePage() {
             </section>
           )}
 
-          <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] [mask-image:linear-gradient(to_left,transparent,black_18px,black_calc(100%-18px),transparent)]" role="tablist" aria-label="التصنيفات">
+          <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] [-webkit-mask-image:linear-gradient(to_right,transparent,black_20px,black_calc(100%-20px),transparent)] [mask-image:linear-gradient(to_right,transparent,black_20px,black_calc(100%-20px),transparent)]" role="tablist" aria-label="التصنيفات">
             <div className="flex w-max gap-2 pb-1">
               {[{ id: 'all' as const, label: 'الكل' }, ...CATEGORIES.filter((c) => view.present.has(c.id))].map((c) => (
                 <button
@@ -403,7 +403,7 @@ export default function StorePage() {
                   </div>
                   <div className="flex flex-1 flex-col gap-2 p-3">
                     <div>
-                      <h3 className="text-[13px] font-bold leading-tight text-white">{item.nameAr}</h3>
+                      <h3 className="text-[13px] font-bold leading-[1.7] text-white">{item.nameAr}</h3>
                       <p className="mt-0.5 text-[10px] text-white/45">
                         {CATEGORIES.find((c) => c.id === item.category)?.label}
                         {item.vipDays ? ` · ${item.vipDays} يوم` : ''}

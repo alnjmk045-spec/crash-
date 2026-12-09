@@ -45,6 +45,10 @@ export default function ShortsPage() {
   const sort = params.get('sort') === 'latest' ? 'latest' : 'trending';
   const startId = params.get('v');
   const [items, setItems] = useState<Short[]>([]);
+  // True when the platform itself has no videos yet, which is a different
+  // screen from "you have watched everything": nothing to rewatch, nothing to
+  // promise. Set only on the first page, only when it comes back empty.
+  const [platformEmpty, setPlatformEmpty] = useState(false);
   const [loading, setLoading] = useState(true);
   const [cursor, setCursor] = useState<string | null>(null);
   const [active, setActive] = useState(0);
@@ -68,6 +72,12 @@ export default function ShortsPage() {
         return merged.filter((v) => (seen.has(v.id) ? false : (seen.add(v.id), true)));
       });
       setCursor(res.nextCursor);
+      if (!next && res.items.length === 0) {
+        const any = await api<{ items: Short[] }>(`/api/videos?sort=latest&limit=1`)
+          .then((r) => r.items.length === 0)
+          .catch(() => false);
+        setPlatformEmpty(any);
+      }
       setLoading(false);
     },
     [sort]
@@ -236,25 +246,39 @@ export default function ShortsPage() {
         <div className="rounded-2xl border border-dashed border-white/10 px-4 py-10 text-center">
           <div className="max-w-xs px-4">
             <p className="text-3xl">👑</p>
-            <p className="mt-3 text-sm font-semibold text-white">شاهدت كل الفيديوهات المتاحة</p>
-            <p className="mt-1 text-xs text-white/45">
-              مفيش فيديو جديد لسه ما شفتهوش. تقدر تعيد من الأول أو ترفع فيديو بنفسك.
-            </p>
-            <div className="mt-4 flex flex-wrap justify-center gap-2">
-              <button
-                onClick={() => {
-                  clearWatched();
-                  setLoading(true);
-                  load().catch(() => setLoading(false));
-                }}
-                className="btn-ghost text-xs"
-              >
-                إعادة العرض من الأول
-              </button>
-              <Link href="/upload" className="btn-gold text-xs">
-                ارفع فيديو
-              </Link>
-            </div>
+            {platformEmpty ? (
+              <>
+                <p className="mt-3 text-sm font-semibold text-white">لسه مفيش فيديوهات على المنصة</p>
+                <p className="mt-1 text-xs text-white/45">أول ما حد يرفع فيديو هيظهر هنا، وتقدر تكون أول واحد.</p>
+                <div className="mt-4 flex justify-center">
+                  <Link href="/upload" className="btn-gold text-xs">
+                    ارفع فيديو
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="mt-3 text-sm font-semibold text-white">شاهدت كل الفيديوهات المتاحة</p>
+                <p className="mt-1 text-xs text-white/45">
+                  مفيش فيديو جديد لسه ما شفتهوش. تقدر تعيد من الأول أو ترفع فيديو بنفسك.
+                </p>
+                <div className="mt-4 flex flex-wrap justify-center gap-2">
+                  <button
+                    onClick={() => {
+                      clearWatched();
+                      setLoading(true);
+                      load().catch(() => setLoading(false));
+                    }}
+                    className="btn-ghost text-xs"
+                  >
+                    إعادة العرض من الأول
+                  </button>
+                  <Link href="/upload" className="btn-gold text-xs">
+                    ارفع فيديو
+                  </Link>
+                </div>
+              </>
+            )}
           </div>
         </div>
       ) : (
