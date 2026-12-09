@@ -59,6 +59,7 @@ export default async function CasinoLobby() {
         kicker={lang === 'ar' ? 'كازينو النقاط الترفيهية — لعب فقط، بلا فلوس' : 'Entertainment Points Casino — play money only'}
         icon="♛"
         title={lang === 'ar' ? 'قاعة الألعاب' : 'The Game Floor'}
+        titleClassName="fx-title-body"
         sub={
           lang === 'ar'
               ? `${GAMES.length} لعبة في ${GAME_CATEGORIES.length} فئات: كلاسيك كازينو، ألعاب أصلية حديثة، وألعاب مهارة. كل جولة تُحسب على الخادم من بذرة عادلة قابلة للتحقق.`

@@ -1132,6 +1132,14 @@ h1, h2, h3, .font-display {
     -webkit-text-fill-color: transparent;
   }
 
+  /* The body face for a hero title that needs it. Reem Kufi closes the joins on
+     some Arabic strings (the casino h1 is one), so that heading takes Cairo and
+     keeps everything else .fx-title gives it: the gold gradient, the weight, the
+     padding. Only the family changes. */
+  .fx-title.fx-title-body {
+    font-family: var(--font-body), system-ui, sans-serif;
+  }
+
   /* Section title with crown divider. */
   .fx-section {
     display: flex;

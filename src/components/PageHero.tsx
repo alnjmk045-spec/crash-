@@ -10,7 +10,8 @@ export function PageHero({
   sub,
   icon,
   children,
-  compact = false
+  compact = false,
+  titleClassName = ''
 }: {
   kicker?: string;
   title: ReactNode;
@@ -18,6 +19,8 @@ export function PageHero({
   icon?: string;
   children?: ReactNode;
   compact?: boolean;
+  /** Extra classes for the title only, for a page whose headline needs a different face. */
+  titleClassName?: string;
 }) {
   return (
     <header className={`fx-page-hero fx-rise ${compact ? 'fx-page-hero-compact' : ''}`}>
@@ -28,7 +31,7 @@ export function PageHero({
             {kicker}
           </p>
         ) : null}
-        <h1 className="fx-title mt-3 text-3xl sm:text-5xl">{title}</h1>
+        <h1 className={`fx-title mt-3 text-3xl sm:text-5xl ${titleClassName}`.trim()}>{title}</h1>
         {sub ? <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/60 sm:text-base">{sub}</p> : null}
         {children ? <div className="mt-5">{children}</div> : null}
       </div>
