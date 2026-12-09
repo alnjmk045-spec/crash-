@@ -40,7 +40,7 @@ export const leaveRequestSchema = z
     reason: z.string().trim().min(5, 'اكتب سببًا قصيرًا للإجازة').max(600)
   })
   .refine((v) => v.endDate >= v.startDate, { message: 'تاريخ النهاية قبل البداية', path: ['endDate'] })
-  .refine((v) => leaveDays(v.startDate, v.endDate) <= 60, { message: 'أقصى مدة للطلب ٦٠ يومًا', path: ['endDate'] });
+  .refine((v) => leaveDays(v.startDate, v.endDate) <= 60, { message: 'أقصى مدة للطلب 60 يومًا', path: ['endDate'] });
 
 export const leaveDecisionSchema = z.object({
   id: z.string().min(1),
@@ -51,7 +51,7 @@ export const leaveDecisionSchema = z.object({
 export const warningSchema = z.object({
   userId: z.string().min(1),
   severity: z.enum(WARNING_SEVERITIES),
-  reason: z.string().trim().min(10, 'اكتب سببًا واضحًا لا يقل عن ١٠ أحرف').max(1000)
+  reason: z.string().trim().min(10, 'اكتب سببًا واضحًا لا يقل عن 10 أحرف').max(1000)
 });
 
 export const promotionSchema = z.object({
@@ -67,7 +67,7 @@ export const promotionActionSchema = z.object({
   action: z.enum(['approve', 'apply', 'cancel'])
 });
 
-const score = z.number().int().min(1, 'التقييم من ١ إلى ٥').max(5, 'التقييم من ١ إلى ٥');
+const score = z.number().int().min(1, 'التقييم من 1 إلى 5').max(5, 'التقييم من 1 إلى 5');
 
 export const reviewSchema = z.object({
   userId: z.string().min(1),

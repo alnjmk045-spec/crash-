@@ -89,10 +89,10 @@ export default async function StaffDashboard() {
       hint:
         ratingCount === 0
           ? ar
-            ? 'لا تقييمات في ٣٠ يومًا'
+            ? 'لا تقييمات في 30 يومًا'
             : 'No ratings in 30 days'
           : ar
-            ? `${ratingCount} تقييم في ٣٠ يومًا`
+            ? `${ratingCount} تقييم في 30 يومًا`
             : `${ratingCount} ratings in 30 days`,
       href: '/staff/supervisor'
     }

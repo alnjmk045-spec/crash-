@@ -142,7 +142,7 @@ export default async function HrBoard() {
 
       <div className="grid gap-3 lg:grid-cols-2">
         <section className="panel p-5">
-          <p className="v4-eyebrow">{ar ? 'إنذارات آخر ٣٠ يوم' : 'Warnings, last 30 days'}</p>
+          <p className="v4-eyebrow">{ar ? 'إنذارات آخر 30 يوم' : 'Warnings, last 30 days'}</p>
           {warnings.length === 0 ? (
             <p className="mt-2 text-[13px] text-jade-400">{ar ? 'لا إنذارات.' : 'None.'}</p>
           ) : (

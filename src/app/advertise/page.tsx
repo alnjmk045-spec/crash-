@@ -48,7 +48,7 @@ export default function AdvertisePage() {
         <p className="text-4xl">✅</p>
         <h1 className="heading mt-4">وصلنا طلبك</h1>
         <p className="muted mt-2 leading-relaxed">
-          هنراجع الإعلان ونكلمك على الرقم اللي كتبته خلال ٢٤ ساعة. الدفع بيتم بعد الموافقة، والإعلان بيبدأ يظهر بعد تأكيد الدفع.
+          هنراجع الإعلان ونكلمك على الرقم اللي كتبته خلال 24 ساعة. الدفع بيتم بعد الموافقة، والإعلان بيبدأ يظهر بعد تأكيد الدفع.
         </p>
         <Link href="/" className="btn-outline mt-6 inline-block">
           رجوع للرئيسية

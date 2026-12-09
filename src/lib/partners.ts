@@ -517,7 +517,7 @@ export async function accrueCommissions(input: { hours?: number; limit?: number 
     const holdByPartner = new Map<string, string>();
     for (const holder of holders) {
       if (burstUserIds.has(holder.userId)) {
-        holdByPartner.set(holder.id, 'تسجيلات إحالة متلاحقة على حساب الشريك خلال ٧ أيام');
+        holdByPartner.set(holder.id, 'تسجيلات إحالة متلاحقة على حساب الشريك خلال 7 أيام');
         continue;
       }
       const ip = lastIp.get(holder.userId);

@@ -58,9 +58,9 @@ export const GAME_CATEGORIES: { key: GameCategory; titleAr: string; titleEn: str
 const RULES = {
   slots: {
     ar: [
-      'تدور ٣ بكرات، وكل بكرة تختار رمزًا واحدًا من ٦ رموز بأوزان مختلفة.',
-      'ثلاثة رموز متطابقة تدفع من ٣× إلى ٦٠× حسب الرمز.',
-      'أي زوج متطابق يدفع ١.٤× من الرهان.',
+      'تدور 3 بكرات، وكل بكرة تختار رمزًا واحدًا من 6 رموز بأوزان مختلفة.',
+      'ثلاثة رموز متطابقة تدفع من 3× إلى 60× حسب الرمز.',
+      'أي زوج متطابق يدفع 1.4× من الرهان.',
       'النتيجة تُحسب على الخادم من بذرة مُلتزَم بها قبل الجولة.'
     ],
     en: [
@@ -72,10 +72,10 @@ const RULES = {
   },
   roulette: {
     ar: [
-      'عجلة أوروبية واحدة الصفر (٣٧ رقمًا).',
-      'الرهانات الخارجية: أحمر/أسود، زوجي/فردي، منخفض/مرتفع تدفع ٢×.',
-      'دزينة (١–١٢، ١٣–٢٤، ٢٥–٣٦) تدفع ٣×.',
-      'الرقم المباشر يدفع ٣٦×، والصفر يفوز للبنك في الرهانات الخارجية.'
+      'عجلة أوروبية واحدة الصفر (37 رقمًا).',
+      'الرهانات الخارجية: أحمر/أسود، زوجي/فردي، منخفض/مرتفع تدفع 2×.',
+      'دزينة (1–12، 13–24، 25–36) تدفع 3×.',
+      'الرقم المباشر يدفع 36×، والصفر يفوز للبنك في الرهانات الخارجية.'
     ],
     en: [
       'Single-zero European wheel (37 numbers).',
@@ -86,10 +86,10 @@ const RULES = {
   },
   americanRoulette: {
     ar: [
-      'عجلة أمريكية بصفرين (٠ و ٠٠) — ٣٨ خانة.',
+      'عجلة أمريكية بصفرين (0 و 00) — 38 خانة.',
       'الاحتمالات أقل من الأوروبية بسبب الصفر الإضافي.',
-      'الرهانات الخارجية تدفع ٢×، والدزينة ٣×، والرقم المباشر ٣٦×.',
-      'صفر أو ٠٠ يخسران كل الرهانات الخارجية.'
+      'الرهانات الخارجية تدفع 2×، والدزينة 3×، والرقم المباشر 36×.',
+      'صفر أو 00 يخسران كل الرهانات الخارجية.'
     ],
     en: [
       'Double-zero American wheel (0 and 00) — 38 pockets.',
@@ -100,10 +100,10 @@ const RULES = {
   },
   blackjack: {
     ar: [
-      'الهدف الاقتراب من ٢١ دون تجاوزها.',
-      'الآس = ١ أو ١١، الصور = ١٠، والورق الرقمي بقيمته.',
+      'الهدف الاقتراب من 21 دون تجاوزها.',
+      'الآس = 1 أو 11، الصور = 10، والورق الرقمي بقيمته.',
       'الضرب يضيف ورقة، الوقوف ينهي دورك، المضاعفة تضاعف الرهان لورقة واحدة.',
-      'البنك يقف على ١٧ أو أكثر. البلاك جاك يدفع ٢.٥×.'
+      'البنك يقف على 17 أو أكثر. البلاك جاك يدفع 2.5×.'
     ],
     en: [
       'Get as close to 21 as possible without busting.',
@@ -114,10 +114,10 @@ const RULES = {
   },
   baccarat: {
     ar: [
-      'ورقتان لكل من اللاعب والبنك، والهدف أقرب مجموع إلى ٩.',
-      'الآس = ١، والصور = ٠، والورق الرقمي بقيمته، والمجموع يُؤخذ modulo ١٠.',
-      'اللاعب يسحب ورقة ثالثة إذا كان مجموعه ٠–٥، والبنك وفق جدول السحب القياسي.',
-      'الرهان على اللاعب يدفع ٢×، والبنك ١.٩٥×، والتعادل ٨×.'
+      'ورقتان لكل من اللاعب والبنك، والهدف أقرب مجموع إلى 9.',
+      'الآس = 1، والصور = 0، والورق الرقمي بقيمته، والمجموع يُؤخذ modulo 10.',
+      'اللاعب يسحب ورقة ثالثة إذا كان مجموعه 0–5، والبنك وفق جدول السحب القياسي.',
+      'الرهان على اللاعب يدفع 2×، والبنك 1.95×، والتعادل 8×.'
     ],
     en: [
       'Player and banker each get two cards; closest total to 9 wins.',
@@ -129,9 +129,9 @@ const RULES = {
   sicBo: {
     ar: [
       'ثلاثة أحجار نرد تُرمى معًا.',
-      'رهان الصغير (٤–١٠) والكبير (١١–١٧) يدفع ٢× ويخسر عند ثلاثية.',
-      'رهان مجموع محدد يدفع حسب احتمال المجموع (٦× إلى ٦٠×).',
-      'رهان الثلاثية المتطابقة يدفع ٣٠×.'
+      'رهان الصغير (4–10) والكبير (11–17) يدفع 2× ويخسر عند ثلاثية.',
+      'رهان مجموع محدد يدفع حسب احتمال المجموع (6× إلى 60×).',
+      'رهان الثلاثية المتطابقة يدفع 30×.'
     ],
     en: [
       'Three dice are rolled together.',
@@ -142,8 +142,8 @@ const RULES = {
   },
   keno: {
     ar: [
-      'اختر من ١ إلى ١٠ أرقام من ١ إلى ٨٠.',
-      'يسحب النظام ٢٠ رقمًا عشوائيًا.',
+      'اختر من 1 إلى 10 أرقام من 1 إلى 80.',
+      'يسحب النظام 20 رقمًا عشوائيًا.',
       'الدفع يتدرج حسب عدد الأرقام المختارة وعدد المصاب منها.',
       'كل جولة تُسجَّل مع بصمة البذرة للتحقق.'
     ],
@@ -156,7 +156,7 @@ const RULES = {
   },
   crash: {
     ar: [
-      'المضاعف يبدأ من ١× ويصعد حتى ينفجر.',
+      'المضاعف يبدأ من 1× ويصعد حتى ينفجر.',
       'اسحب قبل الانفجار لتحصل على الرهان × المضاعف الحالي.',
       'إذا انفجر قبل السحب تخسر الرهان بالكامل.',
       'نقطة الانفجار تُحسب على الخادم قبل بدء الجولة.'
@@ -170,7 +170,7 @@ const RULES = {
   },
   plinko: {
     ar: [
-      'الكرة تسقط عبر ٨ أو ١٢ أو ١٦ صفًا من الدبابيس.',
+      'الكرة تسقط عبر 8 أو 12 أو 16 صفًا من الدبابيس.',
       'كل ارتداد يمين أو يسار يحدده الخادم.',
       'المضاعف يعتمد على الحاوية التي تصل إليها الكرة.',
       'الحواف تدفع أعلى قيمة لكن احتمالها أقل.'
@@ -184,7 +184,7 @@ const RULES = {
   },
   mines: {
     ar: [
-      'لوحة ٥×٥ فيها عدد من الألغام يختاره اللاعب (١–٢٤).',
+      'لوحة 5×5 فيها عدد من الألغام يختاره اللاعب (1–24).',
       'كل مربع آمن تفتحه يرفع المضاعف.',
       'يمكنك السحب في أي وقت للحصول على الرهان × المضاعف.',
       'فتح مربع به لغم يخسر الرهان بالكامل.'
@@ -198,7 +198,7 @@ const RULES = {
   },
   wheel: {
     ar: [
-      'عجلة ٥٤ قطاعًا بمضاعفات من ٠× إلى ٥٠×.',
+      'عجلة 54 قطاعًا بمضاعفات من 0× إلى 50×.',
       'تدفع العجلة حسب القطاع الذي يتوقف عنده المؤشر.',
       'توزيع القطاعات منشور في صفحة اللعبة.',
       'القطاع يُختار على الخادم من البذرة.'
@@ -226,9 +226,9 @@ const RULES = {
   },
   numberChallenge: {
     ar: [
-      'اختر رقمًا من ٠ إلى ٣٦ ثم راهن على خصائصه.',
+      'اختر رقمًا من 0 إلى 36 ثم راهن على خصائصه.',
       'الخادم يسحب رقمًا واحدًا ويطابق الخصائص.',
-      'يمكنك الجمع بين خاصيتين (زوجي وأحمر) بمضاعف ٤×.',
+      'يمكنك الجمع بين خاصيتين (زوجي وأحمر) بمضاعف 4×.',
       'الصفر يخسر الخصائص الزوجية والفردية.'
     ],
     en: [
@@ -240,10 +240,10 @@ const RULES = {
   },
   olympus: {
     ar: [
-      'شبكة ٦×٥: ٨ رموز متطابقة أو أكثر في أي مكان تدفع.',
-      'كلما زاد عدد الرموز المتطابقة زادت الجائزة (٨ و١٠ و١٢ فأكثر).',
-      '٤ صواعق أو أكثر تطلق لفات مجانية (١٠ لفات، و٥ إضافية لكل صاعقة زائدة) والمضاعفات تتراكم طوال اللفات.',
-      'في الجولة الرابحة قد تضرب صواعق زيوس وتضاعف الفوز حتى ١٠٠×.',
+      'شبكة 6×5: 8 رموز متطابقة أو أكثر في أي مكان تدفع.',
+      'كلما زاد عدد الرموز المتطابقة زادت الجائزة (8 و10 و12 فأكثر).',
+      '4 صواعق أو أكثر تطلق لفات مجانية (10 لفات، و5 إضافية لكل صاعقة زائدة) والمضاعفات تتراكم طوال اللفات.',
+      'في الجولة الرابحة قد تضرب صواعق زيوس وتضاعف الفوز حتى 100×.',
       'نقاط ترفيهية للعب فقط، والنتيجة تُحسب على الخادم من بذرة موثقة.'
     ],
     en: [
@@ -256,10 +256,10 @@ const RULES = {
   },
   crystal: {
     ar: [
-      'شبكة ٧×٧: اجمع ٥ جواهر أو أكثر من نفس اللون متلاصقة أفقياً أو رأسياً.',
+      'شبكة 7×7: اجمع 5 جواهر أو أكثر من نفس اللون متلاصقة أفقياً أو رأسياً.',
       'الجواهر الفايزة تختفي وتنزل جواهر جديدة حتى لا يبقى تجمع رابح.',
       'العملة الذهبية رمز بديل يكمّل أي لون في التجمع.',
-      'كلما كبر التجمع (٥، ٦، ٧، ٨، ٩+) زاد الدفع.',
+      'كلما كبر التجمع (5، 6، 7، 8، 9+) زاد الدفع.',
       'نقاط ترفيهية للعب فقط، والنتيجة تُحسب على الخادم من بذرة موثقة.'
     ],
     en: [
@@ -300,7 +300,7 @@ const RULES = {
   },
   checkers: {
     ar: [
-      'لعبة الداما على لوحة ٨×٨ ضد محرك محلي.',
+      'لعبة الداما على لوحة 8×8 ضد محرك محلي.',
       'الأخذ إلزامي عند توفره، والقطع تتجه للأمام فقط.',
       'الوصول للصف الأخير يرقّي القطعة إلى ملكة.',
       'الفائز من يلتهم كل قطع الخصم أو يحصرها.'
@@ -315,7 +315,7 @@ const RULES = {
   dominoes: {
     ar: [
       'دومينو مزدوج-ستة ضد محرك محلي.',
-      'كل لاعب ٧ قطع، والبداية بأعلى قطعة مزدوجة.',
+      'كل لاعب 7 قطع، والبداية بأعلى قطعة مزدوجة.',
       'يجب مطابقة أحد طرفي القطعة المفتوحة.',
       'الفائز من يفرغ يده أولًا، والمجموع المتبقي يحدد النقاط.'
     ],
@@ -328,8 +328,8 @@ const RULES = {
   },
   sudoku: {
     ar: [
-      'شبكة ٩×٩ تُولَّد على الخادم مع حلّها.',
-      'املأ الفراغات بحيث يحتوي كل صف وعمود ومربع ٣×٣ على ١–٩ مرة واحدة.',
+      'شبكة 9×9 تُولَّد على الخادم مع حلّها.',
+      'املأ الفراغات بحيث يحتوي كل صف وعمود ومربع 3×3 على 1–9 مرة واحدة.',
       'التحقق يتم على الخادم مقابل الحل المخزَّن.',
       'المكافأة على أساس الوقت وعدد الأخطاء.'
     ],
@@ -342,9 +342,9 @@ const RULES = {
   },
   trivia: {
     ar: [
-      '١٠ أسئلة عامة بمؤقت لكل سؤال.',
+      '10 أسئلة عامة بمؤقت لكل سؤال.',
       'الأسئلة والأجوبة الصحيحة تبقى على الخادم.',
-      'الإجابة الصحيحة = ١٠ نقاط، والسرعة تمنح مكافأة إضافية.',
+      'الإجابة الصحيحة = 10 نقاط، والسرعة تمنح مكافأة إضافية.',
       'النتيجة النهائية تُحسب على الخادم فقط.'
     ],
     en: [
@@ -384,7 +384,7 @@ const RULES = {
   },
   puzzle: {
     ar: [
-      'رتّب المربعات المرقّمة ١–١٥ في مكانها.',
+      'رتّب المربعات المرقّمة 1–15 في مكانها.',
       'اسحب المربع المجاور للفراغ لتحريكه.',
       'عدد الحركات والوقت يحددان النتيجة.',
       'اللوحة قابلة للحل دائمًا (تُولَّد بحركات عشوائية من الحل).'
@@ -436,34 +436,34 @@ function entry(
 
 export const GAMES: GameEntry[] = [
   /* ── Classic casino ─────────────────────────────────────────────── */
-  entry('slots', 'classic', 'casino', '🎰', 'from-fuchsia-500/30 via-violet-500/20 to-indigo-500/10', 'ماكينة الحظ', 'Lucky Reels', '٣ بكرات، ٦ رموز، حتى ٦٠×', '3 reels, 6 symbols, up to 60x', '95%', 'slots', { casinoKind: 'SLOTS' }),
-  entry('olympus', 'classic', 'casino', '⚡', 'from-sky-400/30 via-indigo-500/20 to-amber-500/10', 'أوليمبوس', 'Olympus Thunder', 'آلهة وصواعق — ٦×٥ وحتى ١٠٠×', 'Gods and thunder, 6x5, orbs up to 100x', '95%', 'olympus', { casinoKind: 'OLYMPUS' }),
-  entry('crystal', 'classic', 'casino', '💠', 'from-cyan-400/30 via-fuchsia-500/20 to-violet-500/10', 'كريستالا', 'Crystal Cascade', 'تجمعات جواهر وانهيارات ٧×٧', '7x7 gem clusters and cascades', '95%', 'crystal', { casinoKind: 'CRYSTAL' }),
-  entry('european-roulette', 'classic', 'casino', '🎡', 'from-ruby-500/30 via-orange-500/20 to-amber-500/10', 'الروليت الأوروبي', 'European Roulette', '٣٧ رقمًا، رهانات داخلية وخارجية', '37 numbers, inside & outside bets', '97.3%', 'roulette', { casinoKind: 'ROULETTE' }),
-  entry('american-roulette', 'classic', 'casino', '🎯', 'from-red-500/30 via-rose-500/20 to-orange-500/10', 'الروليت الأمريكي', 'American Roulette', 'صفران — ٣٨ خانة', 'Double zero — 38 pockets', '94.7%', 'americanRoulette', { casinoKind: 'AMERICAN_ROULETTE' }),
-  entry('blackjack', 'classic', 'casino', '🃏', 'from-gold-500/30 via-amber-500/20 to-yellow-500/10', 'بلاك جاك', 'Blackjack', 'اقترب من ٢١ دون أن تتجاوزها', 'Get close to 21 without busting', '99.5%', 'blackjack', { casinoKind: 'BLACKJACK' }),
-  entry('baccarat', 'classic', 'casino', '👑', 'from-amber-500/30 via-yellow-500/20 to-lime-500/10', 'باكارات', 'Baccarat', 'اللاعب أو البنك — الأقرب إلى ٩', 'Player or banker — closest to 9', '98.9%', 'baccarat', { casinoKind: 'BACCARAT' }),
+  entry('slots', 'classic', 'casino', '🎰', 'from-fuchsia-500/30 via-violet-500/20 to-indigo-500/10', 'ماكينة الحظ', 'Lucky Reels', '3 بكرات، 6 رموز، حتى 60×', '3 reels, 6 symbols, up to 60x', '95%', 'slots', { casinoKind: 'SLOTS' }),
+  entry('olympus', 'classic', 'casino', '⚡', 'from-sky-400/30 via-indigo-500/20 to-amber-500/10', 'أوليمبوس', 'Olympus Thunder', 'آلهة وصواعق — 6×5 وحتى 100×', 'Gods and thunder, 6x5, orbs up to 100x', '95%', 'olympus', { casinoKind: 'OLYMPUS' }),
+  entry('crystal', 'classic', 'casino', '💠', 'from-cyan-400/30 via-fuchsia-500/20 to-violet-500/10', 'كريستالا', 'Crystal Cascade', 'تجمعات جواهر وانهيارات 7×7', '7x7 gem clusters and cascades', '95%', 'crystal', { casinoKind: 'CRYSTAL' }),
+  entry('european-roulette', 'classic', 'casino', '🎡', 'from-ruby-500/30 via-orange-500/20 to-amber-500/10', 'الروليت الأوروبي', 'European Roulette', '37 رقمًا، رهانات داخلية وخارجية', '37 numbers, inside & outside bets', '97.3%', 'roulette', { casinoKind: 'ROULETTE' }),
+  entry('american-roulette', 'classic', 'casino', '🎯', 'from-red-500/30 via-rose-500/20 to-orange-500/10', 'الروليت الأمريكي', 'American Roulette', 'صفران — 38 خانة', 'Double zero — 38 pockets', '94.7%', 'americanRoulette', { casinoKind: 'AMERICAN_ROULETTE' }),
+  entry('blackjack', 'classic', 'casino', '🃏', 'from-gold-500/30 via-amber-500/20 to-yellow-500/10', 'بلاك جاك', 'Blackjack', 'اقترب من 21 دون أن تتجاوزها', 'Get close to 21 without busting', '99.5%', 'blackjack', { casinoKind: 'BLACKJACK' }),
+  entry('baccarat', 'classic', 'casino', '👑', 'from-amber-500/30 via-yellow-500/20 to-lime-500/10', 'باكارات', 'Baccarat', 'اللاعب أو البنك — الأقرب إلى 9', 'Player or banker — closest to 9', '98.9%', 'baccarat', { casinoKind: 'BACCARAT' }),
   entry('texas-holdem', 'classic', 'casino', '♠️', 'from-emerald-500/30 via-green-500/20 to-teal-500/10', 'تكساس هولدم', "Texas Hold'em", 'مبارزة رأس برأس ضد البنك', 'Heads-up duel against the house', '97.5%', 'texasHoldem', { casinoKind: 'TEXAS_HOLDEM' }),
   entry('sic-bo', 'classic', 'casino', '🎲', 'from-cyan-500/30 via-sky-500/20 to-blue-500/10', 'سيك بو', 'Sic Bo', 'ثلاثة أحجار — كبير وصغير ومجموع', 'Three dice — big, small and totals', '97.2%', 'sicBo', { casinoKind: 'SICBO' }),
-  entry('keno', 'classic', 'casino', '🔢', 'from-indigo-500/30 via-blue-500/20 to-violet-500/10', 'كينو', 'Keno', 'اختر حتى ١٠ أرقام من ٨٠', 'Pick up to 10 numbers from 80', '94%', 'keno', { casinoKind: 'KENO' }),
+  entry('keno', 'classic', 'casino', '🔢', 'from-indigo-500/30 via-blue-500/20 to-violet-500/10', 'كينو', 'Keno', 'اختر حتى 10 أرقام من 80', 'Pick up to 10 numbers from 80', '94%', 'keno', { casinoKind: 'KENO' }),
 
   /* ── Modern originals ───────────────────────────────────────────── */
   entry('crash', 'modern', 'casino', '🚀', 'from-sapphire-500/30 via-blue-500/20 to-indigo-500/10', 'كراش', 'Crash', 'المضاعف يطير — اسحب قبل الانفجار', 'The multiplier flies — cash out in time', '99%', 'crash', { casinoKind: 'CRASH' }),
-  entry('plinko', 'modern', 'casino', '🔻', 'from-violet-500/30 via-fuchsia-500/20 to-pink-500/10', 'بلينكو', 'Plinko', '٨ / ١٢ / ١٦ صفًا — حتى ١٥٠×', '8 / 12 / 16 rows — up to 150x', '95%', 'plinko', { casinoKind: 'PLINKO' }),
-  entry('mines', 'modern', 'casino', '💣', 'from-lime-500/30 via-emerald-500/20 to-teal-500/10', 'الألغام', 'Mines', '٥×٥ — كل مربع آمن يرفع المضاعف', '5×5 — every safe tile raises the multiplier', '97%', 'mines', { casinoKind: 'MINES' }),
-  entry('lucky-wheel', 'modern', 'casino', '🎡', 'from-amber-500/30 via-orange-500/20 to-red-500/10', 'عجلة الحظ', 'Lucky Wheel', '٥٤ قطاعًا حتى ٥٠×', '54 segments up to 50x', '96%', 'wheel', { casinoKind: 'WHEEL' }),
+  entry('plinko', 'modern', 'casino', '🔻', 'from-violet-500/30 via-fuchsia-500/20 to-pink-500/10', 'بلينكو', 'Plinko', '8 / 12 / 16 صفًا — حتى 150×', '8 / 12 / 16 rows — up to 150x', '95%', 'plinko', { casinoKind: 'PLINKO' }),
+  entry('mines', 'modern', 'casino', '💣', 'from-lime-500/30 via-emerald-500/20 to-teal-500/10', 'الألغام', 'Mines', '5×5 — كل مربع آمن يرفع المضاعف', '5×5 — every safe tile raises the multiplier', '97%', 'mines', { casinoKind: 'MINES' }),
+  entry('lucky-wheel', 'modern', 'casino', '🎡', 'from-amber-500/30 via-orange-500/20 to-red-500/10', 'عجلة الحظ', 'Lucky Wheel', '54 قطاعًا حتى 50×', '54 segments up to 50x', '96%', 'wheel', { casinoKind: 'WHEEL' }),
   entry('dice-arena', 'modern', 'casino', '⚔️', 'from-rose-500/30 via-pink-500/20 to-fuchsia-500/10', 'ساحة النرد', 'Dice Arena', 'حجران لك وحجران للبنك', 'Two dice each — highest total wins', '97%', 'diceArena', { casinoKind: 'DICE_ARENA' }),
-  entry('number-challenge', 'modern', 'casino', '🔟', 'from-teal-500/30 via-cyan-500/20 to-sky-500/10', 'تحدي الأرقام', 'Number Challenge', 'خاصيتان معًا بمضاعف ٤×', 'Two properties combined for 4x', '97.3%', 'numberChallenge', { casinoKind: 'NUMBER_CHALLENGE' }),
+  entry('number-challenge', 'modern', 'casino', '🔟', 'from-teal-500/30 via-cyan-500/20 to-sky-500/10', 'تحدي الأرقام', 'Number Challenge', 'خاصيتان معًا بمضاعف 4×', 'Two properties combined for 4x', '97.3%', 'numberChallenge', { casinoKind: 'NUMBER_CHALLENGE' }),
 
   /* ── Skill games ────────────────────────────────────────────────── */
   entry('chess', 'skill', 'skill', '♞', 'from-stone-400/30 via-amber-200/20 to-stone-600/10', 'شطرنج', 'Chess', 'محرك محلي — قواعد كاملة', 'Local engine — full rules', 'skill', 'chess'),
   entry('checkers', 'skill', 'skill', '⚫', 'from-red-500/30 via-stone-500/20 to-neutral-600/10', 'داما', 'Checkers', 'أخذ إلزامي وملكات', 'Mandatory captures and kings', 'skill', 'checkers'),
   entry('dominoes', 'skill', 'skill', '🁫', 'from-slate-400/30 via-zinc-500/20 to-stone-700/10', 'دومينو', 'Dominoes', 'مزدوج-ستة ضد المحرك', 'Double-six against the engine', 'skill', 'dominoes'),
   entry('sudoku', 'skill', 'skill', '🧩', 'from-blue-500/30 via-indigo-500/20 to-violet-500/10', 'سودوكو', 'Sudoku', 'لوحة تُولَّد وتُتحقق على الخادم', 'Server-generated and server-verified', 'skill', 'sudoku'),
-  entry('trivia', 'skill', 'skill', '❓', 'from-amber-500/30 via-yellow-500/20 to-orange-500/10', 'معلومات عامة', 'Trivia', '١٠ أسئلة — الإجابة على الخادم', '10 questions — answers on the server', 'skill', 'trivia'),
+  entry('trivia', 'skill', 'skill', '❓', 'from-amber-500/30 via-yellow-500/20 to-orange-500/10', 'معلومات عامة', 'Trivia', '10 أسئلة — الإجابة على الخادم', '10 questions — answers on the server', 'skill', 'trivia'),
   entry('memory-match', 'skill', 'skill', '🃏', 'from-purple-500/30 via-fuchsia-500/20 to-pink-500/10', 'مطابقة الذاكرة', 'Memory Match', 'طابق كل الأزواج بأقل محاولات', 'Match every pair in fewest moves', 'skill', 'memory'),
-  entry('reaction-challenge', 'skill', 'skill', '⚡', 'from-yellow-400/30 via-amber-500/20 to-orange-500/10', 'تحدي السرعة', 'Reaction Challenge', '٥ محاولات — المتوسط', '5 attempts — average', 'skill', 'reaction'),
-  entry('puzzle-quest', 'skill', 'skill', '🧭', 'from-emerald-500/30 via-teal-500/20 to-cyan-500/10', 'رحلة الألغاز', 'Puzzle Quest', 'رتّب ١٥ مربعًا', 'Slide the 15 tiles into order', 'skill', 'puzzle')
+  entry('reaction-challenge', 'skill', 'skill', '⚡', 'from-yellow-400/30 via-amber-500/20 to-orange-500/10', 'تحدي السرعة', 'Reaction Challenge', '5 محاولات — المتوسط', '5 attempts — average', 'skill', 'reaction'),
+  entry('puzzle-quest', 'skill', 'skill', '🧭', 'from-emerald-500/30 via-teal-500/20 to-cyan-500/10', 'رحلة الألغاز', 'Puzzle Quest', 'رتّب 15 مربعًا', 'Slide the 15 tiles into order', 'skill', 'puzzle')
 ];
 
 export const GAME_BY_SLUG = new Map(GAMES.map((g) => [g.slug, g]));

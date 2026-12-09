@@ -38,7 +38,7 @@ export const ARCADE_CATALOG: CatalogGame[] = [
   },
   {
     slug: '2048-gold',
-    titleAr: '٢٠٤٨ الذهبية',
+    titleAr: '2048 الذهبية',
     titleEn: '2048 Gold',
     description: 'حرّك البلاطات وادمج المتشابه — كل دمج بيزيد مجموعك. اللعبة تخلص لما مفيش حركة.',
     icon: '🔢',
@@ -130,7 +130,7 @@ export const ARCADE_CATALOG: CatalogGame[] = [
     slug: 'gold-darts',
     titleAr: 'السهام الذهبية',
     titleEn: 'Gold Darts',
-    description: 'علامة بتتحرك على اللوحة — دوس تلات مرات. النص ٦٠، الحلقة الداخلية ٣٠.',
+    description: 'علامة بتتحرك على اللوحة — دوس تلات مرات. النص 60، الحلقة الداخلية 30.',
     icon: '🎯',
     pointsReward: 20,
     config: {
@@ -145,7 +145,7 @@ export const ARCADE_CATALOG: CatalogGame[] = [
     slug: 'gold-hoops',
     titleAr: 'السلة الذهبية',
     titleEn: 'Gold Hoops',
-    description: 'تمنية رميات: أول دوسة للزاوية، التانية للقوة. الرمية النظيفة بتدفع ٣.',
+    description: 'تمنية رميات: أول دوسة للزاوية، التانية للقوة. الرمية النظيفة بتدفع 3.',
     icon: '🏀',
     pointsReward: 25,
     config: {
@@ -160,7 +160,7 @@ export const ARCADE_CATALOG: CatalogGame[] = [
     slug: 'gold-pong',
     titleAr: 'بونج الذهبي',
     titleEn: 'Gold Pong',
-    description: 'مضرب وكرة والبيت قدامك — أول واحد يوصل ٥ نقاط يكسب. كل نقطة بـ ٢٠.',
+    description: 'مضرب وكرة والبيت قدامك — أول واحد يوصل 5 نقاط يكسب. كل نقطة بـ 20.',
     icon: '🏓',
     pointsReward: 20,
     config: {
@@ -175,7 +175,7 @@ export const ARCADE_CATALOG: CatalogGame[] = [
     slug: 'tic-tac-toe',
     titleAr: 'إكس أو',
     titleEn: 'Tic Tac Toe',
-    description: 'تلاتة في صف ضد البيت — الفوز بـ ٣٠٠ والتعادل بـ ١٢٠.',
+    description: 'تلاتة في صف ضد البيت — الفوز بـ 300 والتعادل بـ 120.',
     icon: '❌',
     pointsReward: 15,
     config: {
@@ -190,7 +190,7 @@ export const ARCADE_CATALOG: CatalogGame[] = [
     slug: 'four-in-a-row',
     titleAr: 'أربعة في صف',
     titleEn: 'Four in a Row',
-    description: 'وقّع قرص في عمود ووصّل أربعة قبل البيت — الفوز بـ ٥٠٠.',
+    description: 'وقّع قرص في عمود ووصّل أربعة قبل البيت — الفوز بـ 500.',
     icon: '🔴',
     pointsReward: 25,
     config: {
@@ -205,7 +205,7 @@ export const ARCADE_CATALOG: CatalogGame[] = [
     slug: 'gold-mines',
     titleAr: 'حقل الألغام',
     titleEn: 'Gold Mines',
-    description: '٩×٩ وعشرة ألغام — افتح المربعات الآمنة وعلّم على الألغام. كسب المجموعة بـ ٢٠٠ زيادة.',
+    description: '9×9 وعشرة ألغام — افتح المربعات الآمنة وعلّم على الألغام. كسب المجموعة بـ 200 زيادة.',
     icon: '💣',
     pointsReward: 25,
     config: {
@@ -220,7 +220,7 @@ export const ARCADE_CATALOG: CatalogGame[] = [
     slug: 'gold-penalty',
     titleAr: 'ركلات الترجيح',
     titleEn: 'Gold Penalty',
-    description: 'خمس تسديدات وحارس — صوّب جوه المرمى بعيد عن إيده. كل هدف بـ ١٠٠.',
+    description: 'خمس تسديدات وحارس — صوّب جوه المرمى بعيد عن إيده. كل هدف بـ 100.',
     icon: '⚽',
     pointsReward: 25,
     config: {
@@ -296,7 +296,7 @@ export const ARCADE_CATALOG: CatalogGame[] = [
   },
   {
     slug: 'quiz-pack-2',
-    titleAr: 'تحدي المعلومات ٢',
+    titleAr: 'تحدي المعلومات 2',
     titleEn: 'Quiz Pack 2',
     description: 'باقة أسئلة جديدة — جغرافيا وعلوم وتاريخ — كل إجابة صحيحة بعشر نقاط.',
     icon: '🧠',
@@ -304,7 +304,7 @@ export const ARCADE_CATALOG: CatalogGame[] = [
     config: {
       timeLimitSec: 120,
       questions: [
-        { q: 'ما أطول جبل في العالم ارتفاعًا؟', options: ['كليمنجارو', 'إيفرست', 'كي٢', 'مونت بلان'], answer: 1 },
+        { q: 'ما أطول جبل في العالم ارتفاعًا؟', options: ['كليمنجارو', 'إيفرست', 'كي2', 'مونت بلان'], answer: 1 },
         { q: 'كم عدد أضلاع المسدس؟', options: ['5', '6', '7', '8'], answer: 1 },
         { q: 'ما العنصر الكيميائي رمزه Fe؟', options: ['الفضة', 'الحديد', 'النحاس', 'الزنك'], answer: 1 },
         { q: 'في أي قارة تقع مصر؟', options: ['آسيا', 'أوروبا', 'أفريقيا', 'أمريكا الجنوبية'], answer: 2 },
@@ -321,7 +321,7 @@ export const ARCADE_CATALOG: CatalogGame[] = [
   },
   {
     slug: 'trivia-pack-2',
-    titleAr: 'معلومات سريعة ٢',
+    titleAr: 'معلومات سريعة 2',
     titleEn: 'Trivia Pack 2',
     description: 'عشر أسئلة سريعة جديدة — كل إجابة صح بعشر نقاط.',
     icon: '❓',
@@ -376,7 +376,7 @@ export const ARCADE_CATALOG: CatalogGame[] = [
     slug: 'gold-odd',
     titleAr: 'اللي مختلف',
     titleEn: 'Odd One Out',
-    description: 'شبكة فيها شكل واحد مش زي الباقي — دوس عليه قبل ما الوقت يخلص. ١٢ شبكة.',
+    description: 'شبكة فيها شكل واحد مش زي الباقي — دوس عليه قبل ما الوقت يخلص. 12 شبكة.',
     icon: '🔍',
     pointsReward: 20,
     config: {
@@ -391,7 +391,7 @@ export const ARCADE_CATALOG: CatalogGame[] = [
     slug: 'gold-lights',
     titleAr: 'إطفاء الأنوار',
     titleEn: 'Lights Out',
-    description: 'كل دوسة بتقلب النور واللي حواليه — طفّي الشبكة كلها قبل ما الـ٢٤ دوسة تخلص.',
+    description: 'كل دوسة بتقلب النور واللي حواليه — طفّي الشبكة كلها قبل ما الـ24 دوسة تخلص.',
     icon: '💡',
     pointsReward: 25,
     config: {
@@ -421,14 +421,14 @@ export const ARCADE_CATALOG: CatalogGame[] = [
     slug: 'gold-sprint',
     titleAr: 'سباق الأرقام',
     titleEn: 'Number Sprint',
-    description: '٢٥ رقم مبعترين في الشبكة — دوس عليهم من ١ لـ٢٥ بالترتيب قبل ما الـ٤٥ ثانية تخلص.',
+    description: '25 رقم مبعترين في الشبكة — دوس عليهم من 1 لـ25 بالترتيب قبل ما الـ45 ثانية تخلص.',
     icon: '🔢',
     pointsReward: 25,
     config: {
       engine: 'sprint',
       maxScore: 600,
       accent: 'rgba(127,209,224,0.5)',
-      hintAr: 'دوس على الأرقام بالترتيب من ١ — الغلط بياخد ثانية',
+      hintAr: 'دوس على الأرقام بالترتيب من 1 — الغلط بياخد ثانية',
       hintEn: 'Tap the numbers in order from 1 — a wrong tap costs a second'
     }
   },
@@ -436,7 +436,7 @@ export const ARCADE_CATALOG: CatalogGame[] = [
     slug: 'gold-slide',
     titleAr: 'البلاطات الذكية',
     titleEn: 'Gold Slide',
-    description: 'لعبة الـ١٥ الشهيرة — حرّك البلاطة اللي جنب الفراغ ورتّب الأرقام. ١٢٠ حركة.',
+    description: 'لعبة الـ15 الشهيرة — حرّك البلاطة اللي جنب الفراغ ورتّب الأرقام. 120 حركة.',
     icon: '🧩',
     pointsReward: 25,
     config: {
@@ -451,7 +451,7 @@ export const ARCADE_CATALOG: CatalogGame[] = [
     slug: 'gold-timing',
     titleAr: 'توقيت الذهب',
     titleEn: 'Gold Timing',
-    description: 'العلامة بتتحرك يمين وشمال — دوس وهي جوه المنطقة الذهبية. ٨ محاولات والدقة هي النقاط.',
+    description: 'العلامة بتتحرك يمين وشمال — دوس وهي جوه المنطقة الذهبية. 8 محاولات والدقة هي النقاط.',
     icon: '⏱️',
     pointsReward: 20,
     config: {
@@ -496,7 +496,7 @@ export const ARCADE_CATALOG: CatalogGame[] = [
     slug: 'gold-numline',
     titleAr: 'خط الأرقام',
     titleEn: 'Number Line',
-    description: 'رقم بيظهر وخط من ٠ لـ١٠٠ — دوس في مكانه الصح. الدقة هي النقاط.',
+    description: 'رقم بيظهر وخط من 0 لـ100 — دوس في مكانه الصح. الدقة هي النقاط.',
     icon: '📏',
     pointsReward: 20,
     config: {

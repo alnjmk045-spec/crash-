@@ -20,7 +20,7 @@ const SEGMENTS: { key: string; label: string }[] = [
   { key: 'all', label: 'كل المستخدمين النشطين' },
   { key: 'creators', label: 'صناع المحتوى' },
   { key: 'advertisers', label: 'المعلنون' },
-  { key: 'active', label: 'نشِطون آخر ٣٠ يوم' },
+  { key: 'active', label: 'نشِطون آخر 30 يوم' },
   { key: 'staff', label: 'الموظفون' }
 ];
 
@@ -69,7 +69,7 @@ export default function AdminNotificationsPage() {
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          { label: 'إشعارات ٧ أيام', value: fmt(data?.total ?? 0), hint: 'في التطبيق' },
+          { label: 'إشعارات 7 أيام', value: fmt(data?.total ?? 0), hint: 'في التطبيق' },
           { label: 'مشتركو البوش', value: fmt(data?.push.subscriptions ?? 0), hint: data?.push.lastUsedAt ? `آخر استخدام ${ago(data.push.lastUsedAt)}` : 'مفيش استخدام مسجّل' },
           { label: 'تليجرام ناجح/فاشل', value: `${fmt(data?.telegram.ok ?? 0)} / ${fmt(data?.telegram.failed ?? 0)}`, hint: telegramTotal ? `من ${fmt(telegramTotal)} محاولة` : 'مفيش محاولات' },
           { label: 'تنبيهات اليوم', value: fmt(data?.nudgesToday ?? 0), hint: 'Nudge مرسل النهاردة' }
@@ -111,7 +111,7 @@ export default function AdminNotificationsPage() {
           </Panel>
 
           <Panel>
-            <h3 className="mb-2 text-sm font-semibold text-white/80">التوزيع حسب النوع (٧ أيام)</h3>
+            <h3 className="mb-2 text-sm font-semibold text-white/80">التوزيع حسب النوع (7 أيام)</h3>
             {data.byType.length === 0 ? (
               <p className="py-4 text-center text-xs text-white/40">مفيش إشعارات في الفترة دي.</p>
             ) : (

@@ -10,7 +10,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const requestSchema = z.object({
-  reason: z.string().trim().min(20, 'اكتب سبب واضح (٢٠ حرف على الأقل)').max(800),
+  reason: z.string().trim().min(20, 'اكتب سبب واضح (20 حرف على الأقل)').max(800),
   proofUrl: z
     .string()
     .trim()

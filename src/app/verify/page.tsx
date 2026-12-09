@@ -154,7 +154,7 @@ export default function VerifyPage() {
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               maxLength={800}
-              placeholder="اكتب ٢٠ حرف على الأقل — مين أنت، وإيه اللي بتقدمه."
+              placeholder="اكتب 20 حرف على الأقل — مين أنت، وإيه اللي بتقدمه."
             />
           </div>
           <div>

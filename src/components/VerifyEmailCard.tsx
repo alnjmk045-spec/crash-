@@ -21,7 +21,7 @@ export function VerifyEmailCard() {
     setMsg(null);
     try {
       await api('/api/auth/verify-email', { method: 'POST' });
-      setMsg({ ok: true, text: 'بعتنالك رابط التأكيد على بريدك. افتحه خلال ٢٤ ساعة.' });
+      setMsg({ ok: true, text: 'بعتنالك رابط التأكيد على بريدك. افتحه خلال 24 ساعة.' });
     } catch (e) {
       setMsg({ ok: false, text: e instanceof ApiClientError ? e.message : 'تعذّر الإرسال' });
     } finally {

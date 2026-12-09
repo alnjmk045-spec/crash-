@@ -27,7 +27,7 @@ export const CHALLENGES: ChallengeDef[] = [
   {
     id: 'daily-three-games',
     scope: 'DAILY',
-    titleAr: 'العب ٣ ألعاب مختلفة اليوم',
+    titleAr: 'العب 3 ألعاب مختلفة اليوم',
     titleEn: 'Play 3 different games today',
     target: 3,
     measure: (s) => new Set(finished(s).map((x) => x.gameSlug)).size
@@ -35,7 +35,7 @@ export const CHALLENGES: ChallengeDef[] = [
   {
     id: 'daily-five-rounds',
     scope: 'DAILY',
-    titleAr: 'أنهِ ٥ جولات اليوم',
+    titleAr: 'أنهِ 5 جولات اليوم',
     titleEn: 'Finish 5 rounds today',
     target: 5,
     measure: (s) => finished(s).length
@@ -43,7 +43,7 @@ export const CHALLENGES: ChallengeDef[] = [
   {
     id: 'daily-high-score',
     scope: 'DAILY',
-    titleAr: 'حقق ٨٠٪ من النتيجة القصوى في أي لعبة',
+    titleAr: 'حقق 80٪ من النتيجة القصوى في أي لعبة',
     titleEn: 'Reach 80% of the top score in any game',
     target: 1,
     measure: (s) => (finished(s).some((x) => x.maxScore > 0 && x.score / x.maxScore >= 0.8) ? 1 : 0)
@@ -51,7 +51,7 @@ export const CHALLENGES: ChallengeDef[] = [
   {
     id: 'weekly-five-days',
     scope: 'WEEKLY',
-    titleAr: 'العب في ٥ أيام مختلفة هذا الأسبوع',
+    titleAr: 'العب في 5 أيام مختلفة هذا الأسبوع',
     titleEn: 'Play on 5 different days this week',
     target: 5,
     measure: (s) => new Set(finished(s).map((x) => cairoDateKey(x.submittedAt!))).size
@@ -59,7 +59,7 @@ export const CHALLENGES: ChallengeDef[] = [
   {
     id: 'weekly-twenty-rounds',
     scope: 'WEEKLY',
-    titleAr: 'أنهِ ٢٠ جولة هذا الأسبوع',
+    titleAr: 'أنهِ 20 جولة هذا الأسبوع',
     titleEn: 'Finish 20 rounds this week',
     target: 20,
     measure: (s) => finished(s).length
@@ -67,7 +67,7 @@ export const CHALLENGES: ChallengeDef[] = [
   {
     id: 'weekly-five-games',
     scope: 'WEEKLY',
-    titleAr: 'جرّب ٥ ألعاب مختلفة هذا الأسبوع',
+    titleAr: 'جرّب 5 ألعاب مختلفة هذا الأسبوع',
     titleEn: 'Try 5 different games this week',
     target: 5,
     measure: (s) => new Set(finished(s).map((x) => x.gameSlug)).size

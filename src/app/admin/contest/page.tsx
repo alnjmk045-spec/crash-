@@ -69,7 +69,7 @@ export default function AdminContest() {
         <form onSubmit={create} className="space-y-2">
           <input required className={input} placeholder="عنوان المسابقة" value={title} onChange={(e) => setTitle(e.target.value)} />
           <input className={input} placeholder="وصف مختصر (اختياري)" value={description} onChange={(e) => setDescription(e.target.value)} />
-          <input required className={input} placeholder="الجايزة — مثال: ٥٠٠ جنيه + شهر Elite" value={prize} onChange={(e) => setPrize(e.target.value)} />
+          <input required className={input} placeholder="الجايزة — مثال: 500 جنيه + شهر Elite" value={prize} onChange={(e) => setPrize(e.target.value)} />
           <div className="grid grid-cols-3 gap-2">
             <div>
               <span className={label}>عدد الفايزين</span>

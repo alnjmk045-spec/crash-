@@ -65,7 +65,7 @@ export function PlayBudget() {
       ) : w.breakDue ? (
         <div className="mt-2 flex items-center justify-between gap-2">
           <p className="text-[11px] leading-relaxed text-white/50">
-            لعبت {w.playedMinutes} دقيقة متواصلة. خد ٥ دقايق وارجع.
+            لعبت {w.playedMinutes} دقيقة متواصلة. خد 5 دقايق وارجع.
           </p>
           <button
             type="button"

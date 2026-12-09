@@ -191,9 +191,9 @@ export default async function HomePage() {
           <p className="lede mt-2 max-w-2xl">{c.stepsSub}</p>
           <div className="mt-6 grid gap-3 sm:grid-cols-3">
             {[
-              { n: lang === 'ar' ? '١' : '1', t: c.step1T, b: c.step1B },
-              { n: lang === 'ar' ? '٢' : '2', t: c.step2T, b: c.step2B },
-              { n: lang === 'ar' ? '٣' : '3', t: c.step3T, b: c.step3B }
+              { n: lang === 'ar' ? '1' : '1', t: c.step1T, b: c.step1B },
+              { n: lang === 'ar' ? '2' : '2', t: c.step2T, b: c.step2B },
+              { n: lang === 'ar' ? '3' : '3', t: c.step3T, b: c.step3B }
             ].map((st) => (
               <div key={st.t} className="rounded-xl border border-white/[0.07] bg-ink-900/60 p-4">
                 <span className="grid h-8 w-8 place-items-center rounded-full border border-gold-500/30 bg-gold-500/10 font-display text-sm font-bold text-gold-300">

@@ -12,7 +12,7 @@ export default async function NewGamesPage() {
     <div className="space-y-5">
       <h1 className="heading">ألعاب جديدة</h1>
       <LibraryNav active="/games/new" />
-      <GameGrid games={games} favourites={new Set(favs)} signedIn={!!me} empty="لا توجد ألعاب مضافة في آخر ١٤ يومًا." />
+      <GameGrid games={games} favourites={new Set(favs)} signedIn={!!me} empty="لا توجد ألعاب مضافة في آخر 14 يومًا." />
     </div>
   );
 }

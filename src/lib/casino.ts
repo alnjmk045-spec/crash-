@@ -73,7 +73,7 @@ export const CASINO_GAMES: {
     slug: 'slots',
     titleAr: 'ماكينة الحظ',
     titleEn: 'Lucky Reels',
-    taglineAr: '٣ بكرات، ٦ رموز، حتى ٦٠ ضعف',
+    taglineAr: '3 بكرات، 6 رموز، حتى 60 ضعف',
     taglineEn: '3 reels, 6 symbols, up to 60x',
     icon: '🎰',
     accent: 'from-fuchsia-500/30 via-violet-500/20 to-indigo-500/10',
@@ -84,7 +84,7 @@ export const CASINO_GAMES: {
     slug: 'roulette',
     titleAr: 'الروليت الأوروبي',
     titleEn: 'European Roulette',
-    taglineAr: '٣٧ رقمًا، رهانات داخلية وخارجية',
+    taglineAr: '37 رقمًا، رهانات داخلية وخارجية',
     taglineEn: '37 numbers, inside & outside bets',
     icon: '🎡',
     accent: 'from-ruby-500/30 via-orange-500/20 to-amber-500/10',
@@ -117,7 +117,7 @@ export const CASINO_GAMES: {
     slug: 'plinko',
     titleAr: 'بلينكو',
     titleEn: 'Plinko',
-    taglineAr: '٨ / ١٢ / ١٦ صفًا — حتى ١٥٠ ضعف',
+    taglineAr: '8 / 12 / 16 صفًا — حتى 150 ضعف',
     taglineEn: '8 / 12 / 16 rows — up to 150x',
     icon: '🔻',
     accent: 'from-violet-500/30 via-fuchsia-500/20 to-pink-500/10',
@@ -128,7 +128,7 @@ export const CASINO_GAMES: {
     slug: 'blackjack',
     titleAr: 'بلاك جاك',
     titleEn: 'Blackjack',
-    taglineAr: 'اقترب من ٢١ بدون ما تعديها',
+    taglineAr: 'اقترب من 21 بدون ما تعديها',
     taglineEn: 'Get close to 21 without busting',
     icon: '🃏',
     accent: 'from-gold-500/30 via-amber-500/20 to-yellow-500/10',
@@ -496,7 +496,7 @@ export function dealBlackjack(f: number[], bet: number): { state: BlackjackState
       return { state, result: { outcome: {}, multiplier: 1, payout: bet, detailAr: 'تعادل — بلاك جاك للطرفين', detailEn: 'Push — both blackjack' } };
     }
     if (p === 21) {
-      return { state, result: { outcome: {}, multiplier: 2.5, payout: Math.floor(bet * 2.5), detailAr: 'بلاك جاك! ٣:٢', detailEn: 'Blackjack! 3:2' } };
+      return { state, result: { outcome: {}, multiplier: 2.5, payout: Math.floor(bet * 2.5), detailAr: 'بلاك جاك! 3:2', detailEn: 'Blackjack! 3:2' } };
     }
     return { state, result: { outcome: {}, multiplier: 0, payout: 0, detailAr: 'الموزع بلاك جاك', detailEn: 'Dealer blackjack' } };
   }
@@ -521,7 +521,7 @@ export function blackjackAction(state: BlackjackState, action: 'hit' | 'stand' |
     next.done = true;
     return {
       state: next,
-      result: { outcome: {}, multiplier: 0, payout: 0, detailAr: `تجاوزت ٢١ (${playerTotal})`, detailEn: `Bust (${playerTotal})` }
+      result: { outcome: {}, multiplier: 0, payout: 0, detailAr: `تجاوزت 21 (${playerTotal})`, detailEn: `Bust (${playerTotal})` }
     };
   }
 

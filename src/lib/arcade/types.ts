@@ -84,7 +84,7 @@ export const ENGINE_LABEL: Record<EngineName, { ar: string; en: string }> = {
   breaker: { ar: 'كاسر الطوب', en: 'Neon Breaker' },
   serpent: { ar: 'الأفعى النيون', en: 'Neon Serpent' },
   blocks: { ar: 'مكعبات الذهب', en: 'Gold Blocks' },
-  merge: { ar: '٢٠٤٨', en: '2048 Gold' },
+  merge: { ar: '2048', en: '2048 Gold' },
   flight: { ar: 'الطيران الذهبي', en: 'Gold Flight' },
   tiles: { ar: 'بيانو الذهب', en: 'Gold Tiles' },
   moles: { ar: 'اضرب الخلد', en: 'Gold Mole' },

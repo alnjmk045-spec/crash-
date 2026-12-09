@@ -37,7 +37,7 @@ const TXT = {
     signInHint: 'سجّل دخولك لتشوف ترتيبك هنا.',
     viewProfile: 'الملف الشخصي',
     share: 'شارك ترتيبك',
-    weeklyNote: 'مجموع نقاط جلسات ألعاب المهارة خلال آخر ٧ أيام.'
+    weeklyNote: 'مجموع نقاط جلسات ألعاب المهارة خلال آخر 7 أيام.'
   },
   en: {
     kicker: 'Competition',

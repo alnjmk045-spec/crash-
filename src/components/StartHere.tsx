@@ -62,7 +62,7 @@ export default function StartHere() {
         <div>
           <p className="eyebrow">ابدأ من هنا</p>
           <h2 className="font-display mt-2 text-lg font-bold text-white sm:text-xl">
-            أهلاً بيك 👋 أول ٤ خطوات في فورتريس
+            أهلاً بيك 👋 أول 4 خطوات في فورتريس
           </h2>
         </div>
         <button type="button" onClick={dismiss} className="shrink-0 text-[11px] font-semibold text-white/40 hover:text-white/70">

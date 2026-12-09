@@ -69,14 +69,14 @@ export default function AdminComplaintsPage() {
 
   return (
     <div className="space-y-4">
-      <AdminHeading title="إدارة الشكاوى" subtitle="التذاكر المفتوحة اللي محتاجة تدخّل إداري: أولوية عالية، محوّلة، من غير مسؤول، أو فاتت ٢٤ ساعة" />
+      <AdminHeading title="إدارة الشكاوى" subtitle="التذاكر المفتوحة اللي محتاجة تدخّل إداري: أولوية عالية، محوّلة، من غير مسؤول، أو فاتت 24 ساعة" />
 
       {msg && <p className="text-sm text-gold-300">{msg}</p>}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[
           { label: 'شكاوى محتاجة تدخّل', value: fmt(rows.length), hint: 'من إجمالي التذاكر المفتوحة' },
-          { label: 'فاتت ٢٤ ساعة', value: fmt(data?.breached ?? 0), hint: 'محتاجة رد فورًا' },
+          { label: 'فاتت 24 ساعة', value: fmt(data?.breached ?? 0), hint: 'محتاجة رد فورًا' },
           { label: 'من غير مسؤول', value: fmt(data?.unassigned ?? 0), hint: 'لسه محدش شايلها' },
           { label: 'تذاكر مفتوحة', value: fmt(openCount), hint: 'كل التذاكر' }
         ].map((k) => (

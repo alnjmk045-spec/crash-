@@ -138,7 +138,7 @@ export function createSlide(): ArcadeGame {
 
       text(ctx, `${score}`, w - 14, 20, 18, GOLD, 'right');
       text(ctx, `${LIMIT - moves} حركة`, 14, 20, 11, 'rgba(255,255,255,0.45)', 'left');
-      text(ctx, 'رتّب الأرقام من ١ لـ١٥', w / 2, h - 14, 11, 'rgba(255,255,255,0.4)');
+      text(ctx, 'رتّب الأرقام من 1 لـ15', w / 2, h - 14, 11, 'rgba(255,255,255,0.4)');
     }
   };
 }

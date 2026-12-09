@@ -29,8 +29,8 @@ const STATUS_IDS: string[] = SUPPORT_STATUSES.map((s) => s.id);
 
 export function cleanSubject(raw: string): string {
   const subject = raw.trim().replace(/\s+/g, ' ');
-  if (subject.length < 4) throw new ApiError(400, 'اكتب موضوع واضح (٤ حروف على الأقل).', 'SUBJECT_TOO_SHORT');
-  if (subject.length > 120) throw new ApiError(400, 'الموضوع طويل (١٢٠ حرف كحد أقصى).', 'SUBJECT_TOO_LONG');
+  if (subject.length < 4) throw new ApiError(400, 'اكتب موضوع واضح (4 حروف على الأقل).', 'SUBJECT_TOO_SHORT');
+  if (subject.length > 120) throw new ApiError(400, 'الموضوع طويل (120 حرف كحد أقصى).', 'SUBJECT_TOO_LONG');
   return subject;
 }
 

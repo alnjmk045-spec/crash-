@@ -12,7 +12,7 @@ export default function AdminMessages() {
   const { data, loading, error } = useAdminData<{ items: Item[] }>('/api/admin/messages');
   return (
     <div>
-      <AdminHeading title="بلاغات المحادثات" subtitle="تظهر هنا المحادثات التي أبلغ عنها المستخدمون فقط (آخر ٤٠ رسالة)" />
+      <AdminHeading title="بلاغات المحادثات" subtitle="تظهر هنا المحادثات التي أبلغ عنها المستخدمون فقط (آخر 40 رسالة)" />
       <State loading={loading} error={error} empty={data?.items.length === 0} />
       <div className="space-y-4">
         {data?.items.map((it) => (

@@ -154,7 +154,7 @@ export default function AdminConfigPage() {
                   حفظ
                 </button>
               </div>
-              <p className="mt-2 text-[11px] text-white/40">المفتاح لازم يبدأ بحرف، حروف وأرقام ونقطة وشُرطة سفلية بس، والحد ٨ كيلوبايت للقيمة.</p>
+              <p className="mt-2 text-[11px] text-white/40">المفتاح لازم يبدأ بحرف، حروف وأرقام ونقطة وشُرطة سفلية بس، والحد 8 كيلوبايت للقيمة.</p>
             </Panel>
           )}
 

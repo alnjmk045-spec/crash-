@@ -94,7 +94,7 @@ export default function AdminModerationPage() {
           { label: 'بوستات مستنية', value: fmt(data?.pending.length ?? 0), hint: 'مرفوعة ومستنية قرار' },
           { label: 'أقدم بوست مستني', value: data?.oldestPendingHours === null || data?.oldestPendingHours === undefined ? '—' : `${data.oldestPendingHours}h`, hint: 'من ساعة الرفع' },
           { label: 'بلاغات مفتوحة', value: fmt(reportsTotal), hint: 'كل الأنواع' },
-          { label: 'تعليقات في العرض', value: fmt(data?.comments.length ?? 0), hint: 'آخر ٣٠ تعليق' }
+          { label: 'تعليقات في العرض', value: fmt(data?.comments.length ?? 0), hint: 'آخر 30 تعليق' }
         ].map((k) => (
           <Panel key={k.label} className="p-3.5">
             <p className="text-[11px] text-white/45">{k.label}</p>

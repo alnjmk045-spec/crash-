@@ -29,11 +29,11 @@ export function howItWorks(
     scoring.push(`اقلب بطاقتين في كل محاولة وطابق ${pairs} أزواج. إكمال الجولة = ${pairs * 10} نقطة نتيجة.`);
   } else if (type === 'REACTION') {
     const rounds = Math.min(10, Math.max(3, cfg?.rounds || 5));
-    scoring.push(`${rounds} جولات. اضغط فور ظهور اللون الذهبي. النتيجة من ١٠٠ حسب متوسط زمنك (١٠٠ عند ٢٠٠ مللي ثانية، ونقطة أقل لكل ١٢ مللي ثانية).`);
+    scoring.push(`${rounds} جولات. اضغط فور ظهور اللون الذهبي. النتيجة من 100 حسب متوسط زمنك (100 عند 200 مللي ثانية، ونقطة أقل لكل 12 مللي ثانية).`);
   } else if (type === 'ARCADE') {
     scoring.push('النتيجة تأتي من أداء الجولة نفسها حتى حد أقصى ثابت للعبة.');
   } else if (q > 0) {
-    scoring.push(`${q} سؤالًا. كل إجابة صحيحة = ١٠ نقاط نتيجة.`);
+    scoring.push(`${q} سؤالًا. كل إجابة صحيحة = 10 نقاط نتيجة.`);
     if (cfg?.timeLimitSec) scoring.push(`الوقت المقترح: ${cfg.timeLimitSec} ثانية.`);
   }
   if (!isCasinoType(type) && pointsReward > 0) {

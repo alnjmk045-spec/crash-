@@ -28,7 +28,7 @@ export function isHttpUrl(v: string): boolean {
   }
 }
 
-/** Arabic-Indic and Persian digits to ASCII, so "٢٥" and "٠١٠..." parse. */
+/** Arabic-Indic and Persian digits to ASCII, so "25" and "010..." parse. */
 export function normalizeDigits(s: string): string {
   return s
     .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))

@@ -23,7 +23,7 @@ export const adRequestSchema = z.object({
   body: z.string().trim().min(10, 'الوصف قصير').max(400),
   imageUrl: httpUrl.optional().or(z.literal('')),
   linkUrl: httpUrl,
-  budgetEgp: z.coerce.number().int().min(50, 'أقل ميزانية ٥٠ جنيه').max(100000),
+  budgetEgp: z.coerce.number().int().min(50, 'أقل ميزانية 50 جنيه').max(100000),
   days: z.coerce.number().int().min(1).max(90)
 });
 

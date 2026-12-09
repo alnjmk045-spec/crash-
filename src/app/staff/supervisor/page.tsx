@@ -174,11 +174,11 @@ export default async function SupervisorBoard() {
       </section>
 
       <section className="panel p-5">
-        <p className="v4-eyebrow">{ar ? 'أعلى تقييم — ٣٠ يومًا' : 'Top rated — 30 days'}</p>
+        <p className="v4-eyebrow">{ar ? 'أعلى تقييم — 30 يومًا' : 'Top rated — 30 days'}</p>
         {leaderboard.length === 0 ? (
           <EmptyState
             compact
-            title={ar ? 'لا تقييمات عملاء في آخر ٣٠ يومًا' : 'No customer ratings in the last 30 days'}
+            title={ar ? 'لا تقييمات عملاء في آخر 30 يومًا' : 'No customer ratings in the last 30 days'}
             description={ar ? 'الترتيب يظهر بعد أول تقييم حقيقي.' : 'The ranking appears once a real rating exists.'}
           />
         ) : (

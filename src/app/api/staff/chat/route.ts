@@ -61,7 +61,7 @@ export async function POST(req: Request) {
     if (!body.channelId) return fail(422, 'القناة مطلوبة', 'VALIDATION');
     const text = (body.body ?? '').trim();
     if (text.length < 1) return fail(422, 'الرسالة فارغة', 'VALIDATION');
-    if (text.length > 4000) return fail(422, 'الرسالة أطول من ٤٠٠٠ حرف', 'VALIDATION');
+    if (text.length > 4000) return fail(422, 'الرسالة أطول من 4000 حرف', 'VALIDATION');
 
     const { channel, decision } = await assertChannelAccess(ctx.actor, ctx.userId, body.channelId);
     if (!decision.canPost) return fail(403, 'لا تملك صلاحية الكتابة في هذه القناة', 'FORBIDDEN');

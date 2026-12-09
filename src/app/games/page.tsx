@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { points, egpValue } from '@/lib/format/money';
 import { AdSlot } from '@/components/AdSlot';
 import { PlayBudget } from '@/components/games/PlayBudget';
 import { AdSenseUnit } from '@/components/AdSense';
@@ -92,9 +93,9 @@ export default async function GamesPage() {
         </p>
         {me && (
           <p className="mt-3 text-xs text-gold-300">
-            {lang === 'ar' ? 'رصيدك:' : 'Your balance:'} {fmt(me.pointsBalance)} ★
+            {lang === 'ar' ? 'رصيدك:' : 'Your balance:'} {points(me.pointsBalance, lang)} ★
             <span className="ms-2 text-white/40">
-              (≈ {pointsToEgp(me.pointsBalance).toLocaleString('ar-EG')} جنيه)
+              (≈ {egpValue(pointsToEgp(me.pointsBalance), lang)})
             </span>
           </p>
         )}

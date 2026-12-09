@@ -50,7 +50,7 @@ export default function AdminRewardsPage() {
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[
           { label: 'نقاط اليوم', value: fmt(data?.points.today ?? 0), hint: `${fmt(data?.points.todayCount ?? 0)} حركة` },
-          { label: 'نقاط آخر ٧ أيام', value: fmt(data?.points.week ?? 0), hint: `${fmt(data?.points.weekCount ?? 0)} حركة` },
+          { label: 'نقاط آخر 7 أيام', value: fmt(data?.points.week ?? 0), hint: `${fmt(data?.points.weekCount ?? 0)} حركة` },
           { label: 'مكافآت إعلانات اليوم', value: fmt(data?.ads.todayPoints ?? 0), hint: `${fmt(data?.ads.todayClaims ?? 0)} مشاهدة مكافأة` },
           { label: 'كوبونات نشطة', value: fmt((data?.coupons ?? []).filter((c) => c.active).length), hint: `${fmt(data?.couponClaims ?? 0)} استخدام` }
         ].map((k) => (

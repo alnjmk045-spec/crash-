@@ -23,7 +23,7 @@ export default function AdminApiPage() {
     <div className="space-y-4">
       <AdminHeading
         title="إدارة الـ API"
-        subtitle="مزوّدو الألعاب، نداءاتهم، وأخطاء آخر ٢٤ ساعة، وحدود المعدّل الشغالة دلوقتي"
+        subtitle="مزوّدو الألعاب، نداءاتهم، وأخطاء آخر 24 ساعة، وحدود المعدّل الشغالة دلوقتي"
         action={<Link href="/admin/providers" className="btn-outline text-xs">إدارة المزوّدين</Link>}
       />
 
@@ -32,7 +32,7 @@ export default function AdminApiPage() {
           { label: 'مزوّدون', value: fmt(data?.totals.providers ?? 0), hint: 'مسجّلين في قاعدة البيانات' },
           { label: 'ألعاب من المزوّدين', value: fmt(data?.totals.games ?? 0), hint: 'متزامنة' },
           { label: 'حدود معدّل نشطة', value: fmt(data?.totals.activeLimits ?? 0), hint: 'في النافذة الحالية' },
-          { label: 'أخطاء ٢٤ ساعة', value: fmt(data?.totals.errors24h ?? 0), hint: 'من سجل المزوّدين' }
+          { label: 'أخطاء 24 ساعة', value: fmt(data?.totals.errors24h ?? 0), hint: 'من سجل المزوّدين' }
         ].map((k) => (
           <Panel key={k.label} className="p-3.5">
             <p className="text-[11px] text-white/45">{k.label}</p>

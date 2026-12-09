@@ -25,7 +25,7 @@ export async function pollReward(): Promise<number> {
 
 export const pollSchema = z.object({
   question: z.string().trim().min(5, 'السؤال قصير').max(160),
-  options: z.array(z.string().trim().min(1).max(80)).min(2, 'لازم اختيارين على الأقل').max(6, '٦ اختيارات كحد أقصى'),
+  options: z.array(z.string().trim().min(1).max(80)).min(2, 'لازم اختيارين على الأقل').max(6, '6 اختيارات كحد أقصى'),
   endsAt: z.string().trim().optional().or(z.literal(''))
 });
 

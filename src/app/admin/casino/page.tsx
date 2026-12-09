@@ -30,7 +30,7 @@ function ChipGrants() {
 
   const n = Number(amount);
   const who = target === 'ALL' ? 'كل المستخدمين النشطين' : user.trim();
-  const problem = !amount ? 'اكتب المبلغ' : !Number.isInteger(n) ? 'المبلغ لازم رقم صحيح' : target === 'USER' && !user.trim() ? 'اكتب اسم المستخدم أو الإيميل' : reason.trim().length < 3 ? 'اكتب السبب (٣ حروف على الأقل)' : cap && !(target === 'USER' && mode === 'SET') && n > cap ? `الحد الأقصى ${fmt(cap)}` : '';
+  const problem = !amount ? 'اكتب المبلغ' : !Number.isInteger(n) ? 'المبلغ لازم رقم صحيح' : target === 'USER' && !user.trim() ? 'اكتب اسم المستخدم أو الإيميل' : reason.trim().length < 3 ? 'اكتب السبب (3 حروف على الأقل)' : cap && !(target === 'USER' && mode === 'SET') && n > cap ? `الحد الأقصى ${fmt(cap)}` : '';
 
   function newId() {
     try {
@@ -119,9 +119,9 @@ export default function AdminCasino() {
 
   const tiles = data
     ? [
-        { label: 'جولات ٢٤ ساعة', value: fmt(data.bets24h) },
-        { label: 'مراهنات ٢٤ ساعة', value: fmt(data.wagered) },
-        { label: 'مدفوعات ٢٤ ساعة', value: fmt(data.paidOut) },
+        { label: 'جولات 24 ساعة', value: fmt(data.bets24h) },
+        { label: 'مراهنات 24 ساعة', value: fmt(data.wagered) },
+        { label: 'مدفوعات 24 ساعة', value: fmt(data.paidOut) },
         { label: 'هامش المنصة', value: fmt(data.hold) },
         { label: 'RTP الفعلي', value: `${data.rtp}%` },
         { label: 'توقعات رياضية مفتوحة', value: fmt(data.openSports) }
@@ -130,7 +130,7 @@ export default function AdminCasino() {
 
   return (
     <div className="space-y-5">
-      <AdminHeading title="الكازينو" subtitle="أداء الألعاب على مدار ٢٤ ساعة — بيانات حقيقية من قاعدة البيانات" />
+      <AdminHeading title="الكازينو" subtitle="أداء الألعاب على مدار 24 ساعة — بيانات حقيقية من قاعدة البيانات" />
       <State loading={loading} error={error} />
       {data ? (
         <>
@@ -144,7 +144,7 @@ export default function AdminCasino() {
           </div>
           <Panel className="text-xs leading-relaxed text-gray-300">
             كل جولة تُسوَّى على الخادم من بذرة عادلة  وتُسجَّل في سجل النقاط. الهامش المعروض هو الفرق
-            بين إجمالي المراهنات والمدفوعات خلال ٢٤ ساعة، وليس ربحًا مضمونًا — النتائج عشوائية داخل حدود RTP المعلنة.
+            بين إجمالي المراهنات والمدفوعات خلال 24 ساعة، وليس ربحًا مضمونًا — النتائج عشوائية داخل حدود RTP المعلنة.
           </Panel>
         </>
       ) : null}

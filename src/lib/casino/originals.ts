@@ -44,7 +44,7 @@ export function minesMultiplier(mines: number, picks: number): number {
 export function playMines(f: number[], mines: number, picks: number[]): RoundResult {
   const mineCount = Math.min(24, Math.max(1, Math.round(mines)));
   if (!Array.isArray(picks) || picks.length < 1 || picks.length > 24) {
-    throw new ApiError(422, 'اختر بين مربع واحد و٢٤ مربعًا', 'BAD_MINES_PICKS');
+    throw new ApiError(422, 'اختر بين مربع واحد و24 مربعًا', 'BAD_MINES_PICKS');
   }
   const unique = Array.from(new Set(picks.map((n) => Math.floor(Number(n)))));
   if (unique.some((n) => !Number.isInteger(n) || n < 0 || n >= MINES_TILES)) {
@@ -145,10 +145,10 @@ export function kenoRtp(picks: number): number {
 export function playKeno(f: number[], picks: number[]): RoundResult {
   const unique = Array.from(new Set(picks.map((n) => Math.floor(Number(n)))));
   if (unique.length < 1 || unique.length > 10) {
-    throw new ApiError(422, 'اختر بين ١ و١٠ أرقام', 'BAD_KENO_PICKS');
+    throw new ApiError(422, 'اختر بين 1 و10 أرقام', 'BAD_KENO_PICKS');
   }
   if (unique.some((n) => !Number.isInteger(n) || n < 1 || n > 80)) {
-    throw new ApiError(422, 'رقم خارج النطاق ١–٨٠', 'BAD_KENO_NUMBER');
+    throw new ApiError(422, 'رقم خارج النطاق 1–80', 'BAD_KENO_NUMBER');
   }
 
   const pool = Array.from({ length: 80 }, (_, i) => i + 1);
@@ -257,7 +257,7 @@ export function playSicBo(f: number[], bet: SicBoBet, totalPick?: number): Round
   else if (bet === 'triple') multiplier = triple ? 30 : 0;
   else if (bet === 'total') {
     const t = Math.round(Number(totalPick));
-    if (t < 4 || t > 17) throw new ApiError(422, 'المجموع يجب أن يكون بين ٤ و١٧', 'BAD_SICBO_TOTAL');
+    if (t < 4 || t > 17) throw new ApiError(422, 'المجموع يجب أن يكون بين 4 و17', 'BAD_SICBO_TOTAL');
     multiplier = sum === t ? SICBO_TOTALS[t] : 0;
   } else throw new ApiError(422, 'نوع رهان غير معروف', 'BAD_SICBO_BET');
 

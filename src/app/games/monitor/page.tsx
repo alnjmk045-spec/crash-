@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 const FLAG_AR = {
   MANY_MAX_SCORES: 'نسبة عالية من النتائج القصوى',
   HIGH_ABANDON_RATE: 'نسبة تخلٍّ عالية',
-  NO_ROUNDS_7D: 'لا جولات في ٧ أيام'
+  NO_ROUNDS_7D: 'لا جولات في 7 أيام'
 } as const;
 
 /** Staff-only board. Anyone else gets a 404, not a hint that it exists. */
@@ -36,13 +36,13 @@ export default async function GameMonitorPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="heading">أداء الألعاب (آخر ٧ أيام)</h1>
+      <h1 className="heading">أداء الألعاب (آخر 7 أيام)</h1>
       <p className="muted text-sm">من الجولات المسجلة فقط. الجولات التي رفضها الخادم لا تترك سجلًا فلا تظهر هنا.</p>
       <div className="overflow-x-auto">
         <table className="w-full text-start text-xs text-white/70">
           <thead className="text-white/40">
             <tr>
-              <th className="p-2 text-start">اللعبة</th><th className="p-2">٢٤س</th><th className="p-2">٧أيام</th>
+              <th className="p-2 text-start">اللعبة</th><th className="p-2">24س</th><th className="p-2">7أيام</th>
               <th className="p-2">منتهية</th><th className="p-2">تخلٍّ</th><th className="p-2">متوسط ث</th>
               <th className="p-2">P95 ث</th><th className="p-2">نتيجة قصوى</th><th className="p-2 text-start">تنبيهات</th>
             </tr>

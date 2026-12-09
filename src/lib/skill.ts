@@ -89,7 +89,7 @@ const TRIVIA_BANK: { q: string; qEn: string; options: string[]; answer: number }
   { q: 'ما عاصمة اليابان؟', qEn: 'Capital of Japan?', options: ['طوكيو', 'سيول', 'بكين', 'بانكوك'], answer: 0 },
   { q: 'كم عدد أضلاع المثلث؟', qEn: 'How many sides does a triangle have?', options: ['2', '3', '4', '5'], answer: 1 },
   { q: 'ما أكبر كوكب في المجموعة الشمسية؟', qEn: 'Largest planet in the solar system?', options: ['الأرض', 'المريخ', 'المشتري', 'زحل'], answer: 2 },
-  { q: 'ما ناتج ٧ × ٨؟', qEn: 'What is 7 × 8?', options: ['54', '56', '48', '64'], answer: 1 },
+  { q: 'ما ناتج 7 × 8؟', qEn: 'What is 7 × 8?', options: ['54', '56', '48', '64'], answer: 1 },
   { q: 'ما أطول نهر في أفريقيا؟', qEn: 'Longest river in Africa?', options: ['الكونغو', 'النيجر', 'النيل', 'الزمبيزي'], answer: 2 },
   { q: 'كم عدد أيام السنة الكبيسة؟', qEn: 'Days in a leap year?', options: ['364', '365', '366', '367'], answer: 2 },
   { q: 'ما الغاز الذي تحتاجه النباتات للبناء الضوئي؟', qEn: 'Gas plants need for photosynthesis?', options: ['الأكسجين', 'ثاني أكسيد الكربون', 'النيتروجين', 'الهيدروجين'], answer: 1 },
@@ -158,8 +158,8 @@ const CHECKERS_PUZZLES = [
 ];
 
 const DOMINOES_PUZZLES = [
-  { hand: ['6-6', '6-3', '3-2', '5-1'], ends: [6, 2], best: '6-3', hintAr: 'أغلق الطرف ٦', hintEn: 'Match the open 6' },
-  { hand: ['4-4', '4-1', '2-2', '6-5'], ends: [4, 5], best: '4-1', hintAr: 'طابق الطرف ٤', hintEn: 'Match the open 4' }
+  { hand: ['6-6', '6-3', '3-2', '5-1'], ends: [6, 2], best: '6-3', hintAr: 'أغلق الطرف 6', hintEn: 'Match the open 6' },
+  { hand: ['4-4', '4-1', '2-2', '6-5'], ends: [4, 5], best: '4-1', hintAr: 'طابق الطرف 4', hintEn: 'Match the open 4' }
 ];
 
 /* ------------------------------- Start ------------------------------- */

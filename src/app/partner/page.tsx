@@ -663,7 +663,7 @@ export default function PartnerPage() {
                         <textarea
                           className="input min-h-[64px] w-full text-[11px]"
                           maxLength={500}
-                          placeholder="اكتب سبب الاعتراض (٥ حروف على الأقل)"
+                          placeholder="اكتب سبب الاعتراض (5 حروف على الأقل)"
                           value={disputeReason}
                           onChange={(e) => setDisputeReason(e.target.value)}
                         />
@@ -746,7 +746,7 @@ export default function PartnerPage() {
             <textarea
               className="input mt-3 min-h-16 w-full text-[11px]"
               maxLength={1000}
-              placeholder="اكتب رسالتك للإدارة (٥ حروف على الأقل)"
+              placeholder="اكتب رسالتك للإدارة (5 حروف على الأقل)"
               value={msgBody}
               onChange={(e) => setMsgBody(e.target.value)}
             />

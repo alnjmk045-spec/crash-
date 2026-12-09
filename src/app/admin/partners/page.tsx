@@ -685,7 +685,7 @@ export default function AdminPartnersPage() {
               <textarea
                 className="input mt-3 min-h-16 w-full text-[11px]"
                 maxLength={1000}
-                placeholder="ردك على الشريك (٥ حروف على الأقل)"
+                placeholder="ردك على الشريك (5 حروف على الأقل)"
                 value={replyBody}
                 onChange={(e) => setReplyBody(e.target.value)}
               />
@@ -766,7 +766,7 @@ export default function AdminPartnersPage() {
               </div>
             )}
             {apiMsg && <p className="mt-2 text-[11px] text-red-300">{apiMsg}</p>}
-            <p className="mt-2 text-[10px] text-white/35">طلبات آخر ٢٤ ساعة: {pts(keys.data?.calls24h ?? 0)}</p>
+            <p className="mt-2 text-[10px] text-white/35">طلبات آخر 24 ساعة: {pts(keys.data?.calls24h ?? 0)}</p>
           </Panel>
 
           <Panel>
@@ -1042,7 +1042,7 @@ export default function AdminPartnersPage() {
           </Panel>
 
           <div className="flex flex-wrap gap-2">
-            <button className="btn btn-ghost h-8 px-3 text-xs" onClick={accrue}>احسب عمولات آخر ٧ أيام</button>
+            <button className="btn btn-ghost h-8 px-3 text-xs" onClick={accrue}>احسب عمولات آخر 7 أيام</button>
             <button className="btn btn-luxe h-8 px-3 text-xs" disabled={selected.length === 0} onClick={approve}>
               اعتمد المحدد ({selected.length})
             </button>

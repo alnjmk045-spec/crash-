@@ -107,7 +107,7 @@ const ROWS: Row[] = [
   ['Starburst', 'ستار بيرست', 'NetEnt', 'SLOTS', 'SLOTS', '96.1%', 'low', '💎', '#1e1b4b', '#22d3ee', 'top', 10],
   ['Book of Dead', 'كتاب الموتى', 'NetEnt', 'SLOTS', 'SLOTS', '94.2%', 'high', '📖', '#7c2d12', '#d97706', 'hot', 10],
   ['Gonzo’s Quest', 'رحلة جونزو', 'NetEnt', 'SLOTS', 'SLOTS', '96.0%', 'medium', '🗿', '#065f46', '#84cc16', undefined, 20],
-  ['Dead or Alive 2', 'حياً أو ميتاً ٢', 'NetEnt', 'SLOTS', 'SLOTS', '96.8%', 'high', '🤠', '#78350f', '#f59e0b', undefined, 9],
+  ['Dead or Alive 2', 'حياً أو ميتاً 2', 'NetEnt', 'SLOTS', 'SLOTS', '96.8%', 'high', '🤠', '#78350f', '#f59e0b', undefined, 9],
   ['Narcos', 'ناركوس', 'NetEnt', 'SLOTS', 'SLOTS', '96.2%', 'medium', '💵', '#14532d', '#eab308', undefined, 20],
   ['Jumanji', 'جومانجي', 'NetEnt', 'SLOTS', 'SLOTS', '96.4%', 'medium', '🐘', '#166534', '#fbbf24', undefined, 20],
   ['Twin Spin', 'توين سبين', 'NetEnt', 'SLOTS', 'SLOTS', '96.6%', 'low', '🎡', '#312e81', '#ec4899', undefined, 20],
@@ -137,9 +137,9 @@ const ROWS: Row[] = [
 
   // ── Microgaming ───────────────────────────────────────────────────────────
   ['Mega Moolah', 'ميجا مولاه', 'Microgaming', 'SLOTS', 'SLOTS', '88.1%', 'high', '🦁', '#78350f', '#f59e0b', 'top', 25],
-  ['Thunderstruck II', 'ثندرس্ট্রاك ٢', 'Microgaming', 'SLOTS', 'SLOTS', '96.6%', 'medium', '⚡', '#1e3a8a', '#38bdf8', undefined, 243],
+  ['Thunderstruck II', 'ثندرس্ট্রاك 2', 'Microgaming', 'SLOTS', 'SLOTS', '96.6%', 'medium', '⚡', '#1e3a8a', '#38bdf8', undefined, 243],
   ['Immortal Romance', 'رومانسية خالدة', 'Microgaming', 'SLOTS', 'SLOTS', '96.9%', 'medium', '🧛', '#3b0764', '#e11d48', undefined, 243],
-  ['Avalon II', 'أفالون ٢', 'Microgaming', 'SLOTS', 'SLOTS', '95.9%', 'medium', '⚔️', '#1e3a8a', '#94a3b8', undefined, 243],
+  ['Avalon II', 'أفالون 2', 'Microgaming', 'SLOTS', 'SLOTS', '95.9%', 'medium', '⚔️', '#1e3a8a', '#94a3b8', undefined, 243],
   ['Jurassic Park', 'الحديقة الجوراسية', 'Microgaming', 'SLOTS', 'SLOTS', '96.7%', 'medium', '🦖', '#14532d', '#facc15', undefined, 243],
   ['Playboy Gold', 'بلاي بوي جولد', 'Microgaming', 'SLOTS', 'SLOTS', '96.3%', 'medium', '🐰', '#831843', '#f9a8d4', undefined, 100],
   ['Break da Bank Again', 'اكسر البنك', 'Microgaming', 'SLOTS', 'SLOTS', '95.4%', 'high', '🏦', '#065f46', '#fbbf24', undefined, 9],
@@ -175,8 +175,8 @@ const ROWS: Row[] = [
   ['Punk Toilet', 'بانك تواليت', 'Nolimit City', 'SLOTS', 'SLOTS', '94.0%', 'high', '🚽', '#111827', '#22d3ee', undefined, 0],
 
   // ── Relax Gaming ──────────────────────────────────────────────────────────
-  ['Money Train 2', 'قطار المال ٢', 'Relax Gaming', 'SLOTS', 'SLOTS', '96.4%', 'high', '🚂', '#78350f', '#f59e0b', 'top', 0],
-  ['Money Train 3', 'قطار المال ٣', 'Relax Gaming', 'SLOTS', 'SLOTS', '96.1%', 'high', '🚄', '#1e3a8a', '#facc15', 'new', 0],
+  ['Money Train 2', 'قطار المال 2', 'Relax Gaming', 'SLOTS', 'SLOTS', '96.4%', 'high', '🚂', '#78350f', '#f59e0b', 'top', 0],
+  ['Money Train 3', 'قطار المال 3', 'Relax Gaming', 'SLOTS', 'SLOTS', '96.1%', 'high', '🚄', '#1e3a8a', '#facc15', 'new', 0],
   ['Temple Tumble', 'معبد تمبل', 'Relax Gaming', 'SLOTS', 'SLOTS', '96.2%', 'high', '🛕', '#14532d', '#fbbf24', undefined, 0],
   ['Beast Mode', 'وضع الوحش', 'Relax Gaming', 'SLOTS', 'SLOTS', '96.3%', 'high', '🐅', '#7c2d12', '#ef4444', undefined, 0],
   ['Snake Arena', 'حلبة الثعابين', 'Relax Gaming', 'SLOTS', 'SLOTS', '96.2%', 'high', '🐍', '#064e3b', '#84cc16', undefined, 0],
@@ -215,10 +215,10 @@ const ROWS: Row[] = [
   ['Good Girl Bad Girl', 'الفتاة الطيبة', 'Betsoft', 'SLOTS', 'SLOTS', '96.0%', 'medium', '😇', '#4c1d95', '#f472b6', undefined, 30],
 
   // ── Wazdan ────────────────────────────────────────────────────────────────
-  ['9 Lions', '٩ أسود', 'Wazdan', 'SLOTS', 'SLOTS', '96.1%', 'medium', '🦁', '#78350f', '#f59e0b', undefined, 9],
+  ['9 Lions', '9 أسود', 'Wazdan', 'SLOTS', 'SLOTS', '96.1%', 'medium', '🦁', '#78350f', '#f59e0b', undefined, 9],
   ['Larry the Leprechaun', 'لاري الجني', 'Wazdan', 'SLOTS', 'SLOTS', '96.1%', 'medium', '🍀', '#14532d', '#a3e635', undefined, 20],
-  ['Sizzling 777', '٧٧٧ ساخن', 'Wazdan', 'SLOTS', 'SLOTS', '96.1%', 'medium', '7️⃣', '#7f1d1d', '#facc15', undefined, 5],
-  ['Magic Stars 3', 'نجوم سحرية ٣', 'Wazdan', 'SLOTS', 'SLOTS', '96.1%', 'medium', '⭐', '#1e1b4b', '#22d3ee', undefined, 5],
+  ['Sizzling 777', '777 ساخن', 'Wazdan', 'SLOTS', 'SLOTS', '96.1%', 'medium', '7️⃣', '#7f1d1d', '#facc15', undefined, 5],
+  ['Magic Stars 3', 'نجوم سحرية 3', 'Wazdan', 'SLOTS', 'SLOTS', '96.1%', 'medium', '⭐', '#1e1b4b', '#22d3ee', undefined, 5],
 
   // ── Booming Games ─────────────────────────────────────────────────────────
   ['Gold Vein', 'عرق الذهب', 'Booming Games', 'SLOTS', 'SLOTS', '96.0%', 'high', '⛏️', '#78350f', '#fbbf24', undefined, 20],
@@ -228,7 +228,7 @@ const ROWS: Row[] = [
   // ── Endorphina ────────────────────────────────────────────────────────────
   ['Book of Santa', 'كتاب سانتا', 'Endorphina', 'SLOTS', 'SLOTS', '96.0%', 'high', '🎅', '#7f1d1d', '#f9a8d4', undefined, 10],
   ['Taboo', 'تابو', 'Endorphina', 'SLOTS', 'SLOTS', '96.0%', 'high', '💋', '#831843', '#f43f5e', undefined, 10],
-  ['Lucky Streak 3', 'خط الحظ ٣', 'Endorphina', 'SLOTS', 'SLOTS', '96.0%', 'medium', '🍀', '#14532d', '#facc15', undefined, 5],
+  ['Lucky Streak 3', 'خط الحظ 3', 'Endorphina', 'SLOTS', 'SLOTS', '96.0%', 'medium', '🍀', '#14532d', '#facc15', undefined, 5],
 
   // ── BGaming ───────────────────────────────────────────────────────────────
   ['Bonanza Billion', 'بونانزا بليون', 'BGaming', 'SLOTS', 'SLOTS', '96.1%', 'high', '💎', '#4c1d95', '#22d3ee', undefined, 0],
@@ -236,7 +236,7 @@ const ROWS: Row[] = [
   ['Wild Cash', 'كاش بري', 'BGaming', 'SLOTS', 'SLOTS', '96.0%', 'high', '💰', '#78350f', '#22c55e', undefined, 0],
 
   // ── 3 Oaks ────────────────────────────────────────────────────────────────
-  ['Sun of Egypt 3', 'شمس مصر ٣', '3 Oaks Gaming', 'SLOTS', 'SLOTS', '96.0%', 'high', '☀️', '#7c2d12', '#fbbf24', undefined, 10],
+  ['Sun of Egypt 3', 'شمس مصر 3', '3 Oaks Gaming', 'SLOTS', 'SLOTS', '96.0%', 'high', '☀️', '#7c2d12', '#fbbf24', undefined, 10],
   ['3 China Pots', 'أواني الصين', '3 Oaks Gaming', 'SLOTS', 'SLOTS', '96.0%', 'high', '🏮', '#7f1d1d', '#f59e0b', undefined, 10],
 
   // ── Crash / instant win ───────────────────────────────────────────────────
@@ -260,7 +260,7 @@ const ROWS: Row[] = [
   ['Baccarat Punto Banco', 'باكارات', 'FORTRESS', 'TABLE', 'BLACKJACK', '98.9%', 'low', '🀄', '#4c0519', '#fbbf24'],
   ['Casino Hold’em', 'كازينو هولدم', 'FORTRESS', 'POKER', 'BLACKJACK', '97.8%', 'medium', '🃏', '#1e3a8a', '#ef4444'],
   ['Caribbean Stud', 'كاربيان ستاد', 'FORTRESS', 'POKER', 'BLACKJACK', '97.2%', 'medium', '🌴', '#064e3b', '#22d3ee'],
-  ['Three Card Poker', 'بوكر ٣ أوراق', 'FORTRESS', 'POKER', 'BLACKJACK', '97.4%', 'medium', '🂡', '#4c1d95', '#f472b6'],
+  ['Three Card Poker', 'بوكر 3 أوراق', 'FORTRESS', 'POKER', 'BLACKJACK', '97.4%', 'medium', '🂡', '#4c1d95', '#f472b6'],
   ['Video Poker Jacks', 'فيديو بوكر', 'FORTRESS', 'POKER', 'BLACKJACK', '99.5%', 'low', '🖥️', '#0f172a', '#38bdf8'],
 
   // ── Virtual sports / lottery ──────────────────────────────────────────────

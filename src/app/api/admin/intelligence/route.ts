@@ -69,7 +69,7 @@ export async function GET() {
         id: 'signups-drop',
         severity: drop >= 50 ? 'critical' : 'warning',
         title: 'التسجيلات نزلت عن الأسبوع اللي فات',
-        rule: 'لو تسجيلات آخر ٧ أيام أقل من ٧٥٪ من الـ ٧ أيام اللي قبلها (وبإجمالي ١٠ على الأقل قبل كده)، تظهر الإشارة.',
+        rule: 'لو تسجيلات آخر 7 أيام أقل من 75٪ من الـ 7 أيام اللي قبلها (وبإجمالي 10 على الأقل قبل كده)، تظهر الإشارة.',
         measured: `${signupsThisWeek} مقابل ${signupsLastWeek} (نزول ${drop}٪)`,
         recommendation: 'راجع مصادر الزيارات والحملات الشغالة، وشوف لو فيه خطأ في التسجيل نفسه من صفحة المستخدمين.',
         href: '/admin/users'
@@ -81,8 +81,8 @@ export async function GET() {
         id: 'ticket-backlog',
         severity: openTicketsOld > 20 ? 'critical' : 'warning',
         title: 'تذاكر دعم قديمة من غير رد',
-        rule: 'لو فيه أكتر من ٥ تذاكر مفتوحة أقدم من ٢٤ ساعة، تظهر الإشارة.',
-        measured: `${openTicketsOld} تذكرة مفتوحة أقدم من ٢٤ ساعة`,
+        rule: 'لو فيه أكتر من 5 تذاكر مفتوحة أقدم من 24 ساعة، تظهر الإشارة.',
+        measured: `${openTicketsOld} تذكرة مفتوحة أقدم من 24 ساعة`,
         recommendation: 'وزّعها من صندوق الموافقات أو صفحة التذاكر، وابدأ بالأقدم.',
         href: '/admin/tickets'
       });
@@ -94,7 +94,7 @@ export async function GET() {
         id: 'payout-wait',
         severity: hours > 72 ? 'critical' : 'warning',
         title: 'طلبات صرف مستنية أطول من يوم',
-        rule: 'لو فيه طلب صرف معلّق وأقدم طلب عدّى ٢٤ ساعة، تظهر الإشارة.',
+        rule: 'لو فيه طلب صرف معلّق وأقدم طلب عدّى 24 ساعة، تظهر الإشارة.',
         measured: `${waitingPayouts} طلب معلّق، أقدمهم ${hours} ساعة`,
         recommendation: 'راجع الطلبات من صفحة الصرف؛ كل طلب محتاج مراجعة بشرية قبل التنفيذ.',
         href: '/admin/withdrawals'
@@ -105,8 +105,8 @@ export async function GET() {
       insights.push({
         id: 'moderation-backlog',
         severity: pendingUploadsOld > 20 ? 'warning' : 'info',
-        title: 'بوستات مستنية مراجعة أكتر من ٤٨ ساعة',
-        rule: 'لو فيه بوستات في حالة مسودة أقدم من ٤٨ ساعة، تظهر الإشارة.',
+        title: 'بوستات مستنية مراجعة أكتر من 48 ساعة',
+        rule: 'لو فيه بوستات في حالة مسودة أقدم من 48 ساعة، تظهر الإشارة.',
         measured: `${pendingUploadsOld} بوست مستني`,
         recommendation: 'افتح صفحة مراجعة المحتوى وابدأ بالأقدم، لأن النشر بيتأخر على صاحبه.',
         href: '/admin/moderation'
@@ -118,7 +118,7 @@ export async function GET() {
         id: 'reports-backlog',
         severity: 'warning',
         title: 'بلاغات مفتوحة كتير',
-        rule: 'لو البلاغات المفتوحة عدّت ٢٠، تظهر الإشارة.',
+        rule: 'لو البلاغات المفتوحة عدّت 20، تظهر الإشارة.',
         measured: `${openReports} بلاغ مفتوح`,
         recommendation: 'راجع البلاغات من صفحة البلاغات؛ البلاغ القديم بيخلي المحتوى المخالف شغال.',
         href: '/admin/reports'
@@ -142,7 +142,7 @@ export async function GET() {
         id: 'uploads-drop',
         severity: 'info',
         title: 'نشر المحتوى نزل',
-        rule: 'لو بوستات آخر ٧ أيام أقل من ٦٠٪ من الأسبوع اللي قبله (وبإجمالي ١٠ على الأقل)، تظهر الإشارة.',
+        rule: 'لو بوستات آخر 7 أيام أقل من 60٪ من الأسبوع اللي قبله (وبإجمالي 10 على الأقل)، تظهر الإشارة.',
         measured: `${uploadsThisWeek} مقابل ${uploadsLastWeek}`,
         recommendation: 'راجع طابور المراجعة الأول، وشوف لو فيه مشكلة في الرفع من صفحة الوسائط.',
         href: '/admin/media'
