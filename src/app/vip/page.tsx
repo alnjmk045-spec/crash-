@@ -128,10 +128,6 @@ export default async function VipPage() {
                 <p className="muted text-[11px]">{isAr ? 'نقطة' : 'points'}</p>
               </div>
 
-              <p className="mt-3 text-xs font-semibold" style={{ color: tier.color }}>
-                {isAr ? `مضاعف النقاط ×${tier.multiplier}` : `Points multiplier ×${tier.multiplier}`}
-              </p>
-
               <ul className="mt-3 space-y-2">
                 {tier.perks.map((perk) => (
                   <li key={perk.label} className="flex gap-2 text-xs">

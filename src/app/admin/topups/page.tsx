@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { POINTS_PER_EGP } from '@/lib/points';
 import { useAdminData, AdminHeading, Panel, State, Badge, Th, Td } from '@/components/admin/AdminUI';
 import { api, ago, ApiClientError } from '@/lib/client';
 
@@ -125,6 +126,23 @@ export default function AdminTopUps() {
               value={rate}
               onChange={(e) => setRate(e.target.value)}
             />
+            {(() => {
+              // The price is a sale price, the redeem rate is the buy-back.
+              // Show the spread at the moment it is set, because a price at or
+              // below the redeem value turns the top-up into a payout machine.
+              const typed = rate === '' ? config?.egpPer1000Points ?? 0 : Number(rate);
+              const redeem = 1000 / POINTS_PER_EGP;
+              const margin = typed - redeem;
+              const bad = margin <= 0;
+              return (
+                <p className={`mt-1 text-[11px] leading-relaxed ${bad ? 'font-bold text-red-300' : 'text-white/50'}`}>
+                  استرجاع 1000 نقطة = {redeem.toFixed(2)} ج.م · الفرق لكل 1000 نقطة:{' '}
+                  {margin >= 0 ? '+' : ''}
+                  {margin.toFixed(2)} ج.م
+                  {bad && ' — السعر ده بيخلي العضو يشتري ويسترجع بمكسب. لازم يبقى فوق سعر الاسترجاع.'}
+                </p>
+              );
+            })()}
           </label>
           <label className="text-xs text-white/60">
             أقل طلب (نقاط)
@@ -153,7 +171,7 @@ export default function AdminTopUps() {
           </button>
           {config && (
             <span className="text-[11px] text-white/45">
-              الحالي: {config.egpPer1000Points.toLocaleString('ar-EG')} ج.م / 1000 نقطة · من {config.minPoints.toLocaleString('en-US')} لـ{' '}
+              الحالي: {config.egpPer1000Points.toLocaleString('ar-EG-u-nu-latn')} ج.م / 1000 نقطة · من {config.minPoints.toLocaleString('en-US')} لـ{' '}
               {config.maxPoints.toLocaleString('en-US')} نقطة
             </span>
           )}

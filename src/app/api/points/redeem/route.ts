@@ -13,6 +13,18 @@ const schema = z.object({
 });
 
 /**
+ * WHY THE CLUB WALLET AND THIS BALANCE STAY APART
+ *
+ * The only balance this route reads is `user.pointsBalance`, and it has no
+ * idea where a point came from. The Club (casino and its games) keeps its own
+ * wallet (balance / locked / currency) and moves it only through
+ * /api/club/*, so nothing won there can reach this conversion, and no path
+ * moves points into the Club wallet. Keep it that way: the moment a Club win
+ * lands in pointsBalance, or points can be pushed into the Club wallet, a
+ * member can turn a real-money purchase into a withdrawable balance through
+ * the tables. If either wallet needs to change, this note is the reason it
+ * cannot change alone.
+ *
  * Converts in-app points into real, withdrawable earnings.
  *
  * 100 points = 1 EGP, so `amountCents === points`. The points leave the

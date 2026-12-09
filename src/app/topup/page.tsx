@@ -188,7 +188,7 @@ export default function TopUpPage() {
                   </div>
                   {chosenRoute && (
                     <p className="mt-2 rounded-lg bg-white/[0.04] px-3 py-2 text-[11px] text-white/60">
-                      ابعت على: <span className="font-bold text-white/85">{chosenRoute.handle}</span>
+                      ابعت على {chosenRoute.label}: <span className="font-bold text-white/85">{chosenRoute.handle}</span>
                     </p>
                   )}
                 </div>
