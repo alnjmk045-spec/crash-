@@ -1359,14 +1359,15 @@ h1, h2, h3, .font-display {
   }
   /* The hero paints an opaque base; inside the lobby band it has to let the
      hall through. Keep only the warm glow that sits behind the title. */
+  /* v4.css paints the hero with !important, so every override here has to
+     match it or the band ends up with a second panel inside it: the hero's own
+     gradient, its gold drop shadow and a 30px radius over the band's 22px one,
+     which is what drew a seam where the two curves crossed. */
   .casino-lobby-bg .fx-page-hero {
-    background: radial-gradient(60% 120% at 85% -10%, rgba(240, 205, 92, 0.16), transparent 62%);
-    box-shadow: none;
-    border: 0;
-    /* One card, not two: the hero fills the band edge to edge, so its corners
-       take the band's radius. A larger radius here paints a second rounded
-       frame inside the band and the two curves cross at the corners. */
-    border-radius: inherit;
+    background: radial-gradient(60% 120% at 85% -10%, rgba(240, 205, 92, 0.16), transparent 62%) !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    border-radius: inherit !important;
   }
   /* The kicker pill is one line or it is not a pill: it never wraps, and on a
      phone it tightens so the whole line fits inside the hero. */
