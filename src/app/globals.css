@@ -1364,7 +1364,6 @@ h1, h2, h3, .font-display {
      gradient, its gold drop shadow and a 30px radius over the band's 22px one,
      which is what drew a seam where the two curves crossed. */
   .casino-lobby-bg .fx-page-hero {
-    background: radial-gradient(60% 120% at 85% -10%, rgba(240, 205, 92, 0.16), transparent 62%) !important;
     box-shadow: none !important;
     border: 0 !important;
     border-radius: inherit !important;
