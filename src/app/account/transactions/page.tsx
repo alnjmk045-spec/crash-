@@ -162,7 +162,7 @@ export default function TransactionsPage() {
                     {lang === 'ar' ? REASON_AR[e.reason] ?? e.reason : e.reason}
                   </p>
                   <p className="truncate text-[11px] text-white/35">
-                    {new Date(e.createdAt).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-GB')}
+                    {new Date(e.createdAt).toLocaleString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB')}
                     {e.note ? ` · ${e.note}` : ''}
                   </p>
                 </div>

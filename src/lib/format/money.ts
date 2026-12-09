@@ -6,12 +6,14 @@
  * suggest otherwise. Counts that are decoration (views, members) keep the
  * compact formatter in lib/utils.
  *
- * One numeral system per language: Arabic screens use Arabic-Indic digits,
- * English screens use Western digits, and money always carries its currency.
+ * One numeral system for the whole app: Western digits in both languages,
+ * with the same thousands separator and the same decimal point. Arabic words
+ * and Arabic direction, Latin numerals: "12,005" and "120.05 ج.م", never
+ * Arabic-Indic digits.
  */
 export type MoneyLang = 'ar' | 'en';
 
-const LOCALE: Record<MoneyLang, string> = { ar: 'ar-EG', en: 'en-US' };
+const LOCALE: Record<MoneyLang, string> = { ar: 'ar-EG-u-nu-latn', en: 'en-US' };
 
 /** Points, exact, in the reader's numeral system. */
 export function points(value: number, lang: MoneyLang): string {

@@ -15,7 +15,7 @@ export const metadata = {
 };
 
 function nfmt(n: number, lang: 'ar' | 'en'): string {
-  return new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-US').format(Math.trunc(n));
+  return new Intl.NumberFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US').format(Math.trunc(n));
 }
 
 export default async function VipPage() {

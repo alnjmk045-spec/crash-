@@ -347,9 +347,9 @@ export function Assistant() {
                     {viewer.displayName} — {viewer.levelName}
                   </p>
                   <p className="mt-1">
-                    رصيدك {viewer.points.toLocaleString('ar-EG')} نقطة
+                    رصيدك {viewer.points.toLocaleString('ar-EG-u-nu-latn')} نقطة
                     {viewer.nextThreshold
-                      ? ` · باقي ${viewer.remaining.toLocaleString('ar-EG')} نقطة للمستوى اللي بعده`
+                      ? ` · باقي ${viewer.remaining.toLocaleString('ar-EG-u-nu-latn')} نقطة للمستوى اللي بعده`
                       : ' · وصلت لأعلى مستوى 👑'}
                   </p>
                 </div>
