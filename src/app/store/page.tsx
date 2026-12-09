@@ -233,7 +233,7 @@ export default function StorePage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4 px-0 py-4">
+    <div lang="ar" dir="rtl" className="mx-auto max-w-5xl space-y-4 px-0 py-4">
       <header className="flex items-end justify-between gap-3">
         <div>
           <p className="text-[11px] font-bold tracking-widest text-gold-300/80">♛ FORTRESS</p>
