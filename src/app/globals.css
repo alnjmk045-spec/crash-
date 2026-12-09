@@ -1468,12 +1468,20 @@ html[data-a11y-taps='large'] [role='switch'] {
 
 /* A floating prompt reserves room at the bottom of the page, so it can never
    sit on top of the last row of content (see FloatingSlot). */
-.fx-main { padding-bottom: calc(2.5rem + var(--float-space, 0px)); }
+/* Section headings land below the sticky header instead of under it. */
+html { scroll-padding-top: 5rem; }
+
+/* The fixed bottom bar sits 12px off the floor and is 57px tall, so the page
+   has to reserve bar + inset + safe area or its last row hides underneath. */
+.fx-main { padding-bottom: calc(6rem + env(safe-area-inset-bottom) + var(--float-space, 0px)); }
 @media (min-width: 1024px) { .fx-main { padding-bottom: calc(3rem + var(--float-space, 0px)); } }
 
 /* The footer reserves the same space, so a floating prompt never lands on the
    last lines of the page when it is scrolled all the way down. */
 .fx-footer { padding-bottom: calc(9rem + env(safe-area-inset-bottom) + var(--float-space, 0px)); }
+/* App screens carry the compact footer, which is shorter and clears the bar. */
+.fx-footer--compact { padding-bottom: calc(6rem + env(safe-area-inset-bottom) + var(--float-space, 0px)); }
+.fx-footer--compact .container-fx { padding-top: 1.5rem; padding-bottom: 0; }
 @media (min-width: 1024px) { .fx-footer { padding-bottom: calc(2rem + var(--float-space, 0px)); } }
 
 /* ── gradient titles must not slice their own glyphs ────────────────────────

@@ -535,7 +535,7 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
             {children}
           </main>
 
-          <Footer lang={lang} />
+          <Footer lang={lang} compact={APP_SCREEN_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/'))} />
         </div>
       </div>
 
@@ -725,12 +725,47 @@ const FOOTER_LINKS = [
   { href: '/boost', ar: 'بوست الترند', en: 'Boost' }
 ];
 
-function Footer({ lang }: { lang: Lang }) {
+/// Screens that are part of the app rather than the shopfront: they get the
+/// compact footer, so the sitemap never turns up under a chat list or a wallet.
+const APP_SCREEN_PREFIXES = [
+  '/messages',
+  '/shorts',
+  '/rewards',
+  '/vip',
+  '/login',
+  '/register',
+  '/wallet',
+  '/settings',
+  '/studio',
+  '/tasks',
+  '/account',
+  '/notifications',
+  '/chat',
+  '/admin',
+  '/u'
+];
+
+function Footer({ lang, compact = false }: { lang: Lang; compact?: boolean }) {
   const year = new Date().getFullYear();
   return (
-    <footer className="fx-footer relative mt-14 overflow-hidden border-t border-gold-500/15">
+    <footer className={`fx-footer${compact ? ' fx-footer--compact' : ''} relative mt-14 overflow-hidden border-t border-gold-500/15`}>
       <div className="pointer-events-none absolute -top-24 start-1/4 h-56 w-56 rounded-full bg-gold-500/[0.07] blur-3xl" />
       <div className="container-fx relative py-10">
+        {compact ? (
+          <div className="flex flex-col gap-3 text-[11px] text-white/35">
+            <p className="text-white/50">© {year} FORTRESS — {lang === 'ar' ? 'جميع الحقوق محفوظة.' : 'All rights reserved.'}</p>
+            <p className="text-[10px] leading-relaxed text-white/25">
+              {lang === 'ar'
+                ? 'الرياضة والكازينو والألعاب تعمل بأرصدة تجريبية ونقاط فقط — لا راهن بمال حقيقي ولا شراء للنقاط.'
+                : 'Sports, casino and games run on demo balances and points only — no real-money wagering and no buying points.'}
+            </p>
+            <p className="flex flex-wrap gap-x-3 gap-y-1 text-white/30">
+              <Link href="/terms" className="transition hover:text-gold-300">{lang === 'ar' ? 'الشروط' : 'Terms'}</Link>
+              <Link href="/privacy" className="transition hover:text-gold-300">{lang === 'ar' ? 'الخصوصية' : 'Privacy'}</Link>
+              <Link href="/support" className="transition hover:text-gold-300">{lang === 'ar' ? 'الدعم' : 'Support'}</Link>
+            </p>
+          </div>
+        ) : (
         <div className="grid gap-8 md:grid-cols-[1.4fr_1fr_1fr]">
           <div>
             <Logo />
@@ -770,10 +805,11 @@ function Footer({ lang }: { lang: Lang }) {
             </ul>
           </div>
         </div>
+        )}
 
-        <div className="hairline my-7" />
+        <div className={compact ? 'hidden' : 'hairline my-7'} />
 
-        <div className="flex flex-col gap-3 text-[11px] text-white/35 sm:flex-row sm:items-center sm:justify-between">
+        <div className={compact ? 'hidden' : 'flex flex-col gap-3 text-[11px] text-white/35 sm:flex-row sm:items-center sm:justify-between'}>
           <p>
             © {year} FORTRESS — {lang === 'ar' ? 'جميع الحقوق محفوظة.' : 'All rights reserved.'}
           </p>
@@ -783,7 +819,7 @@ function Footer({ lang }: { lang: Lang }) {
               : 'Brand, design and code are owned by FORTRESS. Copying or redistribution is prohibited.'}
           </p>
         </div>
-        <p className="mt-3 text-[10px] leading-relaxed text-white/20">
+        <p className={compact ? 'hidden' : 'mt-3 text-[10px] leading-relaxed text-white/20'}>
           {lang === 'ar'
             ? 'الرياضة والكازينو والألعاب تعمل بأرصدة تجريبية ونقاط فقط — لا راهن بمال حقيقي ولا شراء للنقاط. السحب النقدي معطّل حتى تفعيل وضع التشغيل الحقيقي والتحقق من الهوية. اللعب متاح لمن بلغ 18 سنة فقط.'
             : 'Sports, casino and games run on demo balances and points only — no real-money wagering and no buying points. Cash withdrawals are disabled until live mode is enabled and identity verification is complete. Play is for users aged 18+ only.'}

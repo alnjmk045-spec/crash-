@@ -1557,3 +1557,9 @@ html .text-\[11px\], html .text-\[11\.5px\] {
   font-size: 16px;
   line-height: 1;
 }
+
+/* Below the desktop breakpoint the hero is a single column, so the crest had
+   nowhere to stand except on top of the headline. It stays a desktop flourish. */
+@media (max-width: 1023px) {
+  .fx-hero-art { display: none !important; }
+}
