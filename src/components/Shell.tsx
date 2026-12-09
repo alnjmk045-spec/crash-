@@ -382,7 +382,7 @@ function SiteShell({ cookieLang, children }: { cookieLang: Lang; children: React
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[12.5px] font-semibold text-white">{displayName}</span>
                   <span className="v4-num block truncate text-[10.5px] text-gold-300">
-                    {fmtPoints(me.pointsBalance, lang)} ★ {t.points}
+                    {fmtPoints(me.pointsBalance, lang)} ★
                   </span>
                 </span>
               </Link>
@@ -516,7 +516,7 @@ function SiteShell({ cookieLang, children }: { cookieLang: Lang; children: React
                           <p className="truncate text-sm font-semibold text-white">{displayName}</p>
                           <p className="truncate text-xs text-white/40">@{me.username}</p>
                           <p className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-gold-500/12 px-2 py-0.5 text-[10px] font-bold text-gold-300">
-                            {fmtPoints(me.pointsBalance, lang)} ★ {t.points}
+                            {fmtPoints(me.pointsBalance, lang)} ★
                           </p>
                         </div>
                         <div className="max-h-[62vh] overflow-y-auto py-1">
@@ -783,8 +783,8 @@ function Footer({ lang, compact = false }: { lang: Lang; compact?: boolean }) {
             <p className="text-white/50">© {year} FORTRESS — {lang === 'ar' ? 'جميع الحقوق محفوظة.' : 'All rights reserved.'}</p>
             <p className="text-[10px] leading-relaxed text-white/25">
               {lang === 'ar'
-                ? 'الرياضة والكازينو والألعاب تعمل بأرصدة تجريبية ونقاط فقط — لا راهن بمال حقيقي ولا شراء للنقاط.'
-                : 'Sports, casino and games run on demo balances and points only — no real-money wagering and no buying points.'}
+                ? 'الرياضة والكازينو والألعاب تعمل بنقاط ترفيهية — لا راهن بمال حقيقي.'
+                : 'Sports, casino and games run on entertainment points — no real-money wagering.'}
             </p>
             <p className="flex flex-wrap gap-x-3 gap-y-1 text-white/30">
               <Link href="/terms" className="transition hover:text-gold-300">{lang === 'ar' ? 'الشروط' : 'Terms'}</Link>
@@ -848,8 +848,8 @@ function Footer({ lang, compact = false }: { lang: Lang; compact?: boolean }) {
         </div>
         <p className={compact ? 'hidden' : 'mt-3 text-[10px] leading-relaxed text-white/20'}>
           {lang === 'ar'
-            ? 'الرياضة والكازينو والألعاب تعمل بأرصدة تجريبية ونقاط فقط — لا راهن بمال حقيقي ولا شراء للنقاط. السحب النقدي معطّل حتى تفعيل وضع التشغيل الحقيقي والتحقق من الهوية. اللعب متاح لمن بلغ 18 سنة فقط.'
-            : 'Sports, casino and games run on demo balances and points only — no real-money wagering and no buying points. Cash withdrawals are disabled until live mode is enabled and identity verification is complete. Play is for users aged 18+ only.'}
+            ? 'الرياضة والكازينو والألعاب تعمل بنقاط ترفيهية — لا راهن بمال حقيقي. السحب النقدي معطّل حتى تفعيل وضع التشغيل الحقيقي والتحقق من الهوية. اللعب متاح لمن بلغ 18 سنة فقط.'
+            : 'Sports, casino and games run on entertainment points — no real-money wagering. Cash withdrawals are disabled until live mode is enabled and identity verification is complete. Play is for users aged 18+ only.'}
         </p>
       </div>
     </footer>

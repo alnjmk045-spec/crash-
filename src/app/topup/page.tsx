@@ -38,7 +38,7 @@ const STATUS_LABEL: Record<Request['status'], string> = {
 };
 
 function egp(cents: number) {
-  return (cents / 100).toLocaleString('ar-EG', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  return (cents / 100).toLocaleString('ar-EG-u-nu-latn', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 }
 
 export default function TopUpPage() {
@@ -139,7 +139,7 @@ export default function TopUpPage() {
           <section className="panel p-4">
             <h2 className="heading text-lg">اطلب شحن</h2>
             <p className="mt-1 text-[11px] text-white/45">
-              سعر الألف نقطة دلوقتي: <span className="font-bold text-gold-300">{config.egpPer1000Points.toLocaleString('ar-EG')} ج.م</span>
+              سعر الألف نقطة دلوقتي: <span className="font-bold text-gold-300">{config.egpPer1000Points.toLocaleString('ar-EG-u-nu-latn')} ج.م</span>
             </p>
 
             {pending ? (
@@ -243,7 +243,7 @@ export default function TopUpPage() {
                       {r.points.toLocaleString('en-US')} نقطة · {egp(r.amountCents)} ج.م
                     </p>
                     <p className="text-[10px] text-white/35">
-                      {STATUS_LABEL[r.status]} · {new Date(r.createdAt).toLocaleDateString('ar-EG')}
+                      {STATUS_LABEL[r.status]} · {new Date(r.createdAt).toLocaleDateString('ar-EG-u-nu-latn')}
                       {r.reviewNote ? ` · ${r.reviewNote}` : ''}
                     </p>
                   </div>

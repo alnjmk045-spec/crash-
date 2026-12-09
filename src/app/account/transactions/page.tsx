@@ -162,7 +162,7 @@ export default function TransactionsPage() {
                     {lang === 'ar' ? REASON_AR[e.reason] ?? e.reason : e.reason}
                   </p>
                   <p className="truncate text-[11px] text-white/35">
-                    {new Date(e.createdAt).toLocaleString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB')}
+                    {new Date(e.createdAt).toLocaleString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                     {e.note ? ` · ${e.note}` : ''}
                   </p>
                 </div>
@@ -179,7 +179,7 @@ export default function TransactionsPage() {
         )}
       </div>
 
-      {data && (
+      {data && lang === 'ar' && (
         <p className="text-center text-[11px] text-white/30">{data.note}</p>
       )}
     </div>

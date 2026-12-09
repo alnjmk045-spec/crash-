@@ -1,6 +1,6 @@
 'use client';
 import { PageHero } from '@/components/PageHero';
-import { points as fmtPoints, egpValue as fmtEgpValue } from '@/lib/format/money';
+import { points as fmtPoints, egpValue as fmtEgpValue, egp } from '@/lib/format/money';
 
 import { useEffect, useState } from 'react';
 import { api, money, ago, ApiClientError } from '@/lib/client';
@@ -308,6 +308,7 @@ export default function WalletClient() {
                     {mixedEarnings ? 'قيد المراجعة — الأرباح بأكثر من عملة' : money(earnings.availableCents, earningsCurrency, 'ar-EG-u-nu-latn')}
                   </span>
                 </p>
+                {earnings.availableCents >= earnings.minPayoutCents ? (
                 <form onSubmit={requestPayout} className="mt-3 space-y-2">
                   <select value={method} onChange={(e) => setMethod(e.target.value as typeof method)} className="input">
                     <option value="vodafone_cash">فودافون كاش</option>
@@ -360,6 +361,11 @@ export default function WalletClient() {
                     </p>
                   )}
                 </form>
+                ) : (
+                  <p className="mt-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] leading-relaxed text-white/50">
+                    مفيش رصيد أرباح كافي للسحب لسه. أقل مبلغ للسحب {egp(earnings.minPayoutCents, 'ar')}، والتحويل من النقاط هو اللي بيوصل ليه.
+                  </p>
+                )}
                 {earnings.availableCents < earnings.minPayoutCents && (
                   <p className="mt-2 text-[11px] text-white/40">
                     تحتاج {money(earnings.minPayoutCents - earnings.availableCents, 'EGP', 'ar-EG-u-nu-latn')} إضافية للوصول للحد الأدنى.

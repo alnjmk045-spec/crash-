@@ -83,7 +83,7 @@ export default async function AccountPage() {
         <div className="relative mt-5">
           <div className="flex justify-between text-[11px] text-white/45">
             <span>
-              {fmtPoints(me.pointsBalance, lang)} ★ {lang === 'ar' ? 'نقطة' : 'pts'}
+              {fmtPoints(me.pointsBalance, lang)} ★
             </span>
             <span>
               {vip.isMax
