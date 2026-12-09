@@ -37,8 +37,8 @@ export default function LoginPage() {
 
   return (
     <div className="mx-auto flex max-w-md flex-col items-center py-8">
-      <Logo />
-      <div className="panel mt-6 w-full p-6 sm:p-8">
+      {/* The header crest is already on screen; a second one here was the third. */}
+      <div className="panel w-full p-6 sm:p-8">
         <h1 className="heading text-center">تسجيل الدخول</h1>
         <p className="muted mt-1 text-center">سجّل الدخول لحسابك في فورترس</p>
 

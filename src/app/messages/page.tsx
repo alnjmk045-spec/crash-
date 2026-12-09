@@ -203,14 +203,6 @@ function Inner() {
     <main className="container-fx py-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h1 className="heading text-2xl">الرسائل</h1>
-        <div className="flex items-center gap-2 text-xs">
-          <button type="button" className="chip" aria-pressed={sound} onClick={() => { setSoundEnabled(!sound); setSound(!sound); }}>
-            الصوت: {sound ? 'يعمل' : 'مكتوم'}
-          </button>
-          <button type="button" className="chip" aria-pressed={dmEnabled} onClick={toggleDm}>
-            استقبال الرسائل: {dmEnabled ? 'مفتوح' : 'مغلق'}
-          </button>
-        </div>
       </div>
       <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
         <div className={`panel p-2 ${active ? 'hidden lg:block' : ''}`}>
@@ -232,6 +224,15 @@ function Inner() {
               </li>
             ))}
           </ul>
+          {/* Settings, not status: these belong under the list, not beside the title. */}
+          <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-white/[0.06] px-2 pt-2 text-[11px]">
+            <button type="button" className="chip" aria-pressed={sound} onClick={() => { setSoundEnabled(!sound); setSound(!sound); }}>
+              الصوت: {sound ? 'يعمل' : 'مكتوم'}
+            </button>
+            <button type="button" className="chip" aria-pressed={dmEnabled} onClick={toggleDm}>
+              استقبال الرسائل: {dmEnabled ? 'مفتوح' : 'مغلق'}
+            </button>
+          </div>
         </div>
 
         <div className={`panel flex min-h-[460px] flex-col p-3 ${active ? '' : 'hidden lg:flex'}`}>

@@ -233,7 +233,7 @@ export default function ShortsPage() {
       {loading ? (
         <div className="grid h-[70vh] place-items-center text-sm text-white/40">جارٍ التحميل…</div>
       ) : items.length === 0 ? (
-        <div className="grid h-[60vh] place-items-center rounded-2xl border border-dashed border-white/10 text-center">
+        <div className="rounded-2xl border border-dashed border-white/10 px-4 py-10 text-center">
           <div className="max-w-xs px-4">
             <p className="text-3xl">👑</p>
             <p className="mt-3 text-sm font-semibold text-white">شاهدت كل الفيديوهات المتاحة</p>

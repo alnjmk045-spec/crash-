@@ -443,8 +443,14 @@ function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }
                   </svg>
                 </button>
 
-                <button onClick={switchLang} className="v4-iconbtn !w-auto px-2.5 text-[11px] font-extrabold sm:px-3" title="language">
-                  {lang === 'ar' ? 'EN' : 'ع'}
+                <button
+                  onClick={switchLang}
+                  className="v4-iconbtn !w-auto px-2.5 text-[11px] font-extrabold sm:px-3"
+                  title={lang === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}
+                  aria-label={lang === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}
+                >
+                  {/* The single Arabic letter ع read as a euro sign at this size. */}
+                  {lang === 'ar' ? 'EN' : 'AR'}
                 </button>
 
                 {me && (

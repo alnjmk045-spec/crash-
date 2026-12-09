@@ -269,7 +269,7 @@ export default function StorePage() {
             key={t.id}
             className={
               tab === t.id
-                ? 'h-9 flex-1 rounded-xl bg-white text-xs font-black text-black'
+                ? 'h-9 flex-1 rounded-xl bg-gold-sheen text-xs font-black text-black shadow-[0_6px_18px_-8px_rgba(212,175,55,.9)]'
                 : 'h-9 flex-1 rounded-xl border border-white/15 bg-white/[0.04] text-xs font-bold text-white/70'
             }
             onClick={() => setTab(t.id as typeof tab)}
@@ -336,7 +336,7 @@ export default function StorePage() {
             </section>
           )}
 
-          <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]" role="tablist" aria-label="التصنيفات">
+          <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] [mask-image:linear-gradient(to_left,transparent,black_18px,black_calc(100%-18px),transparent)]" role="tablist" aria-label="التصنيفات">
             <div className="flex w-max gap-2 pb-1">
               {[{ id: 'all' as const, label: 'الكل' }, ...CATEGORIES.filter((c) => view.present.has(c.id))].map((c) => (
                 <button

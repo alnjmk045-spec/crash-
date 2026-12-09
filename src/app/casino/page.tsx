@@ -60,8 +60,8 @@ export default async function CasinoLobby() {
         title={lang === 'ar' ? 'قاعة الألعاب' : 'The Game Floor'}
         sub={
           lang === 'ar'
-              ? '٢٢ لعبة في ثلاث فئات: كلاسيك كازينو، ألعاب أصلية حديثة، وألعاب مهارة. كل جولة تُحسب على الخادم من بذرة عادلة قابلة للتحقق.'
-              : '22 games across three categories: classic casino, modern originals, and skill games. Every round is settled server-side from a provably-fair seed.'
+              ? `${GAMES.length} لعبة في ${GAME_CATEGORIES.length} فئات: كلاسيك كازينو، ألعاب أصلية حديثة، وألعاب مهارة. كل جولة تُحسب على الخادم من بذرة عادلة قابلة للتحقق.`
+              : `${GAMES.length} games across ${GAME_CATEGORIES.length} categories: classic casino, modern originals, and skill games. Every round is settled server-side from a provably-fair seed.`
         }
       >
           {me ? (

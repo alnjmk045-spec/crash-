@@ -1,5 +1,6 @@
 'use client';
 import { PageHero } from '@/components/PageHero';
+import { POINTS_RULES, POINTS_PER_EGP } from '@/lib/points';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdsterraNativeBanner } from '@/components/Adsterra';
@@ -246,12 +247,19 @@ export default function RewardsPage() {
 
   if (needAuth) {
     return (
-      <div className="mx-auto max-w-2xl space-y-6 px-4 py-8 text-center">
+      <div className="mx-auto max-w-2xl space-y-4 px-4 py-8">
         <PageHero kicker={t.kicker} icon="★" title={t.title} sub={t.sub} />
-        <h2 className="text-lg font-semibold text-white">{t.signIn}</h2>
-        <Link href="/login" className="btn btn-gold mt-6 inline-block">
-          {t.signInCta}
-        </Link>
+        <div className="panel p-5">
+          <h2 className="text-base font-bold text-white">{t.signIn}</h2>
+          <ul className="mt-3 space-y-2 text-xs leading-relaxed text-white/60">
+            <li>• {POINTS_RULES.VIDEO_WATCHED} نقطة على كل فيديو مؤهل تشوفه، وبحد أقصى {POINTS_RULES.MAX_DAILY_WATCH_POINTS} نقطة في اليوم.</li>
+            <li>• {POINTS_RULES.GAME_COMPLETED} نقطة على كل لعبة تخلصها، وبحد أقصى {POINTS_RULES.MAX_DAILY_GAME_POINTS} نقطة في اليوم.</li>
+            <li>• النقاط بتتجمع في المحفظة، وكل {POINTS_PER_EGP} نقطة = 1 جنيه عند التحويل.</li>
+          </ul>
+          <Link href="/login" className="btn btn-gold mt-4 inline-block">
+            {t.signInCta}
+          </Link>
+        </div>
       </div>
     );
   }
