@@ -144,7 +144,6 @@ export const ARABIC_ONLY_ROUTES: string[] = [
   '/topup',
   '/verify',
   '/verify-email',
-  '/wallet',
   '/watch-ads'
 ];
 

@@ -1,3 +1,4 @@
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
 import WalletClient from './WalletClient';
@@ -13,5 +14,6 @@ export const metadata = { title: 'المحفظة' };
 export default async function WalletPage() {
   const me = await getCurrentUser().catch(() => null);
   if (!me) redirect('/login?next=/wallet');
-  return <WalletClient />;
+  const lang = cookies().get('fortress_lang')?.value === 'en' ? 'en' : 'ar';
+  return <WalletClient lang={lang} />;
 }
