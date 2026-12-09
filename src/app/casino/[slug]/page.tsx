@@ -46,7 +46,7 @@ export default async function CasinoGamePage({ params }: { params: { slug: strin
               {lang === 'ar' ? game.titleAr : game.titleEn}
             </h1>
             <p className="text-[11px] text-white/45">
-              {lang === 'ar' ? game.taglineAr : game.taglineEn} · عائد اللاعب {game.rtp}
+              {lang === 'ar' ? game.taglineAr : game.taglineEn} · {lang === 'ar' ? 'عائد اللاعب' : 'Player RTP'} {game.rtp}
             </p>
           </div>
         </div>
