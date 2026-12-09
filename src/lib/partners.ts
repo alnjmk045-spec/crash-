@@ -4,7 +4,7 @@ import { ApiError } from './http';
 import { awardPoints } from './points';
 import { ensureReferralCode } from './referral';
 import { effectiveTerms } from './partner/rates';
-import { termsAt } from './partner/terms-schedule';
+import { monthStart, termsAt } from './partner/terms-schedule';
 import { AGREEMENT_VERSION } from './partner/foundation';
 import { notifyPartner } from './partner/webhooks';
 
@@ -380,12 +380,12 @@ export async function accrueCommissions(input: { hours?: number; limit?: number 
   const burstUserIds = new Set(signals.filter((s) => s.kind === 'referral_burst').map((s) => s.subjectId));
   const sharedIps = new Set(signals.filter((s) => s.kind === 'shared_ip').map((s) => s.subjectId));
 
-  const monthStart = new Date();
-  monthStart.setDate(1);
-  monthStart.setHours(0, 0, 0, 0);
+  // The cap is a monthly cap, so it resets on the platform's clock (Africa/Cairo)
+  // at the same instant the dated terms turn over. One month, one boundary.
+  const capWindowStart = monthStart(new Date());
   const monthRows = await prisma.commissionEntry.groupBy({
     by: ['partnerId'],
-    where: { createdAt: { gte: monthStart }, status: { in: ['PENDING', 'APPROVED'] } },
+    where: { createdAt: { gte: capWindowStart }, status: { in: ['PENDING', 'APPROVED'] } },
     _sum: { amountPoints: true }
   });
   const accruedThisMonth = new Map(monthRows.map((r) => [r.partnerId, r._sum.amountPoints ?? 0]));
