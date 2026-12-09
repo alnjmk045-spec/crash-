@@ -20,7 +20,7 @@ type PointsPayload = {
   balance: number;
   achievements: { id: string; unlockedAt: string; achievement: { titleAr: string; description: string; points: number } }[];
   equippedFrame: string | null;
-  frames: { code: string; nameAr: string; ring: string; unlockHintAr: string; unlocked: boolean }[];
+  frames: { code: string; nameAr: string; nameEn: string; ring: string; unlockHintAr: string; unlockHintEn: string; unlocked: boolean }[];
 };
 
 type ReferralPayload = {
@@ -410,9 +410,9 @@ export default function RewardsPage() {
                 <span className={`inline-flex h-10 w-10 rounded-full bg-gradient-to-br p-[3px] ${f.ring}`}>
                   <span className="h-full w-full rounded-full bg-ink-800" />
                 </span>
-                <span className="text-xs font-semibold text-white">{f.nameAr}</span>
+                <span className="text-xs font-semibold text-white">{lang === 'ar' ? f.nameAr : f.nameEn}</span>
                 <span className="text-[10px] text-white/40">
-                  {points?.equippedFrame === f.code ? t.equipped : f.unlocked ? t.equip : `${t.locked} · ${f.unlockHintAr}`}
+                  {points?.equippedFrame === f.code ? t.equipped : f.unlocked ? t.equip : `${t.locked} · ${lang === 'ar' ? f.unlockHintAr : f.unlockHintEn}`}
                 </span>
               </button>
             ))}

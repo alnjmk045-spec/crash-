@@ -44,8 +44,8 @@ export const VIP_TIERS: VipTier[] = [
   {
     level: 1,
     threshold: 1000,
-    name: 'VIP 1 — البرونزي',
-    nameEn: 'VIP 1 — Bronze',
+    name: 'VIP 1: البرونزي',
+    nameEn: 'VIP 1: Bronze',
     color: '#c98a4b',
     icon: '🥉',
     multiplier: 1.1,
@@ -58,8 +58,8 @@ export const VIP_TIERS: VipTier[] = [
   {
     level: 2,
     threshold: 3000,
-    name: 'VIP 2 — الفضي',
-    nameEn: 'VIP 2 — Silver',
+    name: 'VIP 2: الفضي',
+    nameEn: 'VIP 2: Silver',
     color: '#b8c4d0',
     icon: '🥈',
     multiplier: 1.25,
@@ -72,8 +72,8 @@ export const VIP_TIERS: VipTier[] = [
   {
     level: 3,
     threshold: 6000,
-    name: 'VIP 3 — الذهبي',
-    nameEn: 'VIP 3 — Gold',
+    name: 'VIP 3: الذهبي',
+    nameEn: 'VIP 3: Gold',
     color: '#d4af37',
     icon: '🥇',
     multiplier: 1.4,
@@ -86,8 +86,8 @@ export const VIP_TIERS: VipTier[] = [
   {
     level: 4,
     threshold: 10000,
-    name: 'VIP 4 — البلاتيني',
-    nameEn: 'VIP 4 — Platinum',
+    name: 'VIP 4: البلاتيني',
+    nameEn: 'VIP 4: Platinum',
     color: '#7fd1e0',
     icon: '💎',
     multiplier: 1.6,
@@ -100,8 +100,8 @@ export const VIP_TIERS: VipTier[] = [
   {
     level: 5,
     threshold: 15000,
-    name: 'VIP 5 — الماسي',
-    nameEn: 'VIP 5 — Diamond',
+    name: 'VIP 5: الماسي',
+    nameEn: 'VIP 5: Diamond',
     color: '#a78bfa',
     icon: '👑',
     multiplier: 1.8,
@@ -114,15 +114,15 @@ export const VIP_TIERS: VipTier[] = [
   {
     level: 6,
     threshold: 21000,
-    name: 'VIP 6 — الأسطوري',
-    nameEn: 'VIP 6 — Legendary',
+    name: 'VIP 6: الأسطوري',
+    nameEn: 'VIP 6: Legendary',
     color: '#ff5c8a',
     icon: '🔥',
     multiplier: 2,
     perks: [
       { label: 'كل المزايا السابقة', detail: 'كل حاجة من VIP 1 لحد VIP 5.', labelEn: 'Every earlier perk', detailEn: 'Everything from VIP 1 through VIP 5.' },
       { label: 'مضاعف نقاط ×2', detail: 'ضعف النقاط على كل نشاط.', labelEn: 'Points multiplier ×2', detailEn: 'Double points on every activity.' },
-      { label: 'شارة أسطورية', detail: 'أعلى شارة على المنصة — VIP 6.', labelEn: 'Legendary badge', detailEn: 'The highest badge on the platform — VIP 6.' },
+      { label: 'شارة أسطورية', detail: 'أعلى شارة على المنصة، VIP 6.', labelEn: 'Legendary badge', detailEn: 'The highest badge on the platform, VIP 6.' },
       { label: 'ظهور دائم في الصدارة', detail: 'حسابك في قائمة الأفضل دايمًا.', labelEn: 'Always at the top', detailEn: 'Your account stays on the leaderboard.' }
     ]
   }

@@ -51,6 +51,15 @@ export default function ShortsPage() {
   const [platformEmpty, setPlatformEmpty] = useState(false);
   const [loading, setLoading] = useState(true);
   const [cursor, setCursor] = useState<string | null>(null);
+  // One language per screen: the shell already follows the cookie, so the
+  // feed's own copy must follow it too. Member content (video titles, names,
+  // comments) stays in whatever language its author wrote it in.
+  const [lang, setLang] = useState<'ar' | 'en'>('ar');
+  useEffect(() => {
+    const m = document.cookie.match(/fortress_lang=(ar|en)/);
+    setLang(m?.[1] === 'en' ? 'en' : 'ar');
+  }, []);
+  const L = (a: string, e: string) => (lang === 'ar' ? a : e);
   const [active, setActive] = useState(0);
   const [muted, setMuted] = useState(true);
   const [commentsFor, setCommentsFor] = useState<Short | null>(null);
@@ -232,35 +241,35 @@ export default function ShortsPage() {
         <h1 className="fx-title text-2xl sm:text-3xl">FORTRESS SHORTS</h1>
         <div className="flex gap-1">
           <Link href="/shorts?sort=trending" className={cn('tab', sort === 'trending' && 'tab-active')}>
-            الرائج
+            {L('الرائج','Trending')}
           </Link>
           <Link href="/shorts?sort=latest" className={cn('tab', sort === 'latest' && 'tab-active')}>
-            الأحدث
+            {L('الأحدث','Latest')}
           </Link>
         </div>
       </div>
 
       {loading ? (
-        <div className="grid h-[70vh] place-items-center text-sm text-white/40">جارٍ التحميل…</div>
+        <div className="grid h-[70vh] place-items-center text-sm text-white/40">{L('جارٍ التحميل…','Loading…')}</div>
       ) : items.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-white/10 px-4 py-10 text-center">
           <div className="max-w-xs px-4">
             <p className="text-3xl">👑</p>
             {platformEmpty ? (
               <>
-                <p className="mt-3 text-sm font-semibold text-white">لسه مفيش فيديوهات على المنصة</p>
-                <p className="mt-1 text-xs text-white/45">أول ما حد يرفع فيديو هيظهر هنا، وتقدر تكون أول واحد.</p>
+                <p className="mt-3 text-sm font-semibold text-white">{L('لسه مفيش فيديوهات على المنصة','No videos on the platform yet')}</p>
+                <p className="mt-1 text-xs text-white/45">{L('أول ما حد يرفع فيديو هيظهر هنا، وتقدر تكون أول واحد.','As soon as someone uploads a video it appears here, and you can be the first.')}</p>
                 <div className="mt-4 flex justify-center">
                   <Link href="/upload" className="btn-gold text-xs">
-                    ارفع فيديو
+                    {L('ارفع فيديو','Upload a video')}
                   </Link>
                 </div>
               </>
             ) : (
               <>
-                <p className="mt-3 text-sm font-semibold text-white">شاهدت كل الفيديوهات المتاحة</p>
+                <p className="mt-3 text-sm font-semibold text-white">{L('شاهدت كل الفيديوهات المتاحة','You have watched every available video')}</p>
                 <p className="mt-1 text-xs text-white/45">
-                  مفيش فيديو جديد لسه ما شفتهوش. تقدر تعيد من الأول أو ترفع فيديو بنفسك.
+                  {L('مفيش فيديو جديد لسه ما شفتهوش. تقدر تعيد من الأول أو ترفع فيديو بنفسك.','There is no video left that you have not seen. You can start over, or upload one yourself.')}
                 </p>
                 <div className="mt-4 flex flex-wrap justify-center gap-2">
                   <button
@@ -271,10 +280,10 @@ export default function ShortsPage() {
                     }}
                     className="btn-ghost text-xs"
                   >
-                    إعادة العرض من الأول
+                    {L('إعادة العرض من الأول','Start over')}
                   </button>
                   <Link href="/upload" className="btn-gold text-xs">
-                    ارفع فيديو
+                    {L('ارفع فيديو','Upload a video')}
                   </Link>
                 </div>
               </>
@@ -317,7 +326,7 @@ export default function ShortsPage() {
                     <Link href={`/u/${s.author.username}`} className="flex items-center gap-2">
                       <Avatar src={s.author.avatarUrl} name={s.author.displayName} size={30} />
                       <span className="text-xs text-white/70">@{s.author.username}</span>
-                      <span className="text-xs text-white/40">· {ago(s.publishedAt || s.createdAt)}</span>
+                      <span className="text-xs text-white/40">· {ago(s.publishedAt || s.createdAt, lang)}</span>
                     </Link>
                     {s.ctaLabel && s.ctaHref && (
                       <Link
@@ -341,7 +350,7 @@ export default function ShortsPage() {
                       />
                       <ActionBtn
                         onClick={() => share(s)}
-                        label="مشاركة"
+                        label={L('مشاركة','Share')}
                         icon="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 16V3m0 0L7 8m5-5 5 5"
                       />
                       <ActionBtn
@@ -398,7 +407,7 @@ export default function ShortsPage() {
                     <Link href={`/u/${s.author.username}`} className="flex items-center gap-2">
                       <Avatar src={s.author.avatarUrl} name={s.author.displayName} size={34} />
                       <span className="text-sm font-semibold text-white">@{s.author.username}</span>
-                      {s.author.isCreator && <span className="chip-gold text-[10px]">منشئ</span>}
+                      {s.author.isCreator && <span className="chip-gold text-[10px]">{L('منشئ','Creator')}</span>}
                     </Link>
                     {s.title && <p className="mt-2 line-clamp-1 text-sm font-semibold text-gold-200">{s.title}</p>}
                     <p className="mt-2 line-clamp-2 text-sm text-white/90">{s.caption}</p>
@@ -406,7 +415,7 @@ export default function ShortsPage() {
                       {s.hashtags.slice(0, 4).map((h) => `#${h} `)}
                     </p>
                     <p className="mt-1 text-[10px] text-white/40">
-                      {fmt(s.viewCount)} مشاهدة · {ago(s.publishedAt || s.createdAt)}
+                      {fmt(s.viewCount)} {L('مشاهدة','views')} · {ago(s.publishedAt || s.createdAt, lang)}
                     </p>
                   </div>
 
@@ -424,7 +433,7 @@ export default function ShortsPage() {
                     />
                     <ActionBtn
                       onClick={() => share(s)}
-                      label="مشاركة"
+                      label={L('مشاركة','Share')}
                       icon="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 16V3m0 0L7 8m5-5 5 5"
                     />
                     <ActionBtn
@@ -492,6 +501,12 @@ function ActionBtn({
 }
 
 function CommentsDrawer({ video, onClose }: { video: Short; onClose: () => void }) {
+  const [lang, setLang] = useState<'ar' | 'en'>('ar');
+  useEffect(() => {
+    const m = document.cookie.match(/fortress_lang=(ar|en)/);
+    setLang(m?.[1] === 'en' ? 'en' : 'ar');
+  }, []);
+  const L = (a: string, e: string) => (lang === 'ar' ? a : e);
   const [items, setItems] = useState<Comment[]>([]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -527,11 +542,11 @@ function CommentsDrawer({ video, onClose }: { video: Short; onClose: () => void 
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-3">
-          <h3 className="text-sm font-semibold text-white">التعليقات ({items.length})</h3>
+          <h3 className="text-sm font-semibold text-white">{L('التعليقات','Comments')} ({items.length})</h3>
           <button onClick={onClose} className="text-white/50 hover:text-white">✕</button>
         </div>
         <div className="flex-1 space-y-3 overflow-y-auto p-4">
-          {items.length === 0 && <p className="text-center text-xs text-white/40">لا توجد تعليقات بعد.</p>}
+          {items.length === 0 && <p className="text-center text-xs text-white/40">{L('لا توجد تعليقات بعد.','No comments yet.')}</p>}
           {items.map((c) => (
             <div key={c.id} className="flex gap-2">
               <Avatar src={c.user.profile?.avatarUrl} name={c.user.profile?.displayName || c.user.username} size={30} />
@@ -552,12 +567,12 @@ function CommentsDrawer({ video, onClose }: { video: Short; onClose: () => void 
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="أضف تعليقًا…"
+            placeholder={L('أضف تعليقًا…','Add a comment…')}
             className="input"
             maxLength={500}
           />
           <button disabled={busy || !text.trim()} className="btn-gold px-4">
-            إرسال
+            {L('إرسال','Send')}
           </button>
         </form>
       </div>

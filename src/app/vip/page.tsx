@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = {
   title: 'مستويات VIP',
   description:
-    'ستة مستويات VIP على FORTRESS — من 1,000 نقطة لحد 21,000 نقطة. كل مستوى بيفتح مزايا حقيقية ومضاعف نقاط أعلى.'
+    'ستة مستويات VIP على FORTRESS، من 1,000 نقطة لحد 21,000 نقطة. كل مستوى بيفتح مزايا حقيقية ومضاعف نقاط أعلى.'
 };
 
 function nfmt(n: number, lang: 'ar' | 'en'): string {
@@ -48,8 +48,8 @@ export default async function VipPage() {
         title={isAr ? 'ستة مستويات. مزايا حقيقية.' : 'Six levels. Real perks.'}
         sub={
           isAr
-            ? 'اجمع النقاط واطلع في السلم. كل مستوى بيفتح مزايا جديدة ويزوّد مضاعف النقاط — وآخر مستوى هو VIP 6 الأسطوري.'
-            : 'Collect points and climb the ladder. Every level unlocks new perks and raises your points multiplier — the top level is Legendary VIP 6.'
+            ? 'اجمع النقاط واطلع في السلم. كل مستوى بيفتح مزايا جديدة ويزوّد مضاعف النقاط، وآخر مستوى هو VIP 6 الأسطوري.'
+            : 'Collect points and climb the ladder. Every level unlocks new perks and raises your points multiplier, and the top level is Legendary VIP 6.'
         }
       >
         <div className="flex flex-wrap gap-2">
@@ -66,7 +66,7 @@ export default async function VipPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="muted text-xs">{isAr ? 'رصيدك الحالي' : 'Your balance'}</p>
-              <p className="gold-text text-2xl font-black">{nfmt(balance, lang)}</p>
+              <p className="gold-text text-2xl font-black">{nfmt(balance, lang)} ★</p>
             </div>
             <div className="text-end">
               <p className="muted text-xs">{isAr ? 'مستواك' : 'Your level'}</p>
@@ -84,8 +84,8 @@ export default async function VipPage() {
           <p className="muted mt-2 text-xs">
             {progress.isMax
               ? isAr
-                ? 'وصلت لأعلى مستوى — VIP 6 🔥'
-                : 'You reached the top — VIP 6 🔥'
+                ? 'وصلت لأعلى مستوى: VIP 6 🔥'
+                : 'You reached the top: VIP 6 🔥'
               : isAr
                 ? `فاضل ${nfmt(progress.remaining, lang)} نقطة لمستوى ${progress.nextTier?.name}`
                 : `${nfmt(progress.remaining, lang)} points to ${progress.nextTier?.nameEn}`}

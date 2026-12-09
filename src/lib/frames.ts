@@ -24,6 +24,8 @@ export type FrameDef = {
   ring: string;
   unlock: FrameUnlock;
   unlockHintAr: string;
+  /** Same hint in English. */
+  unlockHintEn: string;
 };
 
 export const FRAMES: FrameDef[] = [
@@ -33,7 +35,8 @@ export const FRAMES: FrameDef[] = [
     nameEn: 'Bronze frame',
     ring: 'from-amber-700 via-amber-500 to-amber-800',
     unlock: { kind: 'achievement', code: 'first_game' },
-    unlockHintAr: 'افتح إنجاز «أول خطوة»'
+    unlockHintAr: 'افتح إنجاز «أول خطوة»',
+    unlockHintEn: 'Unlock the "First step" achievement'
   },
   {
     code: 'silver',
@@ -41,7 +44,8 @@ export const FRAMES: FrameDef[] = [
     nameEn: 'Silver frame',
     ring: 'from-slate-300 via-white to-slate-500',
     unlock: { kind: 'vipLevel', level: 1 },
-    unlockHintAr: 'اوصل لمستوى VIP 1'
+    unlockHintAr: 'اوصل لمستوى VIP 1',
+    unlockHintEn: 'Reach VIP level 1'
   },
   {
     code: 'gold',
@@ -49,7 +53,8 @@ export const FRAMES: FrameDef[] = [
     nameEn: 'Gold frame',
     ring: 'from-gold-400 via-gold-200 to-gold-600',
     unlock: { kind: 'achievement', code: 'high_score' },
-    unlockHintAr: 'افتح إنجاز «نخبة اللاعبين»'
+    unlockHintAr: 'افتح إنجاز «نخبة اللاعبين»',
+    unlockHintEn: 'Unlock the "Players elite" achievement'
   },
   {
     code: 'diamond',
@@ -57,7 +62,8 @@ export const FRAMES: FrameDef[] = [
     nameEn: 'Diamond frame',
     ring: 'from-cyan-300 via-sky-400 to-indigo-500',
     unlock: { kind: 'vipLevel', level: 4 },
-    unlockHintAr: 'اوصل لمستوى VIP 4'
+    unlockHintAr: 'اوصل لمستوى VIP 4',
+    unlockHintEn: 'Unlock this frame'
   },
   {
     code: 'crown',
@@ -65,7 +71,8 @@ export const FRAMES: FrameDef[] = [
     nameEn: 'Crown frame',
     ring: 'from-gold-300 via-amber-400 to-yellow-600',
     unlock: { kind: 'staff' },
-    unlockHintAr: 'خاص بفريق الإدارة'
+    unlockHintAr: 'خاص بفريق الإدارة',
+    unlockHintEn: 'Unlock this frame'
   },
   {
     code: 'obsidian',
@@ -73,7 +80,8 @@ export const FRAMES: FrameDef[] = [
     nameEn: 'Obsidian frame',
     ring: 'from-zinc-800 via-amber-500 to-zinc-900',
     unlock: { kind: 'purchase' },
-    unlockHintAr: 'متاح في متجر النقاط'
+    unlockHintAr: 'متاح في متجر النقاط',
+    unlockHintEn: 'Unlock this frame'
   },
   {
     code: 'aurora',
@@ -81,7 +89,8 @@ export const FRAMES: FrameDef[] = [
     nameEn: 'Aurora frame',
     ring: 'from-fuchsia-500 via-violet-500 to-emerald-400',
     unlock: { kind: 'purchase' },
-    unlockHintAr: 'متاح في متجر النقاط'
+    unlockHintAr: 'متاح في متجر النقاط',
+    unlockHintEn: 'Unlock this frame'
   },
   {
     code: 'steel',
@@ -89,7 +98,8 @@ export const FRAMES: FrameDef[] = [
     nameEn: 'Steel frame',
     ring: 'from-zinc-400 via-zinc-600 to-zinc-800',
     unlock: { kind: 'purchase' },
-    unlockHintAr: 'متاح في متجر النقاط'
+    unlockHintAr: 'متاح في متجر النقاط',
+    unlockHintEn: 'Unlock this frame'
   },
   {
     code: 'emerald',
@@ -97,7 +107,8 @@ export const FRAMES: FrameDef[] = [
     nameEn: 'Emerald frame',
     ring: 'from-emerald-300 via-emerald-600 to-emerald-900',
     unlock: { kind: 'purchase' },
-    unlockHintAr: 'متاح في متجر النقاط'
+    unlockHintAr: 'متاح في متجر النقاط',
+    unlockHintEn: 'Unlock this frame'
   },
   {
     code: 'inferno',
@@ -105,7 +116,8 @@ export const FRAMES: FrameDef[] = [
     nameEn: 'Inferno frame',
     ring: 'from-red-600 via-orange-500 to-red-900',
     unlock: { kind: 'purchase' },
-    unlockHintAr: 'متاح في متجر النقاط'
+    unlockHintAr: 'متاح في متجر النقاط',
+    unlockHintEn: 'Unlock this frame'
   },
   {
     code: 'relic',
@@ -113,7 +125,8 @@ export const FRAMES: FrameDef[] = [
     nameEn: 'Relic frame',
     ring: 'from-amber-200 via-orange-500 to-rose-700',
     unlock: { kind: 'purchase' },
-    unlockHintAr: 'إصدار محدود في متجر النقاط'
+    unlockHintAr: 'إصدار محدود في متجر النقاط',
+    unlockHintEn: 'Unlock this frame'
   },
   {
     code: 'royal',
@@ -121,7 +134,8 @@ export const FRAMES: FrameDef[] = [
     nameEn: 'Royal frame',
     ring: 'from-amber-300 via-yellow-500 to-amber-700',
     unlock: { kind: 'purchase' },
-    unlockHintAr: 'متاح في متجر النقاط لأعضاء برو'
+    unlockHintAr: 'متاح في متجر النقاط لأعضاء برو',
+    unlockHintEn: 'Unlock this frame'
   }
 ];
 

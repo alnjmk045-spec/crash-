@@ -37,8 +37,10 @@ export async function GET() {
       frames: FRAMES.map((f) => ({
         code: f.code,
         nameAr: f.nameAr,
+        nameEn: f.nameEn,
         ring: f.ring,
         unlockHintAr: f.unlockHintAr,
+        unlockHintEn: f.unlockHintEn,
         unlocked: unlockedFrames.includes(f.code)
       })),
       level: pointsToNextLevel(user.pointsBalance),

@@ -38,6 +38,15 @@ type Earnings = {
   withdrawn24hCents: number;
 };
 
+/**
+ * System notes are written by the platform, so they follow the page language.
+ * A note an admin typed in another language still shows as typed, because it is
+ * that person's words, not ours.
+ */
+const NOTE_EN: Record<string, string> = {
+  'رصيد تجريبي للمراجعة — مش مكتسب': 'Demo balance for review — not earned'
+};
+
 const REASON_LABEL: Record<string, { ar: string; en: string }> = {
   SIGNUP_BONUS: { ar: 'مكافأة التسجيل', en: 'Signup bonus' },
   DAILY_LOGIN: { ar: 'دخول يومي', en: 'Daily login' },
@@ -256,7 +265,7 @@ export default function WalletClient({ lang }: { lang: 'ar' | 'en' }) {
                   <div>
                     <p className="text-sm text-white/85">{REASON_LABEL[l.reason]?.[lang] || l.reason}</p>
                     {/* A row that was not earned says so, right where it is read. */}
-                    {l.note && <p className="text-[10px] leading-relaxed text-amber-300/70">{l.note}</p>}
+                    {l.note && <p className="text-[10px] leading-relaxed text-amber-300/70">{ar ? l.note : (NOTE_EN[l.note] ?? l.note)}</p>}
                     <p className="text-[10px] text-white/35">{ago(l.createdAt, lang)}</p>
                   </div>
                   <div className="text-end">
