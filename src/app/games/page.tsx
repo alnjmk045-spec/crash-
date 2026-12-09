@@ -105,7 +105,7 @@ export default async function GamesPage() {
       <PlayBudget lang={lang} />
 
       <section className="mx-auto max-w-md">
-        <AdSlot placement="GAME" />
+        <AdSlot placement="GAME" lang={lang} />
         <AdSenseUnit format="horizontal" lang={lang} className="mt-4" />
         <AdsterraNativeBanner lang={lang} className="mt-4" />
       </section>

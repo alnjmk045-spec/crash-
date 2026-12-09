@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/client';
+import type { Lang } from '@/lib/i18n';
 
 type Ad = {
   campaignId: string;
@@ -29,10 +30,13 @@ function track(creativeId: string, type: 'IMPRESSION' | 'CLICK') {
 export function AdSlot({
   placement = 'FEED',
   compact = false,
+  lang = 'ar',
   className = ''
 }: {
   placement?: string;
   compact?: boolean;
+  /** Screen language from the language cookie. The creative itself keeps the language its advertiser wrote it in. */
+  lang?: Lang;
   className?: string;
 }) {
   const [ad, setAd] = useState<Ad | null>(null);
@@ -72,7 +76,7 @@ export function AdSlot({
     >
       <div className="mb-2 flex items-center justify-between">
         <span className="rounded-full bg-gold-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gold-300">
-          إعلان مدفوع
+          {lang === 'en' ? 'Sponsored' : 'إعلان مدفوع'}
         </span>
         <span className="truncate text-[10px] text-white/40">{ad.advertiser}</span>
       </div>
@@ -105,7 +109,7 @@ export function AdSlot({
       </div>
 
       <button onClick={onClick} className="btn-gold mt-3 h-9 w-full text-xs">
-        {ad.ctaText || 'اعرف المزيد'}
+        {ad.ctaText || (lang === 'en' ? 'Learn more' : 'اعرف المزيد')}
       </button>
     </div>
   );

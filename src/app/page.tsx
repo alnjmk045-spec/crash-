@@ -290,7 +290,7 @@ export default async function HomePage() {
 
         <aside className="space-y-4">
           <SponsoredAd />
-          {settings?.adsEnabled && <AdSlot placement="BANNER" />}
+          {settings?.adsEnabled && <AdSlot placement="BANNER" lang={lang} />}
           <AdSenseUnit format="rectangle" />
           <AdsterraNativeBanner lang={lang} className="mt-4" />
 
