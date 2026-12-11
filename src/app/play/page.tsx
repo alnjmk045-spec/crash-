@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { cookies } from 'next/headers';
+import { headers } from 'next/headers';
 import { getCurrentUser } from '@/lib/auth';
+import { resolveVariant } from '@/lib/app-variant';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'العب' };
@@ -14,6 +16,9 @@ export const metadata = { title: 'العب' };
  */
 export default async function PlayPage() {
   const me = await getCurrentUser().catch(() => null);
+  // The Play build has no casino and no club: its gate refuses both routes, so
+  // a door to them here would be a link straight into a 404.
+  const play = resolveVariant(headers()) === 'play';
   const lang = cookies().get('fortress_lang')?.value === 'en' ? 'en' : 'ar';
   const L = (a: string, e: string) => (lang === 'ar' ? a : e);
 
@@ -24,6 +29,9 @@ export default async function PlayPage() {
       body: L('ألعاب تنافسية بنتيجة بتتحسب، والنقاط بتتحول للمحفظة.', 'Head-to-head games with a score that settles, points to the wallet.'),
       cta: L('افتح الألعاب', 'Open games')
     },
+    ...(play
+      ? []
+      : [
     {
       href: '/casino',
       title: L('الكازينو', 'Casino'),
@@ -36,6 +44,7 @@ export default async function PlayPage() {
       body: L('مساحة النادي بحسابها وطاولاتها.', 'The club space, with its own account and tables.'),
       cta: L('افتح النادي', 'Open club')
     }
+        ])
   ];
 
   return (
