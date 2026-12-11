@@ -3,6 +3,7 @@
 import { useAdminData, AdminHeading, Panel, State, Badge, Th, Td } from '@/components/admin/AdminUI';
 import { fmt, ago } from '@/lib/client';
 import { GAMES, GAME_CATEGORIES } from '@/lib/games/registry';
+import { ARCADE_CATALOG } from '@/lib/games/ensure';
 
 type Payload = {
   byKind: { game: string; _count: { _all: number }; _sum: { betPoints: number | null; payoutPoints: number | null } }[];
@@ -26,7 +27,9 @@ export default function AdminGames() {
     <div className="space-y-5">
       <AdminHeading
         title="الألعاب"
-        subtitle={`${GAMES.length} لعبة في السجل · ${fmt(data?.total ?? 0)} جولة مسجّلة`}
+        // Two catalogues, and the screen used to count only the first: the
+        // member app also carries the arcade catalogue, which lives in code.
+        subtitle={`${GAMES.length} لعبة كازينو · ${ARCADE_CATALOG.length} لعبة أركيد في الكتالوج · ${fmt(data?.total ?? 0)} جولة مسجّلة`}
       />
 
       {GAME_CATEGORIES.map((cat) => (
