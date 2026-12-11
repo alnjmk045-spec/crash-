@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { isBlockedCrossSite } from '@/lib/csrf';
-import { isSportsPath } from '@/lib/feature-flags';
+import { EMPTY_ROUTES_HIDDEN, isHiddenPath, isSportsPath } from '@/lib/feature-flags';
 import { normalizeRoute } from '@/lib/command/route-key';
 import { isApiPath, isPlayBlockedPath, resolveVariant } from '@/lib/app-variant';
 
@@ -40,6 +40,11 @@ export function middleware(req: NextRequest) {
   // Sports section is disabled (owner decision, 2026-12-03). Render the root
   // not-found page with a real 404 status instead of a soft-404: rewrite to a
   // path that matches nothing so Next renders app/not-found.tsx with 404.
+  // A route with nothing behind it answers 404 rather than showing a shell
+  // with no content in it.
+  if (EMPTY_ROUTES_HIDDEN && isHiddenPath(pathname)) {
+    return NextResponse.rewrite(new URL('/__empty-route', req.url));
+  }
   if (!SPORTS_ENABLED && isSportsPath(pathname)) {
     return NextResponse.rewrite(new URL('/__feature-disabled', req.url));
   }

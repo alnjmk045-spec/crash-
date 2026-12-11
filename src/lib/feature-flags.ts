@@ -48,3 +48,35 @@ export const PARTNERS_ENABLED = process.env.PARTNERS_ENABLED !== '0';
  * never approved by the act of creating it, and the desk still decides.
  */
 export const PARTNER_AGENTS_ENABLED = process.env.PARTNERS_AGENTS_ENABLED !== '0';
+
+/**
+ * Routes that exist in the code but have nothing behind them yet.
+ *
+ * An empty page is worse than no page: a member reads it as "this product is
+ * unfinished" rather than "this is coming". These stay reachable in code and
+ * come back the moment they have content, by setting NEXT_PUBLIC_EMPTY_ROUTES=0
+ * (the flag defaults ON, so nothing has to be set for them to stay hidden).
+ *
+ * Deliberately not in this list: /messages and /studio are real features that
+ * are empty only because the platform has few users yet, and hiding them would
+ * remove the reason to join. /offers is a real feature he will use.
+ */
+export const EMPTY_ROUTES_HIDDEN = process.env.NEXT_PUBLIC_EMPTY_ROUTES !== '0';
+
+export const HIDDEN_ROUTES: readonly string[] = [
+  '/community',
+  '/creators',
+  '/coupons',
+  '/offers-wall',
+  '/watch-ads',
+  '/favorites',
+  '/recently-viewed',
+  '/activity',
+  '/analytics'
+];
+
+/** True for a hidden route and anything under it. */
+export function isHiddenPath(pathname: string): boolean {
+  const p = pathname.length > 1 && pathname.endsWith('/') ? pathname.replace(/\/+$/, '') : pathname;
+  return HIDDEN_ROUTES.some((hidden) => p === hidden || p.startsWith(hidden + '/'));
+}
