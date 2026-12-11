@@ -13,7 +13,7 @@ const STEPS = [
     icon: '🎁',
     titleAr: 'استلم مكافأتك اليومية',
     titleEn: 'Claim your daily reward',
-    bodyAr: 'نقاط كل يوم من غير ما تعمل حاجة — وكل ما ترجع تكسب أكتر.',
+    bodyAr: 'نقاط كل يوم من غير ما تعمل حاجة، وكل ما ترجع تكسب أكتر.',
     bodyEn: 'Points every day without doing anything, and the more you come back the more you earn.'
   },
   {
