@@ -18,7 +18,7 @@ type Row = {
 };
 
 export default function AdminPayouts() {
-  const { data, loading, error, reload } = useAdminData<{ items: Row[] }>('/api/admin/payouts');
+  const { data, loading, error, reload } = useAdminData<{ items: Row[]; heldBack?: number; heldBackNote?: string }>('/api/admin/payouts');
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [approverId, setApproverId] = useState('');
@@ -54,6 +54,11 @@ export default function AdminPayouts() {
       {data && currenciesOf(data.items).length > 1 && (
         <div className="mb-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-200">
           الطلبات المعروضة بعملات مختلفة ({currenciesOf(data.items).join(' / ')}). كل مبلغ معروض بعملته المسجّلة، ولا يوجد إجمالي لأن الجمع بين عملات مختلفة لا يصح.
+        </div>
+      )}
+      {data && (data.heldBack ?? 0) > 0 && (
+        <div className="mb-3 rounded-lg border border-white/10 bg-white/[0.03] p-3 text-[11px] leading-relaxed text-white/50">
+          {data.heldBack} {data.heldBackNote ?? 'سطر محفوظ ومستبعد من الطابور.'}
         </div>
       )}
       <State loading={loading} error={error} empty={!data?.items.length} />

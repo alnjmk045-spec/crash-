@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/db';
-import { MEMBER_PAYOUT_WHERE } from '@/lib/payouts';
+import { MEMBER_PAYOUT_WHERE, NON_MEMBER_PAYOUTS } from '@/lib/payouts';
 import { expirePromotions } from '@/lib/promotions';
 import { topUpConfig, decideTopUpRequest, expireStaleTopUps } from '@/lib/topups';
 import { decideExternalOrder, externalProviderConfigured } from '@/lib/external-promotions';
@@ -169,12 +169,26 @@ export async function GET(req: Request, { params }: Ctx) {
       }
       case 'payouts': {
         await requirePermission(actor, 'payouts.review');
-        const items = await prisma.payout.findMany({
-          orderBy: { requestedAt: 'desc' },
-          take: 50,
-          include: { user: { select: { username: true } } }
+        // The queue is only member requests. A record that no member filed stays
+        // in the table (owner decision, 2026-12-08: keep the record, change
+        // nothing about it) but never appears here, because this is the screen
+        // where real money is approved and a five-figure test line sitting above
+        // a real request is a misclick waiting to happen. The count is returned
+        // so the screen can say plainly that something is held back.
+        const [items, heldBack] = await Promise.all([
+          prisma.payout.findMany({
+            where: MEMBER_PAYOUT_WHERE,
+            orderBy: { requestedAt: 'desc' },
+            take: 50,
+            include: { user: { select: { username: true } } }
+          }),
+          prisma.payout.count({ where: { id: { in: NON_MEMBER_PAYOUTS.map((r) => r.id) } } })
+        ]);
+        return ok({
+          items,
+          heldBack,
+          heldBackNote: 'سطر محفوظ للمراجعة، مش طلب عضو، ومستبعد من الطابور ومن كل إجمالي.'
         });
-        return ok({ items });
       }
       case 'staff': {
         await requirePermission(actor, 'staff.shifts');
@@ -280,6 +294,7 @@ export async function GET(req: Request, { params }: Ctx) {
         await requirePermission(actor, 'payouts.review');
         const [payouts, byStatus] = await Promise.all([
           prisma.payout.findMany({
+            where: MEMBER_PAYOUT_WHERE,
             orderBy: { requestedAt: 'desc' },
             take: 80,
             include: { user: { select: { username: true, profile: { select: { displayName: true } } } } }
