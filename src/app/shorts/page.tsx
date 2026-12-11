@@ -359,7 +359,7 @@ export default function ShortsPage() {
                         label={fmt(s.saveCount)}
                         icon="M6 4h12v16l-6-4-6 4V4Z"
                       />
-                      <ReportButton targetType="VIDEO" targetId={s.id} lang="ar" />
+                      <ReportButton targetType="VIDEO" targetId={s.id} lang={lang} />
                     </div>
                   </div>
                 </div>
@@ -442,7 +442,7 @@ export default function ShortsPage() {
                       label={fmt(s.saveCount)}
                       icon="M6 4h12v16l-6-4-6 4V4Z"
                     />
-                    <ReportButton targetType="VIDEO" targetId={s.id} lang="ar" />
+                    <ReportButton targetType="VIDEO" targetId={s.id} lang={lang} />
                   </div>
                 </div>
               </div>
@@ -557,7 +557,7 @@ function CommentsDrawer({ video, onClose }: { video: Short; onClose: () => void 
                 <p className="break-words text-xs text-white/70">{c.body}</p>
                 <div className="mt-0.5 flex items-center gap-2">
                   <span className="text-[10px] text-white/30">{ago(c.createdAt)}</span>
-                  <ReportButton targetType="COMMENT" targetId={c.id} lang="ar" variant="small" />
+                  <ReportButton targetType="COMMENT" targetId={c.id} lang={lang} variant="small" />
                 </div>
               </div>
             </div>
