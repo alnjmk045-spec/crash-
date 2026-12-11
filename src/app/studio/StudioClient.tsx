@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { egp } from '@/lib/format/money';
 import { useEffect, useState } from 'react';
 import { api, money, fmt, ago, ApiClientError } from '@/lib/client';
+import { ownThumbnail } from '@/lib/thumbnails';
 
 type Stats = {
   totals: {
@@ -157,7 +158,7 @@ export default function StudioClient() {
                 <div className="h-14 w-10 shrink-0 overflow-hidden rounded-lg bg-ink-900">
                   {v.thumbnailUrl && (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={v.thumbnailUrl} alt="" className="h-full w-full object-cover" />
+                    <img src={ownThumbnail(v.thumbnailUrl)} alt="" className="h-full w-full object-cover" />
                   )}
                 </div>
                 <div className="min-w-0 flex-1">

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/client';
 import type { Lang } from '@/lib/i18n';
+import { ownThumbnail } from '@/lib/thumbnails';
 
 type Ad = {
   campaignId: string;
@@ -85,7 +86,7 @@ export function AdSlot({
         {isVideo ? (
           <video
             src={ad.mediaUrl}
-            poster={ad.thumbnailUrl || undefined}
+            poster={ad.thumbnailUrl ? ownThumbnail(ad.thumbnailUrl) : undefined}
             className={compact ? 'h-14 w-14 rounded-lg object-cover' : 'h-36 w-full rounded-xl object-cover'}
             muted
             loop
@@ -96,7 +97,7 @@ export function AdSlot({
           ad.thumbnailUrl && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={ad.thumbnailUrl}
+              src={ownThumbnail(ad.thumbnailUrl)}
               alt=""
               className={compact ? 'h-14 w-14 rounded-lg object-cover' : 'h-36 w-full rounded-xl object-cover'}
             />

@@ -6,6 +6,7 @@ import { Avatar } from './Avatar';
 import { ReportButton } from './ReportButton';
 import { api, ago, fmt } from '@/lib/client';
 import { cn } from '@/lib/utils';
+import { ownThumbnail } from '@/lib/thumbnails';
 import type { Lang } from '@/lib/i18n';
 
 export type FeedVideo = {
@@ -88,7 +89,7 @@ export function VideoCard({ video, lang }: { video: FeedVideo; lang: Lang }) {
         {video.thumbnailUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={video.thumbnailUrl}
+            src={ownThumbnail(video.thumbnailUrl)}
             alt={video.caption}
             loading="lazy"
             className={cn(

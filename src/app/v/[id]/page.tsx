@@ -9,7 +9,8 @@ import { VideoCard, type FeedVideo } from '@/components/VideoCard';
 import { AdSlot } from '@/components/AdSlot';
 import { AdsterraNativeBanner } from '@/components/Adsterra';
 import { TrackView } from '@/components/community/TrackView';
-import { OG_IMAGE, OG_IMAGE_URL } from '@/lib/site';
+import { OG_IMAGE, OG_IMAGE_URL, SITE_URL } from '@/lib/site';
+import { ownThumbnail } from '@/lib/thumbnails';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,7 +41,10 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { video } = found;
   const title = video.title?.slice(0, 70) || video.caption?.slice(0, 70) || `فيديو @${video.author.username}`;
   const description = video.caption?.slice(0, 160) || 'شاهد الفيديو على FORTRESS V4.0';
-  const image = video.thumbnailUrl || OG_IMAGE_URL;
+  // The thumbnail is ours now: a stock photo resolves to the copy bundled in
+  // /public, so a shared link never depends on a third-party host.
+  const local = video.thumbnailUrl ? ownThumbnail(video.thumbnailUrl) : null;
+  const image = local ? (local.startsWith('/') ? `${SITE_URL}${local}` : local) : OG_IMAGE_URL;
 
   return {
     title,
@@ -134,7 +138,7 @@ export default async function WatchPage({ params }: Params) {
                     <span className="relative block h-16 w-12 shrink-0 overflow-hidden rounded-lg bg-ink-900">
                       {v.thumbnailUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={v.thumbnailUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
+                        <img src={ownThumbnail(v.thumbnailUrl)} alt="" className="h-full w-full object-cover" loading="lazy" />
                       ) : (
                         <video src={v.playbackUrl} muted playsInline preload="metadata" className="h-full w-full object-cover" />
                       )}

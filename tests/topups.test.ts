@@ -51,12 +51,17 @@ describe('points only arrive when the owner confirms the money did', () => {
     expect(lib).toContain("if (claimed.count === 0) throw new ApiError(409");
   });
 
-  it('puts the request back to PENDING when the credit fails', () => {
-    expect(lib).toContain("data: { status: 'PENDING', reviewerId: null, decidedAt: null }");
+  it('credits inside the same transaction as the status flip, so neither can land alone', () => {
+    // No manual rollback to get wrong: the flip, the ledger row and the link
+    // between them commit together or not at all.
+    expect(lib).toContain('await prisma.$transaction(async (tx) => {');
+    expect(lib).toContain('tx');
+    expect(lib).not.toContain("data: { status: 'PENDING', reviewerId: null, decidedAt: null }");
+    expect(lib.indexOf('awardPoints(')).toBeGreaterThan(lib.indexOf('await prisma.$transaction(async (tx) => {'));
   });
 
   it('never boosts a purchase: points bought with money are paid at face value', () => {
-    const award = lib.slice(lib.indexOf('awardPoints({'), lib.indexOf('ledgerId = res.entry.id'));
+    const award = lib.slice(lib.indexOf('awardPoints('), lib.indexOf('return res.entry.id'));
     expect(award).not.toContain('boost: true');
   });
 });
@@ -109,5 +114,45 @@ describe('the admin side edits the rate and decides one request at a time', () =
   it('requires the settings permission to read or write', () => {
     expect(route).toContain("case 'topups': {");
     expect(route).toContain("await requirePermission(actor, 'settings.write');");
+  });
+});
+
+describe('a waiting request cannot block a member forever', () => {
+  const lib = read('src/lib/topups.ts');
+
+  it('ages out a request nobody decided', () => {
+    expect(lib).toContain('TOPUP_PENDING_TTL_HOURS');
+    expect(lib).toContain('export async function expireStaleTopUps');
+    expect(lib).toContain("status: 'EXPIRED'");
+    // the expiry path credits nothing: no ledger, no balance
+    const expire = lib.slice(lib.indexOf('export async function expireStaleTopUps'), lib.indexOf('export type TopUpClosedReason'));
+    expect(expire).not.toContain('awardPoints');
+    expect(expire).not.toContain('pointsBalance');
+  });
+
+  it('clears the ghosts before deciding whether a member already has one waiting', () => {
+    expect(lib).toContain('await expireStaleTopUps(args.userId)');
+    expect(lib.indexOf('await expireStaleTopUps(args.userId)')).toBeLessThan(
+      lib.indexOf("const pending = await prisma.topUpRequest.findFirst")
+    );
+  });
+
+  it('refuses to credit a request that already aged out', () => {
+    expect(lib).toContain('topUpIsStale(req.createdAt)');
+    expect(lib).toContain("'TOPUP_EXPIRED'");
+    expect(lib.indexOf('topUpIsStale(req.createdAt)')).toBeLessThan(lib.indexOf('await prisma.$transaction(async (tx) => {'));
+  });
+});
+
+describe('the buy price cannot drop to the redeem value by accident', () => {
+  const route = read('src/app/api/admin/[...path]/route.ts');
+
+  it('checks the price on the server, where the screen cannot skip it', () => {
+    expect(route).toContain('1000 / POINTS_PER_EGP');
+    expect(route).toContain("'TOPUP_RATE_BELOW_REDEEM'");
+  });
+
+  it('can only be passed on purpose, never by leaving a field out', () => {
+    expect(route).toContain('body.forceBelowRedeem !== true');
   });
 });

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/client';
 import { Avatar } from '@/components/Avatar';
+import { ownThumbnail } from '@/lib/thumbnails';
 
 type U = { id: string; username: string; profile: { displayName: string; avatarUrl: string | null; isCreator: boolean } | null };
 type V = { id: string; caption: string; thumbnailUrl: string | null; author: { username: string; displayName: string } };
@@ -108,7 +109,7 @@ export function HomeSearch({ lang }: { lang: 'ar' | 'en' }) {
               {videos.map((v) => (
                 <Link key={v.id} href={`/v/${v.id}`} onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-white/5">
                   <span className="h-11 w-8 shrink-0 overflow-hidden rounded-md bg-ink-800">
-                    {v.thumbnailUrl && /* eslint-disable-next-line @next/next/no-img-element */ <img src={v.thumbnailUrl} alt="" className="h-full w-full object-cover" />}
+                    {v.thumbnailUrl && /* eslint-disable-next-line @next/next/no-img-element */ <img src={ownThumbnail(v.thumbnailUrl)} alt="" className="h-full w-full object-cover" />}
                   </span>
                   <span className="min-w-0">
                     <span className="block truncate text-sm text-white">{v.caption || (ar ? 'فيديو' : 'Video')}</span>

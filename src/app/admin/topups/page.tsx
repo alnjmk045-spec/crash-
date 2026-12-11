@@ -23,7 +23,7 @@ type Row = {
   method: string;
   reference: string | null;
   note: string | null;
-  status: 'PENDING' | 'PAID' | 'REJECTED' | 'CANCELED';
+  status: 'PENDING' | 'PAID' | 'REJECTED' | 'CANCELED' | 'EXPIRED';
   reviewNote: string | null;
   createdAt: string;
   decidedAt: string | null;
@@ -34,7 +34,8 @@ const STATUS_LABEL: Record<Row['status'], string> = {
   PENDING: 'مستني التأكيد',
   PAID: 'تم الشحن',
   REJECTED: 'مرفوض',
-  CANCELED: 'اتلغى'
+  CANCELED: 'اتلغى',
+  EXPIRED: 'فات وقته'
 };
 
 function egp(cents: number) {
@@ -59,6 +60,17 @@ export default function AdminTopUps() {
   const switchOn = enabled ?? config?.enabled ?? false;
 
   async function saveConfig() {
+    const nextRate = Number(rate === '' ? config?.egpPer1000Points ?? 0 : rate);
+    const redeemEgp = 1000 / POINTS_PER_EGP;
+    // The server refuses a price at or below the redeem value unless it is sent
+    // on purpose. Ask here first, so the owner sees what he is about to do.
+    const belowRedeem = nextRate > 0 && nextRate <= redeemEgp;
+    if (belowRedeem) {
+      const ok = window.confirm(
+        `سعر ${nextRate} ج.م لكل 1000 نقطة مش أعلى من سعر الاسترجاع (${redeemEgp.toFixed(2)} ج.م). العضو هيقدر يشتري النقط ويسترجعها بمكسب. متأكد إن ده السعر اللي عايزه؟`
+      );
+      if (!ok) return;
+    }
     setBusy('config');
     setMsg(null);
     try {
@@ -67,10 +79,11 @@ export default function AdminTopUps() {
         json: {
           config: {
             enabled: switchOn,
-            egpPer1000Points: Number(rate === '' ? config?.egpPer1000Points ?? 0 : rate),
+            egpPer1000Points: nextRate,
             minPoints: Number(minPoints === '' ? config?.minPoints ?? 1000 : minPoints),
             maxPoints: Number(maxPoints === '' ? config?.maxPoints ?? 100000 : maxPoints)
-          }
+          },
+          forceBelowRedeem: belowRedeem
         }
       });
       setMsg('تم حفظ الإعدادات.');
@@ -139,7 +152,7 @@ export default function AdminTopUps() {
                   استرجاع 1000 نقطة = {redeem.toFixed(2)} ج.م · الفرق لكل 1000 نقطة:{' '}
                   {margin >= 0 ? '+' : ''}
                   {margin.toFixed(2)} ج.م
-                  {bad && ' — السعر ده بيخلي العضو يشتري ويسترجع بمكسب. لازم يبقى فوق سعر الاسترجاع.'}
+                  {bad && '، السعر ده بيخلي العضو يشتري ويسترجع بمكسب. لازم يبقى فوق سعر الاسترجاع.'}
                 </p>
               );
             })()}

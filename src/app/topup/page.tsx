@@ -23,7 +23,7 @@ type Request = {
   currency: string;
   method: string;
   reference: string | null;
-  status: 'PENDING' | 'PAID' | 'REJECTED' | 'CANCELED';
+  status: 'PENDING' | 'PAID' | 'REJECTED' | 'CANCELED' | 'EXPIRED';
   reviewNote: string | null;
   createdAt: string;
 };
@@ -34,7 +34,8 @@ const STATUS_LABEL: Record<Request['status'], string> = {
   PENDING: 'مستني تأكيد الإدارة',
   PAID: 'تم الشحن',
   REJECTED: 'مرفوض',
-  CANCELED: 'اتلغى'
+  CANCELED: 'اتلغى',
+  EXPIRED: 'فات وقته'
 };
 
 function egp(cents: number) {

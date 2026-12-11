@@ -10,6 +10,7 @@ import { FollowButton } from '@/components/FollowButton';
 import { FavoriteButton } from '@/components/community/FavoriteButton';
 import { TrackView } from '@/components/community/TrackView';
 import { Empty } from '@/components/community/Empty';
+import { ownThumbnail } from '@/lib/thumbnails';
 import { timeAgo } from '@/lib/utils';
 import { PUBLIC_AUTHOR, isPublicAuthor } from '@/lib/videos';
 import type { Lang } from '@/lib/i18n';
@@ -104,7 +105,7 @@ export default async function CreatorChannelPage({ params }: { params: { usernam
                 <Link href={`/v/${v.id}`} className="panel block overflow-hidden hover:border-gold-500/40">
                   {v.thumbnailUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={v.thumbnailUrl} alt="" className="h-32 w-full object-cover" loading="lazy" />
+                    <img src={ownThumbnail(v.thumbnailUrl)} alt="" className="h-32 w-full object-cover" loading="lazy" />
                   ) : (
                     <div className="h-32 w-full bg-ink-800" />
                   )}

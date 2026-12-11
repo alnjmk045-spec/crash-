@@ -4177,6 +4177,9 @@ enum TopUpStatus {
   PAID
   REJECTED
   CANCELED
+  /// Nobody acted on it before it aged out. Expiring it stops a stale request
+  /// from blocking the member from filing a new one.
+  EXPIRED
 }
 
 enum PromotionOrderStatus {

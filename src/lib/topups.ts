@@ -30,6 +30,41 @@ export const TOPUP_METHOD_LABEL: Record<TopUpMethod, string> = {
 
 export type TopUpRoute = { method: TopUpMethod; label: string; handle: string };
 
+/**
+ * How long a filed request may wait before it ages out, in hours. A member can
+ * only have one request waiting at a time, so without this a request that
+ * nobody ever decided would block that member from buying points again, for
+ * good. Expiring it credits nothing: the money was never confirmed.
+ */
+export const TOPUP_PENDING_TTL_HOURS = 48;
+
+export function topUpExpiresAt(createdAt: Date): Date {
+  return new Date(createdAt.getTime() + TOPUP_PENDING_TTL_HOURS * 60 * 60 * 1000);
+}
+
+export function topUpIsStale(createdAt: Date, now: Date = new Date()): boolean {
+  return topUpExpiresAt(createdAt).getTime() <= now.getTime();
+}
+
+const TOPUP_EXPIRED_NOTE = `مفيش تأكيد خلال ${TOPUP_PENDING_TTL_HOURS} ساعة`;
+
+/**
+ * Ages out waiting requests that nobody decided. Called before anything reads
+ * or counts the waiting queue, so a ghost request cannot block a member or sit
+ * in the owner's table looking live.
+ */
+export async function expireStaleTopUps(userId?: string) {
+  const res = await prisma.topUpRequest.updateMany({
+    where: {
+      status: 'PENDING',
+      createdAt: { lte: new Date(Date.now() - TOPUP_PENDING_TTL_HOURS * 60 * 60 * 1000) },
+      ...(userId ? { userId } : {})
+    },
+    data: { status: 'EXPIRED', decidedAt: new Date(), reviewNote: TOPUP_EXPIRED_NOTE }
+  });
+  return res.count;
+}
+
 export type TopUpClosedReason = 'DISABLED' | 'NO_ROUTE' | 'NO_RATE';
 
 export type TopUpConfig = {
@@ -124,6 +159,9 @@ export async function createTopUpRequest(args: {
   if (!method || !config.routes.some((r) => r.method === method)) {
     throw new ApiError(422, 'اختار طريقة الدفع الأول', 'BAD_METHOD');
   }
+  // Clear out anything that aged out first: a request nobody decided must not
+  // block this member from filing a new one.
+  await expireStaleTopUps(args.userId);
   const pending = await prisma.topUpRequest.findFirst({ where: { userId: args.userId, status: 'PENDING' } });
   if (pending) {
     throw new ApiError(409, 'عندك طلب شحن مستني التأكيد، استنى لحد ما يتمر أو يتلغي', 'TOPUP_PENDING');
@@ -190,8 +228,9 @@ export async function cancelTopUpRequest(args: { id: string; userId: string; ip?
  *
  * Confirming is the only path that credits points, and it credits exactly once:
  * the status flip from PENDING is the lock, and the ledger row carries an
- * idempotency key derived from the request. If the credit fails the request goes
- * back to PENDING rather than sitting PAID with no points behind it.
+ * idempotency key derived from the request. The flip, the ledger row and the
+ * link between them commit together in one transaction, so there is no state
+ * where a request reads PAID with nothing behind it.
  */
 export async function decideTopUpRequest(args: {
   id: string;
@@ -202,23 +241,34 @@ export async function decideTopUpRequest(args: {
 }) {
   const req = await prisma.topUpRequest.findUnique({ where: { id: args.id } });
   if (!req) throw new ApiError(404, 'الطلب مش موجود', 'NOT_FOUND');
+  if (req.status === 'EXPIRED' || (req.status === 'PENDING' && topUpIsStale(req.createdAt))) {
+    // An aged-out request credits nothing. The member files a fresh one at the
+    // rate in force now, and the money is matched against that.
+    await prisma.topUpRequest.updateMany({
+      where: { id: req.id, status: 'PENDING' },
+      data: { status: 'EXPIRED', decidedAt: new Date(), reviewNote: TOPUP_EXPIRED_NOTE }
+    });
+    throw new ApiError(409, 'الطلب ده فات وقته، العضو يبعت طلب جديد', 'TOPUP_EXPIRED');
+  }
   if (req.status !== 'PENDING') throw new ApiError(409, 'الطلب ده اتحسم خلاص', 'ALREADY_DECIDED');
 
-  const claimed = await prisma.topUpRequest.updateMany({
-    where: { id: req.id, status: 'PENDING' },
-    data: {
-      status: args.approve ? 'PAID' : 'REJECTED',
-      reviewerId: args.reviewerId,
-      reviewNote: args.reviewNote?.trim().slice(0, 300) || null,
-      decidedAt: new Date()
-    }
-  });
-  if (claimed.count === 0) throw new ApiError(409, 'الطلب ده اتحسم خلاص', 'ALREADY_DECIDED');
-
-  let ledgerId: string | null = null;
-  if (args.approve) {
-    try {
-      const res = await awardPoints({
+  // The flip, the ledger row and the link between them commit together or not
+  // at all. If the credit throws, the whole transaction rolls back and the
+  // request is still PENDING, so there is nothing to undo by hand.
+  const ledgerId = await prisma.$transaction(async (tx) => {
+    const claimed = await tx.topUpRequest.updateMany({
+      where: { id: req.id, status: 'PENDING' },
+      data: {
+        status: args.approve ? 'PAID' : 'REJECTED',
+        reviewerId: args.reviewerId,
+        reviewNote: args.reviewNote?.trim().slice(0, 300) || null,
+        decidedAt: new Date()
+      }
+    });
+    if (claimed.count === 0) throw new ApiError(409, 'الطلب ده اتحسم خلاص', 'ALREADY_DECIDED');
+    if (!args.approve) return null;
+    const res = await awardPoints(
+      {
         userId: req.userId,
         amount: req.points,
         reason: TOPUP_POINTS_REASON,
@@ -226,17 +276,12 @@ export async function decideTopUpRequest(args: {
         refId: req.id,
         note: `شحن ${req.points.toLocaleString('en-US')} نقطة مقابل ${(req.amountCents / 100).toLocaleString('en-US')} ج.م`,
         idempotencyKey: `topup:${req.id}`
-      });
-      ledgerId = res.entry.id;
-      await prisma.topUpRequest.update({ where: { id: req.id }, data: { ledgerId } });
-    } catch (e) {
-      await prisma.topUpRequest.updateMany({
-        where: { id: req.id },
-        data: { status: 'PENDING', reviewerId: null, decidedAt: null }
-      });
-      throw e;
-    }
-  }
+      },
+      tx
+    );
+    await tx.topUpRequest.update({ where: { id: req.id }, data: { ledgerId: res.entry.id } });
+    return res.entry.id;
+  });
 
   await audit({
     actorId: args.reviewerId,

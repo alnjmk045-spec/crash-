@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/db';
 import { MEMBER_PAYOUT_WHERE } from '@/lib/payouts';
 import { expirePromotions } from '@/lib/promotions';
-import { topUpConfig, decideTopUpRequest } from '@/lib/topups';
+import { topUpConfig, decideTopUpRequest, expireStaleTopUps } from '@/lib/topups';
 import { decideExternalOrder, externalProviderConfigured } from '@/lib/external-promotions';
 import { requireStaff } from '@/lib/auth';
 import { ok, handleError, readJson, clientIp, ApiError } from '@/lib/http';
@@ -12,7 +12,7 @@ import { notify } from '@/lib/notify';
 import { loadAiConfig } from '@/lib/aiConfig';
 import { pushConfigured } from '@/lib/push';
 import { transitionEarning, canTransition, isPayoutsEnabled, consumePayable } from '@/lib/earnings';
-import { awardPoints, POINTS_RULES } from '@/lib/points';
+import { awardPoints, POINTS_RULES, POINTS_PER_EGP } from '@/lib/points';
 import { moderateVideo, resolveReport, setUserStatus, setUserVerified } from '@/lib/admin-ops';
 import { announceVideo } from '@/lib/autopilot';
 import { setSetting } from '@/lib/settings';
@@ -325,6 +325,9 @@ export async function GET(req: Request, { params }: Ctx) {
       }
       case 'topups': {
         await requirePermission(actor, 'settings.read');
+        // Age out anything nobody decided before reading the queue, so the
+        // owner's pending table only ever shows requests that are still live.
+        await expireStaleTopUps();
         // Pending first, oldest first: the owner works the queue from the top.
         const [config, pending, recent] = await Promise.all([
           topUpConfig(),
@@ -334,7 +337,7 @@ export async function GET(req: Request, { params }: Ctx) {
             include: { user: { select: { username: true, pointsBalance: true } } }
           }),
           prisma.topUpRequest.findMany({
-            where: { status: { in: ['PAID', 'REJECTED', 'CANCELED'] } },
+            where: { status: { in: ['PAID', 'REJECTED', 'CANCELED', 'EXPIRED'] } },
             orderBy: { decidedAt: 'desc' },
             take: 30,
             include: { user: { select: { username: true } } }
@@ -765,6 +768,22 @@ export async function POST(req: Request, { params }: Ctx) {
             .parse(body.config);
           if (cfg.maxPoints < cfg.minPoints) {
             throw new ApiError(422, 'الحد الأقصى لازم يكون أكبر من الحد الأدنى', 'BAD_LIMITS');
+          }
+          // A buy price at or below what points are worth back turns the top-up
+          // into a payout machine: buy 1,000 points, redeem them for more. The
+          // screen warns as you type; this is the same rule on the server, where
+          // it cannot be skipped, and it can only be passed on purpose.
+          const redeemEgpPer1000Points = 1000 / POINTS_PER_EGP;
+          if (
+            cfg.egpPer1000Points > 0 &&
+            cfg.egpPer1000Points <= redeemEgpPer1000Points &&
+            body.forceBelowRedeem !== true
+          ) {
+            throw new ApiError(
+              422,
+              `سعر الألف نقطة لازم يبقى أعلى من سعر الاسترجاع (${redeemEgpPer1000Points.toFixed(2)} ج.م)، وإلا العضو يشتري النقط ويسترجعها بمكسب`,
+              'TOPUP_RATE_BELOW_REDEEM'
+            );
           }
           if (typeof cfg.enabled === 'boolean') await setSetting('topupEnabled', cfg.enabled, actor.id);
           await setSetting('topupEgpPer1000Points', cfg.egpPer1000Points, actor.id);

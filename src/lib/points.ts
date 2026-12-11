@@ -80,7 +80,7 @@ export type AwardInput = {
  * MIN_REDEEM_POINTS) — see /api/points/redeem. They can never be bought
  * with money, and the exchange is one-way (points → earnings only).
  */
-export async function awardPoints(input: AwardInput) {
+export async function awardPoints(input: AwardInput, client?: Prisma.TransactionClient) {
   if (!Number.isInteger(input.amount) || input.amount === 0) {
     throw new Error('Points amount must be a non-zero integer');
   }
@@ -125,7 +125,7 @@ export async function awardPoints(input: AwardInput) {
           .join(' · ')
       : input.note;
 
-  return prisma.$transaction(async (tx) => {
+  const run = async (tx: Prisma.TransactionClient) => {
     if (input.idempotencyKey) {
       const existing = await tx.pointsLedger.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
       if (existing) return { entry: existing, duplicate: true, multiplier, amount: existing.amount };
@@ -148,7 +148,11 @@ export async function awardPoints(input: AwardInput) {
       }
     });
     return { entry, duplicate: false, multiplier, amount };
-  });
+  };
+  // A caller that already holds a transaction (the top-up confirmation) passes
+  // it in, so its ledger row and the caller's own state change commit or roll
+  // back together. Everyone else gets the usual single transaction.
+  return client ? run(client) : prisma.$transaction(run);
 }
 
 export { POINTS_RULES } from './points-rules';

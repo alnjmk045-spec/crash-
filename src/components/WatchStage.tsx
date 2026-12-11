@@ -7,6 +7,7 @@ import { ReportButton } from './ReportButton';
 import { api, ago, fmt } from '@/lib/client';
 import { markWatched } from '@/lib/watch-history';
 import { cn } from '@/lib/utils';
+import { ownThumbnail } from '@/lib/thumbnails';
 
 export type WatchVideo = {
   id: string;
@@ -192,7 +193,7 @@ export function WatchStage({ video }: { video: WatchVideo }) {
             <video
               ref={videoRef}
               src={video.playbackUrl}
-              poster={video.thumbnailUrl || undefined}
+              poster={video.thumbnailUrl ? ownThumbnail(video.thumbnailUrl) : undefined}
               className="h-full w-full bg-ink-950 object-contain"
               controls
               playsInline
