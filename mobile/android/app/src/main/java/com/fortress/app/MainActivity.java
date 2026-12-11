@@ -40,6 +40,9 @@ public class MainActivity extends AppCompatActivity {
 
     private static final String TAG = "FortressAds";
 
+    /** Server-side marker for the Google Play build (see src/lib/app-variant.ts). */
+    private static final String PLAY_VARIANT_UA_TOKEN = "FortressPlay/";
+
     private WebView webView;
     private RewardedAd rewardedAd;
     private boolean loadingAd = false;
@@ -73,7 +76,7 @@ public class MainActivity extends AppCompatActivity {
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        s.setUserAgentString(s.getUserAgentString() + " FortressApp/3.0");
+        s.setUserAgentString(s.getUserAgentString() + " FortressApp/4.0 " + PLAY_VARIANT_UA_TOKEN + "1.0");
 
         webView.addJavascriptInterface(new AdsBridge(), "FortressAds");
         webView.addJavascriptInterface(new AppBridge(), "FortressApp");
@@ -142,7 +145,6 @@ public class MainActivity extends AppCompatActivity {
 
         webView.loadUrl(getString(R.string.fortress_url));
 
-        checkForUpdate();
         setupPush();
         handleOpenIntent(getIntent());
 
@@ -210,65 +212,14 @@ public class MainActivity extends AppCompatActivity {
         handleOpenIntent(intent);
     }
 
-    /**
-     * Checks <site>/downloads/version.json on every launch. When the published
-     * versionCode is higher than the installed one, asks the user to update and
-     * hands the APK to the in-app installer. Only same-host https URLs are used.
-     */
-    private void checkForUpdate() {
-        final String base = getString(R.string.fortress_url);
-        new Thread(() -> {
-            java.net.HttpURLConnection c = null;
-            try {
-                c = (java.net.HttpURLConnection) new java.net.URL(base + "/downloads/version.json").openConnection();
-                c.setConnectTimeout(8000);
-                c.setReadTimeout(8000);
-                if (c.getResponseCode() != 200) return;
-                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
-                byte[] buf = new byte[4096];
-                int n;
-                java.io.InputStream in = c.getInputStream();
-                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-                JSONObject j = new JSONObject(out.toString("UTF-8"));
-                long remote = j.optLong("versionCode", 0);
-                String name = j.optString("versionName", "");
-                String apk = j.optString("url", "/downloads/fortress-v3.apk");
-                final String changelog = j.optString("changelog", "");
-                final boolean force = j.optBoolean("force", false);
-                long installed;
-                if (android.os.Build.VERSION.SDK_INT >= 28) {
-                    installed = getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode();
-                } else {
-                    installed = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
-                }
-                if (remote <= installed) return;
-                final String full = apk.startsWith("/") ? base + apk : apk;
-                String h1 = android.net.Uri.parse(full).getHost();
-                String h2 = android.net.Uri.parse(base).getHost();
-                if (h1 == null || !h1.equalsIgnoreCase(h2) || !full.startsWith("https://")) return;
-                final String label = name;
-                runOnUiThread(() -> {
-                    if (isFinishing()) return;
-                    androidx.appcompat.app.AlertDialog.Builder b = new androidx.appcompat.app.AlertDialog.Builder(MainActivity.this)
-                            .setTitle("تحديث جديد متاح")
-                            .setMessage("يوجد إصدار جديد من FORTRESS" + (label.isEmpty() ? "" : " (" + label + ")") + ". اضغط تحديث لتثبيته الآن."
-                                    + (changelog.isEmpty() ? "" : "\n\n" + changelog))
-                            .setPositiveButton("تحديث الآن", (d, w) ->
-                                    ApkInstaller.downloadAndInstall(MainActivity.this, full, "fortress-update.apk"));
-                    if (force) b.setCancelable(false); else b.setNegativeButton("لاحقًا", null);
-                    b.show();
-                });
-            } catch (Exception e) {
-                Log.w(TAG, "update check failed: " + e.getMessage());
-            } finally {
-                if (c != null) c.disconnect();
-            }
-        }).start();
-    }
 
     /**
-     * Bridge exposed as `window.FortressApp`. Lets the web page trigger an
-     * in-app APK download + install instead of sending users to a file manager.
+     * Bridge exposed as `window.FortressApp`.
+     *
+     * The Play build deliberately has no installUpdate() and no APK updater:
+     * an app distributed by Google Play must not download and install its own
+     * updates, and it holds no REQUEST_INSTALL_PACKAGES permission to do it.
+     * Play delivers updates itself.
      */
     private class AppBridge {
         @JavascriptInterface
@@ -289,12 +240,6 @@ public class MainActivity extends AppCompatActivity {
         @JavascriptInterface
         public String getPushToken() {
             return FortressMessagingService.savedToken(MainActivity.this);
-        }
-
-        @JavascriptInterface
-        public void installUpdate(String url, String fileName) {
-            if (url == null || url.isEmpty()) return;
-            runOnUiThread(() -> ApkInstaller.downloadAndInstall(MainActivity.this, url, fileName));
         }
     }
 

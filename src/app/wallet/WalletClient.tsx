@@ -7,6 +7,8 @@ import { api, money, ago, ApiClientError } from '@/lib/client';
 import { cn } from '@/lib/utils';
 import { RewardedAdCard } from '@/components/RewardedAdCard';
 import { AdsterraSmartlink } from '@/components/Adsterra';
+import { useIsPlayBuild } from '@/components/AppVariantProvider';
+import { PLAY_POINTS_NOTE_AR, PLAY_POINTS_NOTE_EN } from '@/lib/app-variant';
 
 type Points = {
   balance: number;
@@ -71,6 +73,9 @@ export default function WalletClient({ lang }: { lang: 'ar' | 'en' }) {
   const [points, setPoints] = useState<Points | null>(null);
   const [earnings, setEarnings] = useState<Earnings | null>(null);
   const [tab, setTab] = useState<'points' | 'earnings'>('points');
+  // Google Play build: points stay visible, the conversion and payout routes
+  // do not exist (blocked server-side in middleware), so their UI goes too.
+  const play = useIsPlayBuild();
   // Creator money can be recorded in more than one currency. When it is, the
   // summed tiles would be a false number, so they are replaced by a note and
   // every entry below shows its own currency.
@@ -162,9 +167,11 @@ export default function WalletClient({ lang }: { lang: 'ar' | 'en' }) {
         <button onClick={() => setTab('points')} className={cn('tab flex-1', tab === 'points' && 'tab-active')}>
           {L('النقاط','Points')}
         </button>
-        <button onClick={() => setTab('earnings')} className={cn('tab flex-1', tab === 'earnings' && 'tab-active')}>
-          {L('الأرباح','Earnings')}
-        </button>
+        {!play && (
+          <button onClick={() => setTab('earnings')} className={cn('tab flex-1', tab === 'earnings' && 'tab-active')}>
+            {L('الأرباح','Earnings')}
+          </button>
+        )}
       </div>
 
       {tab === 'points' ? (
@@ -183,14 +190,15 @@ export default function WalletClient({ lang }: { lang: 'ar' | 'en' }) {
               </div>
             </div>
             <p className="mt-4 rounded-xl border border-gold-500/20 bg-ink-950/40 px-3 py-2 text-[11px] leading-relaxed text-gold-200/80">
-              {ar ? points.disclaimer : points.disclaimerEn}
-              {points.egpValue >= 1 && (
+              {play ? (ar ? PLAY_POINTS_NOTE_AR : PLAY_POINTS_NOTE_EN) : ar ? points.disclaimer : points.disclaimerEn}
+              {!play && points.egpValue >= 1 && (
                 <>
                   <br />
                   {L('رصيدك الحالي =','Current balance =')} {fmtEgpValue(points.egpValue, lang)}
                 </>
               )}
             </p>
+            {!play && (
             <button
               onClick={redeem}
               disabled={busy || points.balance < points.minRedeemPoints}
@@ -202,6 +210,7 @@ export default function WalletClient({ lang }: { lang: 'ar' | 'en' }) {
                   ? `${fmtPoints(points.minRedeemPoints - points.balance, lang)} ${L('نقطة أكثر للتحويل','more points to convert')}`
                   : `${L('حوّل','Convert')} ${fmtPoints(points.balance, lang)} ${L('نقطة إلى','points into')} ${fmtEgpValue(points.egpValue, lang)}`}
             </button>
+            )}
             {redeemed && (
               <p className="mt-2 text-center text-[11px] text-emerald-300">{redeemed}</p>
             )}
@@ -209,7 +218,9 @@ export default function WalletClient({ lang }: { lang: 'ar' | 'en' }) {
 
           <a href="/tasks" className="btn-ghost w-full">🎯 {L('المهام اليومية والمكافآت','Daily tasks and rewards')}</a>
 
-          <a href="/topup" className="btn-ghost w-full">💳 {L('اشحن رصيدك بفلوس','Top up with money')}</a>
+          {!play && (
+            <a href="/topup" className="btn-ghost w-full">💳 {L('اشحن رصيدك بفلوس','Top up with money')}</a>
+          )}
 
           <RewardedAdCard onCredited={load} />
 

@@ -16,6 +16,7 @@ import { isArabicOnlySurface } from '@/lib/i18n/arabic-surfaces';
 import { points as fmtPoints } from '@/lib/format/money';
 import type { Lang } from '@/lib/i18n';
 import { LEADERBOARD_ENABLED, SPORTS_ENABLED, COMMUNITY_NAV_ENABLED } from '@/lib/feature-flags';
+import { isPlayBlockedPath, PLAY_POINTS_NOTE_AR, PLAY_POINTS_NOTE_EN, type AppVariant } from '@/lib/app-variant';
 
 type Me = {
   user: {
@@ -88,14 +89,30 @@ const COLLAPSE_KEY = 'fortress_sidebar_collapsed';
  * The whole /club space is a separate product with its own header, its own
  * navigation and its own session, so it never inherits the platform shell.
  */
-export function Shell({ lang, children }: { lang: Lang; children: React.ReactNode }) {
+export function Shell({
+  lang,
+  variant = 'web',
+  children
+}: {
+  lang: Lang;
+  variant?: AppVariant;
+  children: React.ReactNode;
+}) {
   const path = usePathname();
   if (/^\/casino\/[^/]+\/?$/.test(path ?? '')) return <>{children}</>;
   if (/^\/club(\/|$)/.test(path ?? '')) return <>{children}</>;
-  return <SiteShell cookieLang={lang}>{children}</SiteShell>;
+  return <SiteShell cookieLang={lang} variant={variant}>{children}</SiteShell>;
 }
 
-function SiteShell({ cookieLang, children }: { cookieLang: Lang; children: React.ReactNode }) {
+function SiteShell({
+  cookieLang,
+  variant = 'web',
+  children
+}: {
+  cookieLang: Lang;
+  variant?: AppVariant;
+  children: React.ReactNode;
+}) {
   const pathname = usePathname();
   /// One language per screen: on a page that only has Arabic, the chrome around
   /// it is Arabic too, whatever the cookie says. A page that really has both
@@ -263,7 +280,12 @@ function SiteShell({ cookieLang, children }: { cookieLang: Lang; children: React
   const casinoOn = Boolean(flags?.casinoEnabled);
   const gamesOn = flags?.gamesEnabled ?? true;
 
-  const visible = (n: NavItem) => (n.key === 'casino' ? casinoOn : true);
+  // The Play build has no casino, no club, no APK download and no money pages.
+  // Their links are dropped here so the app never shows a door that the
+  // server-side gate in middleware would answer with a 404.
+  const play = variant === 'play';
+  const linkAllowed = (href: string) => !(play && isPlayBlockedPath(href));
+  const visible = (n: NavItem) => (n.key === 'casino' ? casinoOn && !play : linkAllowed(n.href));
   const nav = NAV.filter(visible);
   const quick = QUICK;
   const mobile = MOBILE.filter(visible);
@@ -311,13 +333,13 @@ function SiteShell({ cookieLang, children }: { cookieLang: Lang; children: React
       ...extras
     ];
     const seen = new Set<string>();
-    return all.filter((item) => {
+    return all.filter((item) => linkAllowed(item.href)).filter((item) => {
       if (seen.has(item.href)) return false;
       seen.add(item.href);
       return true;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lang, casinoOn, isStaff, t]);
+  }, [lang, casinoOn, isStaff, t, play]);
 
   return (
     <div className="relative min-h-screen">
@@ -560,7 +582,7 @@ function SiteShell({ cookieLang, children }: { cookieLang: Lang; children: React
             </div>
           </main>
 
-          <Footer lang={lang} compact={pathname !== '/' && !MARKETING_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/'))} />
+          <Footer lang={lang} play={play} compact={pathname !== '/' && !MARKETING_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/'))} />
         </div>
       </div>
 
@@ -772,7 +794,7 @@ const MARKETING_PREFIXES = [
   '/news'
 ];
 
-function Footer({ lang, compact = false }: { lang: Lang; compact?: boolean }) {
+function Footer({ lang, compact = false, play = false }: { lang: Lang; compact?: boolean; play?: boolean }) {
   const year = new Date().getFullYear();
   return (
     <footer className={`fx-footer${compact ? ' fx-footer--compact' : ''} relative mt-14 overflow-hidden border-t border-gold-500/15`}>
@@ -783,8 +805,12 @@ function Footer({ lang, compact = false }: { lang: Lang; compact?: boolean }) {
             <p className="text-white/50">© {year} FORTRESS. {lang === 'ar' ? 'جميع الحقوق محفوظة.' : 'All rights reserved.'}</p>
             <p className="text-[10px] leading-relaxed text-white/25">
               {lang === 'ar'
-                ? 'الرياضة والكازينو والألعاب تعمل بنقاط ترفيهية. لا راهن بمال حقيقي.'
-                : 'Sports, casino and games run on entertainment points. No real-money wagering.'}
+                ? play
+                  ? PLAY_POINTS_NOTE_AR
+                  : 'الرياضة والكازينو والألعاب تعمل بنقاط ترفيهية. لا راهن بمال حقيقي.'
+                : play
+                  ? PLAY_POINTS_NOTE_EN
+                  : 'Sports, casino and games run on entertainment points. No real-money wagering.'}
             </p>
             <p className="flex flex-wrap gap-x-3 gap-y-1 text-white/30">
               <Link href="/terms" className="transition hover:text-gold-300">{lang === 'ar' ? 'الشروط' : 'Terms'}</Link>
@@ -801,15 +827,17 @@ function Footer({ lang, compact = false }: { lang: Lang; compact?: boolean }) {
                 ? 'فورترس — منظومة ترفيه ومكافآت عالمية: فيديو، رياضة، ألعاب، نقاط، ومحفظة بأربعة أرصدة منفصلة. أسود وذهبي.'
                 : 'FORTRESS: a global entertainment and rewards ecosystem: video, sports, games, points, and a wallet with four separate balances. Black and gold.'}
             </p>
-            <Link href="/download" className="btn-luxe mt-5 inline-flex h-10 text-xs">
-              {lang === 'ar' ? 'حمّل تطبيق الأندرويد' : 'Get the Android app'}
-            </Link>
+            {!play && (
+              <Link href="/download" className="btn-luxe mt-5 inline-flex h-10 text-xs">
+                {lang === 'ar' ? 'حمّل تطبيق الأندرويد' : 'Get the Android app'}
+              </Link>
+            )}
           </div>
 
           <div>
             <p className="eyebrow mb-3">{lang === 'ar' ? 'استكشف' : 'Explore'}</p>
             <ul className="space-y-2 text-xs text-white/55">
-              {FOOTER_LINKS.map((l) => (
+              {FOOTER_LINKS.filter((l) => !(play && isPlayBlockedPath(l.href))).map((l) => (
                 <li key={l.href}>
                   <Link href={l.href} className="transition hover:text-gold-300">
                     {lang === 'ar' ? l.ar : l.en}
@@ -848,8 +876,12 @@ function Footer({ lang, compact = false }: { lang: Lang; compact?: boolean }) {
         </div>
         <p className={compact ? 'hidden' : 'mt-3 text-[10px] leading-relaxed text-white/20'}>
           {lang === 'ar'
-            ? 'الرياضة والكازينو والألعاب تعمل بنقاط ترفيهية. لا راهن بمال حقيقي. السحب النقدي معطّل حتى تفعيل وضع التشغيل الحقيقي والتحقق من الهوية. اللعب متاح لمن بلغ 18 سنة فقط.'
-            : 'Sports, casino and games run on entertainment points. No real-money wagering. Cash withdrawals are disabled until live mode is enabled and identity verification is complete. Play is for users aged 18+ only.'}
+            ? play
+              ? `${PLAY_POINTS_NOTE_AR} اللعب متاح لمن بلغ 18 سنة فقط.`
+              : 'الرياضة والكازينو والألعاب تعمل بنقاط ترفيهية. لا راهن بمال حقيقي. السحب النقدي معطّل حتى تفعيل وضع التشغيل الحقيقي والتحقق من الهوية. اللعب متاح لمن بلغ 18 سنة فقط.'
+            : play
+              ? `${PLAY_POINTS_NOTE_EN} Play is for users aged 18+ only.`
+              : 'Sports, casino and games run on entertainment points. No real-money wagering. Cash withdrawals are disabled until live mode is enabled and identity verification is complete. Play is for users aged 18+ only.'}
         </p>
       </div>
     </footer>

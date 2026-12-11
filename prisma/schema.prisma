@@ -347,6 +347,11 @@ model User {
   // Daily return reminder (one evening nudge at most). Users can switch it off in settings.
   dailyReminder Boolean @default(true)
 
+  // When this member accepted the community (UGC) rules. The Google Play build
+  // requires acceptance before posting (see src/lib/ugc-terms.ts); the website
+  // does not gate on it yet.
+  ugcTermsAcceptedAt DateTime?
+
   // Seeded filler account (owner-follower population). Kept out of every public
   // surface: search, creator lists, follower counts and the counters. The row
   // stays so the owner can still see it, but it is never presented as a member.

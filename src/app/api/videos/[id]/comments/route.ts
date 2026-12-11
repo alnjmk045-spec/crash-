@@ -5,6 +5,7 @@ import { commentSchema } from '@/lib/validation';
 import { awardPoints, POINTS_RULES } from '@/lib/points';
 import { notify } from '@/lib/notify';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { assertUgcTerms } from '@/lib/ugc-terms';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -40,6 +41,8 @@ export async function GET(req: Request, { params }: Params) {
 export async function POST(req: Request, { params }: Params) {
   try {
     const user = await requireUser();
+    // Google Play build: content rules must be accepted before posting.
+    await assertUgcTerms(user.id);
     await checkRateLimit(`comment:${user.id}`, 20, 300);
     const video = await prisma.video.findUnique({ where: { id: params.id } });
     if (!video || video.status !== 'PUBLISHED') throw new ApiError(404, 'الفيديو غير موجود', 'NOT_FOUND');

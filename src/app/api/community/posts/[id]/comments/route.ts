@@ -3,6 +3,7 @@ import { checkRateLimit } from '@/lib/rate-limit';
 import { handleError, ok, readJson } from '@/lib/http';
 import { prisma } from '@/lib/db';
 import { addPostComment, commentSchema, getPostForViewer } from '@/lib/community';
+import { assertUgcTerms } from '@/lib/ugc-terms';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -40,6 +41,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   try {
     const user = await requireUser();
+    // Google Play build: content rules must be accepted before posting.
+    await assertUgcTerms(user.id);
     await checkRateLimit(`community-comment:${user.id}`, 60, 3600);
     const input = commentSchema.parse(await readJson(req));
     const comment = await addPostComment(params.id, user.id, input);

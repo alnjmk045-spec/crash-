@@ -2,6 +2,7 @@ import { getCurrentUser, requireUser } from '@/lib/auth';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { handleError, ok, readJson } from '@/lib/http';
 import { listPosts, createPost, postSchema, serializePost, likedPostIds, pageSize, FEED_TABS, type FeedTab } from '@/lib/community';
+import { assertUgcTerms } from '@/lib/ugc-terms';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -31,6 +32,8 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const user = await requireUser();
+    // Google Play build: content rules must be accepted before posting.
+    await assertUgcTerms(user.id);
     await checkRateLimit(`community-post:${user.id}`, 20, 3600);
     const input = postSchema.parse(await readJson(req));
     const post = await createPost(user.id, input);

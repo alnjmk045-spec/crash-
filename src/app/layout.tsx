@@ -1,8 +1,11 @@
 import type { Metadata, Viewport } from 'next';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import './globals.css';
 import './v4.css';
 import { Shell } from '@/components/Shell';
+import { AppVariantProvider } from '@/components/AppVariantProvider';
+import { resolveVariant } from '@/lib/app-variant';
+import UgcTermsGate from '@/components/UgcTermsGate';
 import { UpdatePrompt } from '@/components/UpdatePrompt';
 import { InstallPrompt } from '@/components/InstallPrompt';
 import A11yBoot from '@/components/A11yBoot';
@@ -67,6 +70,9 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const cookieLang = cookies().get('fortress_lang')?.value;
   const lang: Lang = cookieLang === 'en' ? 'en' : 'ar';
+  // 'play' inside the Google Play build (see src/lib/app-variant.ts). The
+  // website resolves to 'web' exactly as before.
+  const variant = resolveVariant(headers());
   let maintenance = false;
   try {
     maintenance = (await getSettings()).maintenanceMode;
@@ -92,9 +98,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </div>
         )}
         <Splash />
-        <UpdatePrompt />
-        <InstallPrompt />
-        <Shell lang={lang}>{children}</Shell>
+        {/* The APK update prompt and the "install the app" banner are website
+            affordances. A Play build updates through Play, so neither is
+            rendered inside it. */}
+        {variant === 'web' && <UpdatePrompt />}
+        {variant === 'web' && <InstallPrompt />}
+        <AppVariantProvider variant={variant}>
+          <Shell lang={lang} variant={variant}>{children}</Shell>
+          {variant === 'play' && <UgcTermsGate lang={lang} />}
+        </AppVariantProvider>
         <A11yBoot />
         <AdSenseScript />
       </body>
