@@ -798,7 +798,7 @@ function Footer({ lang, compact = false }: { lang: Lang; compact?: boolean }) {
             <Logo />
             <p className="mt-4 max-w-sm text-xs leading-relaxed text-white/45">
               {lang === 'ar'
-                ? 'فورترس — منظومة ترفيه ومكافآت عالمية: فيديو، رياضة، ألعاب، نقاط، ومحفظة بأربعة أرصدة منفصلة. أسود وذهبي.'
+                ? 'فورترس، منظومة ترفيه ومكافآت عالمية: فيديو، رياضة، ألعاب، نقاط، ومحفظة بأربعة أرصدة منفصلة. أسود وذهبي.'
                 : 'FORTRESS: a global entertainment and rewards ecosystem: video, sports, games, points, and a wallet with four separate balances. Black and gold.'}
             </p>
             <Link href="/download" className="btn-luxe mt-5 inline-flex h-10 text-xs">
@@ -931,7 +931,7 @@ const labels = {
     terms: 'الشروط والأحكام',
     privacy: 'الخصوصية',
     searchPlaceholder: 'ابحث في المنصة…',
-    rail: 'منظومة ترفيه ومكافآت عالمية — فيديو، رياضة، ألعاب، نقاط، ومحفظة آمنة.'
+    rail: 'منظومة ترفيه ومكافآت عالمية: فيديو، رياضة، ألعاب، نقاط، ومحفظة آمنة.'
   },
   en: {
     home: 'Home',
@@ -990,6 +990,6 @@ const labels = {
     terms: 'Terms',
     privacy: 'Privacy',
     searchPlaceholder: 'Search the platform…',
-    rail: 'A global entertainment & rewards ecosystem — video, sports, games, points, and a secure wallet.'
+    rail: 'A global entertainment & rewards ecosystem: video, sports, games, points, and a secure wallet.'
   }
 } as const;

@@ -241,7 +241,7 @@ export default async function HomePage() {
         <SectionHeader
           index="05"
           title={c.games}
-          sub={lang === 'ar' ? `${gamesCount} لعبة شغالة — كل واحدة بنقاط` : `${gamesCount} live games — each one pays points`}
+          sub={lang === 'ar' ? `${gamesCount} لعبة شغالة، كل واحدة بنقاط` : `${gamesCount} live games, each one pays points`}
           href="/games"
           cta={lang === 'ar' ? 'كل الألعاب' : 'All games'}
         />
@@ -598,10 +598,10 @@ function GameIcon({ type }: { type: string }) {
 
 const copy = {
   ar: {
-    badge: 'FORTRESS V4.0 — ادخل عالمًا جديدًا',
+    badge: 'FORTRESS V4.0: ادخل عالمًا جديدًا',
     titleLead: 'قلعتك الرقمية',
     titleGold: 'للترفيه والمكافآت',
-    sub: 'فيديو، ألعاب، نقاط، ومحفظة بأربعة أرصدة منفصلة — كل ذلك في منصة واحدة سريعة وآمنة بتصميم أسود وذهبي فخم.',
+    sub: 'فيديو، ألعاب، نقاط، ومحفظة بأربعة أرصدة منفصلة. كل ذلك في منصة واحدة سريعة وآمنة بتصميم أسود وذهبي فخم.',
     ctaPrimary: 'ابدأ الآن',
     ctaJoin: 'إنشاء حساب مجاني',
     ctaLogin: 'دخول لحسابك',
@@ -614,7 +614,7 @@ const copy = {
     step2B: 'مكافأة يومية وألعاب وفيديوهات، كلها نقاط بتتجمع في محفظتك.',
     step3T: 'خد التطبيق',
     step3B: 'نسخة الأندرويد أسرع من المتصفح وبتوصلك إشعارات المكافآت.',
-    stepsLogin: 'عندي حساب — دخول',
+    stepsLogin: 'عندي حساب: دخول',
     ctaGames: 'استكشف الألعاب',
     ctaApp: 'حمّل التطبيق',
     ctaUpload: 'ارفع فيديو',
@@ -622,7 +622,7 @@ const copy = {
     sVideos: 'فيديو',
     sCreators: 'مبدع',
     sSessions: 'جلسة لعب',
-    ownerNote: 'أرقام حقيقية — تظهر لك وحدك',
+    ownerNote: 'أرقام حقيقية، تظهر لك وحدك',
     walletTitle: 'المحفظة',
     walletTag: '3 أرصدة',
     bRewards: 'مكافآت (نقاط)',
@@ -642,8 +642,8 @@ const copy = {
     latest: 'أحدث الفيديوهات',
     latestSub: 'ما نُشر مؤخرًا على المنصة',
     games: 'ألعاب وتحديات',
-    gamesSub: 'العب واكسب نقاطًا — ألعاب افتراضية غير قابلة للتحويل',
-    empty: 'لا توجد فيديوهات بعد — كن أول من ينشر!',
+    gamesSub: 'العب واكسب نقاطًا، ألعاب افتراضية غير قابلة للتحويل',
+    empty: 'لا توجد فيديوهات بعد. كن أول من ينشر!',
     noGames: 'لا توجد ألعاب متاحة حاليًا',
     play: 'العب',
     pts: 'نقطة',
@@ -678,10 +678,10 @@ const copy = {
     aSettings: 'الإعدادات'
   },
   en: {
-    badge: 'FORTRESS V4.0 — ENTER A NEW WORLD',
+    badge: 'FORTRESS V4.0: ENTER A NEW WORLD',
     titleLead: 'Your digital fortress',
     titleGold: 'for entertainment & rewards',
-    sub: 'Video, games, points, and a wallet with four separate balances — all in one fast, secure platform with a black-and-gold luxe design.',
+    sub: 'Video, games, points, and a wallet with four separate balances. All in one fast, secure platform with a black-and-gold luxe design.',
     ctaPrimary: 'Start now',
     ctaJoin: 'Create free account',
     ctaLogin: 'Sign in',
@@ -722,8 +722,8 @@ const copy = {
     latest: 'Latest videos',
     latestSub: 'Recently published on the platform',
     games: 'Games & challenges',
-    gamesSub: 'Play and earn points — virtual, non-convertible games',
-    empty: 'No videos yet — be the first to publish!',
+    gamesSub: 'Play and earn points: virtual, non-convertible games',
+    empty: 'No videos yet. Be the first to publish!',
     noGames: 'No games available right now',
     play: 'Play',
     pts: 'pts',
