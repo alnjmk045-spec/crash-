@@ -25,7 +25,9 @@ describe('daily challenge', () => {
   });
 
   it('is shown on the tasks page and served behind login', () => {
-    expect(src('app/tasks/page.tsx')).toContain('DailyChallengeCard');
+    // The tasks page gates the route and TasksClient renders the cards.
+    expect(src('app/tasks/TasksClient.tsx')).toContain('DailyChallengeCard');
+    expect(src('app/tasks/page.tsx')).toContain('redirect(');
     const route = src('app/api/challenges/daily/route.ts');
     expect(route).toContain('requireUser');
     expect(route).toContain('checkRateLimit');

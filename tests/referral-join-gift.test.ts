@@ -41,7 +41,7 @@ describe('the joining gift is paid once, and says what it is', () => {
   it('the new reason exists in the enum and is labelled for the member', () => {
     expect(read('prisma/schema.prisma')).toContain('REFERRAL_JOIN');
     for (const page of [
-      'src/app/wallet/page.tsx',
+      'src/app/wallet/WalletClient.tsx',
       'src/app/account/transactions/page.tsx',
       'src/app/admin/rewards/page.tsx',
       'src/app/analytics/page.tsx'

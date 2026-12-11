@@ -104,16 +104,23 @@ describe('other money screens use the row currency', () => {
   });
 
   it('member wallet earnings rows and totals', () => {
-    const page = read('src/app/wallet/page.tsx');
-    expect(page).toContain("money(l.amountCents, l.currency || 'EGP', 'ar-EG')");
-    expect(page).toContain("money(p.amountCents, p.currency || 'EGP', 'ar-EG')");
+    // The wallet page is a server gate; the money rendering is in WalletClient.
+    const page = read('src/app/wallet/WalletClient.tsx');
+    expect(page).toContain("fmtMoney(l.amountCents, l.currency || 'EGP')");
+    expect(page).toContain("fmtMoney(p.amountCents, p.currency || 'EGP')");
     expect(page).toContain('mixedEarnings');
+    // the wrapper keeps EGP as the fallback currency, so a row without one is
+    // still printed as EGP rather than as a bare number
+    expect(page).toMatch(/const fmtMoney = \(cents: number, currency = 'EGP'\)/);
   });
 
   it('studio payable figure and ledger rows', () => {
-    const page = read('src/app/studio/page.tsx');
+    // Same split: the studio page gates and StudioClient renders.
+    const page = read('src/app/studio/StudioClient.tsx');
     expect(page).toContain('payableLabel(data.payable)');
-    expect(page).toContain("money(l.amountCents, l.currency || 'EGP', 'ar-EG')");
+    expect(page).toContain('money(l.amountCents, l.currency');
+    // an EGP row still goes through the EGP formatter, not the generic one
+    expect(page).toContain('egp(l.amountCents');
     const api = read('src/app/api/creator/stats/route.ts');
     expect(api).toContain("by: ['currency']");
   });

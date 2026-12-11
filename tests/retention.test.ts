@@ -32,7 +32,8 @@ describe('daily nudge', () => {
   it('can be switched off from settings', () => {
     expect(src('app/api/account/daily-reminder/route.ts')).toContain('dailyReminder');
     expect(src('components/DailyReminderCard.tsx')).toContain('/api/account/daily-reminder');
-    expect(src('app/settings/page.tsx')).toContain('DailyReminderCard');
+    // The settings page gates the route; SettingsClient renders the cards.
+    expect(src('app/settings/SettingsClient.tsx')).toContain('DailyReminderCard');
   });
 });
 

@@ -69,7 +69,9 @@ describe('daily withdrawal cap wiring', () => {
   const route = read('src/app/api/earnings/payout/route.ts');
   const earningsRoute = read('src/app/api/earnings/route.ts');
   const adminSettings = read('src/app/admin/settings/page.tsx');
-  const walletPage = read('src/app/wallet/page.tsx');
+  // The wallet page is a server gate that renders WalletClient, so the copy a
+  // member actually reads lives in the client component.
+  const walletPage = read('src/app/wallet/WalletClient.tsx');
   const migration = read('prisma/migrations/20261282000001_payout_window_index/migration.sql');
 
   it('defaults to 500 EGP in settings, changeable without a deploy', () => {
@@ -101,7 +103,10 @@ describe('daily withdrawal cap wiring', () => {
 
   it('tells the member the cap in the earnings payload and on the wallet page', () => {
     expect(earningsRoute).toMatch(/dailyWithdrawCapCents: settings\.dailyWithdrawCapCents/);
-    expect(walletPage).toMatch(/الحد الأقصى للسحب \{money\(earnings\.dailyWithdrawCapCents/);
+    expect(walletPage).toContain('الحد الأقصى للسحب');
+    expect(walletPage).toContain('fmtMoney(earnings.dailyWithdrawCapCents)');
+    // and the figure it prints is the one the payload carries, not a constant
+    expect(earningsRoute).toContain('dailyWithdrawCapCents: settings.dailyWithdrawCapCents');
   });
 
   it('indexes the rolling window query additively', () => {
