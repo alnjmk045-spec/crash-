@@ -7,6 +7,7 @@ import { notify } from '@/lib/notify';
 import { pushToUser } from '@/lib/push';
 import { z } from 'zod';
 import { isChatMediaUrl, mediaPreviewText } from '@/lib/chat-media';
+import { assertUgcTerms } from '@/lib/ugc-terms';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -75,6 +76,8 @@ const sendSchema = z
 export async function POST(req: Request, { params }: Params) {
   try {
     const me = await requireUser();
+    // Google Play build: content rules must be accepted before posting.
+    await assertUgcTerms(me.id);
     // 20 messages a minute and 300 an hour per sender.
     await checkRateLimit(`dm-send-min:${me.id}`, 20, 60);
     await checkRateLimit(`dm-send-hour:${me.id}`, 300, 3600);

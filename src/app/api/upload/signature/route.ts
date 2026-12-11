@@ -4,6 +4,7 @@ import { ok, handleError, ApiError, readJson } from '@/lib/http';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { getSettings } from '@/lib/settings';
 import { cloudinaryMediaSignature, cloudinarySignature, type MediaPurpose } from '@/lib/storage';
+import { assertUgcTerms } from '@/lib/ugc-terms';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -17,6 +18,8 @@ const MEDIA_PURPOSES: MediaPurpose[] = ['offer-image', 'chat-image', 'chat-audio
 export async function POST(req: Request) {
   try {
     const user = await requireUser();
+    // Google Play build: content rules must be accepted before posting.
+    await assertUgcTerms(user.id);
 
     let purpose = 'video';
     try {

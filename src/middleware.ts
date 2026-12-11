@@ -2,13 +2,38 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { isBlockedCrossSite } from '@/lib/csrf';
 import { isSportsPath } from '@/lib/feature-flags';
 import { normalizeRoute } from '@/lib/command/route-key';
+import { isApiPath, isPlayBlockedPath, resolveVariant } from '@/lib/app-variant';
 
-export const config = { matcher: ['/api/:path*', '/sports', '/sports/:path*'] };
 
 const SPORTS_ENABLED = process.env.NEXT_PUBLIC_SPORTS_ENABLED === '1';
 
+export const config = {
+  // Every request except Next's static output and plain image/font assets. The
+  // Play-build gate has to see page URLs, RSC payloads, API calls and the
+  // /downloads files (the APK and its version manifest), so none of those are
+  // excluded here.
+  matcher: ['/((?!_next/static|_next/image|.*\\.(?:png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf)$).*)']
+};
+
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+
+  // The Google Play build: refuse the money and gambling surfaces before any
+  // page or handler runs. Pages get the 404 page; API routes get a JSON 404.
+  // This is the only enforcement point that a deep link, a typed URL or a
+  // crafted fetch cannot walk around, because it runs ahead of both.
+  if (resolveVariant(req.headers) === 'play' && isPlayBlockedPath(pathname)) {
+    if (isApiPath(pathname)) {
+      return NextResponse.json(
+        { ok: false, error: { message: 'Not available in the Google Play build', code: 'PLAY_VARIANT_BLOCKED' } },
+        { status: 404 }
+      );
+    }
+    // Rewrite to a path that matches nothing so Next renders app/not-found.tsx
+    // with a real 404 status instead of a soft 404.
+    return NextResponse.rewrite(new URL('/__play-variant-blocked', req.url));
+  }
+
   if (isBlockedCrossSite(req.method, pathname, req.headers.get('sec-fetch-site'))) {
     return NextResponse.json({ ok: false, error: { message: 'Cross-site request blocked', code: 'CROSS_SITE_BLOCKED' } }, { status: 403 });
   }
@@ -28,3 +53,4 @@ export function middleware(req: NextRequest) {
   }
   return NextResponse.next();
 }
+

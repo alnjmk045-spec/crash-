@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { api, ApiClientError } from '@/lib/client';
+import { useIsPlayBuild } from '@/components/AppVariantProvider';
 import {
   artFor,
   categoryOf,
@@ -75,6 +76,9 @@ const KIND_LABEL: Record<string, string> = {
 
 export default function StorePage() {
   const [tab, setTab] = useState<'points' | 'mine' | 'services'>('points');
+  // Play build: the points store stays; the cash services tab does not (its
+  // order endpoint is blocked server-side).
+  const play = useIsPlayBuild();
 
   const [points, setPoints] = useState<PointsPayload | null>(null);
   const [pointsErr, setPointsErr] = useState('');
@@ -176,6 +180,7 @@ export default function StorePage() {
   const servicesAvailable = (products?.length ?? 0) > 0;
 
   useEffect(() => {
+    if (play && tab === 'services') setTab('points');
     if (tab === 'services' && products && products.length === 0) setTab('points');
   }, [tab, products]);
 
@@ -263,7 +268,7 @@ export default function StorePage() {
         {[
           { id: 'points', label: 'المتجر' },
           { id: 'mine', label: `مجموعتي${inventory.length ? ` (${inventory.length})` : ''}` },
-          ...(servicesAvailable ? [{ id: 'services', label: 'خدمات' }] : [])
+          ...(servicesAvailable && !play ? [{ id: 'services', label: 'خدمات' }] : [])
         ].map((t) => (
           <button
             key={t.id}
