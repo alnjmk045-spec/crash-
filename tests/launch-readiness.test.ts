@@ -182,7 +182,9 @@ describe('no prompt floats over a control', () => {
 
   it('mounts them at the top of the page, not after the content', () => {
     const layout = read('src/app/layout.tsx');
-    expect(layout.indexOf('<InstallPrompt />')).toBeLessThan(layout.indexOf('<Shell lang={lang}>'));
+    // The prompt is mounted before the shell; the shell now also carries the
+    // app variant prop, so match the opening tag rather than the exact props.
+    expect(layout.indexOf('<InstallPrompt />')).toBeLessThan(layout.indexOf('<Shell '));
     const shell = read('src/components/Shell.tsx');
     expect(shell).toMatch(/<main className="container-fx fx-main py-6">\s*\{me && <PushSetup \/>\}/);
   });
