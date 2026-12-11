@@ -166,6 +166,9 @@ export default function WalletClient({ lang }: { lang: 'ar' | 'en' }) {
     <div className="space-y-6">
       <PageHero kicker="FORTRESS WALLET" icon="◈" title={L('المحفظة','Wallet')} sub={L('نقاطك وأرباحك وكل حركة في مكان واحد.','Your points, earnings and every movement in one place.')} compact />
 
+      {/* One tab is not a choice: in the Play build the strip is not rendered at
+          all, so the screen does not show a track with an empty slot in it. */}
+      {!play && (
       <div className="flex gap-1 rounded-xl border border-white/10 bg-ink-900/60 p-1">
         <button onClick={() => setTab('points')} className={cn('tab flex-1', tab === 'points' && 'tab-active')}>
           {L('النقاط','Points')}
@@ -181,6 +184,7 @@ export default function WalletClient({ lang }: { lang: 'ar' | 'en' }) {
           </button>
         )}
       </div>
+      )}
 
       {tab === 'points' ? (
         <>

@@ -57,15 +57,45 @@ export default async function PlayPage() {
         </p>
       </header>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        {doors.map((d) => (
-          <Link key={d.href} href={d.href} className="panel block p-4 transition hover:border-gold-500/40">
-            <p className="text-base font-bold">{d.title}</p>
-            <p className="muted mt-1 text-xs leading-relaxed">{d.body}</p>
-            <p className="mt-3 text-xs font-semibold text-gold-300">{d.cta}</p>
+      {doors.length === 1 ? (
+        // One door is the whole page in this build, so it is laid out as the
+        // page rather than as a single card stranded in empty space.
+        <div className="space-y-4">
+          <Link href={doors[0].href} className="panel-gold block overflow-hidden p-6 transition hover:border-gold-500/60">
+            <span className="grid h-14 w-14 place-items-center rounded-2xl bg-gold-500/15 text-3xl">🎮</span>
+            <p className="mt-4 font-display text-xl font-black text-white">{doors[0].title}</p>
+            <p className="mt-2 text-sm leading-relaxed text-white/60">{doors[0].body}</p>
+            <span className="btn-gold mt-5 inline-block px-4 py-2 text-sm font-bold">{doors[0].cta}</span>
           </Link>
-        ))}
-      </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              [L('العب', 'Play'), L('جولة واحدة', 'One round')],
+              [L('الخادم يتحقق', 'Server checks'), L('من نتيجة اللعب', 'from the input log')],
+              [L('النقاط للمحفظة', 'Points land'), L('بعد التحقق', 'after it is verified')]
+            ].map(([top, bottom]) => (
+              <div key={top} className="panel p-3 text-center">
+                <p className="text-[11px] font-bold text-white/80">{top}</p>
+                <p className="mt-1 text-[10px] text-white/40">{bottom}</p>
+              </div>
+            ))}
+          </div>
+
+          <p className="text-center text-[11px] text-white/35">
+            {L('الإصدار ده فيه ألعاب المهارة بس. النقاط مكافآت ترفيهية بلا قيمة نقدية.', 'This build carries the skill games only. Points are entertainment rewards with no cash value.')}
+          </p>
+        </div>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-3">
+          {doors.map((d) => (
+            <Link key={d.href} href={d.href} className="panel block p-4 transition hover:border-gold-500/40">
+              <p className="text-base font-bold">{d.title}</p>
+              <p className="muted mt-1 text-xs leading-relaxed">{d.body}</p>
+              <p className="mt-3 text-xs font-semibold text-gold-300">{d.cta}</p>
+            </Link>
+          ))}
+        </div>
+      )}
 
       {!me && (
         <p className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-white/60">
