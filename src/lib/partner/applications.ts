@@ -3,6 +3,7 @@ import { prisma } from '../db';
 import { ApiError } from '../http';
 import { ensureReferralCode } from '../referral';
 import { hashPart } from '../partners';
+import { notify } from '../notify';
 import {
   AGREEMENT_VERSION,
   agreementHash,
@@ -127,6 +128,14 @@ export async function decideApplication(input: {
       where: { id: application.id },
       data: { status: 'REJECTED', reviewedById: input.actorId, reviewedAt, decisionNote }
     });
+    // A decision nobody is told about is a decision the member finds by luck.
+    await notify({
+      userId: application.applicantUserId,
+      type: 'SYSTEM',
+      title: 'طلب الشراكة ما تمّش',
+      body: (decisionNote ? `السبب: ${decisionNote}` : 'تقدر تراجع الشروط وتقدم تاني في أي وقت.').slice(0, 200),
+      link: '/partner'
+    }).catch(() => null);
     return { application: row, partner: null };
   }
 
@@ -194,6 +203,14 @@ export async function decideApplication(input: {
 
     return [partnerRow, applicationRow] as const;
   });
+
+  await notify({
+    userId: application.applicantUserId,
+    type: 'SYSTEM',
+    title: 'اتقبلت في برنامج الشركاء ✅',
+    body: `كودك ${partner.code}. عمولتك بتتسجل نقاط وبتتحول لرصيدك بعد اعتماد الإدارة.`.slice(0, 200),
+    link: '/partner'
+  }).catch(() => null);
 
   return { application: row, partner };
 }

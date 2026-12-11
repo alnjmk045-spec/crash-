@@ -73,7 +73,8 @@ describe('funnel counters are anonymous', () => {
       'nudge_run',
       'shift_sweep_run',
       'push_sent',
-      'push_failed'
+      'push_failed',
+      'commission_run'
     ]);
     expect(src('app/page.tsx')).toContain("bump('landing_view')");
     expect(src('app/api/auth/register/route.ts')).toContain("bump('signup_done')");

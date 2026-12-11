@@ -94,7 +94,7 @@ const SUPPORT_STATUS_AR: Record<string, string> = {
 const SUPPORT_CATS_FALLBACK = [
   { id: 'account', ar: 'الحساب' },
   { id: 'commissions', ar: 'العمولات' },
-  { id: 'payout', ar: 'الدفع' },
+  { id: 'payout', ar: 'استلام العمولة' },
   { id: 'technical', ar: 'تقني' },
   { id: 'other', ar: 'أخرى' }
 ];
