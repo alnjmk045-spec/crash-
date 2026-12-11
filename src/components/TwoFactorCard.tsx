@@ -80,12 +80,12 @@ export function TwoFactorCard() {
     <div className="panel p-5">
       <h3 className="font-bold">التحقق بخطوتين (2FA)</h3>
       <p className="muted mt-1 text-xs">
-        {enabled ? 'مفعّل ✅ — كل دخول بيطلب كود من تطبيق المصادقة.' : 'ضيف طبقة أمان: كود من Google Authenticator أو Authy عند الدخول.'}
+        {enabled ? 'مفعّل ✅، كل دخول بيطلب كود من تطبيق المصادقة.' : 'ضيف طبقة أمان: كود من Google Authenticator أو Authy عند الدخول.'}
       </p>
 
       {backup.length > 0 && (
         <div className="mt-3 rounded-xl border border-gold-300/30 bg-black/40 p-3">
-          <p className="text-xs font-semibold text-gold-300">أكواد احتياطية — احفظها دلوقتي، مش هتظهر تاني:</p>
+          <p className="text-xs font-semibold text-gold-300">أكواد احتياطية، احفظها دلوقتي، مش هتظهر تاني:</p>
           <pre dir="ltr" className="mt-2 text-sm">{backup.join('\n')}</pre>
         </div>
       )}

@@ -63,7 +63,7 @@ const T = {
     solved: 'تم الحل',
     sudokuHint: 'املأ كل الخلايا الفارغة بالأرقام 1–9 دون تكرار في صف أو عمود أو مربع.',
     pickOne: 'اختر إجابة',
-    noSession: 'انتهت الجلسة — ابدأ من جديد.',
+    noSession: 'انتهت الجلسة، ابدأ من جديد.',
     pointsEarned: 'نقاط مكتسبة'
   },
   en: {
@@ -91,7 +91,7 @@ const T = {
     solved: 'Solved',
     sudokuHint: 'Fill every empty cell with 1–9, no repeats per row, column or box.',
     pickOne: 'Pick an answer',
-    noSession: 'Session expired — start again.',
+    noSession: 'Session expired. Start again.',
     pointsEarned: 'Points earned'
   }
 } as const;
@@ -208,7 +208,7 @@ export function SkillClient(props: Props) {
       setReaction('done');
       submit({ ms });
     } else if (reaction === 'wait') {
-      setError(lang === 'ar' ? 'ضغطت مبكرًا — أعد المحاولة' : 'Too early — try again');
+      setError(lang === 'ar' ? 'ضغطت مبكرًا، أعد المحاولة' : 'Too early, try again');
       setReaction('idle');
     } else if (reaction === 'idle') {
       setReaction('wait');

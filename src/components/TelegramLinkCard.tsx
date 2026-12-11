@@ -36,7 +36,7 @@ export function TelegramLinkCard() {
     setMsg('');
     try {
       const r = await api<{ code: string; deepLink: string }>('/api/telegram/link', { method: 'POST' });
-      setMsg(`كودك: ${r.code} — ابعت /link ${r.code} للبوت، أو اضغط الرابط.`);
+      setMsg(`كودك: ${r.code}. ابعت /link ${r.code} للبوت، أو اضغط الرابط.`);
       load();
     } catch (e) {
       setErr(e instanceof ApiClientError ? e.message : 'تعذّر إنشاء الكود');
@@ -73,7 +73,7 @@ export function TelegramLinkCard() {
         <p className="rounded-lg bg-amber-500/10 p-2 text-xs text-amber-300">البوت لسه مش متفعل من الإدارة.</p>
       ) : status.linked ? (
         <div className="space-y-2">
-          <p className="text-sm text-emerald-300">✅ مربوط — آيدي تليجرام: {status.telegramId}</p>
+          <p className="text-sm text-emerald-300">✅ مربوط، آيدي تليجرام: {status.telegramId}</p>
           <button onClick={unlink} disabled={busy} className="btn btn-ghost w-full text-xs">
             فصل الحساب
           </button>

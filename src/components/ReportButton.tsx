@@ -129,8 +129,8 @@ export function ReportButton({
                 </p>
                 <p className="text-xs leading-relaxed text-white/50">
                   {lang === 'ar'
-                    ? 'شكرًا لك — فريق المراجعة هيتابع البلاغ في أقرب وقت.'
-                    : 'Thanks — our moderation team will review it shortly.'}
+                    ? 'شكرًا لك، فريق المراجعة هيتابع البلاغ في أقرب وقت.'
+                    : 'Thanks, our moderation team will review it shortly.'}
                 </p>
                 <button onClick={close} className="btn-gold w-full">
                   {lang === 'ar' ? 'تمام' : 'Done'}
