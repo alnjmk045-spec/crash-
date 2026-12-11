@@ -39,9 +39,9 @@ export default async function PlayPage() {
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="mx-auto max-w-3xl space-y-5 pb-6 pt-12">
       <header>
-        <h1 className="heading text-2xl">{L('العب', 'Play')}</h1>
+        <h1 className="heading mt-1 text-2xl">{L('العب', 'Play')}</h1>
         <p className="muted mt-1 text-sm">
           {L('كل أماكن اللعب في مكان واحد.', 'Every place you can play, in one place.')}
           {me ? '' : ` ${L('سجّل دخولك الأول عشان نتايجك تتحفظ.', 'Sign in first so your results are saved.')}`}
