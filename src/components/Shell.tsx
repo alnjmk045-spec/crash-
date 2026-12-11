@@ -594,6 +594,10 @@ function SiteShell({
       {!pathname.startsWith('/shorts') && <Assistant />}
 
       {/* ── Mobile bottom bar ───────────────────────────────────────────── */}
+      {/* The bar floats over the page, so the last strip of content passes
+          under it while scrolling. A scrim makes that read as a fade rather
+          than as content sliced off at the bar's edge. */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-36 bg-gradient-to-t from-ink-950 from-45% via-ink-950/80 to-transparent lg:hidden" />
       <nav className="fixed inset-x-3 bottom-3 z-40 lg:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
         <div className="v4-mobilebar mx-auto flex max-w-lg items-stretch px-1">
           {mobile.map((n) => {
