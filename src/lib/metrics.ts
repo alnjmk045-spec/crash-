@@ -14,7 +14,12 @@ export const METRICS = [
   // Run markers: proves a scheduled job actually fired on a given day, even
   // when it found nothing to send.
   'nudge_run',
-  'shift_sweep_run'
+  'shift_sweep_run',
+  // Delivery outcomes for a scheduled push run. Without these the only record
+  // of a push was the response body of the cron call, which nobody keeps, so
+  // "did the devices get it" had no answer the next day.
+  'push_sent',
+  'push_failed'
 ] as const;
 export type MetricName = (typeof METRICS)[number];
 
