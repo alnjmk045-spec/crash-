@@ -1,8 +1,15 @@
 'use client';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/client';
 import { UGC_TERMS_AR, UGC_TERMS_EN } from '@/lib/ugc-terms-text';
 import type { Lang } from '@/lib/i18n';
+
+/**
+ * Screens where a member can create or post content. The gate only asks here.
+ */
+const POSTING_PREFIXES = ['/messages', '/community', '/upload', '/videos', '/shorts', '/playlists', '/creators', '/studio', '/support/tickets'];
 
 /**
  * The Google Play build's community-rules gate.
@@ -13,6 +20,10 @@ import type { Lang } from '@/lib/i18n';
  */
 export default function UgcTermsGate({ lang }: { lang: Lang }) {
   const ar = lang === 'ar';
+  const pathname = usePathname() || '';
+  // Ask where content is actually created, not on every screen: a rules sheet
+  // floating over the wallet, or over a 404, reads as an unfinished app.
+  const onPostingSurface = POSTING_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/'));
   const [state, setState] = useState<'loading' | 'hidden' | 'ask'>('loading');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -43,7 +54,7 @@ export default function UgcTermsGate({ lang }: { lang: Lang }) {
     }
   }
 
-  if (state !== 'ask') return null;
+  if (state !== 'ask' || !onPostingSurface) return null;
   const rules = ar ? UGC_TERMS_AR : UGC_TERMS_EN;
 
   return (
@@ -75,9 +86,13 @@ export default function UgcTermsGate({ lang }: { lang: Lang }) {
           </button>
         </div>
         <p className="mt-3 text-[10px] leading-relaxed text-white/35">
-          {ar
-            ? 'تقدر تقرأ الشروط كاملة في /terms، وسياسة الخصوصية في /privacy، وتقدر تحذف حسابك من /account/delete.'
-            : 'Full terms at /terms, privacy policy at /privacy, and you can delete your account at /account/delete.'}
+          {ar ? 'الشروط الكاملة في ' : 'Full terms in '}
+          <Link href="/terms" className="text-gold-300 underline">{ar ? 'صفحة الشروط' : 'the terms page'}</Link>
+          {ar ? '، وسياسة الخصوصية في ' : ', the privacy policy in '}
+          <Link href="/privacy" className="text-gold-300 underline">{ar ? 'صفحة الخصوصية' : 'the privacy page'}</Link>
+          {ar ? '، وتقدر تحذف حسابك من ' : ', and you can delete your account from '}
+          <Link href="/account/delete" className="text-gold-300 underline">{ar ? 'صفحة حذف الحساب' : 'the account deletion page'}</Link>
+          {ar ? '.' : '.'}
         </p>
       </div>
     </div>
