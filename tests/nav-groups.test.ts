@@ -33,15 +33,9 @@ describe('navigation groups', () => {
 
   it('groups the admin sidebar by function and keeps every route reachable', () => {
     const titles = [...adminNav.matchAll(/title: '([^']+)'/g)].map((m) => m[1]);
-    expect(titles).toEqual([
-      'نظرة عامة',
-      'المستخدمون والدعم',
-      'المحتوى',
-      'الإعلانات والإيرادات',
-      'الألعاب والمهام',
-      'الموارد البشرية والتوظيف',
-      'النظام'
-    ]);
+    // Five buckets, and the money that used to be scattered across two of the old
+    // seven now sits in one, with the pages that were reachable only by URL.
+    expect(titles).toEqual(['نظرة عامة', 'الأعضاء', 'المال', 'المحتوى', 'النظام']);
     for (const route of ['/admin/store', '/admin/contest', '/admin/polls', '/admin/jobs', '/admin/settings']) {
       expect(adminNav).toContain(route);
     }
