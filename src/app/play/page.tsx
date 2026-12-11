@@ -48,7 +48,7 @@ export default async function PlayPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5 pb-6 pt-12">
+    <div className="mx-auto max-w-3xl space-y-4 pb-24">
       <header>
         <h1 className="heading mt-1 text-2xl">{L('العب', 'Play')}</h1>
         <p className="muted mt-1 text-sm">
@@ -81,7 +81,7 @@ export default async function PlayPage() {
             ))}
           </div>
 
-          <p className="text-center text-[11px] text-white/35">
+          <p className="mx-auto max-w-sm text-center text-[11px] leading-relaxed text-white/70">
             {L('الإصدار ده فيه ألعاب المهارة بس. النقاط مكافآت ترفيهية بلا قيمة نقدية.', 'This build carries the skill games only. Points are entertainment rewards with no cash value.')}
           </p>
         </div>
