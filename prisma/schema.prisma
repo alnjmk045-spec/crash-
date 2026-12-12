@@ -454,6 +454,7 @@ model User {
   partnerApplications PartnerApplication[] @relation("PartnerApplicant")
   clubsOwned          ClubGroup[]          @relation("ClubGroupOwner")
   clubMembers         ClubGroupMember[]
+  wheelSpins          WheelSpin[]
 
   @@index([role, status])
   @@index([createdAt])
@@ -1420,6 +1421,33 @@ enum TaskMetric {
 
 /// Daily tasks, special missions and one-time tasks. Progress is always computed
 /// on the server from real activity; only claims are stored.
+/// One spin of the daily wheel per member per Cairo day.
+///
+/// The day is the key, not a timestamp: a member in Alexandria at 1am is on the
+/// same Cairo day as at 11pm, so the unique row is what stops a second spin. The
+/// prize is chosen and the points are written by the server before the wheel on
+/// screen moves; the browser only animates to a result it did not pick.
+model WheelSpin {
+  id         String   @id @default(cuid())
+  userId     String
+  /// Cairo calendar day, YYYY-MM-DD.
+  day        String
+  /// Index into the wheel tiers that were in force when the spin happened.
+  tierIndex  Int
+  points     Int
+  /// Consecutive days with a spin, counting this one.
+  streak     Int      @default(1)
+  /// Points added for a streak milestone on this spin, 0 when none.
+  bonusPoints Int     @default(0)
+  ledgerId   String?
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, day])
+  @@index([userId, createdAt])
+}
+
 model Task {
   id            String     @id @default(cuid())
   code          String     @unique

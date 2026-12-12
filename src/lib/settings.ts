@@ -38,6 +38,16 @@ export type PlatformSettings = {
   /** Smallest and largest top-up a member may file, in points. */
   topupMinPoints: number;
   topupMaxPoints: number;
+  /**
+   * The daily wheel. Off until the owner sets the prizes: the switch, the tiers
+   * and the streak milestones are his numbers, not the code's. A tier is
+   * {label, points, weight}; a milestone is {day, points}.
+   */
+  wheelEnabled: boolean;
+  wheelTiers: unknown;
+  streakBonuses: unknown;
+  /** Points paid to a creator when a moderator approves a video. 0 pays nothing. */
+  videoApprovalPoints: number;
 };
 
 export const DEFAULT_SETTINGS: PlatformSettings = {
@@ -61,7 +71,13 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
   topupEnabled: false,
   topupEgpPer1000Points: 12,
   topupMinPoints: 1000,
-  topupMaxPoints: 100000
+  topupMaxPoints: 100000,
+  // No tiers, no bonuses, switched off: the wheel says the prizes are not set
+  // rather than paying a number nobody chose.
+  wheelEnabled: false,
+  wheelTiers: [],
+  streakBonuses: [],
+  videoApprovalPoints: 0
 };
 
 export async function getSettings(): Promise<PlatformSettings> {
