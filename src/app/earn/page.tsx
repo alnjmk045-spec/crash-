@@ -1,5 +1,9 @@
 import Link from 'next/link';
+import { headers } from 'next/headers';
 import type { Metadata } from 'next';
+import { getSettings } from '@/lib/settings';
+import { parseTiers } from '@/lib/wheel';
+import { resolveVariant } from '@/lib/app-variant';
 
 export const metadata: Metadata = {
   title: 'اكسب — فورتريس',
@@ -38,7 +42,13 @@ const GROUPS: { title: string; items: Item[] }[] = [
   }
 ];
 
-export default function EarnPage() {
+export default async function EarnPage() {
+  // The wheel only exists once the owner has set the prizes, and never in the
+  // store build: a chance screen has no place in a store submission.
+  const [settings, h] = await Promise.all([getSettings(), headers()]);
+  const showWheel =
+    settings.wheelEnabled && parseTiers(settings.wheelTiers).length > 0 && resolveVariant(h) !== 'play';
+
   return (
     <div className="mx-auto max-w-3xl space-y-7 py-6">
       <header>
@@ -46,6 +56,22 @@ export default function EarnPage() {
         <h1 className="display-lg mt-2 !text-2xl">اكسب نقاط ومكافآت</h1>
         <p className="lede mt-2">كل الطرق في مكان واحد: مهام وتحديات وألعاب وفيديو ومسابقات. النقاط بتتحول لجنيهات من المحفظة.</p>
       </header>
+
+      {showWheel && (
+        <Link
+          href="/wheel"
+          className="luxe-flat flex items-center gap-3 border-gold-500/30 p-4 transition hover:border-gold-500/60"
+        >
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gold-500/15 text-lg text-gold-300">◎</span>
+          <span className="min-w-0">
+            <span className="block text-sm font-bold text-white">عجلة اليوم</span>
+            <span className="mt-0.5 block text-[11px] leading-relaxed text-white/50">
+              لفة واحدة كل يوم بتوقيت القاهرة. الجايزة رصيد مكافآت بتصرفه على كوزمتكس المتجر.
+            </span>
+          </span>
+          <span className="ms-auto shrink-0 text-white/30">←</span>
+        </Link>
+      )}
 
       {GROUPS.map((g) => (
         <section key={g.title} className="space-y-3">
