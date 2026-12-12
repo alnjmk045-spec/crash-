@@ -203,6 +203,32 @@ export async function GET(req: Request, { params }: Ctx) {
             include: { user: { select: { username: true } } }
           })
         ]);
+        // A row that says who it is about, in the words the screen uses: a cuid
+        // in the "who" column is not an answer to "whose money is this".
+        const targetIds = [...new Set(balanceRequests.map((r) => r.targetUserId).filter(Boolean))];
+        const targetNames = new Map(
+          (targetIds.length
+            ? await prisma.user.findMany({ where: { id: { in: targetIds } }, select: { id: true, username: true } })
+            : []
+          ).map((u) => [u.id, u.username])
+        );
+        const egp = (cents: number, currency: string) =>
+          `${currency} ${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        const PAYOUT_STATUS_AR: Record<string, string> = {
+          REQUESTED: 'مطلوب',
+          APPROVED: 'موافَق عليه',
+          PROCESSING: 'بيتنفّذ'
+        };
+        const ORDER_STATUS_AR: Record<string, string> = {
+          REQUESTED: 'مطلوب',
+          PAID: 'مدفوع',
+          DELIVERED: 'اتسلّم'
+        };
+        const BALANCE_KIND_AR: Record<string, string> = {
+          POINTS: 'نقطة',
+          CASH: 'كاش',
+          REWARD: 'مكافأة'
+        };
         const queues = [
           {
             key: 'payouts',
@@ -212,9 +238,9 @@ export async function GET(req: Request, { params }: Ctx) {
             rows: payouts.map((r) => ({
               id: r.id,
               who: r.user?.username ?? '',
-              amount: `${(r.amountCents / 100).toLocaleString('en-US')} ${r.currency}`,
+              amount: egp(r.amountCents, r.currency),
               since: r.requestedAt,
-              note: r.status
+              note: PAYOUT_STATUS_AR[r.status] ?? r.status
             }))
           },
           {
@@ -224,10 +250,10 @@ export async function GET(req: Request, { params }: Ctx) {
             count: balanceRequests.length,
             rows: balanceRequests.map((r) => ({
               id: r.id,
-              who: r.targetUserId ?? '',
-              amount: String(r.amount),
+              who: targetNames.get(r.targetUserId) ?? '',
+              amount: r.kind === 'CASH' ? egp(r.amount, 'EGP') : `${r.amount.toLocaleString('en-US')} ${BALANCE_KIND_AR[r.kind] ?? r.kind}`,
               since: r.createdAt,
-              note: r.kind ?? ''
+              note: r.note ?? ''
             }))
           },
           {
@@ -238,7 +264,7 @@ export async function GET(req: Request, { params }: Ctx) {
             rows: topups.map((r) => ({
               id: r.id,
               who: r.user?.username ?? '',
-              amount: `${(r.amountCents / 100).toLocaleString('en-US')} ${r.currency}`,
+              amount: egp(r.amountCents, r.currency),
               since: r.createdAt,
               note: `${r.points.toLocaleString('en-US')} نقطة`
             }))
@@ -264,9 +290,9 @@ export async function GET(req: Request, { params }: Ctx) {
             rows: orders.map((r) => ({
               id: r.id,
               who: r.user?.username ?? '',
-              amount: `${(r.priceCents / 100).toLocaleString('en-US')} ج.م`,
+              amount: egp(r.priceCents, 'EGP'),
               since: r.createdAt,
-              note: r.status
+              note: ORDER_STATUS_AR[r.status] ?? r.status
             }))
           }
         ];

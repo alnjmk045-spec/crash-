@@ -106,6 +106,11 @@ export function Shell({
   const path = usePathname();
   if (/^\/casino\/[^/]+\/?$/.test(path ?? '')) return <>{children}</>;
   if (/^\/club(\/|$)/.test(path ?? '')) return <>{children}</>;
+  // The admin panel brings its own header, its own drawer and its own alerts.
+  // The member header, the quick rail and the bottom bar above it are not just
+  // noise on a staff screen: on a 390 phone they took the top half of every
+  // page, so the panel opened below a member nav that does not apply to staff.
+  if (/^\/admin(\/|$)/.test(path ?? '')) return <>{children}</>;
   return <SiteShell cookieLang={lang} variant={variant}>{children}</SiteShell>;
 }
 

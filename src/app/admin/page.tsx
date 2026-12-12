@@ -119,13 +119,47 @@ export default function AdminHome() {
 
       <State loading={loading} error={error} />
 
+      {queues.data && (
+        (() => {
+          const rows = [
+            { label: 'طلبات صرف', n: queues.data.queues.payouts, href: '/admin/payouts' },
+            { label: 'تذاكر مفتوحة', n: queues.data.queues.tickets, href: '/admin/tickets' },
+            { label: 'بلاغات', n: queues.data.queues.reports, href: '/admin/reports' },
+            { label: 'توثيق', n: queues.data.queues.verifications, href: '/admin/verifications' },
+            { label: 'حملات للمراجعة', n: queues.data.queues.campaigns, href: '/admin/campaigns' },
+            { label: 'بوستات للمراجعة', n: queues.data.queues.drafts, href: '/admin/videos?status=DRAFT' }
+          ];
+          // Six chips each reading "0" is a screen of noise above the numbers
+          // that do mean something. Empty queues fold into one line.
+          const waiting = rows.filter((q) => q.n > 0);
+          if (waiting.length === 0) {
+            return (
+              <Link href="/admin/alerts" className="panel flex items-center justify-between px-3 py-2.5 text-sm transition hover:border-gold-500/40">
+                <span className="text-white/60">مفيش حاجة مستنية من الطوابير الستة</span>
+                <span className="text-[11px] text-white/35">مركز التنبيهات ←</span>
+              </Link>
+            );
+          }
+          return (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+              {waiting.map((q) => (
+                <Link key={q.label} href={q.href} className="panel flex items-center justify-between px-3 py-2.5 text-sm ring-1 ring-gold-500/30 transition hover:border-gold-500/40">
+                  <span className="text-white/70">{q.label}</span>
+                  <span className="font-display text-lg font-black text-gold-300">{q.n}</span>
+                </Link>
+              ))}
+            </div>
+          );
+        })()
+      )}
+
       {data && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
           {tiles.map((t) => (
-            <div key={t.label} className="fx-stat fx-rise p-4 text-start">
-              <div className="text-[11px] text-white/45">{t.label}</div>
-              <div className={`mt-1 font-display text-xl font-black ${t.tone || 'gold-text'}`}>{t.value}</div>
-              {t.spark && <Sparkline data={t.spark} className="mt-2" />}
+            <div key={t.label} className="fx-stat fx-rise p-3 text-start sm:p-4">
+              <div className="text-[10px] leading-tight text-white/45 sm:text-[11px]">{t.label}</div>
+              <div className={`mt-1 font-display text-lg font-black sm:text-xl ${t.tone || 'gold-text'}`}>{t.value}</div>
+              {t.spark && t.spark.some((p) => p.value > 0) && <Sparkline data={t.spark} className="mt-2" />}
             </div>
           ))}
         </div>
@@ -136,24 +170,6 @@ export default function AdminHome() {
           <BarChart data={overview.data.signups} title="تسجيلات جديدة" />
           <BarChart data={overview.data.views} title="مشاهدات مؤهلة" tone="jade" />
           <BarChart data={overview.data.tickets} title="تذاكر دعم جديدة" tone="sapphire" />
-        </div>
-      )}
-
-      {queues.data && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-          {[
-            { label: 'طلبات صرف', n: queues.data.queues.payouts, href: '/admin/payouts' },
-            { label: 'تذاكر مفتوحة', n: queues.data.queues.tickets, href: '/admin/tickets' },
-            { label: 'بلاغات', n: queues.data.queues.reports, href: '/admin/reports' },
-            { label: 'توثيق', n: queues.data.queues.verifications, href: '/admin/verifications' },
-            { label: 'حملات للمراجعة', n: queues.data.queues.campaigns, href: '/admin/campaigns' },
-            { label: 'بوستات للمراجعة', n: queues.data.queues.drafts, href: '/admin/videos?status=DRAFT' }
-          ].map((q) => (
-            <Link key={q.label} href={q.href} className={`panel flex items-center justify-between px-3 py-2.5 text-sm transition hover:border-gold-500/40 ${q.n > 0 ? 'ring-1 ring-gold-500/30' : ''}`}>
-              <span className="text-white/70">{q.label}</span>
-              <span className={`font-display text-lg font-black ${q.n > 0 ? 'text-gold-300' : 'text-white/30'}`}>{q.n}</span>
-            </Link>
-          ))}
         </div>
       )}
 
