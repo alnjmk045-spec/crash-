@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { api } from '@/lib/client';
 import { CommandContext, type StreamState } from '@/components/admin/command/context';
 import { RANGE_OPTIONS, DEFAULT_RANGE, isRangeKey, type RangeKey } from '@/lib/command/range';
-import { COMMAND_SCREENS, applyOrder, groupedScreens, screensFor, type CommandScreenKey } from '@/lib/command/screens';
+import { applyOrder, groupedScreens, screensFor, type CommandScreenKey } from '@/lib/command/screens';
 
 type Me = { user: { id: string; username: string; role: string; isRoot?: boolean; permissions?: string[] } | null };
 
@@ -171,7 +171,9 @@ export default function CommandLayout({ children }: { children: React.ReactNode 
         <header className="relative overflow-hidden rounded-2xl border border-gold-500/20 bg-gradient-to-b from-white/[0.06] to-white/[0.01] p-3 shadow-[0_24px_60px_-40px_rgba(230,181,58,0.6)]">
           <span aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold-300/70 to-transparent" />
           <div className="flex flex-wrap items-center gap-2">
-            <div className="min-w-0 flex-1">
+            {/* The title takes the whole line on a phone. Sharing it with the
+                clock and four buttons cut it to "...MMAND CENTER". */}
+            <div className="min-w-0 flex-1 basis-full sm:basis-0">
               <p className="text-[9px] font-bold uppercase tracking-[0.32em] text-gold-300/70">FORTRESS</p>
               <h1 className="heading truncate text-base sm:text-lg">COMMAND CENTER</h1>
             </div>
@@ -306,5 +308,3 @@ export default function CommandLayout({ children }: { children: React.ReactNode 
     </CommandContext.Provider>
   );
 }
-
-export { COMMAND_SCREENS };
