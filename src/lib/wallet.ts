@@ -215,6 +215,12 @@ export async function transfer(input: TransferInput) {
   if (from === 'OFFER' || to === 'OFFER') {
     throw new ApiError(403, 'رصيد العروض لا يُحوَّل ولا يُسحب', 'OFFER_LOCKED');
   }
+  // Reward balance (wheel prizes) is spend-only on cosmetics. It never moves
+  // into the redeemable points balance, not even by an admin transfer: a
+  // random prize must not become a cash path.
+  if (from === 'REWARD' || to === 'REWARD') {
+    throw new ApiError(403, 'رصيد المكافآت للشراء بس، ومش بيتحوّل ولا بيتسحب', 'REWARD_LOCKED');
+  }
   if (!Number.isInteger(amount) || amount <= 0) {
     throw new ApiError(422, 'المبلغ غير صالح', 'BAD_AMOUNT');
   }

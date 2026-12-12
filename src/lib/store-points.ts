@@ -39,6 +39,29 @@ export type InventoryItem = CatalogItem & {
   equipped: boolean;
 };
 
+/**
+ * What the reward balance may buy: cosmetics only.
+ *
+ * A VIP pass changes what a member earns, so it is not a cosmetic and stays
+ * out. The wheel pays random prizes into REWARD, and REWARD is only allowed to
+ * turn into things a member wears or shows, never into anything that behaves
+ * like money.
+ */
+export const REWARD_SPENDABLE_KINDS = ['FRAME', 'BADGE', 'AVATAR', 'TITLE'] as const;
+
+export function rewardMayBuy(kind: StoreItemKind): boolean {
+  return (REWARD_SPENDABLE_KINDS as readonly string[]).includes(kind);
+}
+
+/** The member's reward balance. Wheel prizes land here, never in pointsBalance. */
+export async function rewardBalanceOf(userId: string): Promise<number> {
+  const account = await prisma.walletAccount.findUnique({
+    where: { userId_kind: { userId, kind: 'REWARD' } },
+    select: { balance: true }
+  });
+  return account?.balance ?? 0;
+}
+
 export type BuyVerdict =
   | { ok: true; price: number }
   | { ok: false; status: number; code: string; message: string };
@@ -193,14 +216,27 @@ export type PurchaseResult = {
  * Buys one item for points. Idempotent at the database level: the ledger key
  * and the (userId, itemId) pair both make a second charge impossible.
  */
-export async function buyItem(userId: string, code: string): Promise<PurchaseResult> {
+export async function buyItem(
+  userId: string,
+  code: string,
+  opts: { fromReward?: boolean } = {}
+): Promise<PurchaseResult> {
   const item = await prisma.storeItem.findUnique({ where: { code } });
   if (!item || !item.active) throw new ApiError(404, 'العنصر مش موجود.', 'ITEM_NOT_FOUND');
 
-  const [entitlements, user, owned] = await Promise.all([
+  // The reward balance pays for cosmetics and nothing else: no VIP pass, no
+  // anything that changes what a member earns.
+  if (opts.fromReward && !rewardMayBuy(item.kind)) {
+    throw new ApiError(403, 'رصيد المكافآت بيتصرف على الكوزمتكس بس.', 'REWARD_NOT_ALLOWED');
+  }
+
+  const [entitlements, user, owned, rewardAccount] = await Promise.all([
     getEntitlements(userId),
     prisma.user.findUnique({ where: { id: userId }, select: { pointsBalance: true } }),
-    prisma.userItem.findUnique({ where: { userId_itemId: { userId, itemId: item.id } }, select: { id: true } })
+    prisma.userItem.findUnique({ where: { userId_itemId: { userId, itemId: item.id } }, select: { id: true } }),
+    opts.fromReward
+      ? prisma.walletAccount.findUnique({ where: { userId_kind: { userId, kind: 'REWARD' } }, select: { balance: true } })
+      : Promise.resolve(null)
   ]);
   if (!user) throw new ApiError(401, 'لازم تسجّل دخول.', 'UNAUTHORIZED');
 
@@ -208,7 +244,7 @@ export async function buyItem(userId: string, code: string): Promise<PurchaseRes
     item,
     entitlements,
     owned: Boolean(owned),
-    balance: user.pointsBalance
+    balance: opts.fromReward ? rewardAccount?.balance ?? 0 : user.pointsBalance
   });
   if (!verdict.ok) throw new ApiError(verdict.status, verdict.message, verdict.code);
 
@@ -216,6 +252,43 @@ export async function buyItem(userId: string, code: string): Promise<PurchaseRes
 
   try {
     return await prisma.$transaction(async (tx) => {
+      if (opts.fromReward) {
+        // Debit the reward ledger only. The redeemable points balance is not
+        // touched by a reward purchase, in either direction.
+        const debited = await tx.walletAccount.updateMany({
+          where: { userId, kind: 'REWARD', balance: { gte: price } },
+          data: { balance: { decrement: price } }
+        });
+        if (debited.count === 0) throw new ApiError(400, 'رصيد المكافآت مش كافي.', 'INSUFFICIENT_REWARD');
+        const rewardAfter = await tx.walletAccount.findUnique({
+          where: { userId_kind: { userId, kind: 'REWARD' } },
+          select: { balance: true }
+        });
+        await tx.walletEntry.create({
+          data: {
+            accountId: (await tx.walletAccount.findUniqueOrThrow({
+              where: { userId_kind: { userId, kind: 'REWARD' } },
+              select: { id: true }
+            })).id,
+            kind: 'REWARD',
+            delta: -price,
+            balanceAfter: rewardAfter?.balance ?? 0,
+            reason: 'STORE_PURCHASE',
+            refType: 'store_item',
+            refId: item.id,
+            idempotencyKey: `store-reward:${userId}:${item.id}`,
+            note: item.nameAr
+          }
+        });
+        await tx.userItem.create({ data: { userId, itemId: item.id, pricePaid: price, source: 'REWARD' } });
+        return {
+          item: toCatalog(item),
+          price,
+          balance: rewardAfter?.balance ?? 0,
+          vipEndsAt: null
+        };
+      }
+
       const debited = await tx.user.updateMany({
         where: { id: userId, pointsBalance: { gte: price } },
         data: { pointsBalance: { decrement: price } }

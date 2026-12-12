@@ -1,15 +1,18 @@
 import { prisma } from './db';
 import { getSettings } from './settings';
-import { awardPoints } from './points';
+import { applyEntry } from './wallet';
 import { cairoDayKey } from './metrics';
 import { ApiError } from './http';
 
 /**
  * The daily wheel and its streak.
  *
- * Points only: a spin pays points into the normal ledger with reason
- * DAILY_BONUS, so it can never be mistaken for a casino round and never touches
- * a wallet. Nothing here is real money, and the wheel is not the casino.
+ * The prize is a random amount, so it must not land in the balance that
+ * converts to EGP. It pays into the REWARD wallet instead: a separate ledger
+ * that cannot be redeemed, withdrawn, transferred into the redeemable balance,
+ * or spent on another spin. It buys cosmetics in the points store and nothing
+ * else. The owner ruled out chance games with a cash payout; a wheel paying
+ * redeemable points would walk straight around that rule.
  *
  * Two rules hold the whole thing up:
  *   1. The day is the Cairo calendar day, computed on the server. A member in
@@ -158,7 +161,8 @@ export type SpinResult = {
   points: number;
   bonusPoints: number;
   streak: number;
-  balanceAfter: number | null;
+  /** The REWARD wallet after the spin. Never the redeemable points balance. */
+  rewardBalanceAfter: number | null;
 };
 
 export async function spinWheel(userId: string): Promise<SpinResult> {
@@ -193,23 +197,23 @@ export async function spinWheel(userId: string): Promise<SpinResult> {
   }
 
   const total = tier.points + bonusPoints;
-  let balanceAfter: number | null = null;
+  let rewardBalanceAfter: number | null = null;
   if (total > 0) {
-    const result = await awardPoints({
+    const result = await applyEntry({
       userId,
-      amount: total,
-      reason: 'DAILY_BONUS',
+      kind: 'REWARD',
+      delta: total,
+      reason: 'WHEEL_PRIZE',
       refType: 'wheel',
       refId: spin.id,
       note: `عجلة ${day}`,
       idempotencyKey: `wheel:${userId}:${day}`
     });
-    balanceAfter = null;
-    await prisma.wheelSpin.update({ where: { id: spin.id }, data: { ledgerId: result.entry.id } });
+    rewardBalanceAfter = result.balance;
+    if (result.entryId) {
+      await prisma.wheelSpin.update({ where: { id: spin.id }, data: { ledgerId: result.entryId } });
+    }
   }
 
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { pointsBalance: true } });
-  balanceAfter = user?.pointsBalance ?? balanceAfter;
-
-  return { day, tierIndex, points: tier.points, bonusPoints, streak, balanceAfter };
+  return { day, tierIndex, points: tier.points, bonusPoints, streak, rewardBalanceAfter };
 }

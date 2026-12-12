@@ -57,6 +57,9 @@ export const PLAY_BLOCKED_PATHS: readonly string[] = [
   '/club',
   '/api/casino',
   '/api/club',
+  // The wheel is chance-based. The store build ships without it, on or off.
+  '/wheel',
+  '/api/wheel',
   // Money in: buying points, paid plans and paid digital products with cash.
   '/topup',
   '/api/topups',
