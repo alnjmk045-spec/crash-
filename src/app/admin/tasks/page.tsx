@@ -110,7 +110,7 @@ export default function AdminTasksPage() {
                   <input className="input" placeholder="لينك الشعار https://" value={sponsor.logoUrl} onChange={(e) => setSponsor({ ...sponsor, logoUrl: e.target.value })} />
                   <button onClick={() => saveSponsor(t.id)} className="btn-gold !px-3 !py-1 text-xs">حفظ الراعي</button>
                   <button onClick={() => setEditing(null)} className="btn-ghost !px-3 !py-1 text-xs">إلغاء</button>
-                  <p className="text-[10px] text-white/30 sm:col-span-3">سيب الاسم فاضي وشيل اللينك لحذف الراعي. اللينك لازم يبدأ بـ https://</p>
+                  <p className="text-[10px] leading-relaxed text-white/30 sm:col-span-3">علشان تحذف الراعي: سيب خانة الاسم فاضية، وشيل اللينك. اللينك لازم يبدأ بـ https</p>
                 </div>
               )}
             </div>

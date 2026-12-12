@@ -97,7 +97,7 @@ export default function TasksClient() {
                         <p className="text-sm font-bold text-white">{t.titleAr}</p>
                         {t.descriptionAr && <p className="text-[11px] text-white/45">{t.descriptionAr}</p>}
                         {t.sponsor && (
-                          <p className="mt-1 flex items-center gap-1.5 text-[11px] text-white/40">
+                          <p className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-relaxed text-white/40">
                             {t.sponsor.logoUrl && (
                               /* eslint-disable-next-line @next/next/no-img-element */
                               <img
@@ -116,19 +116,19 @@ export default function TasksClient() {
                                 href={t.sponsor.url}
                                 target="_blank"
                                 rel="sponsored nofollow noopener noreferrer"
-                                className="min-w-0 truncate font-semibold text-gold-300/80 underline decoration-dotted underline-offset-2"
+                                className="font-semibold text-gold-300/80 underline decoration-dotted underline-offset-2"
                               >
                                 {t.sponsor.name}
                               </a>
                             ) : (
-                              <span className="min-w-0 truncate font-semibold text-white/60">{t.sponsor.name}</span>
+                              <span className="font-semibold text-white/60">{t.sponsor.name}</span>
                             )}
                           </p>
                         )}
                       </div>
                       <span className="shrink-0 text-sm font-bold text-gold-300">+{t.rewardPoints} ★</span>
                     </div>
-                    <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10">
+                    <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-white/10">
                       <div className="h-full bg-gold-sheen transition-all" style={{ width: `${pct}%` }} />
                     </div>
                     <div className="mt-2 flex items-center justify-between">

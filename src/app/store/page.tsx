@@ -58,6 +58,8 @@ type PointsPayload = {
   inventory: InventoryItem[];
   entitlements: Entitlements | null;
   balance: number;
+  /** The wallet cosmetics are actually paid from: wheel prizes, not money. */
+  rewardBalance: number;
   signedIn: boolean;
 };
 
@@ -198,7 +200,10 @@ export default function StorePage() {
     return { hero, list, present };
   }, [catalog, cat]);
 
-  const balance = points?.balance ?? 0;
+  // Cosmetics are paid from the reward wallet, never from the points that
+  // convert to money. The store speaks in that balance only, so a member never
+  // sees a number here that cannot buy the thing next to it.
+  const balance = points?.rewardBalance ?? 0;
 
   function BuyArea({ item, big = false }: { item: CatalogItem & { rarity: Rarity }; big?: boolean }) {
     const base = big ? 'h-11 text-sm' : 'h-9 text-xs';
@@ -227,7 +232,7 @@ export default function StorePage() {
           disabled={busy === item.code || !points?.signedIn}
           onClick={() => buy(item)}
         >
-          {busy === item.code ? '…' : 'اشتري'}
+          {busy === item.code ? '…' : `اشتري · ${pts(item.price)} نقطة`}
         </button>
         {short > 0 && errCode !== item.code && <p className="mt-1 text-center text-[10px] text-white/40">ناقصك {pts(short)} نقطة</p>}
         {err && errCode === item.code && (
@@ -248,9 +253,9 @@ export default function StorePage() {
           <div className="flex items-center gap-2 rounded-2xl border border-gold-400/35 bg-[linear-gradient(140deg,rgba(212,175,55,.22),rgba(0,0,0,.66))] px-3 py-1.5">
             <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[radial-gradient(circle_at_30%_25%,#fde68a,#b8860b)] text-[13px] font-black text-black shadow-[0_0_12px_-2px_rgba(212,175,55,.85)]">♛</span>
             <div className="text-left">
-              <p className="text-[10px] font-bold text-gold-200/70">رصيدك</p>
+              <p className="text-[10px] font-bold text-gold-200/70">رصيد المكافآت</p>
               <p className="text-base font-black leading-tight text-gold-300">
-                {pts(points.balance)} <span className="text-[10px] font-bold text-gold-200/60">نقطة</span>
+                {pts(points.rewardBalance)} <span className="text-[10px] font-bold text-gold-200/60">نقطة</span>
               </p>
             </div>
           </div>

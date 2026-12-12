@@ -18,6 +18,9 @@ import type { Lang } from '@/lib/i18n';
 import { flagOf, countryName } from '@/lib/countries';
 import { PageHero } from '@/components/PageHero';
 
+/** Full numbers on this screen: a balance is never rounded and never abbreviated. */
+const full = (n: number) => n.toLocaleString('en-US');
+
 export const dynamic = 'force-dynamic';
 
 export default async function ProfilePage({ params }: { params: { username: string } }) {
@@ -105,7 +108,7 @@ export default async function ProfilePage({ params }: { params: { username: stri
                   {displayName}
                   {equippedTitle && (
                     <span
-                      className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${equippedTitle.chip}`}
+                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold leading-relaxed ${equippedTitle.chip}`}
                       title={lang === 'ar' ? equippedTitle.nameAr : equippedTitle.nameEn}
                     >
                       {lang === 'ar' ? equippedTitle.nameAr : equippedTitle.nameEn}
@@ -117,7 +120,7 @@ export default async function ProfilePage({ params }: { params: { username: stri
                       className="rounded-full px-2 py-0.5 text-[10px] font-black"
                       style={{ background: `${vip.tier?.color}22`, color: vip.tier?.color, border: `1px solid ${vip.tier?.color}55` }}
                     >
-                      {vip.tier?.icon} VIP {vip.level}
+                      VIP {vip.level}
                     </span>
                   )}
                 </h1>
@@ -177,21 +180,21 @@ export default async function ProfilePage({ params }: { params: { username: stri
           )}
 
           <div className="mt-4 flex flex-wrap gap-2 text-center">
-            <Stat value={fmt(videoAgg._count)} label={lang === 'ar' ? 'فيديو' : 'Videos'} />
+            <Stat value={full(videoAgg._count)} label={lang === 'ar' ? 'فيديو' : 'Videos'} />
             <Stat
-              value={fmt(followers)}
+              value={full(followers)}
               label={lang === 'ar' ? 'متابع' : 'Followers'}
               href={followersVisible ? `/u/${user.username}/followers` : undefined}
             />
             <Stat
-              value={fmt(following)}
+              value={full(following)}
               label={lang === 'ar' ? 'يتابع' : 'Following'}
               href={`/u/${user.username}/following`}
             />
-            <Stat value={fmt(videoAgg._sum.viewCount || 0)} label={lang === 'ar' ? 'مشاهدة' : 'Views'} />
-            <Stat value={fmt(likesReceived._sum.likeCount || 0)} label={lang === 'ar' ? 'إعجاب' : 'Likes'} />
+            <Stat value={full(videoAgg._sum.viewCount || 0)} label={lang === 'ar' ? 'مشاهدة' : 'Views'} />
+            <Stat value={full(likesReceived._sum.likeCount || 0)} label={lang === 'ar' ? 'إعجاب' : 'Likes'} />
             {isMe && (
-              <Stat value={`${fmt(user.pointsBalance)} ★`} label={lang === 'ar' ? 'نقاط' : 'Points'} />
+              <Stat value={`${full(user.pointsBalance)} ★`} label={lang === 'ar' ? 'نقاط' : 'Points'} />
             )}
           </div>
 
@@ -199,7 +202,7 @@ export default async function ProfilePage({ params }: { params: { username: stri
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
               <span className="font-bold" style={{ color: vip.tier?.color ?? 'rgba(255,255,255,0.5)' }}>
                 {vip.level > 0
-                  ? `${vip.tier?.icon} ${lang === 'ar' ? vip.tier?.name : vip.tier?.nameEn} · ×${vip.multiplier} نقاط`
+                  ? `${lang === 'ar' ? vip.tier?.name : vip.tier?.nameEn} · ×${vip.multiplier} نقاط`
                   : lang === 'ar'
                     ? 'لم تصل لأي مستوى VIP بعد'
                     : 'No VIP level yet'}
@@ -220,8 +223,8 @@ export default async function ProfilePage({ params }: { params: { username: stri
                   ? 'وصلت لأعلى مستوى — مبروك 🔥'
                   : 'Top level reached 🔥'
                 : lang === 'ar'
-                  ? `باقي ${fmt(vip.remaining)} نقطة لمستوى VIP ${vip.level + 1}`
-                  : `${fmt(vip.remaining)} points to VIP ${vip.level + 1}`}
+                  ? `باقي ${full(vip.remaining)} نقطة لمستوى VIP ${vip.level + 1}`
+                  : `${full(vip.remaining)} points to VIP ${vip.level + 1}`}
             </p>
           </div>
         </div>
