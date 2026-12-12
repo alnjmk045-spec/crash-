@@ -127,7 +127,7 @@ export default function WheelPage() {
   const noPrizes = state.enabled && !state.ready;
 
   return (
-    <main className="container-fx mx-auto max-w-md space-y-4 py-6 pb-24">
+    <main className="container-fx mx-auto max-w-md space-y-4 py-6">
       <header className="text-center">
         <p className="eyebrow">كل يوم</p>
         <h1 className="display-lg mt-1 !text-2xl">عجلة اليوم</h1>

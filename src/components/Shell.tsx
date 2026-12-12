@@ -811,7 +811,7 @@ const MARKETING_PREFIXES = [
 function Footer({ lang, compact = false, play = false }: { lang: Lang; compact?: boolean; play?: boolean }) {
   const year = new Date().getFullYear();
   return (
-    <footer className={`fx-footer${compact ? ' fx-footer--compact' : ''} relative mt-14 overflow-hidden border-t border-gold-500/15`}>
+    <footer className={`fx-footer${compact ? ' fx-footer--compact' : ''} relative mt-8 overflow-hidden border-t border-gold-500/15`}>
       <div className="pointer-events-none absolute -top-24 start-1/4 h-56 w-56 rounded-full bg-gold-500/[0.07] blur-3xl" />
       <div className="container-fx relative py-10">
         {compact ? (

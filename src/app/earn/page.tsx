@@ -50,7 +50,7 @@ export default async function EarnPage() {
     settings.wheelEnabled && parseTiers(settings.wheelTiers).length > 0 && resolveVariant(h) !== 'play';
 
   return (
-    <div className="mx-auto max-w-3xl space-y-7 py-6 pb-32">
+    <div className="mx-auto max-w-3xl space-y-7 py-6">
       <header>
         <p className="eyebrow">اكسب</p>
         <h1 className="display-lg mt-2 !text-2xl">اكسب نقاط ومكافآت</h1>
