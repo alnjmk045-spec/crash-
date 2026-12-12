@@ -5,6 +5,7 @@ import { notify } from '@/lib/notify';
 import { audit } from '@/lib/audit';
 import { shiftSummaryAr } from '@/lib/shift';
 import { handleHiringText, handleHiringCallback } from '@/lib/hiring-bot';
+import { checkRateLimit } from '@/lib/rate-limit';
 import { handleRegisterText, handleRegisterCallback, registerPromptScreen, guestHomeScreen } from '@/lib/register-bot';
 import { commandNeedsAccount, callbackNeedsAccount } from '@/lib/bot-gate';
 import { claimDailyBonus, CASINO_GAMES } from '@/lib/casino';
@@ -736,6 +737,15 @@ export async function POST(req: Request) {
       case '/start': {
         const code = args[0];
         if (code) {
+          // A link code is a credential, so guesses are counted per Telegram
+          // account: ten tries per quarter hour, then a pause. Without this the
+          // bot is an unlimited oracle for anyone willing to send messages.
+          try {
+            await checkRateLimit(`tg-link-attempt:${fromId}`, 10, 900);
+          } catch {
+            await sendTelegramMessage(chatId, '⏳ محاولات ربط كتير من الحساب ده. استنى ربع ساعة وجرب تاني.', { markdown: true });
+            return Response.json({ ok: true });
+          }
           const linked = await linkByCode(code, fromId);
           if (linked) {
             await sendTelegramMessage(
@@ -789,6 +799,17 @@ export async function POST(req: Request) {
 
       case '/link': {
         const code = args[0];
+        if (code) {
+          // A link code is a credential, so guesses are counted per Telegram
+          // account: ten tries per quarter hour, then a pause. Without this the
+          // bot is an unlimited oracle for anyone willing to send messages.
+          try {
+            await checkRateLimit(`tg-link-attempt:${fromId}`, 10, 900);
+          } catch {
+            await sendTelegramMessage(chatId, '⏳ محاولات ربط كتير من الحساب ده. استنى ربع ساعة وجرب تاني.', { markdown: true });
+            return Response.json({ ok: true });
+          }
+        }
         if (!code) {
           const screen = await linkScreen(fromId);
           await sendTelegramMessage(chatId, screen.text, { markdown: true, keyboard: screen.keyboard });

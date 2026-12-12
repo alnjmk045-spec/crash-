@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import { prisma } from './db';
 import { awardPoints } from './points';
 
@@ -28,9 +29,14 @@ export const REFERRAL_JOINEE_POINTS = 1000;
 /** Ambiguous characters removed so codes survive being read aloud. */
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
+/**
+ * Crypto random, not Math.random. A code that only attributes a signup is still
+ * a code someone could try to predict, and the generator that produces it should
+ * not be one whose internal state can be recovered from its own output.
+ */
 function randomCode(len = 7): string {
   let out = '';
-  for (let i = 0; i < len; i++) out += ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+  for (let i = 0; i < len; i++) out += ALPHABET[randomInt(ALPHABET.length)];
   return out;
 }
 

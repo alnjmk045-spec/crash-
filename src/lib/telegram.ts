@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { prisma } from './db';
 
 import { SITE_URL } from './site';
@@ -203,11 +203,20 @@ export async function findUserByHandle(handle: string) {
   });
 }
 
-/** One-time code the user types into the bot to link their account. */
+/**
+ * One-time code a member types into the bot to attach their Telegram account.
+ *
+ * This one is a credential, not an attribution handle: redeeming it makes the
+ * bot act for that account. So it comes from the crypto source, and it is ten
+ * characters rather than eight, because the generator must never be the thing
+ * an attacker can model.
+ */
+export const LINK_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const LINK_CODE_LENGTH = 10;
+
 export function makeLinkCode(): string {
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let out = '';
-  for (let i = 0; i < 8; i++) out += alphabet[Math.floor(Math.random() * alphabet.length)];
+  for (let i = 0; i < LINK_CODE_LENGTH; i++) out += LINK_CODE_ALPHABET[randomInt(LINK_CODE_ALPHABET.length)];
   return out;
 }
 
