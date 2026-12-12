@@ -86,3 +86,27 @@ describe('wheel prizes are not money', () => {
     expect(isPlayBlockedPath('/api/wheel/spin')).toBe(true);
   });
 });
+
+describe('points for an approved video', () => {
+  const ops = source('src/lib/admin-ops.ts');
+
+  it('pays the owner-set amount, once per video, into the redeemable balance', () => {
+    // The amount comes from settings, and 0 switches the payment off.
+    expect(ops).toMatch(/settings\.videoApprovalPoints/);
+    expect(ops).toMatch(/approvedPoints > 0/);
+    // Still one award per video: the key is the video id, so a second approval
+    // of the same video writes nothing.
+    expect(ops).toMatch(/idempotencyKey:\s*`video-published:\$\{video\.id\}`/);
+    // And it is paid to the author through the normal points ledger, not the
+    // reward wallet: this is pay for approved work, not a prize.
+    expect(ops).not.toMatch(/kind:\s*'REWARD'/);
+    expect(ops).toMatch(/reason:\s*'VIDEO_PUBLISHED'/);
+  });
+
+  it('is 20 points by default, which is the number the owner approved', async () => {
+    const { DEFAULT_SETTINGS } = await import('@/lib/settings');
+    expect(DEFAULT_SETTINGS.videoApprovalPoints).toBe(20);
+    expect(DEFAULT_SETTINGS.wheelEnabled).toBe(false);
+    expect(DEFAULT_SETTINGS.wheelTiers).toEqual([]);
+  });
+});

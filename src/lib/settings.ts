@@ -46,7 +46,11 @@ export type PlatformSettings = {
   wheelEnabled: boolean;
   wheelTiers: unknown;
   streakBonuses: unknown;
-  /** Points paid to a creator when a moderator approves a video. 0 pays nothing. */
+  /**
+   * Points paid to a creator when a moderator approves a video. 20 is the
+   * owner's number; 0 pays nothing. Pay for approved work, so it lands in the
+   * redeemable points balance, not the reward wallet.
+   */
   videoApprovalPoints: number;
 };
 
@@ -77,7 +81,7 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
   wheelEnabled: false,
   wheelTiers: [],
   streakBonuses: [],
-  videoApprovalPoints: 0
+  videoApprovalPoints: 20
 };
 
 export async function getSettings(): Promise<PlatformSettings> {
