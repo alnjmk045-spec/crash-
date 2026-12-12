@@ -245,14 +245,18 @@ describe('totp (RFC 6238)', () => {
   });
 });
 
-import { isLive, periodKeyFor, utcDay, windowStart } from '../src/lib/tasks';
+import { cairoDay, isLive, periodKeyFor, windowStart } from '../src/lib/tasks';
 
 describe('tasks', () => {
   const noon = new Date('2026-12-01T12:00:00.000Z');
-  it('daily tasks use a UTC-day period and window', () => {
-    expect(utcDay(noon)).toBe('2026-12-01');
+  it('daily tasks use the Cairo day, not the UTC day', () => {
+    expect(cairoDay(noon)).toBe('2026-12-01');
     expect(periodKeyFor({ kind: 'DAILY' }, noon)).toBe('2026-12-01');
-    expect(windowStart({ kind: 'DAILY', startsAt: null }, noon)?.toISOString()).toBe('2026-12-01T00:00:00.000Z');
+    expect(windowStart({ kind: 'DAILY', startsAt: null }, noon)?.toISOString()).toBe('2026-11-30T22:00:00.000Z');
+    // 22:30 UTC is already 00:30 in Cairo, so the member is on the next day
+    const lateNight = new Date('2026-12-01T22:30:00.000Z');
+    expect(periodKeyFor({ kind: 'DAILY' }, lateNight)).toBe('2026-12-02');
+    expect(windowStart({ kind: 'DAILY', startsAt: null }, lateNight)?.toISOString()).toBe('2026-12-01T22:00:00.000Z');
   });
   it('one-time and special tasks claim once', () => {
     expect(periodKeyFor({ kind: 'ONE_TIME' }, noon)).toBe('once');

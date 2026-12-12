@@ -22,8 +22,8 @@ type TaskView = {
 };
 
 const SECTIONS: { kind: TaskView['kind']; title: string; hint: string }[] = [
-  { kind: 'DAILY', title: 'مهام اليوم', hint: 'بتتجدد كل يوم 12 بالليل بتوقيت UTC.' },
-  { kind: 'WEEKLY', title: 'مهام الأسبوع', hint: 'بتتجدد كل اثنين 12 بالليل بتوقيت UTC.' },
+  { kind: 'DAILY', title: 'مهام اليوم', hint: 'بتتجدد كل يوم 12 بالليل بتوقيت القاهرة.' },
+  { kind: 'WEEKLY', title: 'مهام الأسبوع', hint: 'بتتجدد كل اثنين 12 بالليل بتوقيت القاهرة.' },
   { kind: 'SPECIAL', title: 'مهام خاصة', hint: 'لفترة محدودة.' },
   { kind: 'ONE_TIME', title: 'إنجازات لمرة واحدة', hint: 'تكمّلها مرة وتاخد مكافأتها.' }
 ];
@@ -116,7 +116,7 @@ export default function TasksClient() {
                                 href={t.sponsor.url}
                                 target="_blank"
                                 rel="sponsored nofollow noopener noreferrer"
-                                className="font-semibold text-gold-300/80 underline decoration-dotted underline-offset-2"
+                                className="font-semibold text-gold-300/90"
                               >
                                 {t.sponsor.name}
                               </a>

@@ -229,10 +229,10 @@ export default function StorePage() {
               ? 'bg-gold-sheen text-black shadow-gold'
               : 'border border-white/20 bg-white/[0.06] text-white hover:bg-white/10'
           }`}
-          disabled={busy === item.code || !points?.signedIn}
+          disabled={busy === item.code || !points?.signedIn || (Boolean(points?.signedIn) && balance < item.price)}
           onClick={() => buy(item)}
         >
-          {busy === item.code ? '…' : `اشتري · ${pts(item.price)} نقطة`}
+          {busy === item.code ? '…' : 'اشتري'}
         </button>
         {short > 0 && errCode !== item.code && <p className="mt-1 text-center text-[10px] text-white/40">ناقصك {pts(short)} نقطة</p>}
         {err && errCode === item.code && (

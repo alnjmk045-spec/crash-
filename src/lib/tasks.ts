@@ -3,6 +3,7 @@ import { prisma } from './db';
 import { ApiError } from './http';
 import { awardPoints } from './points';
 import { sponsorBadge } from './task-sponsor';
+import { cairoDayStart } from './command/range';
 
 /**
  * Tasks & missions (points only).
@@ -43,26 +44,44 @@ export async function ensureDefaultTasks() {
   }
 }
 
+/** The Cairo calendar day as YYYY-MM-DD. The platform's day is the Cairo day. */
+export function cairoDay(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+
+/** The UTC day, for callers that key on UTC. Tasks do not use it any more. */
 export function utcDay(now = new Date()): string {
   return now.toISOString().slice(0, 10);
 }
 
-/** Monday 00:00 UTC of the week containing `now`. */
+/**
+ * Monday 00:00 Cairo of the week containing `now`.
+ *
+ * The Monday is picked from the Cairo calendar date, then its midnight is read
+ * from a probe inside that day, so a week that straddles Egypt's DST change
+ * still starts at 00:00 Cairo rather than an hour off.
+ */
 export function weekStart(now = new Date()): Date {
-  const d = new Date(`${utcDay(now)}T00:00:00.000Z`);
-  const back = (d.getUTCDay() + 6) % 7; // Mon=0 … Sun=6
-  return new Date(d.getTime() - back * 86400000);
+  const [y, m, d] = cairoDay(now).split('-').map(Number);
+  const back = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7; // Mon=0 … Sun=6
+  const monday = new Date(Date.UTC(y, m - 1, d - back));
+  const probe = new Date(Date.UTC(monday.getUTCFullYear(), monday.getUTCMonth(), monday.getUTCDate(), 12));
+  return cairoDayStart(probe);
 }
 
 export function periodKeyFor(task: Pick<Task, 'kind'>, now = new Date()): string {
-  if (task.kind === 'DAILY') return utcDay(now);
-  if (task.kind === 'WEEKLY') return utcDay(weekStart(now));
+  if (task.kind === 'DAILY') return cairoDay(now);
+  if (task.kind === 'WEEKLY') return cairoDay(weekStart(now));
   return 'once';
 }
 
-/** Start of the window in which activity counts toward a task. */
+/**
+ * Start of the window in which activity counts toward a task: Cairo midnight for
+ * a daily task, Cairo Monday midnight for a weekly one. A member in Alexandria
+ * sees the task reset when their own day turns, which is what the screen says.
+ */
 export function windowStart(task: Pick<Task, 'kind' | 'startsAt'>, now = new Date()): Date | null {
-  if (task.kind === 'DAILY') return new Date(`${utcDay(now)}T00:00:00.000Z`);
+  if (task.kind === 'DAILY') return cairoDayStart(now);
   if (task.kind === 'WEEKLY') return weekStart(now);
   return task.startsAt ?? null; // SPECIAL: from startsAt; ONE_TIME: all time
 }
