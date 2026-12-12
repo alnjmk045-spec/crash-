@@ -15,7 +15,7 @@ import { transitionEarning, canTransition, isPayoutsEnabled, consumePayable } fr
 import { awardPoints, POINTS_RULES, POINTS_PER_EGP } from '@/lib/points';
 import { moderateVideo, resolveReport, setUserStatus, setUserVerified } from '@/lib/admin-ops';
 import { announceVideo } from '@/lib/autopilot';
-import { setSetting } from '@/lib/settings';
+import { setSetting, DEFAULT_SETTINGS } from '@/lib/settings';
 import { hashPassword } from '@/lib/auth';
 import { staffCreateSchema } from '@/lib/validation';
 import { z } from 'zod';
@@ -807,7 +807,18 @@ export async function GET(req: Request, { params }: Ctx) {
       case 'settings': {
         await requirePermission(actor, 'settings.read');
         const rows = await prisma.setting.findMany();
-        return ok({ items: rows });
+        // Show the value in force, not only the rows someone happened to save.
+        // A setting that has never been touched still has a default, and a blank
+        // box next to "video points" reads as zero.
+        const stored = new Map(rows.map((r) => [r.key, r.value]));
+        const items = Object.entries(DEFAULT_SETTINGS).map(([key, fallback]) => ({
+          key,
+          value: stored.has(key) ? stored.get(key) : fallback
+        }));
+        for (const row of rows) {
+          if (!(row.key in DEFAULT_SETTINGS)) items.push({ key: row.key, value: row.value });
+        }
+        return ok({ items });
       }
       case 'balance': {
         await requirePermission(actor, 'users.write');

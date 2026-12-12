@@ -3,12 +3,16 @@ import { getCurrentUser, requireUser } from '@/lib/auth';
 import { ok, handleError, readJson } from '@/lib/http';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { getEntitlements } from '@/lib/entitlements';
-import { buyItem, catalogFor, myInventory } from '@/lib/store-points';
+import { buyItem, catalogFor, myInventory, rewardBalanceOf } from '@/lib/store-points';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const buySchema = z.object({ code: z.string().trim().min(1).max(60) });
+const buySchema = z.object({
+  code: z.string().trim().min(1).max(60),
+  /** Pay from the non-convertible reward balance. Cosmetics only. */
+  fromReward: z.boolean().optional()
+});
 
 /** The points store: catalog priced for this member, plus their inventory. */
 export async function GET() {
@@ -24,6 +28,8 @@ export async function GET() {
       inventory,
       entitlements,
       balance: me?.pointsBalance ?? 0,
+      // Wheel prizes land here, never in the redeemable balance above.
+      rewardBalance: me ? await rewardBalanceOf(me.id) : 0,
       signedIn: Boolean(me)
     });
   } catch (e) {
@@ -37,7 +43,7 @@ export async function POST(req: Request) {
     const user = await requireUser();
     await checkRateLimit(`store-buy:${user.id}`, 20, 60 * 60);
     const body = buySchema.parse(await readJson(req));
-    const result = await buyItem(user.id, body.code);
+    const result = await buyItem(user.id, body.code, { fromReward: body.fromReward });
     return ok(
       {
         item: result.item,

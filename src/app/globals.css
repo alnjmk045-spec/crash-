@@ -1496,8 +1496,11 @@ html { scroll-padding-top: 5rem; }
 
 /* The fixed bottom bar sits 12px off the floor and is 57px tall, so the page
    has to reserve bar + inset + safe area or its last row hides underneath. */
-.fx-main { padding-bottom: calc(6rem + env(safe-area-inset-bottom) + var(--float-space, 0px)); }
-@media (min-width: 1024px) { .fx-main { padding-bottom: calc(3rem + var(--float-space, 0px)); } }
+/* The footer that follows every page already reserves the height of the bottom
+   bar, so the page body only needs a gap of its own. Both reserving it left a
+   band of nothing between the last card and the footer on every short screen. */
+.fx-main { padding-bottom: 1.25rem; }
+@media (min-width: 1024px) { .fx-main { padding-bottom: 2rem; } }
 
 /* The footer reserves the same space, so a floating prompt never lands on the
    last lines of the page when it is scrolled all the way down. */

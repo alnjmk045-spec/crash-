@@ -1,7 +1,7 @@
 import { prisma } from './db';
 import { ApiError } from './http';
 import { awardPoints } from './points';
-import { listTasksFor, utcDay } from './tasks';
+import { cairoDay, listTasksFor } from './tasks';
 
 /**
  * The daily challenge: finish N daily tasks today and collect one bonus.
@@ -38,7 +38,7 @@ export type DailyChallengeView = {
 
 export async function dailyChallenge(userId: string): Promise<DailyChallengeView> {
   const { required, reward } = await config();
-  const day = utcDay();
+  const day = cairoDay();
   const tasks = (await listTasksFor(userId)).filter((t) => t.kind === 'DAILY');
   const done = tasks.filter((t) => t.claimed).length;
   const claimed = Boolean(

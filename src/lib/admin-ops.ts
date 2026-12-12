@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/db';
 import { audit } from '@/lib/audit';
 import { notify } from '@/lib/notify';
+import { getSettings } from './settings';
 import { awardPoints, POINTS_RULES } from '@/lib/points';
 import { announceVideo } from '@/lib/autopilot';
 import { ApiError } from '@/lib/http';
@@ -87,14 +88,21 @@ export async function moderateVideo(
   });
 
   if (status === 'PUBLISHED' && before.status !== 'PUBLISHED') {
-    await awardPoints({
-      userId: video.authorId,
-      amount: POINTS_RULES.VIDEO_PUBLISHED,
-      reason: 'VIDEO_PUBLISHED',
-      refType: 'video',
-      refId: video.id,
-      idempotencyKey: `video-published:${video.id}`
-    }).catch(() => null);
+    // The amount is the owner's setting, not a constant: a moderator approval is
+    // pay for work, so it lands in the redeemable points balance like every
+    // other earning. 0 turns the payment off without touching this code.
+    const settings = await getSettings();
+    const approvedPoints = Math.max(0, Math.trunc(settings.videoApprovalPoints));
+    if (approvedPoints > 0) {
+      await awardPoints({
+        userId: video.authorId,
+        amount: approvedPoints,
+        reason: 'VIDEO_PUBLISHED',
+        refType: 'video',
+        refId: video.id,
+        idempotencyKey: `video-published:${video.id}`
+      }).catch(() => null);
+    }
     await announceVideo(video.id).catch(() => null);
   }
 

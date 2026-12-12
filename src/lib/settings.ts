@@ -38,6 +38,20 @@ export type PlatformSettings = {
   /** Smallest and largest top-up a member may file, in points. */
   topupMinPoints: number;
   topupMaxPoints: number;
+  /**
+   * The daily wheel. Off until the owner sets the prizes: the switch, the tiers
+   * and the streak milestones are his numbers, not the code's. A tier is
+   * {label, points, weight}; a milestone is {day, points}.
+   */
+  wheelEnabled: boolean;
+  wheelTiers: unknown;
+  streakBonuses: unknown;
+  /**
+   * Points paid to a creator when a moderator approves a video. 20 is the
+   * owner's number; 0 pays nothing. Pay for approved work, so it lands in the
+   * redeemable points balance, not the reward wallet.
+   */
+  videoApprovalPoints: number;
 };
 
 export const DEFAULT_SETTINGS: PlatformSettings = {
@@ -51,7 +65,9 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
   minPayoutCents: 5000,
   dailyWithdrawCapCents: 50000,
   revenueSharePercent: 55,
-  supportEmail: 'support@fortress.example',
+  // Empty, not a placeholder: a made-up address in a mailto link swallows the
+  // member's message. The contact page shows the ticket route until this is set.
+  supportEmail: '',
   vodafoneCashNumber: '',
   instapayHandle: '',
   bankDetails: '',
@@ -61,7 +77,13 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
   topupEnabled: false,
   topupEgpPer1000Points: 12,
   topupMinPoints: 1000,
-  topupMaxPoints: 100000
+  topupMaxPoints: 100000,
+  // No tiers, no bonuses, switched off: the wheel says the prizes are not set
+  // rather than paying a number nobody chose.
+  wheelEnabled: false,
+  wheelTiers: [],
+  streakBonuses: [],
+  videoApprovalPoints: 20
 };
 
 export async function getSettings(): Promise<PlatformSettings> {
