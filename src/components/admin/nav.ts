@@ -70,6 +70,7 @@ export const NAV_GROUPS: NavGroup[] = [
     // in here now: wallets, transactions, withdrawals, partners, providers.
     title: 'المال',
     items: [
+      { href: '/admin/money', label: 'كل المال', perm: 'settings.read', icon: ICON.coins },
       { href: '/admin/payouts', label: 'طلبات الصرف', perm: 'payouts.review', icon: ICON.bank },
       { href: '/admin/withdrawals', label: 'السحب (عرض)', perm: 'payouts.review', icon: ICON.bank },
       { href: '/admin/balance-requests', label: 'طلبات الرصيد', perm: 'balance.request', icon: ICON.coins },

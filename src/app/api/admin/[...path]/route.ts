@@ -167,6 +167,111 @@ export async function GET(req: Request, { params }: Ctx) {
         });
         return ok({ items });
       }
+      case 'money': {
+        // One queue for every money decision that needs a person, so the owner
+        // does not have to know which of eight screens is the real one. Each
+        // row says which desk owns it; nothing is decided here.
+        await requirePermission(actor, 'settings.read');
+        const [payouts, balanceRequests, topups, commissions, orders] = await Promise.all([
+          prisma.payout.findMany({
+            where: { status: { in: ['REQUESTED', 'APPROVED', 'PROCESSING'] }, ...MEMBER_PAYOUT_WHERE },
+            orderBy: { requestedAt: 'asc' },
+            take: 50,
+            include: { user: { select: { username: true } } }
+          }),
+          prisma.balanceRequest.findMany({
+            where: { status: 'PENDING' },
+            orderBy: { createdAt: 'asc' },
+            take: 50
+          }),
+          prisma.topUpRequest.findMany({
+            where: { status: 'PENDING' },
+            orderBy: { createdAt: 'asc' },
+            take: 50,
+            include: { user: { select: { username: true } } }
+          }),
+          prisma.commissionEntry.findMany({
+            where: { status: 'PENDING' },
+            orderBy: { createdAt: 'asc' },
+            take: 50,
+            include: { partner: { select: { code: true } } }
+          }),
+          prisma.storeOrder.findMany({
+            where: { status: 'REQUESTED' },
+            orderBy: { createdAt: 'asc' },
+            take: 50,
+            include: { user: { select: { username: true } } }
+          })
+        ]);
+        const queues = [
+          {
+            key: 'payouts',
+            label: 'طلبات صرف',
+            desk: '/admin/payouts',
+            count: payouts.length,
+            rows: payouts.map((r) => ({
+              id: r.id,
+              who: r.user?.username ?? '',
+              amount: `${(r.amountCents / 100).toLocaleString('en-US')} ${r.currency}`,
+              since: r.requestedAt,
+              note: r.status
+            }))
+          },
+          {
+            key: 'balance-requests',
+            label: 'طلبات رصيد',
+            desk: '/admin/balance-requests',
+            count: balanceRequests.length,
+            rows: balanceRequests.map((r) => ({
+              id: r.id,
+              who: r.targetUserId ?? '',
+              amount: String(r.amount),
+              since: r.createdAt,
+              note: r.kind ?? ''
+            }))
+          },
+          {
+            key: 'topups',
+            label: 'طلبات شحن',
+            desk: '/admin/topups',
+            count: topups.length,
+            rows: topups.map((r) => ({
+              id: r.id,
+              who: r.user?.username ?? '',
+              amount: `${(r.amountCents / 100).toLocaleString('en-US')} ${r.currency}`,
+              since: r.createdAt,
+              note: `${r.points.toLocaleString('en-US')} نقطة`
+            }))
+          },
+          {
+            key: 'commissions',
+            label: 'عمولات شركاء',
+            desk: '/admin/partners',
+            count: commissions.length,
+            rows: commissions.map((r) => ({
+              id: r.id,
+              who: r.partner?.code ?? '',
+              amount: `${r.amountPoints.toLocaleString('en-US')} نقطة`,
+              since: r.createdAt,
+              note: r.holdReason ? 'موقوفة للمراجعة' : `مستوى ${r.level}`
+            }))
+          },
+          {
+            key: 'orders',
+            label: 'طلبات متجر',
+            desk: '/admin/orders',
+            count: orders.length,
+            rows: orders.map((r) => ({
+              id: r.id,
+              who: r.user?.username ?? '',
+              amount: `${(r.priceCents / 100).toLocaleString('en-US')} ج.م`,
+              since: r.createdAt,
+              note: r.status
+            }))
+          }
+        ];
+        return ok({ queues, total: queues.reduce((n, q) => n + q.count, 0) });
+      }
       case 'payouts': {
         await requirePermission(actor, 'payouts.review');
         // The queue is only member requests. A record that no member filed stays
