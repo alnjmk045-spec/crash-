@@ -16,10 +16,14 @@ android {
         applicationId "com.fortress.app"
         minSdk 23
         targetSdk 36
-        // Play requires a versionCode that has never been uploaded. The
-        // sideloaded APK is at 4 (3.3.0); the Play build starts at 100.
-        versionCode 100
-        versionName "4.0.0"
+        // Two channels, one application id, one counter (see
+        // docs/RELEASE_POLICY.md). The default is the store build, which is
+        // what Google Play already holds. The sideloaded APK is built with
+        // -PfortressVersionCode=101 -PfortressVariant=web, and its number must
+        // always be at or above the store build's so an upgrade from the
+        // restricted build to the full one is allowed and never blocked.
+        versionCode (project.findProperty("fortressVersionCode") ?: "100").toInteger()
+        versionName project.findProperty("fortressVersionName") ?: "4.0.0"
         resValue "string", "admob_app_id", "ca-app-pub-5883534617644283~1318334877"
         resValue "string", "rewarded_ad_unit", "ca-app-pub-5883534617644283/9705246300"
         // Firebase (native push). Values come from google-services.json; pass them with
@@ -31,7 +35,7 @@ android {
         resValue "string", "fortress_url", "https://kemo-vip-predictor.vercel.app"
         // Read by MainActivity: this build identifies itself to the site as the
         // Play variant, so the server can refuse the money and gambling routes.
-        resValue "string", "fortress_variant", "play"
+        resValue "string", "fortress_variant", project.findProperty("fortressVariant") ?: "play"
     }
 
     // Signing is opt-in: point FORTRESS_KEYSTORE (or -PfortressKeystore=...) at a

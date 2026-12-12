@@ -29,6 +29,17 @@ describe('daily nudge', () => {
     expect(route).toMatch(/if \(!authorized\(req\)\) return fail\(401/);
   });
 
+  it('writes down what the push run delivered, not just that it ran', () => {
+    // The counts used to exist only in the cron response, so the next day there
+    // was no record of whether a push reached a device.
+    expect(nudge).toContain('result.pushFailed += pushed.failed');
+    expect(nudge).toContain("await bump('push_sent', result.pushSent)");
+    expect(nudge).toContain("await bump('push_failed', result.pushFailed)");
+    const metrics = src('lib/metrics.ts');
+    expect(metrics).toContain("'push_sent'");
+    expect(metrics).toContain("'push_failed'");
+  });
+
   it('can be switched off from settings', () => {
     expect(src('app/api/account/daily-reminder/route.ts')).toContain('dailyReminder');
     expect(src('components/DailyReminderCard.tsx')).toContain('/api/account/daily-reminder');
@@ -60,7 +71,9 @@ describe('funnel counters are anonymous', () => {
       'daily_claim',
       'daily_return',
       'nudge_run',
-      'shift_sweep_run'
+      'shift_sweep_run',
+      'push_sent',
+      'push_failed'
     ]);
     expect(src('app/page.tsx')).toContain("bump('landing_view')");
     expect(src('app/api/auth/register/route.ts')).toContain("bump('signup_done')");

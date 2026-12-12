@@ -17,6 +17,12 @@ type SearchUser = {
 function SearchInner() {
   const params = useSearchParams();
   const q = params.get('q') || '';
+  // One language per screen: the shell follows the cookie, so the result cards do too.
+  const [lang, setLang] = useState<'ar' | 'en'>('ar');
+  useEffect(() => {
+    const m = document.cookie.match(/fortress_lang=(ar|en)/);
+    if (m) setLang(m[1] as 'ar' | 'en');
+  }, []);
   const [users, setUsers] = useState<SearchUser[]>([]);
   const [videos, setVideos] = useState<FeedVideo[]>([]);
   const [loading, setLoading] = useState(false);
@@ -76,7 +82,7 @@ function SearchInner() {
               <p className="muted text-sm">لا توجد فيديوهات مطابقة.</p>
             ) : (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                {videos.map((v) => <VideoCard key={v.id} video={v} lang="ar" />)}
+                {videos.map((v) => <VideoCard key={v.id} video={v} lang={lang} />)}
               </div>
             )}
           </section>

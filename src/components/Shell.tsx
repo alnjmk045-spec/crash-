@@ -58,11 +58,16 @@ const QUICK: NavItem[] = [
   { href: '/settings', key: 'settings', icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7.5 7.5 0 0 0-2-1.2L14.6 3h-4l-.4 2.4a7.5 7.5 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5a7.4 7.4 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-1a7.5 7.5 0 0 0 2 1.2l.4 2.4h4l.4-2.4a7.5 7.5 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2Z' }
 ];
 
-/** Mobile bottom bar — exactly the six destinations from the spec. */
+/**
+ * Mobile bottom bar: five destinations, and every one of them is a door a
+ * member actually walks through. Rewards folds into Earn, and the Play hub and
+ * the Wallet were previously reachable only by typing the URL.
+ */
 const MOBILE: NavItem[] = [
   { href: '/', key: 'home', icon: 'M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9Z' },
   { href: '/earn', key: 'earn', icon: 'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6' },
-  { href: '/rewards', key: 'rewards', icon: 'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9L12 3Z' },
+  { href: '/play', key: 'play', icon: 'M7 12h4m-2-2v4m6-1h.01M17 9h.01M6 5h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3Z' },
+  { href: '/wallet', key: 'wallet', icon: 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm0 3h18M16 14h2' },
   { href: '/account', key: 'account', icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0' }
 ];
 
@@ -589,6 +594,10 @@ function SiteShell({
       {!pathname.startsWith('/shorts') && <Assistant />}
 
       {/* ── Mobile bottom bar ───────────────────────────────────────────── */}
+      {/* The bar floats over the page, so the last strip of content passes
+          under it while scrolling. A scrim makes that read as a fade rather
+          than as content sliced off at the bar's edge. */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-36 bg-gradient-to-t from-ink-950 from-45% via-ink-950/80 to-transparent lg:hidden" />
       <nav className="fixed inset-x-3 bottom-3 z-40 lg:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
         <div className="v4-mobilebar mx-auto flex max-w-lg items-stretch px-1">
           {mobile.map((n) => {
@@ -916,6 +925,7 @@ const labels = {
     wallet: 'المحفظة',
     rewards: 'المكافآت',
     earn: 'اكسب',
+    play: 'العب',
     store: 'المتجر',
     offers: 'العروض',
     offerwall: 'عروض إضافية',
@@ -975,6 +985,7 @@ const labels = {
     wallet: 'Wallet',
     rewards: 'Rewards',
     earn: 'Earn',
+    play: 'Play',
     store: 'Store',
     offers: 'Offers',
     offerwall: 'Offer wall',

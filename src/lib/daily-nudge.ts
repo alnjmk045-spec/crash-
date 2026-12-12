@@ -2,7 +2,7 @@ import { prisma } from './db';
 import { pushToUser } from './push';
 import { sendTelegramMessage, appUrl } from './telegram';
 import { cairoMidnightUtc } from './shift';
-import { cairoDayKey } from './metrics';
+import { bump, cairoDayKey } from './metrics';
 
 /**
  * One evening nudge for members who have not been back today.
@@ -13,14 +13,14 @@ import { cairoDayKey } from './metrics';
  * an account created today. Web push and the Telegram bot are tried together;
  * a member with neither is skipped.
  */
-export type NudgeResult = { candidates: number; nudged: number; skipped: number; pushSent: number; telegramSent: number };
+export type NudgeResult = { candidates: number; nudged: number; skipped: number; pushSent: number; pushFailed: number; telegramSent: number };
 
 export async function runDailyNudge(opts: { limit?: number; now?: Date } = {}): Promise<NudgeResult> {
   const now = opts.now ?? new Date();
   const day = cairoDayKey(now);
   const midnight = cairoMidnightUtc(now);
   const limit = Math.min(opts.limit ?? 300, 500);
-  const result: NudgeResult = { candidates: 0, nudged: 0, skipped: 0, pushSent: 0, telegramSent: 0 };
+  const result: NudgeResult = { candidates: 0, nudged: 0, skipped: 0, pushSent: 0, pushFailed: 0, telegramSent: 0 };
 
   const users = await prisma.user.findMany({
     where: {
@@ -83,8 +83,16 @@ export async function runDailyNudge(opts: { limit?: number; now?: Date } = {}): 
       tag: `daily-${day}`
     }).catch(() => ({ sent: 0, failed: 0 }));
     result.pushSent += pushed.sent;
+    result.pushFailed += pushed.failed;
     result.nudged += 1;
   }
+
+  // Write the delivery outcome down. The counts used to live only in this
+  // run's return value, so the next day nobody could say whether a push ever
+  // reached a device. `nudge_run` proves the job fired; these two say what it
+  // managed to deliver.
+  if (result.pushSent > 0) await bump('push_sent', result.pushSent);
+  if (result.pushFailed > 0) await bump('push_failed', result.pushFailed);
 
   return result;
 }

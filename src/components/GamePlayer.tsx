@@ -104,7 +104,7 @@ export function GamePlayer({ game }: { game: PlayableGame }) {
         <button onClick={start} disabled={busy} className="btn-gold mt-5 w-full">
           {busy ? 'جارٍ البدء…' : 'ابدأ اللعبة'}
         </button>
-        <p className="mt-3 text-[10px] text-white/30">يجب تسجيل الدخول. النتائج تُحقق على الخادم.</p>
+        <p className="mt-3 text-[10px] text-white/30">النتائج بتتحقق على الخادم، والنقاط بتتحول للمحفظة بعد التحقق.</p>
       </div>
     );
   }

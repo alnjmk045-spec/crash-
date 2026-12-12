@@ -15,9 +15,12 @@ describe('navigation groups', () => {
   it('keeps the mobile bar to real destinations only', () => {
     const mobile = block('MOBILE');
     const hrefs = [...mobile.matchAll(/href: '([^']+)'/g)].map((m) => m[1]);
-    // /store left the bar: it is reachable but empty for a new visitor, and a
-    // bar slot is too expensive for a page with nothing on it.
-    expect(hrefs).toEqual(['/', '/earn', '/rewards', '/account']);
+    // Five doors, and every one of them goes somewhere a member uses. /store
+    // stays out: it is reachable but empty for a new visitor, and a bar slot is
+    // too expensive for a page with nothing on it. Rewards now lives inside
+    // Earn, and the Play hub and the Wallet, which had no navigation at all,
+    // take the two slots that frees.
+    expect(hrefs).toEqual(['/', '/earn', '/play', '/wallet', '/account']);
   });
 
   it('has an earn hub and no duplicate quick-rail entries', () => {

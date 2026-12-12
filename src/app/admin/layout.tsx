@@ -57,8 +57,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     if (!isStaff) return;
     let alive = true;
     const pull = () =>
-      api<{ unread: number }>('/api/admin/alerts')
-        .then((r) => alive && setAlertCount(r.unread))
+      api<{ unread: number; queueTotal?: number }>('/api/admin/alerts')
+        // The badge is work waiting for a human, not unread messages: 36 unread
+        // alerts above a screen of empty queues reads as a lie.
+        .then((r) => alive && setAlertCount(r.queueTotal ?? 0))
         .catch(() => null);
     pull();
     // Poll so a new withdrawal request surfaces without a manual refresh.

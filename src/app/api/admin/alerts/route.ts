@@ -42,11 +42,12 @@ export async function GET() {
       prisma.video.count({ where: { status: 'DRAFT' } })
     ]);
 
-    return ok({
-      alerts,
-      unread,
-      queues: { ...(canPayouts ? { payouts } : {}), tickets, reports, verifications, campaigns, drafts }
-    });
+    const queues = { ...(canPayouts ? { payouts } : {}), tickets, reports, verifications, campaigns, drafts };
+    // Two different numbers, and they used to be confused for each other: the
+    // unread count is an inbox, the queues are work. The badge on the sidebar
+    // shows the work, because that is the thing that needs a person.
+    const queueTotal = Object.values(queues).reduce((sum: number, n) => sum + (typeof n === 'number' ? n : 0), 0);
+    return ok({ alerts, unread, queues, queueTotal });
   } catch (e) {
     return handleError(e);
   }

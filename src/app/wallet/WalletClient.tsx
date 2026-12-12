@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { api, money, ago, ApiClientError } from '@/lib/client';
 import { cn } from '@/lib/utils';
 import { RewardedAdCard } from '@/components/RewardedAdCard';
+import TopUpPanel from '@/components/TopUpPanel';
 import { AdsterraSmartlink } from '@/components/Adsterra';
 import { useIsPlayBuild } from '@/components/AppVariantProvider';
 import { PLAY_POINTS_NOTE_AR, PLAY_POINTS_NOTE_EN } from '@/lib/app-variant';
@@ -72,7 +73,9 @@ export default function WalletClient({ lang }: { lang: 'ar' | 'en' }) {
   const fmtMoney = (cents: number, currency = 'EGP') => money(cents, currency, ar ? 'ar-EG-u-nu-latn' : 'en-US');
   const [points, setPoints] = useState<Points | null>(null);
   const [earnings, setEarnings] = useState<Earnings | null>(null);
-  const [tab, setTab] = useState<'points' | 'earnings'>('points');
+  // Top-up lives here now: the wallet is the one screen with every way in and
+  // out of the balance, and the Play build never sees this tab at all.
+  const [tab, setTab] = useState<'points' | 'earnings' | 'topup'>('points');
   // Google Play build: points stay visible, the conversion and payout routes
   // do not exist (blocked server-side in middleware), so their UI goes too.
   const play = useIsPlayBuild();
@@ -163,6 +166,9 @@ export default function WalletClient({ lang }: { lang: 'ar' | 'en' }) {
     <div className="space-y-6">
       <PageHero kicker="FORTRESS WALLET" icon="◈" title={L('المحفظة','Wallet')} sub={L('نقاطك وأرباحك وكل حركة في مكان واحد.','Your points, earnings and every movement in one place.')} compact />
 
+      {/* One tab is not a choice: in the Play build the strip is not rendered at
+          all, so the screen does not show a track with an empty slot in it. */}
+      {!play && (
       <div className="flex gap-1 rounded-xl border border-white/10 bg-ink-900/60 p-1">
         <button onClick={() => setTab('points')} className={cn('tab flex-1', tab === 'points' && 'tab-active')}>
           {L('النقاط','Points')}
@@ -172,7 +178,13 @@ export default function WalletClient({ lang }: { lang: 'ar' | 'en' }) {
             {L('الأرباح','Earnings')}
           </button>
         )}
+        {!play && (
+          <button onClick={() => setTab('topup')} className={cn('tab flex-1', tab === 'topup' && 'tab-active')}>
+            {L('شحن','Top up')}
+          </button>
+        )}
       </div>
+      )}
 
       {tab === 'points' ? (
         <>
@@ -219,7 +231,7 @@ export default function WalletClient({ lang }: { lang: 'ar' | 'en' }) {
           <a href="/tasks" className="btn-ghost w-full">🎯 {L('المهام اليومية والمكافآت','Daily tasks and rewards')}</a>
 
           {!play && (
-            <a href="/topup" className="btn-ghost w-full">💳 {L('اشحن رصيدك بفلوس','Top up with money')}</a>
+            <button onClick={() => setTab('topup')} className="btn-ghost w-full">💳 {L('اشحن رصيدك بفلوس','Top up with money')}</button>
           )}
 
           <RewardedAdCard onCredited={load} />
@@ -290,6 +302,8 @@ export default function WalletClient({ lang }: { lang: 'ar' | 'en' }) {
             </div>
           </section>
         </>
+      ) : tab === 'topup' ? (
+        <TopUpPanel />
       ) : (
         <>
           {!earnings ? (

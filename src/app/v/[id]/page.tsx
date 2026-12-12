@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { cookies } from 'next/headers';
 import type { Metadata } from 'next';
 import { prisma } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
@@ -66,6 +67,8 @@ export default async function WatchPage({ params }: Params) {
   if (!found) notFound();
 
   const { video, viewer } = found;
+  // One language per screen: the same cookie the shell reads decides this page.
+  const lang: 'ar' | 'en' = cookies().get('fortress_lang')?.value === 'en' ? 'en' : 'ar';
   const [decorated] = await decorateForViewer([video], viewer?.id);
   const watch = decorated as unknown as WatchVideo;
 
@@ -168,7 +171,7 @@ export default async function WatchPage({ params }: Params) {
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {relatedVideos.slice(0, 8).map((v) => (
-              <VideoCard key={v.id} video={v} lang="ar" />
+              <VideoCard key={v.id} video={v} lang={lang} />
             ))}
           </div>
         </section>

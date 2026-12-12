@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
 import { achievementCatalog } from '@/lib/achievement-center';
+import { EMPTY_ROUTES_HIDDEN } from '@/lib/feature-flags';
 import { PageHero } from '@/components/PageHero';
 import { Empty } from '@/components/community/Empty';
 import type { Lang } from '@/lib/i18n';
@@ -73,13 +74,16 @@ export default async function AchievementsPage() {
         </ul>
       )}
 
-      <p className="muted text-[11px]">
-        {lang === 'ar' ? 'شوف نشاطك كامل من ' : 'See the full history in '}
-        <Link href="/activity" className="text-gold-300">
-          {lang === 'ar' ? 'نشاطي' : 'My Activity'}
-        </Link>
-        .
-      </p>
+      {/* /activity is hidden until it has content, so no link points at it. */}
+      {!EMPTY_ROUTES_HIDDEN && (
+        <p className="muted text-[11px]">
+          {lang === 'ar' ? 'شوف نشاطك كامل من ' : 'See the full history in '}
+          <Link href="/activity" className="text-gold-300">
+            {lang === 'ar' ? 'نشاطي' : 'My Activity'}
+          </Link>
+          .
+        </p>
+      )}
     </div>
   );
 }
