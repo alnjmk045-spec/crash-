@@ -8,7 +8,7 @@ import { ConfirmButton } from '@/components/ConfirmButton';
 const SUPPORT_CATEGORY_AR: Record<string, string> = {
   account: 'الحساب',
   commissions: 'العمولات',
-  payout: 'الدفع',
+  payout: 'استلام العمولة',
   technical: 'تقني',
   other: 'أخرى'
 };

@@ -157,26 +157,6 @@ export async function partnerForUser(userId: string) {
  * so a partner link and an invite link are the same link and the existing
  * referral engine does the attribution.
  */
-export async function applyAsPartner(userId: string, input: { note?: string; parentCode?: string }) {
-  const existing = await prisma.partner.findUnique({ where: { userId } });
-  if (existing) return existing;
-
-  const code = await ensureReferralCode(userId);
-
-  let parentId: string | null = null;
-  if (input.parentCode) {
-    const parent = await prisma.partner.findUnique({
-      where: { code: input.parentCode.trim().toUpperCase() },
-      select: { id: true, userId: true, status: true }
-    });
-    if (parent && parent.userId !== userId) parentId = parent.id;
-  }
-
-  return prisma.partner.create({
-    data: { userId, code, parentId, note: input.note?.slice(0, 300) ?? null }
-  });
-}
-
 export async function approvePartner(partnerId: string, level: PartnerLevel) {
   const partner = await prisma.partner.findUnique({ where: { id: partnerId } });
   if (!partner) throw new ApiError(404, 'الشريك مش موجود.', 'PARTNER_NOT_FOUND');

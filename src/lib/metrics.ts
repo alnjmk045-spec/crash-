@@ -19,7 +19,10 @@ export const METRICS = [
   // of a push was the response body of the cron call, which nobody keeps, so
   // "did the devices get it" had no answer the next day.
   'push_sent',
-  'push_failed'
+  'push_failed',
+  // The commission accrual job. Without it a scheduler that silently stopped
+  // calling the route looks exactly like a program with no partners.
+  'commission_run'
 ] as const;
 export type MetricName = (typeof METRICS)[number];
 

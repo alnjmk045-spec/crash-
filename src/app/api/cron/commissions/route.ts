@@ -1,5 +1,7 @@
 import { ok, fail, handleError } from '@/lib/http';
 import { accrueCommissions } from '@/lib/partners';
+import { bump } from '@/lib/metrics';
+import { prisma } from '@/lib/db';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -24,7 +26,18 @@ export async function GET(req: Request) {
   try {
     if (!authorized(req)) return fail(401, 'غير مصرّح', 'UNAUTHORIZED');
     const result = await accrueCommissions({ hours: 48 });
-    return ok(result);
+    // Leave a mark. A scheduler that stops calling this route used to look
+    // exactly like a program nobody joined: no commissions, no error, nothing.
+    const ranAt = new Date().toISOString();
+    await bump('commission_run');
+    const previous = await prisma.setting.findUnique({ where: { key: 'commissions.lastRunAt' } });
+    await prisma.setting.upsert({
+      where: { key: 'commissions.lastRunAt' },
+      create: { key: 'commissions.lastRunAt', value: ranAt },
+      update: { value: ranAt }
+    });
+    const previousRunAt = typeof previous?.value === 'string' ? previous.value : null;
+    return ok({ ...result, ranAt, previousRunAt });
   } catch (e) {
     return handleError(e);
   }
