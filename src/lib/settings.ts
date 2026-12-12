@@ -65,7 +65,9 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
   minPayoutCents: 5000,
   dailyWithdrawCapCents: 50000,
   revenueSharePercent: 55,
-  supportEmail: 'support@fortress.example',
+  // Empty, not a placeholder: a made-up address in a mailto link swallows the
+  // member's message. The contact page shows the ticket route until this is set.
+  supportEmail: '',
   vodafoneCashNumber: '',
   instapayHandle: '',
   bankDetails: '',

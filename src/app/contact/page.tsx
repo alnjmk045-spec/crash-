@@ -12,7 +12,9 @@ export const dynamic = 'force-dynamic';
 
 export default async function ContactPage() {
   const settings = await getSettings().catch(() => null);
-  const email = settings?.supportEmail || 'support@fortress.example';
+  // No invented address. A placeholder in a mailto link loses the member's mail
+  // silently, so an empty setting shows the ticket route instead.
+  const email = (settings?.supportEmail ?? '').trim();
 
   return (
     <div className="container-fx py-10">
@@ -25,18 +27,28 @@ export default async function ContactPage() {
         </p>
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
-          <div className="panel-gold p-5">
-            <h2 className="text-base font-bold text-white">البريد الإلكتروني</h2>
-            <p className="mt-2 text-sm leading-7 text-white/60">
-              للاستفسارات العامة والخصوصية وحقوق البيانات:
-            </p>
-            <a
-              className="mt-2 inline-block break-all text-sm font-semibold text-gold-300 underline decoration-gold-500/40"
-              href={`mailto:${email}`}
-            >
-              {email}
-            </a>
-          </div>
+          {email ? (
+            <div className="panel-gold p-5">
+              <h2 className="text-base font-bold text-white">البريد الإلكتروني</h2>
+              <p className="mt-2 text-sm leading-7 text-white/60">
+                للاستفسارات العامة والخصوصية وحقوق البيانات:
+              </p>
+              <a
+                className="mt-2 inline-block break-all text-sm font-semibold text-gold-300 underline decoration-gold-500/40"
+                href={`mailto:${email}`}
+              >
+                {email}
+              </a>
+            </div>
+          ) : (
+            <div className="panel-gold p-5">
+              <h2 className="text-base font-bold text-white">البريد الإلكتروني</h2>
+              <p className="mt-2 text-sm leading-7 text-white/60">
+                بريد الدعم بيتحدد من إعدادات المنصة. لحد ما يتحدد، افتح تذكرة من داخل المنصة ووصلنا
+                رسالتك.
+              </p>
+            </div>
+          )}
 
           <div className="panel p-5">
             <h2 className="text-base font-bold text-white">تذكرة دعم فني</h2>
