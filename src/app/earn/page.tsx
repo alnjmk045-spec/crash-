@@ -50,7 +50,7 @@ export default async function EarnPage() {
     settings.wheelEnabled && parseTiers(settings.wheelTiers).length > 0 && resolveVariant(h) !== 'play';
 
   return (
-    <div className="mx-auto max-w-3xl space-y-7 py-6">
+    <div className="mx-auto max-w-3xl space-y-7 py-6 pb-32">
       <header>
         <p className="eyebrow">اكسب</p>
         <h1 className="display-lg mt-2 !text-2xl">اكسب نقاط ومكافآت</h1>
@@ -66,7 +66,7 @@ export default async function EarnPage() {
           <span className="min-w-0">
             <span className="block text-sm font-bold text-white">عجلة اليوم</span>
             <span className="mt-0.5 block text-[11px] leading-relaxed text-white/50">
-              لفة واحدة كل يوم بتوقيت القاهرة. الجايزة رصيد مكافآت بتصرفه على كوزمتكس المتجر.
+              الجوايز بتتضاف لرصيد المكافآت، وتتصرف في المتجر، مش فلوس.
             </span>
           </span>
           <span className="ms-auto shrink-0 text-white/30">←</span>

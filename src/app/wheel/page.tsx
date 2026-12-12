@@ -127,12 +127,12 @@ export default function WheelPage() {
   const noPrizes = state.enabled && !state.ready;
 
   return (
-    <main className="container-fx mx-auto max-w-md space-y-4 py-6 pb-28">
+    <main className="container-fx mx-auto max-w-md space-y-4 py-6 pb-24">
       <header className="text-center">
         <p className="eyebrow">كل يوم</p>
         <h1 className="display-lg mt-1 !text-2xl">عجلة اليوم</h1>
         <p className="lede mt-2 text-sm">
-          لفة واحدة كل يوم بتوقيت القاهرة. الجايزة بتروح لرصيد مكافآت للكوزمتكس، مش فلوس.
+          لفة واحدة كل يوم بتوقيت القاهرة. الجوايز بتتضاف لرصيد المكافآت، وتتصرف في المتجر، مش فلوس.
         </p>
       </header>
 
@@ -150,11 +150,11 @@ export default function WheelPage() {
           {result ? (
             <div className="panel border-gold-500/30 p-3 text-center">
               <p className="text-[11px] text-white/50">كسبت النهارده</p>
-              <p className="mt-0.5 font-display text-xl font-black gold-text" dir="ltr">
-                {result.points + result.bonusPoints} <span className="text-[11px] font-bold">نقطة مكافآت</span>
+              <p className="mt-0.5 font-display text-xl font-black gold-text">
+                {result.points + result.bonusPoints} نقاط مكافآت
               </p>
               <p className="mt-1 text-[10px] text-white/45">
-                السلسلة بقت {result.streak} يوم · رصيد المكافآت {result.rewardBalanceAfter ?? 0}
+                أيامك المتتالية: {result.streak} · رصيد المكافآت: {result.rewardBalanceAfter ?? 0}
               </p>
               <Link href="/store" className="btn btn-gold mt-2 inline-flex h-9 items-center px-3 text-[11px]">
                 اصرفهم في المتجر
@@ -163,8 +163,8 @@ export default function WheelPage() {
           ) : state.spunToday ? (
             <div className="panel p-3 text-center">
               <p className="text-[11px] text-white/50">لفة النهارده خلصت</p>
-              <p className="mt-0.5 font-display text-lg font-black gold-text" dir="ltr">
-                {state.spunToday.points + state.spunToday.bonusPoints} نقطة مكافآت
+              <p className="mt-0.5 font-display text-lg font-black gold-text">
+                {state.spunToday.points + state.spunToday.bonusPoints} نقاط مكافآت
               </p>
               <p className="mt-1 text-[10px] text-white/45">اللفة الجديدة بعد {clock}</p>
             </div>
@@ -182,7 +182,7 @@ export default function WheelPage() {
                   <span
                     key={`${t.label}-${i}`}
                     className="absolute start-1/2 top-1/2 origin-top-left"
-                    style={{ transform: `rotate(${angle - 90}deg) translate(66px, -50%)` }}
+                    style={{ transform: `rotate(${angle - 90}deg) translate(80px, -50%)` }}
                   >
                     {/* Counter-rotated so the number reads level while the wheel rests. */}
                     <span className="block text-[11px] font-black text-ink-900" style={{ transform: `rotate(${90 - angle}deg)` }} dir="ltr">
@@ -192,8 +192,8 @@ export default function WheelPage() {
                 );
               })}
             </div>
-            <div className="relative z-10 grid h-20 w-20 place-items-center rounded-full border border-gold-500/40 bg-ink-900 text-center">
-              <span className="text-[9px] text-white/40">سلسلة</span>
+            <div className="relative z-10 grid h-24 w-24 place-items-center rounded-full border border-gold-500/40 bg-ink-900 text-center">
+              <span className="text-[9px] leading-tight text-white/40">أيام متتالية</span>
               <span className="font-display text-lg font-black leading-none gold-text" dir="ltr">{state.streak}</span>
               <span className="text-[8px] text-white/30">يوم</span>
             </div>
@@ -208,15 +208,15 @@ export default function WheelPage() {
 
           <div className="panel p-4">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-white/55">سلسلة أيامك</span>
+              <span className="text-white/55">أيامك المتتالية</span>
               <span className="font-bold text-gold-200" dir="ltr">
                 {state.streak}
               </span>
             </div>
             <p className="mt-2 text-[11px] leading-relaxed text-white/45">
               {state.nextBonus > 0
-                ? `لفة النهارده بتوصل السلسلة لـ ${state.nextStreak} يوم، ومعاها ${state.nextBonus} نقطة بونص.`
-                : `السلسلة بتزيد كل يوم تلف فيه. لو فوّت يوم، بترجع من الأول.`}
+                ? `لفة النهارده بتوصل أيامك المتتالية لـ ${state.nextStreak}، ومعاها ${state.nextBonus} نقطة بونص.`
+                : `أيامك المتتالية بتزيد كل يوم تلف فيه. لو فوّت يوم، بترجع من الأول.`}
             </p>
             {state.streakBonuses.length > 0 && (
               <ul className="mt-3 flex flex-wrap gap-1.5">
