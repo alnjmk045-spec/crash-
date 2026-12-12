@@ -227,7 +227,7 @@ export async function buyItem(
   // The reward balance pays for cosmetics and nothing else: no VIP pass, no
   // anything that changes what a member earns.
   if (opts.fromReward && !rewardMayBuy(item.kind)) {
-    throw new ApiError(403, 'رصيد المكافآت بيتصرف على الكوزمتكس بس.', 'REWARD_NOT_ALLOWED');
+    throw new ApiError(403, 'رصيد المكافآت بيتصرف في المتجر بس.', 'REWARD_NOT_ALLOWED');
   }
 
   const [entitlements, user, owned, rewardAccount] = await Promise.all([
