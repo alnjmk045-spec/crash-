@@ -9,6 +9,7 @@ import { decorateForViewer, videoInclude, PUBLIC_AUTHOR } from '@/lib/videos';
 import { Avatar } from '@/components/Avatar';
 import { FollowButton } from '@/components/FollowButton';
 import { UserBadges } from '@/components/UserBadges';
+import { titleByCode } from '@/lib/titles';
 import { VideoCard, type FeedVideo } from '@/components/VideoCard';
 import { fmt } from '@/lib/utils';
 import { vipProgress } from '@/lib/levels';
@@ -80,6 +81,9 @@ export default async function ProfilePage({ params }: { params: { username: stri
 
   const decorated = (await decorateForViewer(videos, me?.id)) as unknown as FeedVideo[];
   const displayName = user.profile?.displayName || user.username;
+  // A title bought in the store shows next to the name. A code that no longer
+  // exists renders nothing rather than an empty chip.
+  const equippedTitle = titleByCode(user.equippedTitle);
   const vip = vipProgress(user.pointsBalance);
 
   return (
@@ -99,6 +103,14 @@ export default async function ProfilePage({ params }: { params: { username: stri
               <div className="pb-1">
                 <h1 className="flex flex-wrap items-center gap-1.5 font-display text-xl font-bold text-white sm:text-2xl">
                   {displayName}
+                  {equippedTitle && (
+                    <span
+                      className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${equippedTitle.chip}`}
+                      title={lang === 'ar' ? equippedTitle.nameAr : equippedTitle.nameEn}
+                    >
+                      {lang === 'ar' ? equippedTitle.nameAr : equippedTitle.nameEn}
+                    </span>
+                  )}
                   <UserBadges user={user} size={20} />
                   {vip.level > 0 && (
                     <span

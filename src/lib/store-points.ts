@@ -2,6 +2,7 @@ import { Prisma, type MembershipTier, type StoreItem, type StoreItemKind } from 
 import { prisma } from './db';
 import { ApiError } from './http';
 import { frameByCode } from './frames';
+import { titleByCode } from './titles';
 import { discountPoints, getEntitlements, meetsTier, memberPrice, TIER_RANK, type Entitlements } from './entitlements';
 
 /**
@@ -361,6 +362,13 @@ export async function equipItem(userId: string, code: string) {
       update: { avatarUrl: url }
     });
     return { kind: 'AVATAR' as const, value: url, hadProfile: Boolean(current) };
+  }
+
+  if (item.kind === 'TITLE') {
+    const title = titleByCode(item.code);
+    if (!title) throw new ApiError(400, 'اللقب مش متاح للتجهيز.', 'NOT_EQUIPPABLE');
+    await prisma.user.update({ where: { id: userId }, data: { equippedTitle: title.code } });
+    return { kind: 'TITLE' as const, value: title.code };
   }
 
   throw new ApiError(400, 'النوع ده مش بيتجهّز — الباس بيتفعّل لوحده.', 'NOT_EQUIPPABLE');

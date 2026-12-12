@@ -343,6 +343,8 @@ model User {
 
   // Equipped avatar frame code (see src/lib/frames.ts). Null = no frame.
   equippedFrame String?
+  /// Profile title bought in the points store. See src/lib/titles.ts.
+  equippedTitle String?
 
   // Daily return reminder (one evening nudge at most). Users can switch it off in settings.
   dailyReminder Boolean @default(true)
