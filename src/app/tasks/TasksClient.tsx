@@ -18,6 +18,7 @@ type TaskView = {
   completed: boolean;
   claimed: boolean;
   endsAt: string | null;
+  sponsor: { name: string; url: string | null; logoUrl: string | null } | null;
 };
 
 const SECTIONS: { kind: TaskView['kind']; title: string; hint: string }[] = [
@@ -95,6 +96,35 @@ export default function TasksClient() {
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-bold text-white">{t.titleAr}</p>
                         {t.descriptionAr && <p className="text-[11px] text-white/45">{t.descriptionAr}</p>}
+                        {t.sponsor && (
+                          <p className="mt-1 flex items-center gap-1.5 text-[11px] text-white/40">
+                            {t.sponsor.logoUrl && (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img
+                                src={t.sponsor.logoUrl}
+                                alt=""
+                                width={14}
+                                height={14}
+                                loading="lazy"
+                                referrerPolicy="no-referrer"
+                                className="h-3.5 w-3.5 shrink-0 rounded object-cover"
+                              />
+                            )}
+                            <span className="shrink-0">بالتعاون مع</span>
+                            {t.sponsor.url ? (
+                              <a
+                                href={t.sponsor.url}
+                                target="_blank"
+                                rel="sponsored nofollow noopener noreferrer"
+                                className="min-w-0 truncate font-semibold text-gold-300/80 underline decoration-dotted underline-offset-2"
+                              >
+                                {t.sponsor.name}
+                              </a>
+                            ) : (
+                              <span className="min-w-0 truncate font-semibold text-white/60">{t.sponsor.name}</span>
+                            )}
+                          </p>
+                        )}
                       </div>
                       <span className="shrink-0 text-sm font-bold text-gold-300">+{t.rewardPoints} ★</span>
                     </div>

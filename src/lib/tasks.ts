@@ -2,6 +2,7 @@ import type { Task, TaskMetric } from '@prisma/client';
 import { prisma } from './db';
 import { ApiError } from './http';
 import { awardPoints } from './points';
+import { sponsorBadge } from './task-sponsor';
 
 /**
  * Tasks & missions (points only).
@@ -146,7 +147,8 @@ export async function listTasksFor(userId: string): Promise<TaskView[]> {
         progress,
         completed: raw >= t.target,
         claimed: claimed.has(`${t.id}:${periodKeyFor(t, now)}`),
-        endsAt: t.endsAt
+        endsAt: t.endsAt,
+        sponsor: sponsorBadge(t)
       };
     })
   );
