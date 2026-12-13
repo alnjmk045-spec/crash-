@@ -5,6 +5,8 @@ behind an environment flag, the document names the flag.
 
 ## Platform
 
+- [`FORTRESS_V4_REFACTOR_AUDIT.md`](FORTRESS_V4_REFACTOR_AUDIT.md) — current architecture inventory, refactor phases, protected areas, and verification rules.
+
 | Document | What it covers |
 | --- | --- |
 | [`API.md`](API.md) | Every HTTP endpoint, error code, and permission |
