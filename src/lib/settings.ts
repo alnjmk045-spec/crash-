@@ -78,11 +78,28 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
   topupEgpPer1000Points: 12,
   topupMinPoints: 1000,
   topupMaxPoints: 100000,
-  // No tiers, no bonuses, switched off: the wheel says the prizes are not set
-  // rather than paying a number nobody chose.
-  wheelEnabled: false,
-  wheelTiers: [],
-  streakBonuses: [],
+  /**
+   * The wheel's numbers, set by the platform rather than left empty.
+   *
+   * Five tiers averaging 14.09 reward points a spin (155 / 11): a spin usually
+   * pays a little, and the 50 is rare enough to be worth talking about. They pay
+   * into the reward wallet, which buys cosmetics and cannot be turned into money,
+   * so these are the owner's numbers to change and nothing here can become cash.
+   * One spin per Cairo day, and the streak pays a milestone on the day it lands.
+   */
+  wheelEnabled: true,
+  wheelTiers: [
+    { label: '5', points: 5, weight: 4 },
+    { label: '10', points: 10, weight: 3 },
+    { label: '15', points: 15, weight: 2 },
+    { label: '25', points: 25, weight: 1 },
+    { label: '50', points: 50, weight: 1 }
+  ],
+  streakBonuses: [
+    { day: 3, points: 10 },
+    { day: 7, points: 25 },
+    { day: 30, points: 100 }
+  ],
   videoApprovalPoints: 20
 };
 

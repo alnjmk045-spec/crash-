@@ -106,7 +106,9 @@ describe('points for an approved video', () => {
   it('is 20 points by default, which is the number the owner approved', async () => {
     const { DEFAULT_SETTINGS } = await import('@/lib/settings');
     expect(DEFAULT_SETTINGS.videoApprovalPoints).toBe(20);
-    expect(DEFAULT_SETTINGS.wheelEnabled).toBe(false);
-    expect(DEFAULT_SETTINGS.wheelTiers).toEqual([]);
+    // The wheel now ships with numbers and switched on. That is safe precisely
+    // because it pays the reward wallet: nothing a spin pays can become money.
+    expect(DEFAULT_SETTINGS.wheelEnabled).toBe(true);
+    expect((DEFAULT_SETTINGS.wheelTiers as unknown[]).length).toBeGreaterThan(0);
   });
 });
