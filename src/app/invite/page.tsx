@@ -1,5 +1,6 @@
-import { POINTS_VALUE_AR } from '@/lib/copy/points-value';
 'use client';
+
+import { POINTS_VALUE_AR } from '@/lib/copy/points-value';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
