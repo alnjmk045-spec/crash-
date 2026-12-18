@@ -892,10 +892,10 @@ function Footer({ lang, compact = false, play = false }: { lang: Lang; compact?:
           {lang === 'ar'
             ? play
               ? `${PLAY_POINTS_NOTE_AR} اللعب متاح لمن بلغ 18 سنة فقط.`
-              : 'الرياضة والكازينو والألعاب تعمل بنقاط ترفيهية. لا راهن بمال حقيقي. السحب النقدي معطّل حتى تفعيل وضع التشغيل الحقيقي والتحقق من الهوية. اللعب متاح لمن بلغ 18 سنة فقط.'
+              : 'الرياضة والكازينو والألعاب تعمل بنقاط ترفيهية. لا راهن بمال حقيقي. السحب النقدي متوقف حتى تفعيل وضع التشغيل الحقيقي والتحقق من الهوية. اللعب متاح لمن بلغ 18 سنة فقط.'
             : play
               ? `${PLAY_POINTS_NOTE_EN} Play is for users aged 18+ only.`
-              : 'Sports, casino and games run on entertainment points. No real-money wagering. Cash withdrawals are disabled until live mode is enabled and identity verification is complete. Play is for users aged 18+ only.'}
+              : 'Sports, casino and games run on entertainment points. No real-money wagering. Cash withdrawals are paused until live mode is enabled and identity verification is complete. Play is for users aged 18+ only.'}
         </p>
       </div>
     </footer>

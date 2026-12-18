@@ -1,3 +1,4 @@
+import { POINTS_VALUE_AR } from '@/lib/copy/points-value';
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -134,7 +135,7 @@ export default function InvitePage() {
               </li>
             </ul>
             <p className="mt-3 text-[11px] text-white/30">
-              النقاط مكافآت داخلية تُستخدم في الألعاب والمكافآت. تقدر تحوّلها لأرباح من المحفظة: 100 نقطة = 1 جنيه، بحد أدنى 5,000 نقطة.
+              النقاط مكافآت داخلية تُستخدم في الألعاب والمكافآت. {POINTS_VALUE_AR}
             </p>
           </div>
 
