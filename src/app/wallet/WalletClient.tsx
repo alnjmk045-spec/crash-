@@ -112,7 +112,7 @@ export default function WalletClient({ lang }: { lang: 'ar' | 'en' }) {
         method: 'POST',
         json: { points: points.balance }
       });
-      setRedeemed(`${L('تم تحويل','Converted')} ${fmtEgpValue(Number(r.creditedEgp), lang)} ${L('إلى الأرباح — اطلب الصرف من تبويب «الأرباح».','into your earnings — request a payout from the Earnings tab.')}`);
+      setRedeemed(`${L('تم تحويل','Converted')} ${fmtEgpValue(Number(r.creditedEgp), lang)} ${L('إلى الأرباح — تلاقيها في تبويب «الأرباح». السحب متوقف لحد ما وضع التشغيل الحقيقي يتفعّل.','into your earnings — you will find them in the Earnings tab. Withdrawals are paused until live mode is enabled.')}`);
       load();
       setTab('earnings');
     } catch (err) {

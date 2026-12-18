@@ -1,3 +1,4 @@
+import { POINTS_VALUE_AR, POINTS_VALUE_EN } from '@/lib/copy/points-value';
 import Link from 'next/link';
 import { points, egpValue } from '@/lib/format/money';
 import { AdSlot } from '@/components/AdSlot';
@@ -88,7 +89,7 @@ export default async function GamesPage() {
         </p>
         <p className="mt-2 max-w-2xl text-sm text-white/60">
           {lang === 'ar'
-            ? 'العب، اجمع نقاط، وحوّلها فلوس في المحفظة. كل 100 نقطة = 1 جنيه، والنتائج متحقّقة على الخادم.'
+            ? `العب واجمع نقاط. ${POINTS_VALUE_AR} النتائج متحقّقة على الخادم.`
             : 'Play, collect points, cash them out in the wallet. 100 points = 1 EGP; scores are verified server-side.'}
         </p>
         {me && (
@@ -195,7 +196,7 @@ export default async function GamesPage() {
             <li>• {lang === 'ar' ? 'حد أقصى 150 نقطة من الألعاب يوميًا.' : 'Max 150 points from games per day.'}</li>
             <li>• {lang === 'ar' ? 'النتائج تُحتسب على الخادم لمنع التلاعب.' : 'Scores are computed server-side to prevent cheating.'}</li>
             <li>• {lang === 'ar' ? 'تحدي اليوم مرة واحدة كل 24 ساعة.' : 'Daily challenge is once per 24 hours.'}</li>
-            <li>• {lang === 'ar' ? 'النقاط مكافآت داخلية. التحويل لأرباح من المحفظة: 100 نقطة = 1 جنيه، بحد أدنى 5,000 نقطة.' : 'Points are in-app rewards. Convert them to earnings in the wallet: 100 points = 1 EGP, minimum 5,000 points.'}</li>
+            <li>• {lang === 'ar' ? POINTS_VALUE_AR : POINTS_VALUE_EN}</li>
           </ul>
         </div>
       </section>

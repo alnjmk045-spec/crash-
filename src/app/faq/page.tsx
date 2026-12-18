@@ -1,3 +1,4 @@
+import { POINTS_VALUE_AR } from '@/lib/copy/points-value';
 import Link from 'next/link';
 
 export const dynamic = 'force-static';
@@ -14,7 +15,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       },
       {
         q: 'النقاط فلوس؟',
-        a: 'النقاط مكافآت داخلية مش عملة. بتتصرف على مزايا المنصة (متجر، باقات، نوادي، بوست)، وتقدر تحوّلها لأرباح من المحفظة: 100 نقطة = 1 جنيه، بحد أدنى 5,000 نقطة.'
+        a: `النقاط مكافآت داخلية مش عملة، وبتتصرف على مزايا المنصة (متجر، باقات، نوادي، بوست). ${POINTS_VALUE_AR}`
       },
       {
         q: 'ليه رصيدي في المحفظة مقسّم؟',
