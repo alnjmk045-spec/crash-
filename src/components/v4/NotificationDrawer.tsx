@@ -139,7 +139,23 @@ export function NotificationDrawer({
           )}
 
           {items !== null && error && (
-            <EmptyState compact title={error} description={lang === 'ar' ? 'حاول مرة أخرى بعد قليل.' : 'Try again in a moment.'} />
+            <EmptyState
+              compact
+              title={error}
+              description={lang === 'ar' ? 'تحقق من اتصالك وحاول مرة أخرى.' : 'Check your connection and try again.'}
+              action={
+                <button
+                  type="button"
+                  className="v4-btn v4-btn--ghost !px-4 !py-2"
+                  onClick={() => {
+                    setItems(null);
+                    load();
+                  }}
+                >
+                  {lang === 'ar' ? 'إعادة المحاولة' : 'Try again'}
+                </button>
+              }
+            />
           )}
 
           {items !== null && !error && items.length === 0 && (
