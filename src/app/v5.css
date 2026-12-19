@@ -310,16 +310,16 @@ body { overflow-x: clip; }
 /* ── A page's own object in its hero ─────────────────────────────────── */
 .ph-art {
   position: absolute;
-  inset-inline-end: -6px;
-  top: -4px;
-  width: 128px;
-  height: 128px;
+  inset-inline-end: 2px;
+  top: -8px;
+  width: 152px;
+  height: 152px;
   object-fit: contain;
   pointer-events: none;
   filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.7));
 }
 @media (min-width: 640px) {
-  .ph-art { width: 176px; height: 176px; inset-inline-end: 4px; top: -10px; }
+  .ph-art { width: 224px; height: 224px; inset-inline-end: 16px; top: -26px; }
 }
 
 /* The floating assistant never sits on the last strip of content. */
