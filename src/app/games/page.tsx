@@ -81,7 +81,7 @@ export default async function GamesPage() {
     <div className="space-y-8">
       <header className="relative overflow-hidden rounded-3xl border border-gold-500/25 bg-ink-fade p-6 sm:p-8">
         <div className="pointer-events-none absolute -end-16 -top-16 h-56 w-56 rounded-full bg-gold-500/15 blur-3xl" />
-        <div className="relative grid grid-cols-[1fr_118px] items-center gap-4 sm:grid-cols-[1fr_260px] sm:gap-6">
+        <div className="relative grid items-center gap-5 sm:grid-cols-[1fr_260px] sm:gap-6">
         <div>
         <span className="chip-gold">{lang === 'ar' ? 'مكافآت حقيقية، بلا رهان أو دفع' : 'Real rewards, no betting, no pay-to-win'}</span>
         <h1 className="mt-3 font-display text-3xl font-black text-white sm:text-4xl">
@@ -104,7 +104,7 @@ export default async function GamesPage() {
           </p>
         )}
         </div>
-        <LobbyStage className="w-full max-w-[118px] justify-self-center sm:max-w-none" />
+        <LobbyStage className="order-first mx-auto w-[150px] sm:order-none sm:w-full sm:max-w-none sm:justify-self-center" />
         </div>
       </header>
 
