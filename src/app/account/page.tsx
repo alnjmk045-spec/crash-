@@ -57,10 +57,10 @@ export default async function AccountPage() {
           <div className="grid h-20 w-20 place-items-center rounded-2xl border border-gold-400/60 bg-gold-500/15 text-3xl font-black text-gold-300 shadow-[0_0_28px_rgba(212,175,55,.3)]">
             {(profile?.displayName || me.username).slice(0, 1).toUpperCase()}
           </div>
-          <div className="min-w-0">
-            <h1 className="font-display text-2xl font-black text-white">{profile?.displayName || me.username}</h1>
-            <p className="text-xs text-white/45">@{me.username}</p>
-            <p className="mt-1 text-[11px] text-white/35">{me.email}</p>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate font-display text-2xl font-black text-white">{profile?.displayName || me.username}</h1>
+            <p className="truncate text-xs text-white/45">@{me.username}</p>
+            <p className="mt-1 break-all text-[11px] text-white/35">{me.email}</p>
             {profile?.country ? (
               <span
                 className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-gold-500/25 bg-gold-500/10 px-2.5 py-1 text-[11px] font-semibold text-gold-200"
