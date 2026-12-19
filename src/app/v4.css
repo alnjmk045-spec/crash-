@@ -1587,7 +1587,8 @@ html .text-\[11px\], html .text-\[11\.5px\] {
 .d3-stage {
   position: relative;
   isolation: isolate;
-  width: 100%;
+  /* width comes from the caller: a Tailwind width here would lose to this
+     unlayered rule and every stage would stretch to its column */
 }
 .d3-stage__spot {
   position: absolute;
