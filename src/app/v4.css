@@ -1568,3 +1568,241 @@ html .text-\[11px\], html .text-\[11\.5px\] {
    for, so at reading sizes the tops of the letters were being clipped. */
 [dir='rtl'] .lede,
 [dir='rtl'] .muted { line-height: 1.95; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   D3 — the rendered-3D lobby language
+   --------------------------------------------------------------------------
+   The complaint this answers: the platform read flat. Depth here is built from
+   three things and nothing else: a real 3D object render per surface (WebP,
+   alpha, 15-56 KB), a physical bevel on every tile (top light, bottom shade,
+   cast shadow), and a lit floor under the objects.
+
+   Rules of the language:
+     - one object per surface, never a wall of objects
+     - light comes from the top-inline corner; every edge follows it
+     - the object sits on a floor glow, so it reads as standing, not pasted
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── the stage: 3D objects standing on a lit floor ─────────────────────── */
+.d3-stage {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+}
+.d3-stage__spot {
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  top: -4%;
+  width: min(560px, 132%);
+  height: 82%;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    50% 50% at 50% 44%,
+    rgba(240, 205, 92, 0.26),
+    rgba(240, 205, 92, 0.05) 56%,
+    transparent 76%
+  );
+  filter: blur(10px);
+  pointer-events: none;
+}
+.d3-stage__img {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 26px 28px rgba(0, 0, 0, 0.9));
+}
+.d3-stage__floor {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: 3%;
+  width: 56%;
+  height: 22px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    50% 50% at 50% 50%,
+    rgba(240, 205, 92, 0.36),
+    rgba(240, 205, 92, 0.06) 58%,
+    transparent 78%
+  );
+  filter: blur(9px);
+  pointer-events: none;
+}
+.d3-stage__edge {
+  position: absolute;
+  z-index: 3;
+  left: 8%;
+  right: 8%;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(240, 205, 92, 0.28), transparent);
+  pointer-events: none;
+}
+
+/* ── the physical tile: a slab with a bevelled edge and a cast shadow ───── */
+.d3-tile {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid rgba(240, 205, 92, 0.2);
+  background:
+    linear-gradient(
+      168deg,
+      rgba(255, 226, 160, 0.13),
+      rgba(240, 205, 92, 0.03) 30%,
+      rgba(0, 0, 0, 0.5) 70%,
+      rgba(0, 0, 0, 0.7)
+    ),
+    linear-gradient(160deg, #2b1d09, #0b0805 72%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 225, 0.36),
+    inset 0 -18px 26px rgba(0, 0, 0, 0.8),
+    0 2px 0 rgba(90, 58, 12, 0.7),
+    0 18px 26px -18px rgba(0, 0, 0, 0.95);
+  transition:
+    transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1),
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+.d3-tile::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: -45%;
+  left: -35%;
+  width: 85%;
+  height: 130%;
+  transform: rotate(6deg);
+  background: linear-gradient(115deg, transparent, rgba(255, 245, 210, 0.12), transparent 62%);
+  pointer-events: none;
+}
+.d3-tile::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(70% 50% at 16% 0%, rgba(240, 205, 92, 0.16), transparent 60%);
+  pointer-events: none;
+}
+.d3-tile:hover {
+  transform: translateY(-3px);
+  border-color: rgba(240, 205, 92, 0.46);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 225, 0.5),
+    inset 0 -18px 26px rgba(0, 0, 0, 0.8),
+    0 2px 0 rgba(90, 58, 12, 0.7),
+    0 26px 42px -22px rgba(240, 205, 92, 0.4);
+}
+.d3-tile__obj {
+  position: absolute;
+  z-index: 1;
+  inset-inline-end: -14px;
+  bottom: -16px;
+  width: 96px;
+  height: 96px;
+  opacity: 0.95;
+  pointer-events: none;
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.9));
+}
+.d3-tile__icon {
+  position: absolute;
+  z-index: 3;
+  top: 10px;
+  inset-inline-end: 10px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 9px;
+  color: #f0cd5c;
+  border: 1px solid rgba(240, 205, 92, 0.22);
+  background: linear-gradient(160deg, rgba(255, 235, 180, 0.16), rgba(240, 205, 92, 0.04));
+  box-shadow: inset 0 1px 0 rgba(255, 250, 225, 0.3);
+}
+.d3-tile__body {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  height: 100%;
+  min-height: 100px;
+  padding: 12px;
+}
+.d3-tile__label {
+  font-family: var(--font-display), var(--font-body), serif;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #f7ebd2;
+  max-width: 70%;
+}
+.d3-tile__pill {
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 8px;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #2a1b02;
+  background: linear-gradient(160deg, #fff0c6, #e9bc55 55%, #be8a2a);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 4px 8px -4px rgba(255, 190, 90, 0.8);
+}
+
+/* rail items keep their width; the tile fills it */
+.fx-rail-item > .d3-tile,
+.fx-rail-item > a.d3-tile {
+  height: 100%;
+}
+
+/* ── money doors, restated in the same physical language ──────────────── */
+.fx-rail .door {
+  border-color: rgba(240, 205, 92, 0.2);
+  background:
+    radial-gradient(120% 120% at 100% 0%, rgba(240, 205, 92, 0.16), transparent 60%),
+    linear-gradient(168deg, rgba(255, 226, 160, 0.1), rgba(0, 0, 0, 0.55) 68%),
+    linear-gradient(160deg, #2b1d09, #0b0805 72%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 225, 0.34),
+    inset 0 -18px 26px rgba(0, 0, 0, 0.78),
+    0 2px 0 rgba(90, 58, 12, 0.65),
+    0 18px 26px -18px rgba(0, 0, 0, 0.95);
+}
+.fx-rail .door:hover {
+  border-color: rgba(240, 205, 92, 0.5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 225, 0.45),
+    inset 0 -18px 26px rgba(0, 0, 0, 0.78),
+    0 2px 0 rgba(90, 58, 12, 0.65),
+    0 24px 40px -22px rgba(240, 205, 92, 0.38);
+}
+
+/* ── the wallet slab on the home hero ─────────────────────────────────── */
+.d3-slab {
+  border-color: rgba(240, 205, 92, 0.24) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 225, 0.34),
+    inset 0 -22px 34px rgba(0, 0, 0, 0.55),
+    0 30px 50px -26px rgba(0, 0, 0, 0.95) !important;
+}
+
+/* ── section cards keep a bevelled top edge in the new light ──────────── */
+.fx-chapter,
+.luxe-flat {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 225, 0.14),
+    0 22px 40px -30px rgba(0, 0, 0, 0.95);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .d3-tile,
+  .d3-tile:hover {
+    transform: none;
+    transition: none;
+  }
+}
