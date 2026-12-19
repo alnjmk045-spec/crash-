@@ -51,11 +51,14 @@ export default async function EarnPage() {
     settings.wheelEnabled && parseTiers(settings.wheelTiers).length > 0 && resolveVariant(h) !== 'play';
 
   return (
-    <div className="mx-auto max-w-3xl space-y-7 py-6">
-      <header>
-        <p className="eyebrow">اكسب</p>
-        <h1 className="display-lg mt-2 !text-2xl">اكسب نقاط ومكافآت</h1>
-        <p className="lede mt-2">كل الطرق في مكان واحد: مهام وتحديات وألعاب وفيديو ومسابقات. النقاط بتتحول لجنيهات من المحفظة.</p>
+    <div className="fx-page-flat mx-auto max-w-3xl space-y-7 py-6">
+      <header className="fx-page-hero fx-rise">
+        <img className="ph-art" src="/3d/obj-coins.webp" alt="" width={360} height={360} decoding="async" />
+        <div className="relative z-10 min-w-0">
+          <p className="eyebrow">اكسب</p>
+          <h1 className="display-lg mt-2 !text-2xl">اكسب نقاط ومكافآت</h1>
+          <p className="lede mt-2">كل الطرق في مكان واحد: مهام وتحديات وألعاب وفيديو ومسابقات. النقاط بتتحول لجنيهات من المحفظة.</p>
+        </div>
       </header>
 
       {showWheel && (

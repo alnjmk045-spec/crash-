@@ -417,3 +417,18 @@ body { overflow-x: clip; }
   .fx-page-hero .fx-kicker { font-size: 10px; }
   .fx-page-hero > .relative { padding-inline-end: 112px; }
 }
+
+/* ── Other content pages: sections are bands, not cards floating on black ─ */
+@media (max-width: 639px) {
+  .fx-page-flat > *:not(header) {
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+    border-radius: 0 !important;
+    border-inline: 0 !important;
+    border-block: 1px solid rgba(230, 178, 68, 0.14) !important;
+    padding-inline: 1rem !important;
+    padding-block: 1.1rem !important;
+    box-shadow: none !important;
+    background-color: transparent;
+  }
+}

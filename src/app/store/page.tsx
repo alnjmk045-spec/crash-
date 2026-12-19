@@ -243,11 +243,21 @@ export default function StorePage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4 px-0 py-4">
-      <header className="flex items-end justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-bold tracking-widest text-gold-300/80">♛ FORTRESS</p>
-          <h1 className="text-2xl font-black leading-tight text-white">متجر فورتريس</h1>
+    <div className="fx-page-flat mx-auto max-w-5xl space-y-4 px-0 py-4">
+      <header className="fx-page-hero fx-rise flex items-end justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <img
+            src="/3d/obj-bag.webp"
+            alt=""
+            width={360}
+            height={360}
+            decoding="async"
+            className="h-14 w-14 shrink-0 object-contain drop-shadow-[0_10px_16px_rgba(0,0,0,0.85)]"
+          />
+          <div>
+            <p className="text-[11px] font-bold tracking-widest text-gold-300/80">♛ FORTRESS</p>
+            <h1 className="text-2xl font-black leading-tight text-white">متجر فورتريس</h1>
+          </div>
         </div>
         {points?.signedIn && (
           <div className="flex items-center gap-2 rounded-2xl border border-gold-400/35 bg-[linear-gradient(140deg,rgba(212,175,55,.22),rgba(0,0,0,.66))] px-3 py-1.5">

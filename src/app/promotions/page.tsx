@@ -75,7 +75,7 @@ export default function PromotionsPage() {
 
   return (
     <main>
-      <PageHero title="ترويج" sub="عروض داخل المنصة تدفعها بنقاطك: ظهور أعلى، شارة توثيق، رفع إضافي، أو بانر." />
+      <PageHero art="/3d/obj-cards.webp" title="ترويج" sub="عروض داخل المنصة تدفعها بنقاطك: ظهور أعلى، شارة توثيق، رفع إضافي، أو بانر." />
 
       <div className="container-fx space-y-5 py-6">
         {msg && <p className="rounded-xl border border-gold-500/25 bg-gold-500/10 px-3 py-2 text-xs text-gold-200">{msg}</p>}
