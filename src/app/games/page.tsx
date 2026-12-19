@@ -79,7 +79,7 @@ export default async function GamesPage() {
 
   return (
     <div className="space-y-8">
-      <header className="fx-hero-bleed fx-games-hero relative overflow-hidden p-6 sm:p-8">
+      <header className="fx-games-hero relative overflow-hidden px-4 py-8 sm:p-8">
         <div className="pointer-events-none absolute -end-16 -top-16 h-56 w-56 rounded-full bg-gold-500/15 blur-3xl" />
         <div className="relative grid items-center gap-5 sm:grid-cols-[1fr_260px] sm:gap-6">
         <div>
@@ -104,7 +104,7 @@ export default async function GamesPage() {
           </p>
         )}
         </div>
-        <LobbyStage src="/3d/hero-games.webp" className="order-first mx-auto w-[190px] sm:order-none sm:w-full sm:max-w-none sm:justify-self-center" />
+        <LobbyStage src="/3d/hero-games.webp" className="order-first mx-auto w-[240px] sm:order-none sm:w-full sm:max-w-none sm:justify-self-center" />
         </div>
       </header>
 
