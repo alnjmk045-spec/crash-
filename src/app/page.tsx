@@ -102,7 +102,7 @@ export default async function HomePage() {
         <div className="pointer-events-none absolute -end-24 -top-28 h-72 w-72 rounded-full bg-gold-500/15 blur-3xl" />
 
         <div className="relative grid gap-8 lg:grid-cols-[1.15fr_1fr] lg:items-center">
-          <div>
+          <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
             <span className="eyebrow">{c.badge}</span>
             <h1 className="display-xl fx-hero-title mt-4">
               {c.titleLead} <span className="gold-text">{c.titleGold}</span>
@@ -138,10 +138,9 @@ export default async function HomePage() {
             )}
           </div>
 
-          {/* The lobby: real 3D objects on a lit floor, then the balances */}
-          <div className="order-first space-y-5 lg:order-none">
-          <LobbyStage className="mx-auto w-[240px] sm:w-[300px] lg:w-[400px]" />
-          <div className={`luxe-flat d3-slab relative p-5 ${me ? '' : 'hidden lg:block'}`}>
+          {/* The lobby: real 3D objects on a lit floor, first thing on a phone */}
+          <LobbyStage className="order-first mx-auto w-[186px] sm:w-[300px] lg:order-none lg:col-start-2 lg:row-start-1 lg:w-[400px] lg:self-end" />
+          <div className={`luxe-flat d3-slab relative p-5 lg:col-start-2 lg:row-start-2 ${me ? '' : 'hidden lg:block'}`}>
             <div className="flex items-center justify-between">
               <p className="text-xs font-bold uppercase tracking-[0.22em] text-gold-400">{c.walletTitle}</p>
               <span className="pill-tag-gold">{c.walletTag}</span>
@@ -162,7 +161,6 @@ export default async function HomePage() {
             <Link href="/wallet" className="btn-outline mt-4 w-full text-xs">
               {c.walletCta}
             </Link>
-          </div>
           </div>
         </div>
       </section>
