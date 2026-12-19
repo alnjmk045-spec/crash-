@@ -14,7 +14,10 @@ const OBJ = {
   crown: '/3d/obj-crown.webp',
   coins: '/3d/obj-coins.webp',
   dice: '/3d/obj-dice.webp',
-  cards: '/3d/obj-cards.webp'
+  cards: '/3d/obj-cards.webp',
+  chips: '/3d/obj-chips.webp',
+  bar: '/3d/obj-bar.webp',
+  trophy: '/3d/obj-trophy.webp'
 } as const;
 
 /** One object per game family, so the lobby reads as objects, not icons. */
@@ -26,10 +29,10 @@ export function objForGame(type: string): string {
       return OBJ.cards;
     case 'MEMORY':
     case 'PUZZLE':
-      return OBJ.coins;
+      return OBJ.trophy;
     case 'REACTION':
     case 'ARCADE':
-      return OBJ.dice;
+      return OBJ.chips;
     case 'DAILY_CHALLENGE':
       return OBJ.crown;
     default:
@@ -43,10 +46,10 @@ export function LobbyStage({ className = '' }: { className?: string }) {
       <span className="d3-stage__spot" />
       <img
         className="d3-stage__img"
-        src="/3d/hero-lobby.webp"
+        src="/3d/hero-lobby2.webp"
         alt=""
-        width={720}
-        height={720}
+        width={760}
+        height={760}
         loading="eager"
         decoding="async"
       />

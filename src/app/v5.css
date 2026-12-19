@@ -1,0 +1,237 @@
+/* ── v5: the casino surface ────────────────────────────────────────────────
+   One layer over v4 that changes the material of the whole platform: black
+   lacquer, real gold, light that falls off, edges that catch it. Layout is
+   untouched here — only colour, depth, borders and motion. */
+
+:root {
+  --g-hi: #ffe6a6;
+  --g-mid: #e6b244;
+  --g-lo: #a06d16;
+  --lacquer: #070605;
+  --lacquer-2: #0c0a07;
+}
+
+/* The page is a dark room with two lights in it. */
+body {
+  background:
+    radial-gradient(1200px 620px at 50% -12%, rgba(230, 178, 68, 0.13), transparent 62%),
+    radial-gradient(820px 520px at 92% 8%, rgba(230, 178, 68, 0.06), transparent 60%),
+    radial-gradient(700px 500px at 4% 40%, rgba(255, 210, 130, 0.035), transparent 60%),
+    #040406 !important;
+}
+
+/* ── Panels: black lacquer with a gold hairline and a lit top edge ─────── */
+.luxe-flat,
+.d3-slab,
+.fx-hero,
+.fx-rail,
+section.luxe-flat {
+  background:
+    linear-gradient(168deg, #0e0b07 0%, #080707 46%, #0b0806 100%) !important;
+  border: 1px solid rgba(230, 178, 68, 0.24) !important;
+  border-radius: 24px !important;
+  box-shadow:
+    0 40px 80px -40px rgba(0, 0, 0, 0.95),
+    0 10px 30px -18px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(255, 226, 160, 0.18),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.6) !important;
+}
+
+/* ── Gold, as metal: a gradient with a lit edge and a shadow under it ──── */
+.gold-text,
+.gold-text * {
+  background: linear-gradient(178deg, #fff3cf 0%, #f6d488 26%, #e0a92f 58%, #b9821f 82%, #ffe7ab 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.55)) drop-shadow(0 14px 28px rgba(230, 178, 68, 0.18));
+}
+
+.display-xl,
+.display-lg {
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5), 0 18px 40px rgba(0, 0, 0, 0.7);
+  letter-spacing: -0.015em;
+}
+
+/* ── Buttons: cast gold, bevelled, with a shine that crosses on hover ──── */
+.btn-luxe {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #ffeeb8 0%, #f4c95c 38%, #d69b26 72%, #b57c15 100%) !important;
+  color: #1a1204 !important;
+  border: 1px solid rgba(255, 236, 180, 0.75) !important;
+  box-shadow:
+    0 14px 30px -12px rgba(230, 178, 68, 0.55),
+    0 2px 0 rgba(255, 255, 255, 0.35) inset,
+    0 -3px 0 rgba(110, 68, 0, 0.55) inset !important;
+  font-weight: 900;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.btn-luxe::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.55) 48%, transparent 62%);
+  transform: translateX(-120%);
+  transition: transform 0.65s ease;
+}
+.btn-luxe:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 20px 40px -14px rgba(230, 178, 68, 0.65),
+    0 2px 0 rgba(255, 255, 255, 0.4) inset,
+    0 -3px 0 rgba(110, 68, 0, 0.55) inset !important;
+}
+.btn-luxe:hover::after {
+  transform: translateX(120%);
+}
+
+.btn-outline {
+  border: 1px solid rgba(230, 178, 68, 0.45) !important;
+  background: linear-gradient(180deg, rgba(230, 178, 68, 0.10), rgba(230, 178, 68, 0.03)) !important;
+  color: #f3d79a !important;
+  box-shadow: inset 0 1px 0 rgba(255, 226, 160, 0.16);
+}
+
+/* ── The stage: a lit plinth under a real object ──────────────────────── */
+.d3-stage {
+  filter: drop-shadow(0 34px 44px rgba(0, 0, 0, 0.85));
+}
+.d3-stage__img {
+  filter: drop-shadow(0 22px 26px rgba(0, 0, 0, 0.55));
+}
+.d3-stage__spot {
+  background: radial-gradient(closest-side, rgba(255, 206, 120, 0.30), rgba(255, 190, 90, 0.10) 55%, transparent 72%) !important;
+  filter: blur(2px);
+}
+.d3-stage__floor {
+  background: radial-gradient(closest-side, rgba(255, 210, 130, 0.42), rgba(190, 130, 30, 0.12) 60%, transparent 78%) !important;
+  filter: blur(6px);
+}
+.d3-stage__edge {
+  background: linear-gradient(90deg, transparent, rgba(255, 226, 160, 0.55), transparent) !important;
+}
+
+/* ── Object tiles: cabinets with a gold frame ─────────────────────────── */
+.d3-tile {
+  background: linear-gradient(170deg, #100c07, #070606 60%, #0c0906) !important;
+  border: 1px solid rgba(230, 178, 68, 0.28) !important;
+  box-shadow:
+    0 26px 50px -28px rgba(0, 0, 0, 0.95),
+    inset 0 1px 0 rgba(255, 226, 160, 0.16) !important;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.d3-tile:hover {
+  transform: translateY(-3px);
+  border-color: rgba(255, 226, 160, 0.55) !important;
+  box-shadow:
+    0 34px 60px -26px rgba(0, 0, 0, 1),
+    0 0 40px -12px rgba(230, 178, 68, 0.35),
+    inset 0 1px 0 rgba(255, 226, 160, 0.24) !important;
+}
+.d3-tile__obj {
+  filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.65));
+}
+.d3-tile__pill {
+  background: linear-gradient(180deg, rgba(255, 238, 184, 0.16), rgba(230, 178, 68, 0.08)) !important;
+  border: 1px solid rgba(230, 178, 68, 0.4) !important;
+  color: #ffe3a3 !important;
+}
+
+/* ── Stats strip: three cast gold cells ──────────────────────────────── */
+.fx-goldband {
+  background: linear-gradient(180deg, rgba(255, 226, 160, 0.07), rgba(0, 0, 0, 0.35)) !important;
+  border: 1px solid rgba(230, 178, 68, 0.3) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 226, 160, 0.2), 0 20px 40px -28px #000 !important;
+  border-radius: 18px !important;
+}
+.fx-stat b {
+  background: linear-gradient(180deg, #fff3cf, #e0a92f 70%, #b9821f) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+/* ── Eyebrow / chips: stamped gold ───────────────────────────────────── */
+.eyebrow,
+.chip-gold,
+.pill-tag-gold {
+  background: linear-gradient(180deg, rgba(255, 226, 160, 0.18), rgba(230, 178, 68, 0.06)) !important;
+  border: 1px solid rgba(230, 178, 68, 0.45) !important;
+  color: #ffe3a3 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.3), 0 8px 20px -12px rgba(230, 178, 68, 0.5);
+}
+
+/* ── Bottom bar: black glass, gold rail, a lit active tab ────────────── */
+.v4-mobilebar {
+  background: linear-gradient(180deg, rgba(18, 14, 9, 0.92), rgba(6, 5, 5, 0.96)) !important;
+  border: 1px solid rgba(230, 178, 68, 0.3) !important;
+  border-radius: 22px !important;
+  backdrop-filter: blur(18px) saturate(140%);
+  box-shadow:
+    0 24px 50px -18px rgba(0, 0, 0, 0.95),
+    inset 0 1px 0 rgba(255, 226, 160, 0.22) !important;
+}
+.v4-mobilebar__item {
+  color: rgba(255, 236, 200, 0.55) !important;
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+.v4-mobilebar__item[data-active='true'] {
+  color: #1a1204 !important;
+  background: linear-gradient(180deg, #ffeeb8, #e6b244 70%, #c08f22) !important;
+  border-radius: 16px;
+  box-shadow: 0 10px 24px -10px rgba(230, 178, 68, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+/* ── Section headings get a gold rule under them ─────────────────────── */
+.section-title,
+.heading {
+  position: relative;
+}
+.section-title::after,
+.heading::after {
+  content: '';
+  display: block;
+  width: 64px;
+  height: 2px;
+  margin-top: 10px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #ffe6a6, #a06d16, transparent);
+}
+
+/* ── The hero room: a floor of light under the stage ─────────────────── */
+.fx-hero::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 70%;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 50% at 30% 12%, rgba(255, 214, 130, 0.14), transparent 70%),
+    radial-gradient(40% 40% at 78% 0%, rgba(255, 190, 90, 0.08), transparent 70%);
+}
+
+/* ── Money doors and quick actions: gold rails ───────────────────────── */
+.fx-door,
+.fx-action,
+.money-door {
+  border: 1px solid rgba(230, 178, 68, 0.22) !important;
+  background: linear-gradient(170deg, rgba(20, 15, 9, 0.9), rgba(8, 7, 6, 0.95)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 226, 160, 0.14), 0 18px 40px -30px #000 !important;
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+.fx-door:hover,
+.fx-action:hover,
+.money-door:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 226, 160, 0.45) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 226, 160, 0.22), 0 24px 46px -26px rgba(230, 178, 68, 0.4) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-luxe::after { display: none; }
+  .d3-tile, .fx-door, .fx-action, .money-door, .btn-luxe { transition: none; }
+}
