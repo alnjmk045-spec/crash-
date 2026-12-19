@@ -7,6 +7,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { decorateForViewer, videoInclude, visibilityWhere } from '@/lib/videos';
 import { getSettings } from '@/lib/settings';
 import { VideoCard, type FeedVideo } from '@/components/VideoCard';
+import { LobbyStage, ObjTile, objForGame } from '@/components/D3';
 import StartHere from '@/components/StartHere';
 import { bump } from '@/lib/metrics';
 import { AdSlot } from '@/components/AdSlot';
@@ -96,15 +97,12 @@ export default async function HomePage() {
     <div className="space-y-12">
       {/* ── Hero ──────────────────────────────────────────────────────── */}
       <section className="fx-hero bracket fx-rise">
-        <div className="fx-hero-art" aria-hidden>
-          <img src="/fortress-icon.png" alt="" />
-        </div>
-        <div className="grid-veil pointer-events-none absolute inset-0" />
+        <div className="grid-veil pointer-events-none absolute inset-0 opacity-60" />
         <div className="spotlight pointer-events-none absolute inset-x-0 top-0 h-64" />
         <div className="pointer-events-none absolute -end-24 -top-28 h-72 w-72 rounded-full bg-gold-500/15 blur-3xl" />
 
-        <div className="relative grid gap-10 lg:grid-cols-[1.35fr_1fr] lg:items-center">
-          <div>
+        <div className="relative grid gap-8 lg:grid-cols-[1.15fr_1fr] lg:items-center">
+          <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
             <span className="eyebrow">{c.badge}</span>
             <h1 className="display-xl fx-hero-title mt-4">
               {c.titleLead} <span className="gold-text">{c.titleGold}</span>
@@ -140,8 +138,9 @@ export default async function HomePage() {
             )}
           </div>
 
-          {/* Wallet concept card — the four separate balances */}
-          <div className={`luxe-flat relative p-5 ${me ? '' : 'hidden lg:block'}`}>
+          {/* The lobby: real 3D objects on a lit floor, first thing on a phone */}
+          <LobbyStage className="order-first mx-auto w-[186px] sm:w-[300px] lg:order-none lg:col-start-2 lg:row-start-1 lg:w-[400px] lg:self-end" />
+          <div className={`luxe-flat d3-slab relative p-5 lg:col-start-2 lg:row-start-2 ${me ? '' : 'hidden lg:block'}`}>
             <div className="flex items-center justify-between">
               <p className="text-xs font-bold uppercase tracking-[0.22em] text-gold-400">{c.walletTitle}</p>
               <span className="pill-tag-gold">{c.walletTag}</span>
@@ -253,23 +252,13 @@ export default async function HomePage() {
           <div className="fx-rail">
             {games.map((g) => (
               <div key={g.id} className="fx-rail-item">
-              <Link
-                href={gameHref(g)}
-                className="fx-card group relative block overflow-hidden"
-              >
-                <div className="mb-3 grid h-10 w-10 place-items-center rounded-xl bg-gold-500/12 text-gold-300">
-                  <GameIcon type={g.type} />
-                </div>
-                <p className="line-clamp-1 text-sm font-semibold text-white">
-                  {lang === 'ar' ? g.titleAr : g.titleEn}
-                </p>
-                <p className="mt-1 text-[11px] text-white/40">
-                  {g.pointsReward} {c.pts}
-                </p>
-                <span className="mt-2 inline-block text-[11px] font-semibold text-gold-400 opacity-0 transition group-hover:opacity-100">
-                  {c.play} →
-                </span>
-              </Link>
+                <ObjTile
+                  href={gameHref(g)}
+                  title={lang === 'ar' ? g.titleAr : g.titleEn}
+                  note={`${g.pointsReward} ${c.pts}`}
+                  obj={objForGame(g.type)}
+                  icon={<GameIcon type={g.type} />}
+                />
               </div>
             ))}
           </div>
