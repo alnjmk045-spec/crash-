@@ -439,9 +439,9 @@ body { overflow-x: clip; }
   .fx-page-hero .ph-art {
     width: 104px;
     height: 104px;
-    inset-inline-end: 0;
-    top: 0;
-    opacity: 0.85;
+    inset-inline-end: 14px;
+    top: 14px;
+    opacity: 0.9;
   }
   .fx-page-hero > .relative { padding-inline-end: 118px !important; }
   /* The casino keeps its own shell, but its hero is a band like every other. */
@@ -457,4 +457,32 @@ body { overflow-x: clip; }
     box-shadow: none !important;
   }
   .casino-lobby-bg .fx-page-hero > .relative { padding-inline-end: 118px !important; }
+}
+
+/* The casino's shell stops being a panel on a phone: the shell and the lobby
+   backdrop both go flush, so the hero band matches every other page. */
+@media (max-width: 639px) {
+  .casino-shell {
+    border: 0 !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+    background: transparent !important;
+    padding: 0 !important;
+  }
+  .casino-shell::before { display: none !important; }
+  .casino-shell > *:not(.casino-lobby-bg) { padding-inline: 1rem; }
+  .casino-lobby-bg {
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+    border: 0 !important;
+    border-radius: 0 !important;
+    border-block: 1px solid rgba(230, 178, 68, 0.18) !important;
+  }
+  .casino-lobby-bg .fx-page-hero {
+    width: 100% !important;
+    margin-inline: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
 }

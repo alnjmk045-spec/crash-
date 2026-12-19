@@ -330,19 +330,19 @@ export default function StorePage() {
                 />
               )}
               <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black via-black/55 to-transparent" />
-              <div className="flex min-h-[330px] flex-col justify-end gap-2 p-4 pt-40 sm:min-h-[380px]">
+              <div className="flex min-h-[240px] flex-col justify-end gap-2 p-4 pt-24 sm:min-h-[380px] sm:pt-40">
                 <div className="flex items-center gap-2">
                   <span className="rounded-full bg-gold-sheen px-2.5 py-0.5 text-[10px] font-black text-black">{RARITY_LABEL[view.hero.rarity]}</span>
                   <span className="text-[11px] font-bold text-gold-200/90">قطعة الأسبوع</span>
-                  {view.hero.remaining !== null && (
-                    <span className="mr-auto text-[11px] font-bold text-rose-300">
-                      {view.hero.remaining === 0 ? 'خلص' : `آخر ${view.hero.remaining} قطعة`}
-                    </span>
-                  )}
                 </div>
                 <h2 className="text-2xl font-black leading-tight text-white">{view.hero.nameAr}</h2>
                 {view.hero.description && <p className="line-clamp-2 text-xs leading-relaxed text-white/70">{view.hero.description}</p>}
                 <div className="mt-1 flex items-center gap-3">
+                  {view.hero.remaining !== null && (
+                    <span className="text-[11px] font-bold text-rose-300">
+                      {view.hero.remaining === 0 ? 'خلص' : `آخر ${view.hero.remaining} قطعة`}
+                    </span>
+                  )}
                   <div className="flex items-baseline gap-1">
                     <span className="text-2xl font-black text-gold-300">{pts(view.hero.price)}</span>
                     <span className="text-xs text-white/60">نقطة</span>

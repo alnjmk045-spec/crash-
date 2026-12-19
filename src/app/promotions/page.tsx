@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { PageHero } from '@/components/PageHero';
 import { ConfirmButton } from '@/components/ConfirmButton';
 import { ExternalPromotions } from '@/components/promotions/ExternalPromotions';
@@ -79,7 +80,35 @@ export default function PromotionsPage() {
 
       <div className="container-fx space-y-5 py-6">
         {msg && <p className="rounded-xl border border-gold-500/25 bg-gold-500/10 px-3 py-2 text-xs text-gold-200">{msg}</p>}
-        {error && <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">{error}</p>}
+        {error && data && <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">{error}</p>}
+
+        {!data && error && (
+          <div className="fx-band-soft rounded-2xl border border-gold-500/25 bg-[linear-gradient(160deg,rgba(230,178,68,.10),rgba(0,0,0,.55))] p-5">
+            <p className="eyebrow">ترويج</p>
+            <h2 className="mt-2 text-xl font-black text-white">تشترى بالظهور، مش بالفلوس</h2>
+            <p className="mt-2 text-xs leading-relaxed text-white/60">
+              هنا تدفع من نقاطك عشان تاخد مساحة أكبر جوه فورتريس: فيديوك يطلع فوق، حسابك ياخد شارة توثيق، ترفع
+              أكتر في اليوم، أو بانر يظهر على الرئيسية. كل عرض بمدة محددة ويقف لوحده لما المدة تخلص.
+            </p>
+            <div className="mt-4 grid gap-2 sm:grid-cols-2">
+              {[
+                ['ظهور أعلى', 'فيديوك في أول الصفحة قبل الباقي'],
+                ['شارة توثيق', 'علامة جنب اسمك في كل مكان'],
+                ['رفع إضافي', 'مساحة زيادة للفيديوهات اليوم'],
+                ['بانر', 'مساحتك على الرئيسية']
+              ].map(([t, b]) => (
+                <div key={t} className="rounded-xl border border-white/[0.07] bg-black/40 px-3 py-2">
+                  <p className="text-xs font-bold text-gold-200">{t}</p>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-white/45">{b}</p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link href="/login" className="btn-luxe h-10 px-5 text-xs">سجّل دخول تشوف العروض</Link>
+              <Link href="/topup" className="btn-outline h-10 px-5 text-xs">اشحن نقاطك</Link>
+            </div>
+          </div>
+        )}
 
         {data && (
           <div className="flex flex-wrap items-center gap-3 text-xs text-white/55">
