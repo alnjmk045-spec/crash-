@@ -335,3 +335,40 @@ body { overflow-x: clip; }
   .fx-hero-bleed { padding-top: 0.5rem !important; }
   .fx-hero-bleed .display-xl { font-size: 2.35rem; line-height: 1.08; }
 }
+
+/* ── Sections run edge to edge instead of stacking as cards ───────────── */
+.fx-page-home > section,
+.fx-page-home > .fx-band {
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+  border-radius: 0 !important;
+  border-inline: 0 !important;
+  padding-inline: clamp(1rem, 4vw, 2.5rem) !important;
+  border-block: 1px solid rgba(230, 178, 68, 0.14) !important;
+}
+.fx-page-home > section + section { margin-top: 0 !important; }
+.fx-page-home { gap: 0 !important; }
+.fx-page-home > section { padding-block: 1.75rem !important; }
+
+/* The games page header is a room too, not a card. */
+.fx-games-hero {
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+  border-radius: 0 !important;
+  border: 0 !important;
+  border-block: 1px solid rgba(230, 178, 68, 0.18) !important;
+  background:
+    radial-gradient(70% 60% at 50% 0%, rgba(255, 214, 130, 0.12), transparent 70%),
+    linear-gradient(180deg, #0b0906, #060505) !important;
+}
+@media (min-width: 1024px) {
+  .fx-page-home > section,
+  .fx-page-home > .fx-band,
+  .fx-games-hero {
+    width: auto;
+    margin-inline: 0;
+    border-radius: 24px !important;
+    border-inline: 1px solid rgba(230, 178, 68, 0.24) !important;
+    padding-inline: 1.75rem !important;
+  }
+}

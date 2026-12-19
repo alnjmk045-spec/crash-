@@ -95,7 +95,7 @@ export default async function HomePage() {
   ];
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-12 fx-page-home">
       <CasinoStrip
         lang={lang}
         balance={me ? `${points(me.pointsBalance, lang)} ★` : undefined}
@@ -110,7 +110,7 @@ export default async function HomePage() {
         <div className="spotlight pointer-events-none absolute inset-x-0 top-0 h-64" />
         <div className="pointer-events-none absolute -end-24 -top-28 h-72 w-72 rounded-full bg-gold-500/15 blur-3xl" />
 
-        <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-center lg:gap-x-16 lg:gap-y-10">
+        <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1fr)_460px] lg:items-center lg:gap-x-16 lg:gap-y-10">
           <div className="lg:col-start-1 lg:row-start-1">
             <span className="eyebrow">{c.badge}</span>
             <h1 className="display-xl fx-hero-title mt-4">
@@ -148,7 +148,7 @@ export default async function HomePage() {
           </div>
 
           {/* The lobby: real 3D objects on a lit floor, first thing on a phone */}
-          <LobbyStage className="order-first mx-auto w-[168px] sm:w-[330px] lg:order-none lg:col-start-2 lg:row-start-1 lg:w-[520px] lg:self-end" />
+          <LobbyStage className="order-first mx-auto w-[168px] sm:w-[330px] lg:order-none lg:col-start-2 lg:row-start-1 lg:w-[460px] lg:self-end" />
         </div>
       </section>
 
