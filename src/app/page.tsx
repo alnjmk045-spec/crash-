@@ -139,7 +139,7 @@ export default async function HomePage() {
           </div>
 
           {/* The lobby: real 3D objects on a lit floor, first thing on a phone */}
-          <LobbyStage className="order-first mx-auto w-[250px] sm:w-[340px] lg:order-none lg:col-start-2 lg:row-start-1 lg:w-[460px] lg:self-end" />
+          <LobbyStage className="order-first mx-auto w-[200px] sm:w-[330px] lg:order-none lg:col-start-2 lg:row-start-1 lg:w-[460px] lg:self-end" />
           <div className={`luxe-flat d3-slab relative p-5 lg:col-start-2 lg:row-start-2 ${me ? '' : 'hidden lg:block'}`}>
             <div className="flex items-center justify-between">
               <p className="text-xs font-bold uppercase tracking-[0.22em] text-gold-400">{c.walletTitle}</p>
