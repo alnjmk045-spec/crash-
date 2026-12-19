@@ -443,7 +443,7 @@ body { overflow-x: clip; }
     top: 14px;
     opacity: 0.9;
   }
-  .fx-page-hero > .relative { padding-inline-end: 118px !important; }
+  .fx-page-hero > .relative { padding-inline-end: 132px !important; }
   /* The casino keeps its own shell, but its hero is a band like every other. */
   /* The casino carries its own shell: its hero fills that shell edge to edge
      instead of the 100vw trick, which overflowed it and pushed the page. */
@@ -456,7 +456,7 @@ body { overflow-x: clip; }
     border-block: 1px solid rgba(230, 178, 68, 0.18) !important;
     box-shadow: none !important;
   }
-  .casino-lobby-bg .fx-page-hero > .relative { padding-inline-end: 118px !important; }
+  .casino-lobby-bg .fx-page-hero > .relative { padding-inline-end: 132px !important; }
 }
 
 /* The casino's shell stops being a panel on a phone: the shell and the lobby
