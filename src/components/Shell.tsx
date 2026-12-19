@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils';
 import { isArabicOnlySurface } from '@/lib/i18n/arabic-surfaces';
 import { points as fmtPoints } from '@/lib/format/money';
 import type { Lang } from '@/lib/i18n';
-import { LEADERBOARD_ENABLED, SPORTS_ENABLED, COMMUNITY_NAV_ENABLED } from '@/lib/feature-flags';
+import { LEADERBOARD_ENABLED, SPORTS_ENABLED, COMMUNITY_NAV_ENABLED, isHiddenPath } from '@/lib/feature-flags';
 import { isPlayBlockedPath, PLAY_POINTS_NOTE_AR, PLAY_POINTS_NOTE_EN, type AppVariant } from '@/lib/app-variant';
 
 type Me = {
@@ -294,10 +294,12 @@ function SiteShell({
   // Their links are dropped here so the app never shows a door that the
   // server-side gate in middleware would answer with a 404.
   const play = variant === 'play';
-  const linkAllowed = (href: string) => !(play && isPlayBlockedPath(href));
+  // A route that is deliberately hidden (see HIDDEN_ROUTES) answers 404, so a
+  // link to it is a dead link: the member taps it and lands on a 404 page.
+  const linkAllowed = (href: string) => !(play && isPlayBlockedPath(href)) && !isHiddenPath(href);
   const visible = (n: NavItem) => (n.key === 'casino' ? casinoOn && !play : linkAllowed(n.href));
   const nav = NAV.filter(visible);
-  const quick = QUICK;
+  const quick = QUICK.filter((n) => linkAllowed(n.href));
   const mobile = MOBILE.filter(visible);
   // Community entries stay hidden until their routes exist (see feature-flags).
   const community = COMMUNITY_NAV_ENABLED ? COMMUNITY : [];

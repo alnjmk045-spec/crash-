@@ -1,4 +1,5 @@
 import { POINTS_VALUE_AR, POINTS_VALUE_EN } from '@/lib/copy/points-value';
+import { isHiddenPath } from '@/lib/feature-flags';
 import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { prisma } from '@/lib/db';
@@ -223,7 +224,7 @@ export default async function HomePage() {
       <section>
         <SectionHeader index="04" title={c.quickTitle} sub={c.quickSub} href="/shorts" cta={c.viewAll} />
         <div className="fx-rows">
-          {actions.map((a) => (
+          {actions.filter((a) => !isHiddenPath(a.href)).map((a) => (
             <Link key={a.href} href={a.href} className="fx-row group">
               <span className="fx-plate !h-9 !w-9 !rounded-[10px]">
                 <Icon path={a.icon} className="h-4 w-4" />
