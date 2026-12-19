@@ -326,3 +326,12 @@ body { overflow-x: clip; }
 @media (min-width: 1024px) {
   .fx-main { padding-bottom: 7rem; }
 }
+
+/* The first phone screen carries the object, the headline and the button.
+   The marketing paragraph is the one thing that can wait for a scroll. */
+@media (max-width: 639px) {
+  .fx-hero-bleed .lede { display: none; }
+  .fx-hero-bleed .eyebrow { font-size: 10px; }
+  .fx-hero-bleed { padding-top: 0.5rem !important; }
+  .fx-hero-bleed .display-xl { font-size: 2.35rem; line-height: 1.08; }
+}

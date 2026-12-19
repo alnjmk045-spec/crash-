@@ -148,7 +148,7 @@ export default async function HomePage() {
           </div>
 
           {/* The lobby: real 3D objects on a lit floor, first thing on a phone */}
-          <LobbyStage className="order-first mx-auto w-[200px] sm:w-[330px] lg:order-none lg:col-start-2 lg:row-start-1 lg:w-[520px] lg:self-end" />
+          <LobbyStage className="order-first mx-auto w-[168px] sm:w-[330px] lg:order-none lg:col-start-2 lg:row-start-1 lg:w-[520px] lg:self-end" />
         </div>
       </section>
 
