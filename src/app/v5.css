@@ -373,8 +373,20 @@ body { overflow-x: clip; }
   }
 }
 
-/* The bottom bar's scrim fades whatever sits under it, so the first screen
-   keeps its button clear of that band. */
+/* The bottom bar's scrim fades the last ~140px of the phone screen, so the
+   first screen is laid out from the top: object, headline, one button, and
+   nothing sitting inside that fade. */
 @media (max-width: 639px) {
-  .fx-hero-bleed { padding-bottom: 5.5rem !important; }
+  .fx-hero-bleed {
+    justify-content: flex-start;
+    min-height: calc(100svh - 15.5rem);
+    padding-top: 0.25rem !important;
+    padding-bottom: 1.25rem !important;
+  }
+  .fx-hero-bleed > .relative.grid { gap: 1rem; }
+  .fx-hero-bleed .d3-stage { width: 176px !important; }
+  .fx-hero-bleed .fx-hero-ctawrap { margin-top: 0.9rem; }
+  /* The awarded-points figure already sits in the strip above the hero, so
+     the duplicate stats band stays off the first screen. */
+  .fx-hero-bleed .fx-goldband { display: none; }
 }

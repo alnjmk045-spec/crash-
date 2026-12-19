@@ -118,7 +118,7 @@ export default async function HomePage() {
             </h1>
             <p className="lede mt-5 max-w-xl">{c.sub}</p>
 
-            <div className="mt-7">
+            <div className="mt-7 fx-hero-ctawrap">
               <Link href={me ? '/shorts' : '/register'} className="btn-luxe fx-hero-cta">
                 {me ? c.ctaPrimary : c.ctaJoin}
               </Link>
