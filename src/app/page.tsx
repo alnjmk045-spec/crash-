@@ -433,7 +433,7 @@ function Chapters({ lang }: { lang: Lang }) {
               <p className="fx-chapter__title">{g.key}</p>
             </div>
             <div className="fx-chapter__links">
-              {g.items.map((it) => (
+              {g.items.filter((it) => !isHiddenPath(it.href)).map((it) => (
                 <Link key={it.href} href={it.href} className="fx-chapter__link">
                   {it.label}
                 </Link>

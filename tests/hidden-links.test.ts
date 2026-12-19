@@ -27,4 +27,10 @@ describe('hidden routes are never linked', () => {
     const shell = readFileSync('src/components/Shell.tsx', 'utf8');
     expect(shell).toContain('QUICK.filter');
   });
+
+  it('both home link lists are filtered, the actions and the grouped grid', () => {
+    const home = readFileSync('src/app/page.tsx', 'utf8');
+    expect(home).toContain('actions.filter((a) => !isHiddenPath(a.href))');
+    expect(home).toContain('g.items.filter((it) => !isHiddenPath(it.href))');
+  });
 });
