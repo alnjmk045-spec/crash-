@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import type { Metadata } from 'next';
 import { getSettings } from '@/lib/settings';
 import { parseTiers } from '@/lib/wheel';
+import { isHiddenPath } from '@/lib/feature-flags';
 import { resolveVariant } from '@/lib/app-variant';
 
 export const metadata: Metadata = {
@@ -77,7 +78,7 @@ export default async function EarnPage() {
         <section key={g.title} className="space-y-3">
           <h2 className="text-sm font-bold text-white/70">{g.title}</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {g.items.map((it) => (
+            {g.items.filter((it) => !isHiddenPath(it.href)).map((it) => (
               <Link key={it.href} href={it.href} className="luxe-flat flex flex-col gap-2 p-4 transition hover:border-gold-500/40">
                 <span className="grid h-9 w-9 place-items-center rounded-xl bg-gold-500/15 text-gold-300">
                   <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
