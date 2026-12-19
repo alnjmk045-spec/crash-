@@ -372,3 +372,9 @@ body { overflow-x: clip; }
     padding-inline: 1.75rem !important;
   }
 }
+
+/* The bottom bar's scrim fades whatever sits under it, so the first screen
+   keeps its button clear of that band. */
+@media (max-width: 639px) {
+  .fx-hero-bleed { padding-bottom: 5.5rem !important; }
+}
