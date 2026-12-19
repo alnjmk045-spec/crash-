@@ -384,8 +384,8 @@ body { overflow-x: clip; }
     padding-bottom: 1.25rem !important;
   }
   .fx-hero-bleed > .relative.grid { gap: 1rem; }
-  .fx-hero-bleed .d3-stage { width: 176px !important; }
-  .fx-hero-bleed .fx-hero-ctawrap { margin-top: 0.9rem; }
+  .fx-hero-bleed .d3-stage { width: 150px !important; }
+  .fx-hero-bleed .fx-hero-ctawrap { margin-top: 0.5rem; }
   /* The awarded-points figure already sits in the strip above the hero, so
      the duplicate stats band stays off the first screen. */
   .fx-hero-bleed .fx-goldband { display: none; }
