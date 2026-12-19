@@ -432,3 +432,26 @@ body { overflow-x: clip; }
     background-color: transparent;
   }
 }
+
+/* The object in a page band never sits on the words: it keeps to its corner
+   and the text column stops short of it. */
+@media (max-width: 639px) {
+  .fx-page-hero .ph-art {
+    width: 104px;
+    height: 104px;
+    inset-inline-end: 0;
+    top: 0;
+    opacity: 0.85;
+  }
+  .fx-page-hero > .relative { padding-inline-end: 118px !important; }
+  /* The casino keeps its own shell, but its hero is a band like every other. */
+  .casino-lobby-bg .fx-page-hero,
+  .casino-shell .fx-page-hero {
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+    border-radius: 0 !important;
+    border: 0 !important;
+    border-block: 1px solid rgba(230, 178, 68, 0.18) !important;
+    box-shadow: none !important;
+  }
+}
