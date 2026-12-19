@@ -8,6 +8,7 @@ import { decorateForViewer, videoInclude, visibilityWhere } from '@/lib/videos';
 import { getSettings } from '@/lib/settings';
 import { VideoCard, type FeedVideo } from '@/components/VideoCard';
 import { LobbyStage, ObjTile, objForGame } from '@/components/D3';
+import { CasinoStrip } from '@/components/CasinoStrip';
 import StartHere from '@/components/StartHere';
 import { bump } from '@/lib/metrics';
 import { AdSlot } from '@/components/AdSlot';
@@ -95,14 +96,22 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-12">
+      <CasinoStrip
+        lang={lang}
+        balance={me ? `${points(me.pointsBalance, lang)} ★` : undefined}
+        balanceNote={me ? c.walletTag : lang === 'ar' ? 'بالنقاط' : 'in points'}
+        awarded={fmt(pointsAwarded)}
+        awardedLabel={lang === 'ar' ? 'نقاط اتمنحت' : 'points awarded'}
+        href={me ? '/wallet' : '/register'}
+      />
       {/* ── Hero ──────────────────────────────────────────────────────── */}
-      <section className="fx-hero bracket fx-rise">
+      <section className="fx-hero fx-hero-bleed bracket fx-rise">
         <div className="grid-veil pointer-events-none absolute inset-0 opacity-60" />
         <div className="spotlight pointer-events-none absolute inset-x-0 top-0 h-64" />
         <div className="pointer-events-none absolute -end-24 -top-28 h-72 w-72 rounded-full bg-gold-500/15 blur-3xl" />
 
         <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-center lg:gap-x-16 lg:gap-y-10">
-          <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          <div className="lg:col-start-1 lg:row-start-1">
             <span className="eyebrow">{c.badge}</span>
             <h1 className="display-xl fx-hero-title mt-4">
               {c.titleLead} <span className="gold-text">{c.titleGold}</span>
@@ -139,29 +148,7 @@ export default async function HomePage() {
           </div>
 
           {/* The lobby: real 3D objects on a lit floor, first thing on a phone */}
-          <LobbyStage className="order-first mx-auto w-[200px] sm:w-[330px] lg:order-none lg:col-start-2 lg:row-start-1 lg:w-[460px] lg:self-end" />
-          <div className={`luxe-flat d3-slab relative p-5 lg:col-start-2 lg:row-start-2 ${me ? '' : 'hidden lg:block'}`}>
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-bold uppercase tracking-[0.22em] text-gold-400">{c.walletTitle}</p>
-              <span className="pill-tag-gold">{c.walletTag}</span>
-            </div>
-            <div className="mt-4 space-y-2.5">
-              {[
-                { k: c.bRewards, v: me ? `${points(me.pointsBalance, lang)} ★` : '—', tone: 'text-gold-200' },
-                { k: c.bCashout, v: me ? c.inWallet : '—', tone: 'text-jade-300' },
-                { k: c.bCasino, v: casinoOn ? (me ? `${points(chips, lang)} 🪙` : '—') : c.bOff, tone: 'text-sapphire-300' }
-              ].map((b) => (
-                <div key={b.k} className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-ink-900/60 px-3 py-2.5">
-                  <span className="text-[12px] text-white/60">{b.k}</span>
-                  <span className={`font-display text-sm font-bold ${b.tone}`}>{b.v}</span>
-                </div>
-              ))}
-            </div>
-            <p className="mt-3 text-[10.5px] leading-relaxed text-white/35">{c.walletNote}</p>
-            <Link href="/wallet" className="btn-outline mt-4 w-full text-xs">
-              {c.walletCta}
-            </Link>
-          </div>
+          <LobbyStage className="order-first mx-auto w-[200px] sm:w-[330px] lg:order-none lg:col-start-2 lg:row-start-1 lg:w-[520px] lg:self-end" />
         </div>
       </section>
 

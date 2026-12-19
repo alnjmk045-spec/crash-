@@ -11,7 +11,8 @@ export function PageHero({
   icon,
   children,
   compact = false,
-  titleClassName = ''
+  titleClassName = '',
+  art
 }: {
   kicker?: string;
   title: ReactNode;
@@ -21,9 +22,12 @@ export function PageHero({
   compact?: boolean;
   /** Extra classes for the title only, for a page whose headline needs a different face. */
   titleClassName?: string;
+  /** A rendered 3D object for this page, so no two screens carry the same picture. */
+  art?: string;
 }) {
   return (
     <header className={`fx-page-hero fx-rise ${compact ? 'fx-page-hero-compact' : ''}`}>
+      {art ? <img className="ph-art" src={art} alt="" width={360} height={360} decoding="async" /> : null}
       <div className="relative z-10 min-w-0">
         {kicker ? (
           <p className="fx-kicker">

@@ -104,7 +104,7 @@ export default async function GamesPage() {
           </p>
         )}
         </div>
-        <LobbyStage className="order-first mx-auto w-[190px] sm:order-none sm:w-full sm:max-w-none sm:justify-self-center" />
+        <LobbyStage src="/3d/hero-games.webp" className="order-first mx-auto w-[190px] sm:order-none sm:w-full sm:max-w-none sm:justify-self-center" />
         </div>
       </header>
 

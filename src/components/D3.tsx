@@ -40,13 +40,13 @@ export function objForGame(type: string): string {
   }
 }
 
-export function LobbyStage({ className = '' }: { className?: string }) {
+export function LobbyStage({ className = '', src = '/3d/hero-lobby2.webp' }: { className?: string; src?: string }) {
   return (
     <div className={`d3-stage ${className}`} aria-hidden>
       <span className="d3-stage__spot" />
       <img
         className="d3-stage__img"
-        src="/3d/hero-lobby2.webp"
+        src={src}
         alt=""
         width={760}
         height={760}

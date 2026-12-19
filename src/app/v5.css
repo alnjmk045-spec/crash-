@@ -235,3 +235,94 @@ section.luxe-flat {
   .btn-luxe::after { display: none; }
   .d3-tile, .fx-door, .fx-action, .money-door, .btn-luxe { transition: none; }
 }
+
+/* ── The hero as a room, not a card: full-bleed, filling the phone ────── */
+body { overflow-x: clip; }
+.fx-hero-bleed {
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+  padding-inline: clamp(1rem, 4vw, 2.5rem) !important;
+  border-radius: 0 !important;
+  border-inline: 0 !important;
+  min-height: calc(100svh - 4.5rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+@media (min-width: 1024px) {
+  .fx-hero-bleed {
+    width: auto;
+    margin-inline: 0;
+    border-radius: 24px !important;
+    min-height: 0;
+    display: block;
+  }
+}
+
+/* ── The casino strip: the numbers before the pitch ───────────────────── */
+.casino-strip {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: linear-gradient(180deg, rgba(230, 178, 68, 0.16), rgba(0, 0, 0, 0.55));
+  border: 1px solid rgba(230, 178, 68, 0.38);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255, 226, 160, 0.28), 0 18px 40px -26px rgba(0, 0, 0, 0.95);
+}
+.casino-strip__rail {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #ffe6a6, #a06d16, transparent);
+}
+.casino-strip__cell {
+  padding: 0.6rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: linear-gradient(180deg, rgba(13, 11, 8, 0.88), rgba(6, 5, 5, 0.94));
+}
+.casino-strip__k {
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 236, 200, 0.58);
+}
+.casino-strip__v {
+  font-weight: 900;
+  font-size: 1.15rem;
+  line-height: 1.25;
+  background: linear-gradient(180deg, #fff3cf, #e0a92f 68%, #b9821f);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.5));
+}
+.casino-strip__note {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.38);
+}
+
+/* ── A page's own object in its hero ─────────────────────────────────── */
+.ph-art {
+  position: absolute;
+  inset-inline-end: -6px;
+  top: -4px;
+  width: 128px;
+  height: 128px;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.7));
+}
+@media (min-width: 640px) {
+  .ph-art { width: 176px; height: 176px; inset-inline-end: 4px; top: -10px; }
+}
+
+/* The floating assistant never sits on the last strip of content. */
+@media (min-width: 1024px) {
+  .fx-main { padding-bottom: 7rem; }
+}
