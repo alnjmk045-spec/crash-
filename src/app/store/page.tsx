@@ -243,11 +243,21 @@ export default function StorePage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4 px-0 py-4">
-      <header className="flex items-end justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-bold tracking-widest text-gold-300/80">♛ FORTRESS</p>
-          <h1 className="text-2xl font-black leading-tight text-white">متجر فورتريس</h1>
+    <div className="fx-page-flat mx-auto max-w-5xl space-y-4 px-0 py-4">
+      <header className="fx-page-hero fx-rise flex items-end justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <img
+            src="/3d/obj-bag.webp"
+            alt=""
+            width={360}
+            height={360}
+            decoding="async"
+            className="h-14 w-14 shrink-0 object-contain drop-shadow-[0_10px_16px_rgba(0,0,0,0.85)]"
+          />
+          <div>
+            <p className="text-[11px] font-bold tracking-widest text-gold-300/80">♛ FORTRESS</p>
+            <h1 className="text-2xl font-black leading-tight text-white">متجر فورتريس</h1>
+          </div>
         </div>
         {points?.signedIn && (
           <div className="flex items-center gap-2 rounded-2xl border border-gold-400/35 bg-[linear-gradient(140deg,rgba(212,175,55,.22),rgba(0,0,0,.66))] px-3 py-1.5">
@@ -320,19 +330,19 @@ export default function StorePage() {
                 />
               )}
               <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black via-black/55 to-transparent" />
-              <div className="flex min-h-[330px] flex-col justify-end gap-2 p-4 pt-40 sm:min-h-[380px]">
+              <div className="flex min-h-[240px] flex-col justify-end gap-2 p-4 pt-24 sm:min-h-[380px] sm:pt-40">
                 <div className="flex items-center gap-2">
                   <span className="rounded-full bg-gold-sheen px-2.5 py-0.5 text-[10px] font-black text-black">{RARITY_LABEL[view.hero.rarity]}</span>
                   <span className="text-[11px] font-bold text-gold-200/90">قطعة الأسبوع</span>
-                  {view.hero.remaining !== null && (
-                    <span className="mr-auto text-[11px] font-bold text-rose-300">
-                      {view.hero.remaining === 0 ? 'خلص' : `آخر ${view.hero.remaining} قطعة`}
-                    </span>
-                  )}
                 </div>
                 <h2 className="text-2xl font-black leading-tight text-white">{view.hero.nameAr}</h2>
                 {view.hero.description && <p className="line-clamp-2 text-xs leading-relaxed text-white/70">{view.hero.description}</p>}
                 <div className="mt-1 flex items-center gap-3">
+                  {view.hero.remaining !== null && (
+                    <span className="text-[11px] font-bold text-rose-300">
+                      {view.hero.remaining === 0 ? 'خلص' : `آخر ${view.hero.remaining} قطعة`}
+                    </span>
+                  )}
                   <div className="flex items-baseline gap-1">
                     <span className="text-2xl font-black text-gold-300">{pts(view.hero.price)}</span>
                     <span className="text-xs text-white/60">نقطة</span>

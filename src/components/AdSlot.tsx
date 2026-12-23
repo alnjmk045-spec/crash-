@@ -99,7 +99,17 @@ export function AdSlot({
             <img
               src={ownThumbnail(ad.thumbnailUrl)}
               alt=""
-              className={compact ? 'h-14 w-14 rounded-lg object-cover' : 'h-36 w-full rounded-xl object-cover'}
+              loading="eager"
+              decoding="async"
+              // The creative arrives with the client-side ad fetch, so it is
+              // fetched at the highest priority and the frame is filled with
+              // lacquer meanwhile: an empty box reads as a broken ad.
+              fetchPriority="high"
+              className={
+                compact
+                  ? 'h-14 w-14 rounded-lg bg-ink-850 object-cover'
+                  : 'h-36 w-full rounded-xl bg-ink-850 object-cover'
+              }
             />
           )
         )}

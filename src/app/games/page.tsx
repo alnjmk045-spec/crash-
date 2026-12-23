@@ -17,6 +17,7 @@ import { pointsToEgp } from '@/lib/points';
 import { ensureGames } from '@/lib/games/ensure';
 import type { Lang } from '@/lib/i18n';
 import { catalogueWhere, gameHref } from '@/lib/games/catalogue';
+import { LobbyStage, objForGame } from '@/components/D3';
 
 export const dynamic = 'force-dynamic';
 
@@ -78,8 +79,10 @@ export default async function GamesPage() {
 
   return (
     <div className="space-y-8">
-      <header className="relative overflow-hidden rounded-3xl border border-gold-500/25 bg-ink-fade p-6 sm:p-8">
+      <header className="fx-games-hero relative overflow-hidden px-4 py-8 sm:p-8">
         <div className="pointer-events-none absolute -end-16 -top-16 h-56 w-56 rounded-full bg-gold-500/15 blur-3xl" />
+        <div className="relative grid items-center gap-5 sm:grid-cols-[1fr_260px] sm:gap-6">
+        <div>
         <span className="chip-gold">{lang === 'ar' ? 'مكافآت حقيقية، بلا رهان أو دفع' : 'Real rewards, no betting, no pay-to-win'}</span>
         <h1 className="mt-3 font-display text-3xl font-black text-white sm:text-4xl">
           {lang === 'ar' ? 'ألعاب وتحديات' : 'Games & challenges'}
@@ -100,6 +103,9 @@ export default async function GamesPage() {
             </span>
           </p>
         )}
+        </div>
+        <LobbyStage src="/3d/hero-games.webp" className="order-first mx-auto w-[240px] sm:order-none sm:w-full sm:max-w-none sm:justify-self-center" />
+        </div>
       </header>
 
       {/* How long they have actually played today, from real sessions. */}
@@ -123,7 +129,7 @@ export default async function GamesPage() {
               <Link
                 key={g.id}
                 href={gameHref(g)}
-                className="group relative overflow-hidden rounded-3xl border border-white/[0.07] bg-ink-850/70 transition hover:-translate-y-0.5 hover:border-gold-500/40 hover:shadow-[0_20px_60px_-30px_rgba(232,182,76,0.6)]"
+                className="d3-tile group relative block overflow-hidden rounded-3xl"
               >
                 <div className="relative h-32 overflow-hidden bg-ink-900">
                   <img
@@ -139,6 +145,15 @@ export default async function GamesPage() {
                   <span className="absolute start-3 top-3 chip-gold text-[10px]">
                     {TYPE_LABEL[g.type]?.[lang] || g.type}
                   </span>
+                  <img
+                    src={objForGame(g.type)}
+                    alt=""
+                    width={360}
+                    height={360}
+                    loading="lazy"
+                    decoding="async"
+                    className="pointer-events-none absolute -bottom-7 end-1 h-24 w-24 drop-shadow-[0_10px_14px_rgba(0,0,0,0.9)]"
+                  />
                 </div>
                 <div className="p-5">
                   <h3 className="font-display text-lg font-bold text-white">

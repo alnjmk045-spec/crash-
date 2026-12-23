@@ -56,6 +56,7 @@ export default async function CasinoLobby() {
     <div className="casino-shell space-y-10">
       <div className="casino-lobby-bg">
       <PageHero
+        art="/3d/obj-chips.webp"
         kicker={lang === 'ar' ? 'كازينو النقاط الترفيهية، لعب فقط، بلا فلوس' : 'Entertainment Points Casino, play money only'}
         icon="♛"
         title={lang === 'ar' ? 'قاعة الألعاب' : 'The Game Floor'}

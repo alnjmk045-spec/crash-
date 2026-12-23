@@ -85,8 +85,9 @@ export default function ClubsPage() {
   const others = (groups ?? []).filter((g) => g.slug !== 'fortress-golden-club');
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5 py-6">
+    <div className="fx-page-flat mx-auto max-w-2xl space-y-5 py-6">
       <PageHero
+        art="/3d/obj-trophy.webp"
         kicker="نوادي"
         title="نوادي فورتريس"
         sub="نوادي خاصة بأصحابها. الاشتراك بالنقاط، وصاحب النادي بياخد نصيبه من كل اشتراك."

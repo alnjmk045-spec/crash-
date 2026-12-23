@@ -164,7 +164,7 @@ export default function WalletClient({ lang }: { lang: 'ar' | 'en' }) {
 
   return (
     <div className="space-y-6">
-      <PageHero kicker="FORTRESS WALLET" icon="◈" title={L('المحفظة','Wallet')} sub={L('نقاطك وأرباحك وكل حركة في مكان واحد.','Your points, earnings and every movement in one place.')} compact />
+      <PageHero kicker="FORTRESS WALLET" icon="◈" art="/3d/hero-wallet.webp" title={L('المحفظة','Wallet')} sub={L('نقاطك وأرباحك وكل حركة في مكان واحد.','Your points, earnings and every movement in one place.')} compact />
 
       {/* One tab is not a choice: in the Play build the strip is not rendered at
           all, so the screen does not show a track with an empty slot in it. */}

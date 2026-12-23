@@ -7,6 +7,8 @@ import { getCurrentUser } from '@/lib/auth';
 import { decorateForViewer, videoInclude, visibilityWhere } from '@/lib/videos';
 import { getSettings } from '@/lib/settings';
 import { VideoCard, type FeedVideo } from '@/components/VideoCard';
+import { LobbyStage, ObjTile, objForGame } from '@/components/D3';
+import { CasinoStrip } from '@/components/CasinoStrip';
 import StartHere from '@/components/StartHere';
 import { bump } from '@/lib/metrics';
 import { AdSlot } from '@/components/AdSlot';
@@ -93,25 +95,30 @@ export default async function HomePage() {
   ];
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-12 fx-page-home">
+      <CasinoStrip
+        lang={lang}
+        balance={me ? `${points(me.pointsBalance, lang)} ★` : undefined}
+        balanceNote={me ? c.walletTag : lang === 'ar' ? 'بالنقاط' : 'in points'}
+        awarded={fmt(pointsAwarded)}
+        awardedLabel={lang === 'ar' ? 'نقاط اتمنحت' : 'points awarded'}
+        href={me ? '/wallet' : '/register'}
+      />
       {/* ── Hero ──────────────────────────────────────────────────────── */}
-      <section className="fx-hero bracket fx-rise">
-        <div className="fx-hero-art" aria-hidden>
-          <img src="/fortress-icon.png" alt="" />
-        </div>
-        <div className="grid-veil pointer-events-none absolute inset-0" />
+      <section className="fx-hero fx-hero-bleed bracket fx-rise">
+        <div className="grid-veil pointer-events-none absolute inset-0 opacity-60" />
         <div className="spotlight pointer-events-none absolute inset-x-0 top-0 h-64" />
         <div className="pointer-events-none absolute -end-24 -top-28 h-72 w-72 rounded-full bg-gold-500/15 blur-3xl" />
 
-        <div className="relative grid gap-10 lg:grid-cols-[1.35fr_1fr] lg:items-center">
-          <div>
+        <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1fr)_460px] lg:items-center lg:gap-x-16 lg:gap-y-10">
+          <div className="lg:col-start-1 lg:row-start-1">
             <span className="eyebrow">{c.badge}</span>
             <h1 className="display-xl fx-hero-title mt-4">
               {c.titleLead} <span className="gold-text">{c.titleGold}</span>
             </h1>
             <p className="lede mt-5 max-w-xl">{c.sub}</p>
 
-            <div className="mt-7">
+            <div className="mt-7 fx-hero-ctawrap">
               <Link href={me ? '/shorts' : '/register'} className="btn-luxe fx-hero-cta">
                 {me ? c.ctaPrimary : c.ctaJoin}
               </Link>
@@ -140,29 +147,8 @@ export default async function HomePage() {
             )}
           </div>
 
-          {/* Wallet concept card — the four separate balances */}
-          <div className={`luxe-flat relative p-5 ${me ? '' : 'hidden lg:block'}`}>
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-bold uppercase tracking-[0.22em] text-gold-400">{c.walletTitle}</p>
-              <span className="pill-tag-gold">{c.walletTag}</span>
-            </div>
-            <div className="mt-4 space-y-2.5">
-              {[
-                { k: c.bRewards, v: me ? `${points(me.pointsBalance, lang)} ★` : '—', tone: 'text-gold-200' },
-                { k: c.bCashout, v: me ? c.inWallet : '—', tone: 'text-jade-300' },
-                { k: c.bCasino, v: casinoOn ? (me ? `${points(chips, lang)} 🪙` : '—') : c.bOff, tone: 'text-sapphire-300' }
-              ].map((b) => (
-                <div key={b.k} className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-ink-900/60 px-3 py-2.5">
-                  <span className="text-[12px] text-white/60">{b.k}</span>
-                  <span className={`font-display text-sm font-bold ${b.tone}`}>{b.v}</span>
-                </div>
-              ))}
-            </div>
-            <p className="mt-3 text-[10.5px] leading-relaxed text-white/35">{c.walletNote}</p>
-            <Link href="/wallet" className="btn-outline mt-4 w-full text-xs">
-              {c.walletCta}
-            </Link>
-          </div>
+          {/* The lobby: real 3D objects on a lit floor, first thing on a phone */}
+          <LobbyStage className="order-first mx-auto w-[156px] sm:w-[330px] lg:order-none lg:col-start-2 lg:row-start-1 lg:w-[460px] lg:self-end" />
         </div>
       </section>
 
@@ -253,23 +239,13 @@ export default async function HomePage() {
           <div className="fx-rail">
             {games.map((g) => (
               <div key={g.id} className="fx-rail-item">
-              <Link
-                href={gameHref(g)}
-                className="fx-card group relative block overflow-hidden"
-              >
-                <div className="mb-3 grid h-10 w-10 place-items-center rounded-xl bg-gold-500/12 text-gold-300">
-                  <GameIcon type={g.type} />
-                </div>
-                <p className="line-clamp-1 text-sm font-semibold text-white">
-                  {lang === 'ar' ? g.titleAr : g.titleEn}
-                </p>
-                <p className="mt-1 text-[11px] text-white/40">
-                  {g.pointsReward} {c.pts}
-                </p>
-                <span className="mt-2 inline-block text-[11px] font-semibold text-gold-400 opacity-0 transition group-hover:opacity-100">
-                  {c.play} →
-                </span>
-              </Link>
+                <ObjTile
+                  href={gameHref(g)}
+                  title={lang === 'ar' ? g.titleAr : g.titleEn}
+                  note={`${g.pointsReward} ${c.pts}`}
+                  obj={objForGame(g.type)}
+                  icon={<GameIcon type={g.type} />}
+                />
               </div>
             ))}
           </div>
