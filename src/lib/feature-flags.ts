@@ -68,12 +68,15 @@ export const HIDDEN_ROUTES: readonly string[] = [
   '/creators',
   '/coupons',
   '/offers-wall',
-  '/watch-ads',
-  '/favorites',
-  '/recently-viewed',
-  '/activity',
-  '/analytics'
+  '/watch-ads'
 ];
+/**
+ * The per-member pages came off the list once they had something to show: the
+ * member's own activity timeline, their saved items, what they watched recently
+ * and their own numbers. They are empty only for a member who has done nothing
+ * yet, and their empty states say so, which is different from a section with
+ * nothing behind it.
+ */
 
 /** True for a hidden route and anything under it. */
 export function isHiddenPath(pathname: string): boolean {
