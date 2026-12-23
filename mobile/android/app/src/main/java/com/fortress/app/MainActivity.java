@@ -76,7 +76,11 @@ public class MainActivity extends AppCompatActivity {
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        s.setUserAgentString(s.getUserAgentString() + " FortressApp/4.0 " + PLAY_VARIANT_UA_TOKEN + "1.0");
+        String ua = s.getUserAgentString() + " FortressApp/4.0";
+        if ("play".equals(getString(R.string.fortress_variant))) {
+            ua += " " + PLAY_VARIANT_UA_TOKEN + "1.0";
+        }
+        s.setUserAgentString(ua);
 
         webView.addJavascriptInterface(new AdsBridge(), "FortressAds");
         webView.addJavascriptInterface(new AppBridge(), "FortressApp");
