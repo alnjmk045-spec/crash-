@@ -12,6 +12,7 @@ import { appUrl, deleteTelegramMessage, esc, sendTelegramMessage, type InlineKey
 import { normalizeDigits } from './jobs';
 import { awardPoints, POINTS_RULES } from './points';
 import { bump } from './metrics';
+import { ageInYears, parseBirthDate } from './age';
 
 /**
  * Account registration inside the bot (/register). Same field rules as web signup (registerSchema)
@@ -21,8 +22,8 @@ import { bump } from './metrics';
  * only ever receive it once, whichever way it was created.
  */
 
-type Step = 'email' | 'username' | 'password' | 'password2';
-type Data = { email?: string; username?: string; pwHash?: string };
+type Step = 'dob' | 'email' | 'username' | 'password' | 'password2';
+type Data = { dob?: string; email?: string; username?: string; pwHash?: string };
 type Screen = { text: string; keyboard?: InlineKeyboard };
 type ScreenWithKeys = { text: string; keyboard: InlineKeyboard };
 export type RegFrom = { id: number; first_name?: string; username?: string };
@@ -100,16 +101,18 @@ export async function startRegistration(from: RegFrom): Promise<Screen> {
   if (!settings.registrationOpen) return { text: 'التسجيل مقفول حاليًا. جرّب بعدين.' };
   await checkRateLimit(`bot-register-start:${from.id}`, 6, 3600);
   await prisma.hiringSession.deleteMany({ where: { telegramId: String(from.id) } });
-  await save(from.id, 'email', {});
+  await save(from.id, 'dob', {});
   return {
     text: [
       '🆕 <b>إنشاء حساب</b>',
       '',
-      'هنسألك على البريد واسم المستخدم وكلمة السر.',
+      'هنسألك على تاريخ الميلاد والبريد واسم المستخدم وكلمة السر.',
+      'إنشاء الحساب متاح لمن عمره 18 عامًا أو أكثر.',
       '⚠️ رسالة كلمة السر بتتمسح من الشات فور ما نقراها. ومع ذلك استخدم كلمة سر مش مستخدمة في أي مكان تاني.',
       'وتقدر تسجّل من الموقع بدل كده: ' + appUrl('/register'),
       '',
-      'اكتب بريدك الإلكتروني:'
+      'اكتب تاريخ ميلادك بالشكل ده: يوم/شهر/سنة',
+      'مثال: 17/04/1995'
     ].join('\n'),
     keyboard: CANCEL
   };
@@ -146,6 +149,29 @@ export async function handleRegisterText(chatId: number, from: RegFrom, text: st
 
   try {
     switch (session.step) {
+      case 'dob': {
+        // The 18+ rule, read from a date typed in chat. Accepts 17/04/1995,
+        // 17-04-1995 or 1995-04-17; anything else is refused with the rule.
+        const parsed = parseChatDate(value);
+        if (!parsed) {
+          return (
+            await reply(bad('مش فاهم التاريخ. اكتبه بالشكل ده: يوم/شهر/سنة، مثال 17/04/1995')),
+            true
+          );
+        }
+        if (ageInYears(parsed) < 18) {
+          return (
+            await reply(
+              bad(
+                'إنشاء الحساب متاح لمن عمره 18 عامًا أو أكثر. التاريخ اللي أدخلته يوضّح أن العمر أقل من 18، فمش ممكن ننشئ الحساب.'
+              )
+            ),
+            true
+          );
+        }
+        await save(from.id, 'email', { ...session.data, dob: parsed.toISOString().slice(0, 10) });
+        return (await reply({ text: 'تمام. اكتب بريدك الإلكتروني:', keyboard: CANCEL }), true);
+      }
       case 'email': {
         const r = registerSchema.shape.email.safeParse(value);
         if (!r.success) return (await reply(bad('البريد مش مظبوط. اكتبه بالشكل ده: name@example.com')), true);
@@ -153,7 +179,7 @@ export async function handleRegisterText(chatId: number, from: RegFrom, text: st
         if (await prisma.user.findFirst({ where: { email }, select: { id: true } })) {
           return (await reply(bad('البريد ده مستخدم بالفعل. لو ده حسابك اربطه بدل ما تعمل واحد جديد.')), true);
         }
-        await save(from.id, 'username', { email });
+        await save(from.id, 'username', { ...session.data, email });
         return (await reply({ text: 'اختار اسم مستخدم (إنجليزي وأرقام و _ فقط، من 3 لـ 24 حرف):', keyboard: CANCEL }), true);
       }
       case 'username': {
@@ -175,7 +201,7 @@ export async function handleRegisterText(chatId: number, from: RegFrom, text: st
       case 'password2': {
         await checkRateLimit(`bot-register-pw:${from.id}`, 12, 3600);
         if (!session.data.pwHash || !(await verifyPassword(text, session.data.pwHash))) {
-          await save(from.id, 'password', { email: session.data.email, username: session.data.username });
+          await save(from.id, 'password', { ...session.data, email: session.data.email, username: session.data.username });
           return (await reply(bad('كلمتين السر مش متطابقين. اكتب كلمة السر من الأول:')), true);
         }
         return (await reply(await finish(from, session.data)), true);
@@ -190,7 +216,19 @@ export async function handleRegisterText(chatId: number, from: RegFrom, text: st
 }
 
 async function finish(from: RegFrom, data: Data): Promise<Screen> {
-  if (!data.email || !data.username || !data.pwHash) return { text: 'البيانات ناقصة. ابدأ من جديد بـ /register' };
+  if (!data.email || !data.username || !data.pwHash || !data.dob) {
+    return { text: 'البيانات ناقصة. ابدأ من جديد بـ /register' };
+  }
+  // Belt and braces: the date was checked when it was typed, and it is checked
+  // again here so no path can create an account without an 18+ date.
+  const birthDate = parseBirthDate(data.dob);
+  if (!birthDate || ageInYears(birthDate) < 18) {
+    await cancelRegSession(from.id);
+    return {
+      text:
+        'إنشاء الحساب متاح لمن عمره 18 عامًا أو أكثر. التاريخ اللي أدخلته يوضّح أن العمر أقل من 18، فمش ممكن ننشئ الحساب.'
+    };
+  }
   const settings = await getSettings();
   if (!settings.registrationOpen) {
     await cancelRegSession(from.id);
@@ -219,6 +257,10 @@ async function finish(from: RegFrom, data: Data): Promise<Screen> {
       role: 'USER',
       isRoot: false,
       telegramId: String(from.id),
+      // Same declaration the web form records, so both signup paths answer the
+      // same question later.
+      dateOfBirth: birthDate,
+      ageConfirmedAt: new Date(),
       profile: { create: { displayName, language: 'ar' } }
     },
     select: { id: true, username: true }
@@ -260,5 +302,19 @@ export async function handleRegisterCallback(from: RegFrom, action: string): Pro
     await cancelRegSession(from.id);
     return { text: 'تم إلغاء إنشاء الحساب.', keyboard: registerPromptScreen().keyboard };
   }
+  return null;
+}
+
+/**
+ * Reads a date of birth typed in chat. Accepts 17/04/1995, 17-04-1995, 17.04.1995
+ * and 1995-04-17, with Arabic-Indic digits normalised first. Returns null when
+ * the text is not a real date, so the caller can restate the format.
+ */
+export function parseChatDate(text: string): Date | null {
+  const value = normalizeDigits(text.trim()).replace(/[.\s]+/g, '/').replace(/-/g, '/');
+  const iso = /^(\d{4})\/(\d{1,2})\/(\d{1,2})$/.exec(value);
+  if (iso) return parseBirthDate(`${iso[1]}-${iso[2].padStart(2, '0')}-${iso[3].padStart(2, '0')}`);
+  const dmy = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value);
+  if (dmy) return parseBirthDate(`${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`);
   return null;
 }

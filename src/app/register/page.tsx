@@ -11,13 +11,26 @@ import { POINTS_RULES } from '@/lib/points-rules';
 
 type Geo = { detected: string | null; ip: string | null };
 
+/** Arabic month names, January first, so the picker reads like the rest of the page. */
+const MONTHS_AR = [
+  'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+  'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+];
+/** Newest first. 100 years back is more than anyone signing up needs. */
+const YEARS = Array.from({ length: 101 }, (_, i) => new Date().getFullYear() - i);
+
 export default function RegisterPage() {
   const router = useRouter();
   const [form, setForm] = useState({ email: '', username: '', password: '', displayName: '' });
   const [country, setCountry] = useState('');
   const [geo, setGeo] = useState<Geo>({ detected: null, ip: null });
   const [accept, setAccept] = useState(false);
-  const [dob, setDob] = useState('');
+  // Date of birth, picked as day / month / year in Arabic so the order is never
+  // guessed from a browser locale. Sent to the server as YYYY-MM-DD.
+  const [dobD, setDobD] = useState('');
+  const [dobM, setDobM] = useState('');
+  const [dobY, setDobY] = useState('');
+  const dob = dobD && dobM && dobY ? `${dobY}-${dobM}-${dobD}` : '';
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   // Invite code arrives as ?ref=CODE from /join/[code]. Read it from the URL
@@ -78,7 +91,7 @@ export default function RegisterPage() {
     else if (form.password.length < 8) next.password = 'كلمة المرور 8 أحرف على الأقل.';
     // 18+ rule, checked here so the member sees it next to the field instead of
     // waiting for the server. The server refuses the same case on its own.
-    if (!dob) next.dob = 'تاريخ الميلاد مطلوب.';
+    if (!dobD || !dobM || !dobY) next.dob = 'تاريخ الميلاد مطلوب: اليوم والشهر والسنة.';
     else {
       const birth = new Date(`${dob}T00:00:00Z`);
       const today = new Date();
@@ -203,15 +216,50 @@ export default function RegisterPage() {
 
           <div>
             <label className="label">تاريخ الميلاد</label>
-            <input
-              type="date"
-              required
-              value={dob}
-              onChange={(e) => setDob(e.target.value)}
-              max={new Date().toISOString().slice(0, 10)}
-              className="input"
-              dir="ltr"
-            />
+            <div className="grid grid-cols-3 gap-2">
+              <select
+                aria-label="اليوم"
+                value={dobD}
+                onChange={(e) => setDobD(e.target.value)}
+                className="input"
+              >
+                <option value="">اليوم</option>
+                {Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, '0')).map((d) => (
+                  <option key={d} value={d}>
+                    {Number(d)}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="الشهر"
+                value={dobM}
+                onChange={(e) => setDobM(e.target.value)}
+                className="input"
+              >
+                <option value="">الشهر</option>
+                {MONTHS_AR.map((name, i) => {
+                  const m = String(i + 1).padStart(2, '0');
+                  return (
+                    <option key={m} value={m}>
+                      {name}
+                    </option>
+                  );
+                })}
+              </select>
+              <select
+                aria-label="السنة"
+                value={dobY}
+                onChange={(e) => setDobY(e.target.value)}
+                className="input"
+              >
+                <option value="">السنة</option>
+                {YEARS.map((y) => (
+                  <option key={y} value={String(y)}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            </div>
             <p className="mt-1 text-[10px] leading-relaxed text-white/30">
               لازم يكون عمرك 18 عامًا أو أكثر لإنشاء حساب.
             </p>
@@ -221,16 +269,13 @@ export default function RegisterPage() {
           <div>
             <label className="label">الدولة</label>
             <CountrySelect value={country} onChange={setCountry} detected={geo.detected} />
-            <p className="mt-1 text-[10px] leading-relaxed text-white/30">
-              تظهر علامة دولتك بجانب اسمك في كل مكان. تغييرها لا يخفي الدولة الحقيقية لاتصالك.
-            </p>
           </div>
 
           {geo.detected && (
             <p className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] leading-relaxed text-white/45">
               <span className="text-base leading-none">{flagOf(geo.detected)}</span>
               <span>
-                اتصالك يبدو من <span className="font-semibold text-gold-300">{getCountry(geo.detected)?.nameAr ?? geo.detected}</span> — تقدر تغيّرها.
+                اتصالك يبدو من <span className="font-semibold text-gold-300">{getCountry(geo.detected)?.nameAr ?? geo.detected}</span>، وتقدر تغيّرها.
               </span>
             </p>
           )}
