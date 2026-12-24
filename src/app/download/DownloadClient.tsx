@@ -66,7 +66,7 @@ export default function DownloadClient({ artifact }: { artifact: ApkArtifact }) 
     const url = pageUrl || window.location.href;
     const data = {
       title: 'FORTRESS V4.0',
-      text: 'حمّل تطبيق فورترس — فيديو، ألعاب، نقاط ومكافآت.',
+      text: 'حمّل تطبيق فورتريس — فيديو، ألعاب، نقاط ومكافآت.',
       url
     };
     if (typeof navigator !== 'undefined' && navigator.share) {
@@ -130,7 +130,7 @@ export default function DownloadClient({ artifact }: { artifact: ApkArtifact }) 
         <div className="relative">
           <span className="eyebrow justify-center">FORTRESS V4.0 · ANDROID</span>
           <h1 className="display-lg mt-3">
-            حمّل <span className="gold-text">تطبيق فورترس</span>
+            حمّل <span className="gold-text">تطبيق فورتريس</span>
           </h1>
           <p className="lede mx-auto mt-3 max-w-lg">
             نفس المنصة، على موبايلك. إشعارات فورية، تشغيل أسرع، وإعلانات مكافأة تعطيك نقاطًا إضافية.
@@ -193,7 +193,7 @@ export default function DownloadClient({ artifact }: { artifact: ApkArtifact }) 
         {[
           { t: '1. اضغط تنزيل', d: 'اضغط «تنزيل وتثبيت» ثم اختر «تثبيت» من النافذة.' },
           { t: '2. اسمح بالتثبيت', d: 'من إعدادات الأندرويد فعّل «تثبيت من مصادر غير معروفة» لهذا المتصفح.' },
-          { t: '3. ثبّت وافتح', d: 'اضغط الملف، ثبّته، وافتح فورترس وسجّل دخولك.' }
+          { t: '3. ثبّت وافتح', d: 'اضغط الملف، ثبّته، وافتح فورتريس وسجّل دخولك.' }
         ].map((s) => (
           <div key={s.t} className="luxe-flat p-5">
             <p className="text-sm font-bold text-gold-200">{s.t}</p>
@@ -249,7 +249,7 @@ export default function DownloadClient({ artifact }: { artifact: ApkArtifact }) 
             {stage === 'idle' && (
               <>
                 <p className="mt-4 text-xs leading-relaxed text-white/60">
-                  سيتم تنزيل التطبيق وتثبيته على جهازك. بعد التثبيت هتلاقي أيقونة فورترس على الشاشة الرئيسية.
+                  سيتم تنزيل التطبيق وتثبيته على جهازك. بعد التثبيت هتلاقي أيقونة فورتريس على الشاشة الرئيسية.
                 </p>
                 <ul className="mt-3 space-y-1.5 text-[11px] text-white/45">
                   <li>✓ إشعارات فورية للفيديوهات والمكافآت</li>

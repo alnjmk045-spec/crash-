@@ -840,7 +840,7 @@ function Footer({ lang, compact = false, play = false }: { lang: Lang; compact?:
             <Logo />
             <p className="mt-4 max-w-sm text-xs leading-relaxed text-white/45">
               {lang === 'ar'
-                ? 'فورترس، منظومة ترفيه ومكافآت عالمية: فيديو، رياضة، ألعاب، نقاط، ومحفظة بأربعة أرصدة منفصلة. أسود وذهبي.'
+                ? 'فورتريس، منظومة ترفيه ومكافآت عالمية: فيديو، رياضة، ألعاب، نقاط، ومحفظة بأربعة أرصدة منفصلة. أسود وذهبي.'
                 : 'FORTRESS: a global entertainment and rewards ecosystem: video, sports, games, points, and a wallet with four separate balances. Black and gold.'}
             </p>
             {!play && (

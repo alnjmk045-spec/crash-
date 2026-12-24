@@ -40,7 +40,7 @@ export default function LoginPage() {
       {/* The header crest is already on screen; a second one here was the third. */}
       <div className="panel w-full p-6 sm:p-8">
         <h1 className="heading text-center">تسجيل الدخول</h1>
-        <p className="muted mt-1 text-center">سجّل الدخول لحسابك في فورترس</p>
+        <p className="muted mt-1 text-center">سجّل الدخول لحسابك في فورتريس</p>
 
         <form onSubmit={submit} className="mt-6 space-y-4">
           <div>
@@ -75,7 +75,7 @@ export default function LoginPage() {
 
           {needCode && (
             <div>
-              <label className="label">كود التحقق بخطوتين / 2FA code</label>
+              <label className="label">كود التحقق بخطوتين</label>
               <input
                 inputMode="numeric"
                 autoComplete="one-time-code"
@@ -109,7 +109,7 @@ export default function LoginPage() {
         </p>
       </div>
       <p className="mt-4 max-w-sm text-center text-[11px] leading-relaxed text-white/30">
-        الجلسات محمية بكوكيز <bdi>httpOnly</bdi> وتوقيع <bdi>JWT</bdi>. متشاركش كلمة المرور مع أي حد.
+        متشاركش كلمة المرور مع أي حد.
       </p>
     </div>
   );

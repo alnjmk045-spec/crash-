@@ -6,7 +6,6 @@ import { useEffect, useState } from 'react';
 import { api, ApiClientError } from '@/lib/client';
 import { Logo } from '@/components/Logo';
 import { CountrySelect } from '@/components/CountrySelect';
-import { flagOf, getCountry } from '@/lib/countries';
 import { POINTS_RULES } from '@/lib/points-rules';
 
 type Geo = { detected: string | null; ip: string | null };
@@ -184,7 +183,7 @@ export default function RegisterPage() {
               maxLength={24}
               dir="ltr"
             />
-            <p className="mt-1 text-[10px] text-white/30">3–24 حرفًا إنجليزيًا أو رقمًا أو _</p>
+            <p className="mt-1 text-[10px] text-white/30">من 3 لـ24 حرف إنجليزي أو رقم أو _</p>
             {fields.username && <p className="mt-1 text-[11px] text-red-300">{fields.username}</p>}
           </div>
           <div>
@@ -271,15 +270,6 @@ export default function RegisterPage() {
             <CountrySelect value={country} onChange={setCountry} detected={geo.detected} />
           </div>
 
-          {geo.detected && (
-            <p className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] leading-relaxed text-white/45">
-              <span className="text-base leading-none">{flagOf(geo.detected)}</span>
-              <span>
-                اتصالك يبدو من <span className="font-semibold text-gold-300">{getCountry(geo.detected)?.nameAr ?? geo.detected}</span>، وتقدر تغيّرها.
-              </span>
-            </p>
-          )}
-
           <label className="flex items-start gap-2 text-[11px] leading-relaxed text-white/55">
             <input
               type="checkbox"
@@ -289,8 +279,7 @@ export default function RegisterPage() {
             />
             <span>
               أؤكد أن عمري 18 عامًا أو أكثر، وأوافق على شروط الاستخدام وسياسة المحتوى، وأتعهد بعدم
-              نشر محتوى مخالف أو مضلل. النقاط مكافآت داخلية تُستخدم في المنصة، والتحويل منها إلى أرباح
-              بيتم من المحفظة وفق شروطها.
+              نشر محتوى مخالف أو مضلل. النقاط مكافآت داخلية تُستخدم في المنصة.
             </span>
           </label>
           {fields.accept && <p className="-mt-2 text-[11px] text-red-300">{fields.accept}</p>}

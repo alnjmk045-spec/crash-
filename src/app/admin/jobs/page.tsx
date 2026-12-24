@@ -148,7 +148,7 @@ function MessageBox({ app }: { app: App }) {
       <textarea
         className={area}
         maxLength={1500}
-        placeholder="اكتب رسالتك هنا. المتقدم بيشوفها كرسالة من بوت فورترس."
+        placeholder="اكتب رسالتك هنا. المتقدم بيشوفها كرسالة من بوت فورتريس."
         value={text}
         onChange={(e) => setText(e.target.value)}
         disabled={!app.telegramId || busy}
