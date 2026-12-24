@@ -15,6 +15,7 @@ import { normalizeCountry } from '@/lib/countries';
 import { detectCountry } from '@/lib/geo';
 import { recordLoginSession } from '@/lib/sessions';
 import { sendVerificationEmail } from '@/lib/email-verify';
+import { ageInYears, parseBirthDate } from '@/lib/age';
 
 export const runtime = 'nodejs';
 
@@ -40,6 +41,25 @@ export async function POST(req: Request) {
     }
     const detectedCountry = detectCountry(req);
 
+    // 18+ gate. The declared date of birth decides it, and the server refuses
+    // here rather than trusting the form: a request without a usable date, or
+    // one that puts the member under 18, never reaches user.create.
+    const birthDate = parseBirthDate(body.dateOfBirth);
+    if (!birthDate) {
+      throw new ApiError(422, 'تاريخ الميلاد غير صحيح', 'INVALID_DOB');
+    }
+    const age = ageInYears(birthDate);
+    if (age < 0 || age > 120) {
+      throw new ApiError(422, 'تاريخ الميلاد غير صحيح', 'INVALID_DOB');
+    }
+    if (age < 18) {
+      throw new ApiError(
+        403,
+        'إنشاء الحساب متاح لمن عمره 18 عامًا أو أكثر. التاريخ اللي أدخلته يوضّح أن العمر أقل من 18، فمش ممكن ننشئ الحساب.',
+        'UNDER_AGE'
+      );
+    }
+
     const existing = await prisma.user.findFirst({
       where: { OR: [{ email }, { username: { equals: username, mode: 'insensitive' } }] },
       select: { email: true, username: true }
@@ -62,6 +82,10 @@ export async function POST(req: Request) {
         passwordHash,
         role: isRoot ? 'ROOT_ADMIN' : 'USER',
         isRoot,
+        // Kept on the row so a complaint about a minor account can be answered
+        // later. We do not verify identity at signup; this is the declaration.
+        dateOfBirth: birthDate,
+        ageConfirmedAt: new Date(),
         profile: {
           create: {
             displayName: body.displayName,

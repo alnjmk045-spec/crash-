@@ -338,6 +338,12 @@ model User {
   totpEnabled         Boolean         @default(false)
   totpBackupHashes    String[]        @default([])
   totpLastStep        Int?
+  // Date of birth, declared once at signup. The 18+ gate reads it, and it stays
+  // on the row so a complaint about a minor account can be answered later.
+  dateOfBirth        DateTime?
+  // When the member confirmed at signup that they are 18 or older. We do not
+  // verify identity at signup, so this records the declaration, not a check.
+  ageConfirmedAt     DateTime?
   // Casino play-money chips. Sealed off from pointsBalance: no code path moves value between them.
   casinoBalance       Int             @default(0)
 

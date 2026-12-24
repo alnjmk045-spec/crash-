@@ -17,6 +17,7 @@ export default function RegisterPage() {
   const [country, setCountry] = useState('');
   const [geo, setGeo] = useState<Geo>({ detected: null, ip: null });
   const [accept, setAccept] = useState(false);
+  const [dob, setDob] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   // Invite code arrives as ?ref=CODE from /join/[code]. Read it from the URL
@@ -75,6 +76,18 @@ export default function RegisterPage() {
     else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())) next.email = 'صيغة البريد غير صحيحة.';
     if (!form.password) next.password = 'كلمة المرور مطلوبة.';
     else if (form.password.length < 8) next.password = 'كلمة المرور 8 أحرف على الأقل.';
+    // 18+ rule, checked here so the member sees it next to the field instead of
+    // waiting for the server. The server refuses the same case on its own.
+    if (!dob) next.dob = 'تاريخ الميلاد مطلوب.';
+    else {
+      const birth = new Date(`${dob}T00:00:00Z`);
+      const today = new Date();
+      let age = today.getUTCFullYear() - birth.getUTCFullYear();
+      const m = today.getUTCMonth() - birth.getUTCMonth();
+      if (m < 0 || (m === 0 && today.getUTCDate() < birth.getUTCDate())) age -= 1;
+      if (Number.isNaN(birth.getTime())) next.dob = 'تاريخ الميلاد غير صحيح.';
+      else if (age < 18) next.dob = 'إنشاء الحساب متاح لمن عمره 18 عامًا أو أكثر.';
+    }
     if (!accept) next.accept = 'يجب الموافقة على الشروط وسياسة المحتوى أولًا.';
     setFields(next);
     return Object.keys(next).length === 0;
@@ -96,6 +109,8 @@ export default function RegisterPage() {
           username: form.username,
           password: form.password,
           displayName: form.displayName || form.username,
+          dateOfBirth: dob,
+          confirmAdult: true,
           ...(country ? { country } : {}),
           ...(ref ? { ref } : {})
         }
@@ -187,6 +202,23 @@ export default function RegisterPage() {
           </div>
 
           <div>
+            <label className="label">تاريخ الميلاد</label>
+            <input
+              type="date"
+              required
+              value={dob}
+              onChange={(e) => setDob(e.target.value)}
+              max={new Date().toISOString().slice(0, 10)}
+              className="input"
+              dir="ltr"
+            />
+            <p className="mt-1 text-[10px] leading-relaxed text-white/30">
+              لازم يكون عمرك 18 عامًا أو أكثر لإنشاء حساب.
+            </p>
+            {fields.dob && <p className="mt-1 text-[11px] font-semibold text-red-300">{fields.dob}</p>}
+          </div>
+
+          <div>
             <label className="label">الدولة</label>
             <CountrySelect value={country} onChange={setCountry} detected={geo.detected} />
             <p className="mt-1 text-[10px] leading-relaxed text-white/30">
@@ -211,8 +243,9 @@ export default function RegisterPage() {
               className="mt-0.5 h-4 w-4 accent-[#d4af37]"
             />
             <span>
-              أوافق على شروط الاستخدام وسياسة المحتوى، وأتعهد بعدم نشر محتوى مخالف أو مضلل. النقاط
-              مكافآت داخلية تُستخدم في المنصة، والتحويل منها إلى أرباح بيتم من المحفظة وفق شروطها.
+              أؤكد أن عمري 18 عامًا أو أكثر، وأوافق على شروط الاستخدام وسياسة المحتوى، وأتعهد بعدم
+              نشر محتوى مخالف أو مضلل. النقاط مكافآت داخلية تُستخدم في المنصة، والتحويل منها إلى أرباح
+              بيتم من المحفظة وفق شروطها.
             </span>
           </label>
           {fields.accept && <p className="-mt-2 text-[11px] text-red-300">{fields.accept}</p>}

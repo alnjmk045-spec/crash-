@@ -23,7 +23,18 @@ export const registerSchema = z.object({
     .regex(/^[A-Z]{2}$/, 'INVALID_COUNTRY')
     .optional(),
   /** Invite code or @username of the person who referred this signup. */
-  ref: z.string().trim().max(40).optional()
+  ref: z.string().trim().max(40).optional(),
+  /**
+   * Date of birth, YYYY-MM-DD. Required: the 18+ rule is read from it, and the
+   * server refuses the signup without it. Real day-checking happens in the
+   * route, which owns the refusal message.
+   */
+  dateOfBirth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'تاريخ الميلاد غير صحيح'),
+  /**
+   * The member ticked the 18+ confirmation. A literal true, so a request that
+   * omits it or sends false is refused rather than defaulted.
+   */
+  confirmAdult: z.literal(true, { errorMap: () => ({ message: 'لازم تأكد أن عمرك 18 عامًا أو أكثر' }) })
 });
 
 export const loginSchema = z.object({
