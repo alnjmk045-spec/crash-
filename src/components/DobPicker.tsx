@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+
 /**
  * Day / month / year for a date of birth, in Arabic and in that order.
  *
@@ -32,19 +34,30 @@ export function DobPicker({
   /** The rule line under the fields. */
   hint?: string;
 }) {
-  const [year = '', month = '', day = ''] = value ? value.split('-') : [];
-  const set = (next: { y?: string; m?: string; d?: string }) => {
-    const y = next.y ?? year;
-    const m = next.m ?? month;
-    const d = next.d ?? day;
+  // The three selects keep their own state. Deriving them from `value` alone
+  // would drop the first two choices: the parent only holds a complete date, so
+  // every partial pick would come back as an empty value and clear the rest.
+  const [year, setYear] = useState(() => (value ? value.slice(0, 4) : ''));
+  const [month, setMonth] = useState(() => (value ? value.slice(5, 7) : ''));
+  const [day, setDay] = useState(() => (value ? value.slice(8, 10) : ''));
+
+  function emit(y: string, m: string, d: string) {
     onChange(y && m && d ? `${y}-${m}-${d}` : '');
-  };
+  }
 
   return (
     <div>
       <label className="label">تاريخ الميلاد</label>
       <div className="grid grid-cols-3 gap-2">
-        <select aria-label="اليوم" value={day} onChange={(e) => set({ d: e.target.value })} className="input">
+        <select
+          aria-label="اليوم"
+          value={day}
+          onChange={(e) => {
+            setDay(e.target.value);
+            emit(year, month, e.target.value);
+          }}
+          className="input"
+        >
           <option value="">اليوم</option>
           {Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, '0')).map((d) => (
             <option key={d} value={d}>
@@ -52,7 +65,15 @@ export function DobPicker({
             </option>
           ))}
         </select>
-        <select aria-label="الشهر" value={month} onChange={(e) => set({ m: e.target.value })} className="input">
+        <select
+          aria-label="الشهر"
+          value={month}
+          onChange={(e) => {
+            setMonth(e.target.value);
+            emit(year, e.target.value, day);
+          }}
+          className="input"
+        >
           <option value="">الشهر</option>
           {MONTHS_AR.map((name, i) => {
             const m = String(i + 1).padStart(2, '0');
@@ -63,7 +84,15 @@ export function DobPicker({
             );
           })}
         </select>
-        <select aria-label="السنة" value={year} onChange={(e) => set({ y: e.target.value })} className="input">
+        <select
+          aria-label="السنة"
+          value={year}
+          onChange={(e) => {
+            setYear(e.target.value);
+            emit(e.target.value, month, day);
+          }}
+          className="input"
+        >
           <option value="">السنة</option>
           {DOB_YEARS.map((y) => (
             <option key={y} value={String(y)}>

@@ -66,6 +66,16 @@ describe('18+ gate: one refusal, used everywhere', () => {
     expect(UNDER_AGE_CONFIRM_MESSAGE).not.toContain('فمش ممكن ننشئ الحساب');
   });
 
+  it('the picker keeps a partial choice instead of clearing it', () => {
+    const picker = src('components/DobPicker.tsx');
+    // Each select holds its own state; deriving them from the parent's complete
+    // date dropped the first two choices and left the field unusable.
+    expect(picker).toContain("useState(() => (value ? value.slice(0, 4) : ''))");
+    expect(picker).toContain('emit(year, month, e.target.value)');
+    expect(picker).toContain('emit(year, e.target.value, day)');
+    expect(picker).toContain('emit(e.target.value, month, day)');
+  });
+
   it('the date field is the same picker on signup and on the confirmation', () => {
     expect(src('app/register/page.tsx')).toContain("from '@/components/DobPicker'");
     expect(src('app/age-confirm/page.tsx')).toContain("from '@/components/DobPicker'");
