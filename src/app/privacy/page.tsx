@@ -4,12 +4,10 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = {
   title: 'سياسة الخصوصية · Privacy Policy',
   description:
-    'سياسة الخصوصية في FORTRESS: البيانات التي نجمعها، ملفات تعريف الارتباط، الإعلانات الخارجية، وحقوقك في الوصول إلى بياناتك وحذفها.'
+    'سياسة الخصوصية في FORTRESS: البيانات التي نجمعها، تاريخ الميلاد وقاعدة 18+، ملفات تعريف الارتباط، الإعلانات، وحقوقك في الوصول إلى بياناتك وحذفها.'
 };
 
-import { LEADERBOARD_ENABLED } from '@/lib/feature-flags';
-
-const updated = '2026-12-08';
+const updated = '2026-12-25';
 
 export default function PrivacyPage() {
   // The English copy is for the English site: an Arabic reader should not
@@ -24,79 +22,82 @@ export default function PrivacyPage() {
 
         <div className="mt-8 space-y-6 text-sm leading-8 text-white/70">
           <section>
-            <h2 className="text-lg font-bold text-white">1. من نحن</h2>
+            <h2 className="text-lg font-bold text-white">1. مين إحنا</h2>
             <p>
-              FORTRESS («المنصة»، «نحن») منصة ترفيهية اجتماعية عربية/إنجليزية تتيح نشر مقاطع
-              الفيديو القصيرة، والمشاركة في ألعاب ترفيهية، والتفاعل مع مجتمع المستخدمين. نحترم
-              خصوصيتك ونلتزم بحماية بياناتك الشخصية. توضّح هذه السياسة أنواع البيانات التي
-              نجمعها، وكيف نستخدمها، ومع من نشاركها، وما هي حقوقك تجاهها.
+              فورتريس منصة ترفيهية اجتماعية عربية وإنجليزية: فيديوهات قصيرة، ألعاب ترفيهية،
+              ومجتمع. الصفحة دي بتقول إيه البيانات اللي بناخدها، وليه، وقد إيه بنحتفظ بيها،
+              وإزاي تطلبها أو تطلب مسحها.
             </p>
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white">2. البيانات التي نجمعها</h2>
+            <h2 className="text-lg font-bold text-white">2. مين يقدر يعمل حساب</h2>
             <p>
-              <strong className="text-white/90">بيانات تقدّمها بنفسك:</strong> اسم المستخدم،
-              البريد الإلكتروني، كلمة المرور (مُشفّرة باستخدام bcrypt ولا تُخزَّن كنص صريح)،
-              الاسم المعروض، الصورة الرمزية، والمحتوى الذي تنشره من فيديوهات وتعليقات ورسائل
-              دعم فني.
+              المنصة لسن 18 سنة أو أكثر. عند التسجيل بنسأل عن تاريخ الميلاد، وبنطلب تأكيد صريح
+              إن عمرك 18 عامًا أو أكثر. السيرفر بيرفض التسجيل لو التاريخ بيقول إن العمر أقل من
+              18، والرفض بيشرح القاعدة بالعربي. مفيش حساب بيتم إنشاؤه من غير تاريخ ميلاد.
             </p>
             <p>
-              <strong className="text-white/90">بيانات تُجمع تلقائيًا:</strong> عنوان IP
-              (مُجزَّأ لأغراض الأمان ومكافحة الاحتيال)، نوع المتصفح ونظام التشغيل، الصفحات التي
-              تزورها ومدّة الزيارة، ومعرّفات ملفات تعريف الارتباط. نستخدم هذه البيانات لتشغيل
-              المنصة، وحماية الحسابات من الاستخدام الآلي والتلاعب، وقياس أداء الموقع.
+              بنحفظ التاريخ اللي كتبته، ووقت ما أكدت عليه، على حسابك. السبب حاجتين: إننا نطبّق
+              قاعدة 18+، وإننا نقدر نرد على أي شكوى أو طلب قانوني عن سن الحساب بعد كده. إحنا مش
+              بنطلب مستندات هوية ولا بنتحقق من التاريخ على ورق، اللي بنحفظه هو تصريحك أنت.
             </p>
             <p>
-              <strong className="text-white/90">بيانات الاستخدام داخل المنصة:</strong> سجل
-              النقاط والمكافآت، والفيديوهات التي شاهدتها أو أعجبت بها، وسجل الجلسات الترفيهية،
-              وذلك لتشغيل الميزات ومنع إساءة الاستخدام.
+              الحسابات اللي اتعملت قبل القاعدة دي بتتسأل مرة واحدة عند أول دخول بعد التحديث،
+              بنفس السؤال وبنفس الرفض. اللي مايكملش التاريخ بيفضل قادر يستخدم حسابه، ومفيش حساب
+              بيتمسح أو بيتوقف بسبب السؤال ده، ومفيش تاريخ بيتكتب بالنيابة عن حد. ولو التاريخ
+              اللي اتكتب بيقول إن العمر أقل من 18، بنشرح القاعدة ومش بنحفظ تاريخ غير صحيح.
             </p>
-            {/* Leaderboards are disabled per the owner's decision (see lib/feature-flags). */}
-            {LEADERBOARD_ENABLED && (
-              <p>
-                <strong className="text-white/90">لوحات المتصدرين العامة:</strong> تُعرض لوحات
-                المتصدرين (النقاط والدعوات وأبطال الأسبوع) باسم المستخدم فقط، دون الاسم المعروض
-                أو الصورة أو الدولة. يمكنك إخفاء نفسك تمامًا من كل لوحات المتصدرين من
-                «الإعدادات ← الظهور في لوحات المتصدرين».
-              </p>
-            )}
-          </section>
-
-          <section>
-            <h2 className="text-lg font-bold text-white">3. أساس المعالجة والغرض منها</h2>
             <p>
-              نعالج بياناتك لتنفيذ العقد المبرم بيننا (تقديم الخدمة)، ولمصالحنا المشروعة في
-              تأمين المنصة ومنع الاحتيال، وللامتثال للالتزامات القانونية، وبناءً على موافقتك
-              عند الاشتراك في الإشعارات أو في حالات أخرى يقتضيها القانون.
+              السؤال مش إثبات سن. إحنا بناخد اللي المستخدم بيقوله، ومفيش عندنا مستندات ولا فحص
+              هوية. عشان كده بنتصرف على اللي يثبت: بلاغ، أو تاريخ هو نفسه كتبه. لو اتأكد إن
+              الحساب لشخص تحت 18، بنقفل الحساب.
+            </p>
+            <p>
+              حسابات الكلَب (الدخول المخصص للمجموعات) ليه تسجيل منفصل، وبيعمل نفس السؤال بنفس
+              القاعدة وبيرفض اللي عمره أقل من 18، والكلام في الصفحة دي بيتطبق عليه كله.
             </p>
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white">4. ملفات تعريف الارتباط (Cookies)</h2>
+            <h2 className="text-lg font-bold text-white">3. البيانات اللي بنجمعها</h2>
             <p>
-              نستخدم ملفات تعريف ارتباط ضرورية لتسجيل الدخول والحفاظ على جلستك، وملفات ارتباط
-              تفضيلية لتذكّر اللغة التي اخترتها (العربية أو الإنجليزية)، وملفات ارتباط تحليلية
-              وإعلانية كما هو موضّح في البند التالي. يمكنك ضبط متصفحك لرفض ملفات تعريف
-              الارتباط، لكن بعض أجزاء المنصة (مثل تسجيل الدخول) لن تعمل عندئذٍ.
+              <strong className="text-white/90">بيانات بتقدمها بنفسك:</strong> اسم المستخدم،
+              البريد الإلكتروني، كلمة المرور (مشفّرة بـ bcrypt ومش متخزنة كنص صريح)، الاسم
+              الظاهر، الصورة، النبذة، الدولة اللي تختارها، والمحتوى اللي بتنشره من فيديوهات
+              وتعليقات ورسائل دعم.
+            </p>
+            <p>
+              <strong className="text-white/90">بيانات بتتجمع تلقائيًا:</strong> نوع المتصفح
+              ونظام التشغيل، الصفحات اللي بتزورها ومدة الزيارة، معرّفات الكوكيز، وسجل الدخول.
+              عنوان IP بنخزّنه مقتطع (آخر جزء بيتشال) في سجلات الدخول والجلسات، وبصمة مشفّرة منه
+              في سجلات الأمان ومكافحة الاحتيال.
+            </p>
+            <p>
+              <strong className="text-white/90">بيانات الاستخدام جوه المنصة:</strong> سجل
+              النقاط، الفيديوهات اللي شوفتها أو عملت لها لايك، وجلسات الألعاب. بنستخدمها لتشغيل
+              الميزات ومنع إساءة الاستخدام.
             </p>
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white">
-              5. إعلانات الطرف الثالث
-            </h2>
+            <h2 className="text-lg font-bold text-white">4. الكوكيز</h2>
             <p>
-              قد نعرض إعلانات من شبكات إعلانية خارجية، ومنها <strong>Google AdSense</strong> وشبكة{' '}
-              <strong>Adsterra</strong>، عندما تكون الإعلانات مفعّلة على المنصة. إذا كانت الإعلانات
-              موقوفة، فلا يُحمَّل أي كود إعلاني ولا يُطلب من متصفحك أي ملف تعريف ارتباط إعلاني.
-              تستخدم Google — كمزوّد طرف ثالث — ملفات تعريف ارتباط لعرض إعلانات مبنية على
-              زياراتك السابقة لهذا الموقع أو لمواقع أخرى على الإنترنت. ويتيح استخدام Google
-              لملف تعريف الارتباط الإعلاني لها ولشركائها عرض إعلانات لمستخدميها بناءً على
-              زيارتهم لموقعنا و/أو مواقع أخرى على الإنترنت.
+              بنستخدم كوكيز ضرورية للدخول وللجلسة، وكوكيز تفضيلية لتذكّر اللغة (عربي أو
+              إنجليزي). لو رفضتها من المتصفح، الدخول مش هيعمل.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-lg font-bold text-white">5. الإعلانات</h2>
+            <p>
+              لما الإعلانات تكون مفعّلة، بنعرض إعلانات من شبكات خارجية، ومنها <strong>Adsterra</strong>.
+              وقد نستخدم شبكات تانية زي <strong>Google AdSense</strong> لما نفعّلها. وقتها بتستخدم
+              الشبكة كوكيز تعرض بيها إعلانات مبنية على زيارتك للموقع ده أو لمواقع تانية. لو
+              الإعلانات موقوفة، مفيش كود إعلاني بيتحمّل ومفيش كوكي إعلاني بيتطلب.
             </p>
             <p>
-              يمكنك إلغاء الاشتراك في الإعلانات المخصّصة من خلال{' '}
+              لما نفعّل إعلانات Google، تقدر تلغي الإعلانات المخصّصة من{' '}
               <a
                 className="text-gold-300 underline decoration-gold-500/40 hover:text-gold-200"
                 href="https://www.google.com/settings/ads"
@@ -105,7 +106,7 @@ export default function PrivacyPage() {
               >
                 إعدادات إعلانات Google
               </a>{' '}
-              أو من خلال{' '}
+              أو من{' '}
               <a
                 className="text-gold-300 underline decoration-gold-500/40 hover:text-gold-200"
                 href="https://www.aboutads.info/choices/"
@@ -114,110 +115,229 @@ export default function PrivacyPage() {
               >
                 www.aboutads.info
               </a>
-              . كما يمكنك مراجعة سياسة خصوصية Google وشروطها من خلال{' '}
-              <a
-                className="text-gold-300 underline decoration-gold-500/40 hover:text-gold-200"
-                href="https://policies.google.com/technologies/ads"
-                target="_blank"
-                rel="noopener noreferrer nofollow"
-              >
-                policies.google.com/technologies/ads
-              </a>
-              . لا نتحكّم في ملفات تعريف الارتباط التي تستخدمها شبكات الإعلان الخارجية، وننصحك
-              بمراجعة سياسات الخصوصية الخاصة بكل شبكة.
+              . إحنا مش بنتحكم في كوكيز شبكات الإعلان، فتقدر تراجع سياسة كل شبكة.
             </p>
           </section>
 
           <section>
             <h2 className="text-lg font-bold text-white">6. المشاركة مع الغير</h2>
             <p>
-              لا نبيع بياناتك الشخصية. نشاركها فقط مع مزوّدي الخدمات الذين يساعدوننا في تشغيل
-              المنصة (استضافة الموقع، وقاعدة البيانات، وتخزين الفيديو، وإرسال البريد
-              الإلكتروني، والإشعارات الفورية)، وبما لا يتجاوز ما يلزم لأداء خدماتهم، وكذلك عند
-              وجود التزام قانوني أو أمر قضائي أو لحماية حقوقنا وسلامة مستخدمينا.
+              مش بنبيع بياناتك. بنشاركها بس مع مزوّدي الخدمة اللي بيشغّلوا المنصة (الاستضافة،
+              قاعدة البيانات، تخزين الفيديو، إرسال البريد، الإشعارات)، وبالقدر اللي خدمتهم
+              محتاجاه، أو لو فيه التزام قانوني أو أمر قضائي أو حماية لحقوقنا وسلامة المستخدمين.
             </p>
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white">7. الاحتفاظ بالبيانات</h2>
+            <h2 className="text-lg font-bold text-white">7. قد إيه بنحتفظ بالبيانات</h2>
             <p>
-              نحتفظ ببياناتك طالما كان حسابك نشطًا، أو للمدة اللازمة لتحقيق الأغراض الموضّحة
-              أعلاه أو للامتثال للقانون. عند حذف حسابك نحذف أو نُجهّل البيانات المرتبطة به، ما
-              لم يكن الاحتفاظ بها مطلوبًا قانونًا (مثل سجلات مكافحة الاحتيال أو السجلات
-              المالية).
+              بيانات الحساب وتاريخ الميلاد ووقت التأكيد: طول ما الحساب موجود.
+            </p>
+            <p>
+              لو طلبت حذف حسابك، بيبدأ عدّ 14 يوم تقدر تلغي فيهم الطلب. بعد الـ14 يوم بنشيل
+              بيانات التعريف: البريد الإلكتروني، اسم المستخدم، كلمة المرور، الصورة، والنبذة،
+              والحساب بيتقفل. تاريخ الميلاد بيفضل على السجل اللي بقى مجهول، لأن ده اللي بيخلينا
+              نرد على شكوى إن الحساب كان لشخص تحت السن. لو عايز تاريخ الميلاد نفسه يتمسح، اطلبه
+              من صفحة{' '}
+              <a className="text-gold-300 underline decoration-gold-500/40" href="/contact">
+                اتصل بنا
+              </a>{' '}
+              وهنمسحه.
+            </p>
+            <p>
+              الحساب اللي فيه نقاط مش بيتمسح تلقائيًا، طلب الحذف بيتوقف لحد ما حد من الفريق
+              يراجعه. سجلات الأمان ومكافحة الاحتيال بنحتفظ بيها للمدة اللي المراجعة بتحتاجها.
             </p>
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white">8. أمان البيانات</h2>
+            <h2 className="text-lg font-bold text-white">8. الأمان</h2>
             <p>
-              نستخدم اتصالات مشفّرة (HTTPS)، وتشفير كلمات المرور، وجلسات مخزّنة في كوكيز
-              httpOnly، وحدودًا لمعدّل الطلبات، وضوابط صلاحيات داخلية. مع ذلك، لا يمكن ضمان
-              أمان أي نظام بنسبة 100%، وننصحك باستخدام كلمة مرور قوية وفريدة.
+              بنستخدم اتصال مشفّر (HTTPS)، وتشفير لكلمات المرور، وجلسات في كوكيز httpOnly،
+              وحدود لعدد الطلبات، وصلاحيات داخلية. مفيش نظام آمن 100%، فاستخدم كلمة مرور قوية
+              ومختلفة.
             </p>
           </section>
 
           <section>
             <h2 className="text-lg font-bold text-white">9. خصوصية الأطفال</h2>
             <p>
-              المنصة غير موجّهة لمن هم دون 18 عامًا، ولا نجمع بياناتهم عن قصد. إذا اكتشفنا أن
-              شخصًا دون 18 عامًا أنشأ حسابًا، سنحذف الحساب وبياناته.
+              المنصة لسن 18 عامًا أو أكثر ومش موجّهة لمن هم أصغر. زي ما قلنا في البند 2، إحنا
+              بناخد التاريخ اللي المستخدم بيكتبه ومش بنتحقق منه على ورق. لما يبقى فيه ما يثبت إن
+              الحساب لشخص تحت 18، سواء بلاغ أو تاريخ هو نفسه كتبه، بنقفل الحساب.
             </p>
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white">10. حقوقك</h2>
+            <h2 className="text-lg font-bold text-white">10. حقوقك وإزاي تستخدمها</h2>
             <p>
-              يحق لك طلب الاطلاع على بياناتك أو تصحيحها أو حذفها أو تقييد معالجتها أو الاعتراض
-              عليها، وطلب نسخة منها بصيغة مقروءة آليًا، وسحب موافقتك على الإشعارات في أي وقت.
-              لتنفيذ أي من هذه الحقوق راسلنا عبر صفحة{' '}
+              نسخة من بياناتك: من صفحة{' '}
+              <a className="text-gold-300 underline decoration-gold-500/40" href="/account/management">
+                إدارة الحساب
+              </a>
+              . تعديل بياناتك: من صفحة{' '}
+              <a className="text-gold-300 underline decoration-gold-500/40" href="/account/profile">
+                الملف الشخصي
+              </a>
+              . حذف حسابك: من صفحة{' '}
+              <a className="text-gold-300 underline decoration-gold-500/40" href="/account/delete">
+                حذف الحساب
+              </a>
+              . مسح تاريخ الميلاد أو أي طلب تاني: من صفحة{' '}
               <a className="text-gold-300 underline decoration-gold-500/40" href="/contact">
                 اتصل بنا
-              </a>{' '}
-              وسنستجيب خلال مدة معقولة لا تتجاوز 30 يومًا.
+              </a>
+              ، وبنجاوب في مدة معقولة، وأقصاها 30 يوم.
             </p>
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white">11. التعديلات على هذه السياسة</h2>
+            <h2 className="text-lg font-bold text-white">11. التعديلات</h2>
             <p>
-              قد نحدّث هذه السياسة من وقت لآخر. سننشر النسخة الجديدة على هذه الصفحة مع تحديث
-              تاريخ «آخر تحديث»، ويُعدّ استمرارك في استخدام المنصة بعد النشر موافقةً على النسخة
-              المعدّلة.
+              بنحدّث الصفحة دي لما يبقى فيه تغيير حقيقي، وبنغيّر تاريخ «آخر تحديث» معاها. لو
+              التغيير بيأثر على اللي بنحفظه، بنقوله للمستخدمين جوه المنصة.
             </p>
           </section>
 
           {!ar && (
             <>
-  <hr className="border-white/10" />
+              <hr className="border-white/10" />
 
-            <section dir="ltr" className="text-left">
-              <h2 className="text-lg font-bold text-white">Privacy Policy (English)</h2>
-              <p>
-                FORTRESS is a bilingual social and entertainment platform. We collect the account
-                data you provide (username, email, hashed password, display name, avatar, and the
-                content you post), technical data collected automatically (truncated IP address,
-                browser and device type, pages visited, cookie identifiers), and in-platform usage
-                data (points ledger, watch and like history, game sessions). We use this data to
-                operate the service, secure accounts, prevent fraud and abuse, measure performance,
-                and comply with law.
-              </p>
-              <p>
-                We use strictly necessary cookies for authentication and language preference.
-                When advertising is switched on, third-party vendors, including Google AdSense and
-                Adsterra, use cookies to serve ads based on your prior visits to this website or
-                other websites. When advertising is switched off, no ad code loads and no
-                advertising cookie is set. Google&apos;s use of advertising cookies
-                enables it and its partners to serve ads to you based on your visit to our site
-                and/or other sites on the Internet. You may opt out of personalised advertising by
-                visiting Google Ads Settings or www.aboutads.info. We do not sell personal data; we
-                share it only with service providers (hosting, database, video storage, email, push
-                notifications) and where legally required. You may request access, correction,
-                deletion, restriction, portability, or withdraw consent at any time via our contact
-                page. The platform is not intended for anyone under 18. We may update this policy
-                and will post the revised version on this page.
-              </p>
-            </section>
+              <section dir="ltr" className="text-left">
+                <h2 className="text-lg font-bold text-white">Privacy Policy (English)</h2>
+                <p>
+                  FORTRESS is a bilingual social and entertainment platform: short videos,
+                  entertainment games, and a community. This page says what data we take, why, how
+                  long we keep it, and how you ask for it or ask us to erase it.
+                </p>
+
+                <h3 className="mt-5 font-bold text-white">Who can create an account</h3>
+                <p>
+                  The platform is for people aged 18 or over. Signup asks for your date of birth
+                  and for an explicit confirmation that you are 18 or older. The server refuses the
+                  signup when the date puts you under 18, and the refusal states the rule in
+                  Arabic. No account is created without a date of birth.
+                </p>
+                <p>
+                  We store the date you entered and the moment you confirmed it, on your account.
+                  It is kept for two reasons: to apply the 18+ rule, and to be able to answer a
+                  complaint or a legal request about the account&apos;s age later. We do not ask
+                  for identity documents and we do not check the date against any record; what we
+                  keep is your declaration.
+                </p>
+                <p>
+                  Accounts created before this rule existed are asked once, on their first sign-in
+                  after the change, with the same question and the same refusal. A member who
+                  leaves the date empty can still use their account; no account is deleted or
+                  suspended over this question, and no date is ever written on someone&apos;s
+                  behalf. When the date entered shows the member is under 18, we explain the rule
+                  and do not store a false date.
+                </p>
+                <p>
+                  The question is not proof of age. We take what the member declares, and we hold
+                  no documents and run no identity check. We act on what is established: a report,
+                  or a date the member entered themselves. When an account is established to belong
+                  to someone under 18, we close it.
+                </p>
+                <p>
+                  Club accounts, the separate sign-in for private groups, have their own
+                  registration. It asks the same question under the same rule and refuses anyone
+                  under 18, and everything on this page applies to them too.
+                </p>
+
+                <h3 className="mt-5 font-bold text-white">What we collect</h3>
+                <p>
+                  Data you give us: username, email, password (hashed with bcrypt, never stored in
+                  plain text), display name, avatar, bio, the country you choose, and the content
+                  you post: videos, comments and support messages.
+                </p>
+                <p>
+                  Data collected automatically: browser and device type, the pages you visit and
+                  how long you stay, cookie identifiers, and your sign-in history. IP addresses are
+                  stored truncated (the last part is dropped) in sign-in and session records, and
+                  as a salted hash in security and anti-fraud records.
+                </p>
+                <p>
+                  In-platform usage data: your points ledger, the videos you watched or liked, and
+                  game sessions. We use it to run these features and to stop abuse.
+                </p>
+
+                <h3 className="mt-5 font-bold text-white">Cookies</h3>
+                <p>
+                  We use cookies that are necessary for signing in and for your session, and
+                  preference cookies that remember your language (Arabic or English). If you block
+                  them in your browser, signing in will not work.
+                </p>
+
+                <h3 className="mt-5 font-bold text-white">Advertising</h3>
+                <p>
+                  When advertising is switched on, we show ads from external networks, including{' '}
+                  <strong>Adsterra</strong>, and we may use other networks such as{' '}
+                  <strong>Google AdSense</strong> once we switch them on. The network then uses
+                  cookies to serve ads based on your visit to this site or to other sites. When
+                  advertising is switched off, no ad code loads and no advertising cookie is
+                  requested. Once Google ads are switched on, you can turn off personalised
+                  advertising in Google Ads Settings or at www.aboutads.info. We do not control the
+                  cookies those ad networks use, so you can read each network&apos;s own policy.
+                </p>
+
+                <h3 className="mt-5 font-bold text-white">Sharing</h3>
+                <p>
+                  We do not sell your data. We share it only with the service providers that run
+                  the platform (hosting, database, video storage, email delivery, notifications),
+                  and only as far as their service needs, or where there is a legal obligation, a
+                  court order, or a need to protect our rights and our users&apos; safety.
+                </p>
+
+                <h3 className="mt-5 font-bold text-white">How long we keep it</h3>
+                <p>
+                  Account data, the date of birth and the moment of confirmation: for as long as
+                  the account exists.
+                </p>
+                <p>
+                  If you ask us to delete your account, a 14-day window starts in which you can
+                  cancel the request. After those 14 days we remove the identifying data: email,
+                  username, password, avatar and bio, and the account is closed. The date of birth
+                  stays on the record, which is now anonymous, because it is what lets us answer a
+                  complaint that the account belonged to someone under age. If you want the date of
+                  birth itself erased, ask through the Contact page and we will erase it.
+                </p>
+                <p>
+                  An account that holds points is not deleted automatically: the request waits for
+                  a member of the team to review it. Security and anti-fraud records are kept for
+                  as long as the review needs them.
+                </p>
+
+                <h3 className="mt-5 font-bold text-white">Security</h3>
+                <p>
+                  We use an encrypted connection (HTTPS), password hashing, sessions in httpOnly
+                  cookies, rate limits, and internal permission controls. No system is 100% secure,
+                  so use a strong and unique password.
+                </p>
+
+                <h3 className="mt-5 font-bold text-white">Children</h3>
+                <p>
+                  The platform is for people aged 18 or over and is not aimed at anyone younger. As
+                  the age section says, we take the date a member enters and we do not check it
+                  against documents. When something establishes that an account belongs to someone
+                  under 18, a report or a date they entered themselves, we close the account.
+                </p>
+
+                <h3 className="mt-5 font-bold text-white">Your rights and how to use them</h3>
+                <p>
+                  A copy of your data: from Account management in your account. Correcting your
+                  data: from your Profile page. Deleting your account: from the Delete account
+                  page. Erasing your date of birth, or any other request: from the Contact page.
+                  We answer within a reasonable time, and at most 30 days.
+                </p>
+
+                <h3 className="mt-5 font-bold text-white">Changes</h3>
+                <p>
+                  We update this page when something real changes, and we change the &quot;last
+                  updated&quot; date with it. When a change affects what we store, we tell members
+                  inside the platform.
+                </p>
+              </section>
             </>
           )}
         </div>

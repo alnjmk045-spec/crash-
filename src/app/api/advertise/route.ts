@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/db';
 import { ok, handleError, readJson, clientIp, fail } from '@/lib/http';
-import { checkRateLimit } from '@/lib/rate-limit';
+import { checkRateLimit, ipKey } from '@/lib/rate-limit';
 import { adRequestSchema } from '@/lib/ad-requests';
 import { alertAdmins } from '@/lib/admin-alerts';
 
@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: Request) {
   try {
     const ip = clientIp(req);
-    await checkRateLimit(`advertise:${ip}`, 5, 3600);
+    await checkRateLimit(`advertise:${ipKey(ip)}`, 5, 3600);
     const body = adRequestSchema.parse(await readJson(req));
     const row = await prisma.adRequest.create({
       data: {

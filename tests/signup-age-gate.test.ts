@@ -118,3 +118,48 @@ describe('18+ gate: the one-time confirmation asks, it does not lock out', () =>
     expect(route).toContain('UNDER_AGE_CONFIRM_MESSAGE');
   });
 });
+
+describe('privacy: no full IP in any table of ours', () => {
+  it('the rate limiter hashes the address into the counter key', () => {
+    const rl = src('lib/rate-limit.ts');
+    expect(rl).toContain('export function ipKey');
+    expect(rl).toContain('hashIp(ip)');
+  });
+
+  it('no rate-limit key interpolates a raw address', () => {
+    const files = [
+      'app/api/advertise/route.ts',
+      'app/api/club/auth/login/route.ts',
+      'app/api/club/agent/auth/login/route.ts',
+      'app/api/auth/forgot-password/route.ts',
+      'app/api/auth/register/route.ts',
+      'app/api/auth/login/route.ts',
+      'app/api/auth/reset-password/route.ts',
+      'app/api/auth/verify-email/confirm/route.ts',
+      'app/api/ads/event/route.ts'
+    ];
+    for (const f of files) {
+      const body = src(f);
+      expect(body).toMatch(/ipKey\(/);
+      expect(body).not.toMatch(/checkRateLimit\(`[^`]*\$\{ip\}/);
+      expect(body).not.toMatch(/checkRateLimit\(`[^`]*\$\{clientIp\(req\)\}/);
+    }
+  });
+});
+
+describe('privacy page: it names only what runs', () => {
+  const page = src('app/privacy/page.tsx');
+
+  it('keeps AdSense behind a conditional and names Adsterra', () => {
+    expect(page).toContain('Adsterra');
+    expect(page).toContain('لما نفعّلها');
+    expect(page).not.toMatch(/ومنها <strong>Google AdSense<\/strong>/);
+  });
+
+  it('describes the birth date, the club and the 14-day window', () => {
+    expect(page).toContain('تاريخ الميلاد');
+    expect(page).toContain('الكلَب');
+    expect(page).toContain('14 يوم');
+    expect(page).not.toContain('دون 13');
+  });
+});

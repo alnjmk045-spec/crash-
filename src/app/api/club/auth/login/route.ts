@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { ApiError, handleError, ok, readJson } from '@/lib/http';
-import { checkRateLimit } from '@/lib/rate-limit';
+import { checkRateLimit, ipKey } from '@/lib/rate-limit';
 import { createClubSession, verifyClubPassword } from '@/lib/club/auth';
 import { clubAudit } from '@/lib/club/audit';
 import { ensureClubWallet } from '@/lib/club/wallet';
@@ -17,7 +17,7 @@ const schema = z.object({
 export async function POST(req: Request) {
   try {
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local';
-    await checkRateLimit(`club-login:${ip}`, 12, 900);
+    await checkRateLimit(`club-login:${ipKey(ip)}`, 12, 900);
     const body = schema.parse(await readJson(req));
     const id = body.identifier.trim().toLowerCase();
     const account = await prisma.clubAccount.findFirst({

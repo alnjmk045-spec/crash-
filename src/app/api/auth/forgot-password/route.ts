@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/db';
 import { ok, handleError, readJson, clientIp } from '@/lib/http';
-import { checkRateLimit } from '@/lib/rate-limit';
+import { checkRateLimit, ipKey } from '@/lib/rate-limit';
 import { createResetToken } from '@/lib/password-reset';
 import { audit } from '@/lib/audit';
 import { sendTelegramMessage, appUrl, esc, getTelegramConfig } from '@/lib/telegram';
@@ -21,7 +21,7 @@ const schema = z.object({ email: z.string().email().max(160) });
 export async function POST(req: Request) {
   try {
     const ip = clientIp(req);
-    await checkRateLimit(`forgot:${ip}`, 6, 3600);
+    await checkRateLimit(`forgot:${ipKey(ip)}`, 6, 3600);
 
     const { email } = schema.parse(await readJson(req));
     const normalized = email.trim().toLowerCase();

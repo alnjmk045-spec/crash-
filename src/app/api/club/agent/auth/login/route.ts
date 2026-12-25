@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { ApiError, handleError, ok, readJson, clientIp } from '@/lib/http';
-import { checkRateLimit } from '@/lib/rate-limit';
+import { checkRateLimit, ipKey } from '@/lib/rate-limit';
 import { createAgentSession, verifyAgentPassword } from '@/lib/club/agent-auth';
 import { normalizeAgentCode } from '@/lib/club/agents';
 import { clubAudit } from '@/lib/club/audit';
@@ -16,7 +16,7 @@ const schema = z.object({
 
 export async function POST(req: Request) {
   try {
-    await checkRateLimit(`club-agent-login:${clientIp(req)}`, 10, 900);
+    await checkRateLimit(`club-agent-login:${ipKey(clientIp(req))}`, 10, 900);
     const body = schema.parse(await readJson(req));
     const code = normalizeAgentCode(body.code);
 

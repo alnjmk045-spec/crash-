@@ -1,5 +1,15 @@
 import { prisma } from './db';
 import { ApiError } from './http';
+import { hashIp } from './antifraud';
+
+/**
+ * The address as it may appear in a counter key: a salted hash, never the
+ * address itself. The hash keeps the uniqueness the limiter needs, and the
+ * full IP then exists in no table of ours.
+ */
+export function ipKey(ip: string | null | undefined): string {
+  return ip ? hashIp(ip) : 'no-ip';
+}
 
 /**
  * Durable fixed-window rate limiter backed by Postgres so it works across

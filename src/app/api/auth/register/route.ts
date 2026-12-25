@@ -2,7 +2,7 @@ import { prisma } from '@/lib/db';
 import { hashPassword, createSessionToken, setSessionCookie, toSafeUser } from '@/lib/auth';
 import { ok, handleError, readJson, clientIp, ApiError } from '@/lib/http';
 import { registerSchema } from '@/lib/validation';
-import { checkRateLimit } from '@/lib/rate-limit';
+import { checkRateLimit, ipKey } from '@/lib/rate-limit';
 import { awardPoints, POINTS_RULES } from '@/lib/points';
 import { bump } from '@/lib/metrics';
 import { getSettings } from '@/lib/settings';
@@ -22,7 +22,7 @@ export const runtime = 'nodejs';
 export async function POST(req: Request) {
   try {
     const ip = clientIp(req);
-    await checkRateLimit(`register:${ip}`, 8, 3600);
+    await checkRateLimit(`register:${ipKey(ip)}`, 8, 3600);
 
     const settings = await getSettings();
     if (!settings.registrationOpen) {

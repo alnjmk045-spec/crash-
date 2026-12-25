@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/db';
 import { ok, handleError, readJson, clientIp, ApiError } from '@/lib/http';
-import { checkRateLimit } from '@/lib/rate-limit';
+import { checkRateLimit, ipKey } from '@/lib/rate-limit';
 import { hashPassword } from '@/lib/auth';
 import { findResetToken, consumeResetToken } from '@/lib/password-reset';
 import { notify } from '@/lib/notify';
@@ -18,7 +18,7 @@ const schema = z.object({
 export async function POST(req: Request) {
   try {
     const ip = clientIp(req);
-    await checkRateLimit(`reset:${ip}`, 10, 3600);
+    await checkRateLimit(`reset:${ipKey(ip)}`, 10, 3600);
 
     const { token, password } = schema.parse(await readJson(req));
     const record = await findResetToken(token);

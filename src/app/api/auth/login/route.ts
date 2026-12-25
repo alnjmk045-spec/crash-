@@ -3,7 +3,7 @@ import { prisma } from '@/lib/db';
 import { verifyPassword, createSessionToken, setSessionCookie, toSafeUser } from '@/lib/auth';
 import { ok, handleError, readJson, clientIp, ApiError } from '@/lib/http';
 import { loginSchema } from '@/lib/validation';
-import { checkRateLimit } from '@/lib/rate-limit';
+import { checkRateLimit, ipKey } from '@/lib/rate-limit';
 import { awardPoints, POINTS_RULES } from '@/lib/points';
 import { bump, cairoDayKey } from '@/lib/metrics';
 import { audit } from '@/lib/audit';
@@ -18,7 +18,7 @@ export async function POST(req: Request) {
     const ip = clientIp(req);
     const body = loginSchema.parse(await readJson(req));
     const email = body.email.toLowerCase().trim();
-    await checkRateLimit(`login:${ip}:${email}`, 10, 900);
+    await checkRateLimit(`login:${ipKey(ip)}:${email}`, 10, 900);
 
     const user = await prisma.user.findUnique({
       where: { email },
