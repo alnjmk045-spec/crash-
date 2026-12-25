@@ -20,3 +20,41 @@ export function parseBirthDate(value: string): Date | null {
   if (date.toISOString().slice(0, 10) !== value) return null;
   return date;
 }
+
+/**
+ * The refusal a signup gets when the declared date puts the member under 18.
+ * One sentence, in the site's voice, saying the rule and why the request was
+ * refused. The signup route and the one-time confirmation share the opening so
+ * a member never meets two different versions of the same rule.
+ */
+export const UNDER_AGE_MESSAGE =
+  'إنشاء الحساب متاح لمن عمره 18 عامًا أو أكثر. التاريخ اللي أدخلته يوضّح أن العمر أقل من 18، فمش ممكن ننشئ الحساب.';
+
+/**
+ * The same rule on an account that already exists. The tail changes because
+ * telling a signed-in member that we cannot create their account would read as
+ * if the account they are using had been refused.
+ */
+export const UNDER_AGE_CONFIRM_MESSAGE =
+  'إنشاء الحساب متاح لمن عمره 18 عامًا أو أكثر. التاريخ اللي أدخلته يوضّح أن العمر أقل من 18، فمش هينفع نأكد الحساب بالتاريخ ده.';
+
+export type DeclaredAge =
+  | { ok: true; date: Date; age: number }
+  | { ok: false; code: 'INVALID_DOB' | 'UNDER_AGE'; message: string };
+
+/**
+ * One place that turns a declared YYYY-MM-DD into a decision: unusable dates are
+ * refused, and a date that puts the member under 18 is refused with the rule.
+ * Both the signup route and the confirmation route call this, so the two paths
+ * cannot drift apart.
+ */
+export function declaredAge(value: string, on: Date = new Date()): DeclaredAge {
+  const date = parseBirthDate(value);
+  if (!date) return { ok: false, code: 'INVALID_DOB', message: 'تاريخ الميلاد غير صحيح' };
+  const age = ageInYears(date, on);
+  // A date in the future, or one older than any living person, is not a birth
+  // date; it is a typo or a probe.
+  if (age < 0 || age > 120) return { ok: false, code: 'INVALID_DOB', message: 'تاريخ الميلاد غير صحيح' };
+  if (age < 18) return { ok: false, code: 'UNDER_AGE', message: UNDER_AGE_MESSAGE };
+  return { ok: true, date, age };
+}

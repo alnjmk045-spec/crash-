@@ -15,7 +15,7 @@ import { normalizeCountry } from '@/lib/countries';
 import { detectCountry } from '@/lib/geo';
 import { recordLoginSession } from '@/lib/sessions';
 import { sendVerificationEmail } from '@/lib/email-verify';
-import { ageInYears, parseBirthDate } from '@/lib/age';
+import { ageInYears, parseBirthDate, UNDER_AGE_MESSAGE } from '@/lib/age';
 
 export const runtime = 'nodejs';
 
@@ -53,11 +53,7 @@ export async function POST(req: Request) {
       throw new ApiError(422, 'تاريخ الميلاد غير صحيح', 'INVALID_DOB');
     }
     if (age < 18) {
-      throw new ApiError(
-        403,
-        'إنشاء الحساب متاح لمن عمره 18 عامًا أو أكثر. التاريخ اللي أدخلته يوضّح أن العمر أقل من 18، فمش ممكن ننشئ الحساب.',
-        'UNDER_AGE'
-      );
+      throw new ApiError(403, UNDER_AGE_MESSAGE, 'UNDER_AGE');
     }
 
     const existing = await prisma.user.findFirst({

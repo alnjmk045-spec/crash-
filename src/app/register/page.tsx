@@ -6,17 +6,10 @@ import { useEffect, useState } from 'react';
 import { api, ApiClientError } from '@/lib/client';
 import { Logo } from '@/components/Logo';
 import { CountrySelect } from '@/components/CountrySelect';
+import { DobPicker } from '@/components/DobPicker';
 import { POINTS_RULES } from '@/lib/points-rules';
 
 type Geo = { detected: string | null; ip: string | null };
-
-/** Arabic month names, January first, so the picker reads like the rest of the page. */
-const MONTHS_AR = [
-  'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
-  'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
-];
-/** Newest first. 100 years back is more than anyone signing up needs. */
-const YEARS = Array.from({ length: 101 }, (_, i) => new Date().getFullYear() - i);
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -26,10 +19,7 @@ export default function RegisterPage() {
   const [accept, setAccept] = useState(false);
   // Date of birth, picked as day / month / year in Arabic so the order is never
   // guessed from a browser locale. Sent to the server as YYYY-MM-DD.
-  const [dobD, setDobD] = useState('');
-  const [dobM, setDobM] = useState('');
-  const [dobY, setDobY] = useState('');
-  const dob = dobD && dobM && dobY ? `${dobY}-${dobM}-${dobD}` : '';
+  const [dob, setDob] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   // Invite code arrives as ?ref=CODE from /join/[code]. Read it from the URL
@@ -90,7 +80,7 @@ export default function RegisterPage() {
     else if (form.password.length < 8) next.password = 'كلمة المرور 8 أحرف على الأقل.';
     // 18+ rule, checked here so the member sees it next to the field instead of
     // waiting for the server. The server refuses the same case on its own.
-    if (!dobD || !dobM || !dobY) next.dob = 'تاريخ الميلاد مطلوب: اليوم والشهر والسنة.';
+    if (!dob) next.dob = 'تاريخ الميلاد مطلوب: اليوم والشهر والسنة.';
     else {
       const birth = new Date(`${dob}T00:00:00Z`);
       const today = new Date();
@@ -214,54 +204,11 @@ export default function RegisterPage() {
           </div>
 
           <div>
-            <label className="label">تاريخ الميلاد</label>
-            <div className="grid grid-cols-3 gap-2">
-              <select
-                aria-label="اليوم"
-                value={dobD}
-                onChange={(e) => setDobD(e.target.value)}
-                className="input"
-              >
-                <option value="">اليوم</option>
-                {Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, '0')).map((d) => (
-                  <option key={d} value={d}>
-                    {Number(d)}
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label="الشهر"
-                value={dobM}
-                onChange={(e) => setDobM(e.target.value)}
-                className="input"
-              >
-                <option value="">الشهر</option>
-                {MONTHS_AR.map((name, i) => {
-                  const m = String(i + 1).padStart(2, '0');
-                  return (
-                    <option key={m} value={m}>
-                      {name}
-                    </option>
-                  );
-                })}
-              </select>
-              <select
-                aria-label="السنة"
-                value={dobY}
-                onChange={(e) => setDobY(e.target.value)}
-                className="input"
-              >
-                <option value="">السنة</option>
-                {YEARS.map((y) => (
-                  <option key={y} value={String(y)}>
-                    {y}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <p className="mt-1 text-[10px] leading-relaxed text-white/30">
-              لازم يكون عمرك 18 عامًا أو أكثر لإنشاء حساب.
-            </p>
+            <DobPicker
+              value={dob}
+              onChange={setDob}
+              hint="لازم يكون عمرك 18 عامًا أو أكثر لإنشاء حساب."
+            />
             {fields.dob && <p className="mt-1 text-[11px] font-semibold text-red-300">{fields.dob}</p>}
           </div>
 

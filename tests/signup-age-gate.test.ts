@@ -1,0 +1,110 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { describe, expect, it } from 'vitest';
+import {
+  ageInYears,
+  declaredAge,
+  parseBirthDate,
+  UNDER_AGE_CONFIRM_MESSAGE,
+  UNDER_AGE_MESSAGE
+} from '../src/lib/age';
+
+const src = (p: string) => readFileSync(join(__dirname, '..', 'src', p), 'utf8');
+const now = new Date('2026-12-25T12:00:00.000Z');
+
+describe('18+ gate: the declared date decides', () => {
+  it('accepts a date that puts the member at 18 or older', () => {
+    const r = declaredAge('2000-05-10', now);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.age).toBe(26);
+  });
+
+  it('accepts someone on their 18th birthday, not the day before', () => {
+    expect(declaredAge('2008-12-25', now).ok).toBe(true);
+    expect(declaredAge('2008-12-26', now).ok).toBe(false);
+  });
+
+  it('refuses an under-18 date with the rule in Arabic', () => {
+    const r = declaredAge('2012-04-17', now);
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.code).toBe('UNDER_AGE');
+      expect(r.message).toBe(UNDER_AGE_MESSAGE);
+      expect(r.message).toContain('18');
+    }
+  });
+
+  it('refuses dates that are not real days', () => {
+    for (const bad of ['2024-02-31', '1995-13-01', '1995-00-10', 'not-a-date', '17/04/1995']) {
+      const r = declaredAge(bad, now);
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.code).toBe('INVALID_DOB');
+    }
+  });
+
+  it('refuses a date in the future or beyond a human lifespan', () => {
+    expect(declaredAge('2030-01-01', now).ok).toBe(false);
+    expect(declaredAge('1850-01-01', now).ok).toBe(false);
+  });
+
+  it('parses and ages a plain YYYY-MM-DD', () => {
+    expect(parseBirthDate('1995-04-17')?.toISOString()).toBe('1995-04-17T00:00:00.000Z');
+    expect(ageInYears(new Date('1995-04-17T00:00:00.000Z'), now)).toBe(31);
+  });
+});
+
+describe('18+ gate: one refusal, used everywhere', () => {
+  it('signup refuses with the shared sentence', () => {
+    const route = src('app/api/auth/register/route.ts');
+    expect(route).toContain('UNDER_AGE_MESSAGE');
+    expect(route).toContain("'UNDER_AGE'");
+  });
+
+  it('keeps the confirmation refusal on the same rule, with its own tail', () => {
+    expect(UNDER_AGE_CONFIRM_MESSAGE.startsWith('إنشاء الحساب متاح لمن عمره 18 عامًا أو أكثر.')).toBe(true);
+    // A signed-in member must not be told their account could not be created.
+    expect(UNDER_AGE_CONFIRM_MESSAGE).not.toContain('فمش ممكن ننشئ الحساب');
+  });
+
+  it('the date field is the same picker on signup and on the confirmation', () => {
+    expect(src('app/register/page.tsx')).toContain("from '@/components/DobPicker'");
+    expect(src('app/age-confirm/page.tsx')).toContain("from '@/components/DobPicker'");
+    // The browser-locale placeholder is gone from the Arabic form.
+    expect(src('app/register/page.tsx')).not.toContain('mm/dd/yyyy');
+  });
+});
+
+describe('18+ gate: the one-time confirmation asks, it does not lock out', () => {
+  const page = src('app/age-confirm/page.tsx');
+
+  it('offers a way past the prompt', () => {
+    expect(page).toContain('مش دلوقتي');
+    expect(page).toContain('href="/"');
+  });
+
+  it('is triggered by login only when the account has no date', () => {
+    expect(src('app/api/auth/login/route.ts')).toContain('needsAgeConfirmation: !user.dateOfBirth');
+    expect(src('app/login/page.tsx')).toContain("'/age-confirm'");
+  });
+
+  it('stores the date and the moment of confirmation, and nothing else', () => {
+    const route = src('app/api/account/age-confirmation/route.ts');
+    expect(route).toContain('dateOfBirth: declared.date');
+    expect(route).toContain('ageConfirmedAt: new Date()');
+    // No balance, no status, no deletion, no invented date.
+    expect(route).not.toContain('pointsBalance');
+    expect(route).not.toContain('status:');
+    expect(route).not.toMatch(/delete(Many)?\(/);
+  });
+
+  it('never rewrites a date that is already declared', () => {
+    const route = src('app/api/account/age-confirmation/route.ts');
+    expect(route).toContain('if (me.dateOfBirth) return ok({ confirmed: true, alreadyConfirmed: true });');
+  });
+
+  it('refuses an under-18 date instead of storing it', () => {
+    const route = src('app/api/account/age-confirmation/route.ts');
+    expect(route).toContain('declaredAge(body.dateOfBirth)');
+    expect(route).toContain('UNDER_AGE_CONFIRM_MESSAGE');
+  });
+});

@@ -96,7 +96,10 @@ export async function POST(req: Request) {
     });
     await audit({ actorId: user.id, action: 'LOGIN', targetType: 'user', targetId: user.id, ip });
 
-    return ok({ user: toSafeUser(user) });
+    // Accounts created before the 18+ gate have no declared birth date. The
+    // client sends them to the one-time confirmation; the session is already
+    // set, so this asks, it does not lock anyone out.
+    return ok({ user: toSafeUser(user), needsAgeConfirmation: !user.dateOfBirth });
   } catch (e) {
     return handleError(e);
   }

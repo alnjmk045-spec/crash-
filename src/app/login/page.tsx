@@ -20,8 +20,13 @@ export default function LoginPage() {
     setError('');
     setBusy(true);
     try {
-      await api('/api/auth/login', { method: 'POST', json: { email, password, ...(needCode ? { code } : {}) } });
-      router.push('/');
+      const res = await api<{ needsAgeConfirmation?: boolean }>('/api/auth/login', {
+        method: 'POST',
+        json: { email, password, ...(needCode ? { code } : {}) }
+      });
+      // An account created before the 18+ gate is asked once, here, and can
+      // still walk past it: the session is live either way.
+      router.push(res?.needsAgeConfirmation ? '/age-confirm' : '/');
       router.refresh();
     } catch (err) {
       if (err instanceof ApiClientError && err.code === 'TOTP_REQUIRED') {
