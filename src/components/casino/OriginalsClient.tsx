@@ -249,10 +249,12 @@ export function OriginalsClient({
         };
         // A negative hold means: work it out from the outcome itself. Mines
         // reveals a variable number of cells, so the hold has to follow it.
-        const hold =
-          holdMs < 0
-            ? 400 + ((((r.outcome ?? {}) as Record<string, unknown>).revealed as number[] | undefined)?.length ?? 0) * 120
-            : holdMs;
+        const outcomeObj = (r.outcome ?? {}) as Record<string, unknown>;
+        const revealedCount =
+          (Array.isArray(outcomeObj.revealed) ? (outcomeObj.revealed as number[]).length : 0) ||
+          (Array.isArray(outcomeObj.picks) ? (outcomeObj.picks as number[]).length : 0) +
+            (typeof outcomeObj.hit === 'number' ? 1 : 0);
+        const hold = holdMs < 0 ? 400 + revealedCount * 120 : holdMs;
         if (hold > 0) {
           setSpinKey((k) => k + 1);
           setPendingOutcome((r.outcome ?? {}) as Record<string, unknown>);
@@ -295,7 +297,10 @@ export function OriginalsClient({
   // than delivered in one frame.
   useEffect(() => {
     if (!revealing) return;
-    const total = ((pendingOutcome?.revealed as number[] | undefined) ?? []).length;
+    const o = pendingOutcome ?? {};
+    const total =
+      (Array.isArray(o.revealed) ? (o.revealed as number[]).length : 0) ||
+      (Array.isArray(o.picks) ? (o.picks as number[]).length : 0) + (typeof o.hit === 'number' ? 1 : 0);
     if (total === 0) return;
     const id = window.setInterval(() => {
       setRevealCount((n) => {

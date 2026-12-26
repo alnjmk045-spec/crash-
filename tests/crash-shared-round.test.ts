@@ -128,8 +128,11 @@ describe('mines and the wheel hold their result too', () => {
     expect(src3).toContain('setRevealCount');
     expect(src3).toContain('}, 120);');
     const mines = readFileSync(join(process.cwd(), 'src/components/casino/MinesBoard.tsx'), 'utf8');
-    expect(mines).toContain('revealing ? allRevealed.slice(0, revealCount) : allRevealed');
+    expect(mines).toContain('revealing ? order.slice(0, revealCount) : order');
     expect(mines).toContain('void play({ mines: mineCount, picks }, -1);');
+    // The server's shape for this game: picks, minesAt, hit.
+    expect(mines).toContain('asNumbers(source.minesAt)');
+    expect(mines).toContain("typeof source.hit === 'number'");
   });
 
   it('the mines board owns its own state, outside the page component', () => {

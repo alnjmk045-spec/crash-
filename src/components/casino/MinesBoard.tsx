@@ -31,10 +31,20 @@ export function MinesBoard({
   const [mineCount, setMineCount] = useState(3);
   const [tiles, setTiles] = useState<number[]>([]);
 
-  const view = revealing && pendingOutcome ? pendingOutcome : (last ?? {}) as unknown as Record<string, unknown>;
-  const allRevealed = (view.revealed as number[] | undefined) ?? [];
-  const revealed = revealing ? allRevealed.slice(0, revealCount) : allRevealed;
-  const minePositions = (view.mines as number[] | undefined) ?? [];
+  // The server's shape for this game: `picks` are the tiles the player chose,
+  // `minesAt` are where the mines were, and `hit` is the tile that ended it.
+  const asNumbers = (v: unknown): number[] => (Array.isArray(v) ? (v as number[]) : []);
+  const source =
+    revealing && pendingOutcome
+      ? pendingOutcome
+      : ((last as unknown as { outcome?: Record<string, unknown> } | null)?.outcome ?? {});
+  const picks = asNumbers(source.picks);
+  const minesAt = asNumbers(source.minesAt);
+  const hit = typeof source.hit === 'number' ? source.hit : undefined;
+
+  // Turn the tiles over in the order they were picked, and the mine last.
+  const order = [...picks, ...(hit === undefined ? [] : [hit])];
+  const turned = revealing ? order.slice(0, revealCount) : order;
 
   return (
     <div className="space-y-4">
@@ -55,8 +65,8 @@ export function MinesBoard({
       <div className="mx-auto grid w-full max-w-[520px] grid-cols-5 gap-2">
         {Array.from({ length: 25 }, (_, i) => {
           const picked = tiles.includes(i);
-          const isMine = minePositions.includes(i);
-          const shown = revealed.includes(i);
+          const isMine = minesAt.includes(i) || hit === i;
+          const shown = turned.includes(i);
           return (
             <button
               key={i}
