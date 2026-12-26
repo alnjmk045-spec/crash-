@@ -895,7 +895,7 @@ export function OriginalsClient({
       </div>
 
       <div className="order-first grid w-full grid-cols-1 gap-4 pb-2">
-        <div className="casino-card w-full p-4 pb-28 sm:p-7 sm:pb-28">
+        <div className="casino-card w-full self-start p-4 pb-6 sm:p-7 sm:pb-6">
           <div className="mb-4 flex gap-1 rounded-xl border border-white/10 bg-black/30 p-1 text-xs">
             {(['play', 'rules', 'tutorial'] as const).map((k) => (
               <button
