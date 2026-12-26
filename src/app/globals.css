@@ -1343,8 +1343,11 @@ h1, h2, h3, .font-display {
   }
   /* Phone: the hero copy fills the band, so the hall gets its own strip under
      the buttons instead of hiding behind the text. */
+  /* On a phone this band was 9.5rem of near-black under the hero: it read as
+     an empty block and pushed the live wins off the first screen. The hero
+     already carries its own art at this width. */
   .casino-lobby-art {
-    display: block;
+    display: none;
     width: 100%;
     height: 9.5rem;
     object-fit: cover;
