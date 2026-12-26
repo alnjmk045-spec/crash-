@@ -314,16 +314,25 @@ export function OriginalsClient({
   /* ---------------------------- game boards ---------------------------- */
 
   function WheelBoard() {
+    // The wheel has to start turning the moment the round is placed, not when
+    // the outcome lands. While the round is revealing, the drawn segment is
+    // already in pendingOutcome, so the rotation can run through the hold and
+    // the result panel only appears once the wheel has stopped.
+    const wheel = (revealing && pendingOutcome ? pendingOutcome : outcome) as Record<string, unknown>;
+    const wheelIndex = Number(wheel.index ?? 0);
     return (
       <div className="space-y-4">
-        <div className="relative mx-auto aspect-square w-full max-w-[min(78vw,680px)]">
+        <div className="relative mx-auto aspect-square w-full max-w-[min(70vw,440px)]">
           <div
             className={cn(
               'h-full w-full rounded-full border-4 border-gold/40',
               anim && spinning && 'transition-transform duration-[2200ms] ease-out'
             )}
             style={{
-              transform: anim && last ? `rotate(${(Number(outcome.index ?? 0) * 360) / WHEEL_SEGMENTS.length + 720}deg)` : 'rotate(0deg)',
+              transform:
+                anim && (revealing || last)
+                  ? `rotate(${(wheelIndex * 360) / WHEEL_SEGMENTS.length + 720}deg)`
+                  : 'rotate(0deg)',
               background: `conic-gradient(${WHEEL_SEGMENTS.map((v, i) => {
                 const a = (i / WHEEL_SEGMENTS.length) * 100;
                 const b = ((i + 1) / WHEEL_SEGMENTS.length) * 100;
@@ -333,7 +342,7 @@ export function OriginalsClient({
             }}
           >
             <div className="absolute inset-[38%] grid place-items-center rounded-full bg-black text-center">
-              <span className="text-lg font-black text-gold">{last ? `${last.multiplier}×` : '★'}</span>
+              <span className="text-lg font-black text-gold">{revealing ? '…' : last ? `${last.multiplier}×` : '★'}</span>
             </div>
           </div>
         </div>
