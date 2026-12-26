@@ -317,7 +317,7 @@ export function OriginalsClient({
   function WheelBoard() {
     return (
       <div className="space-y-4">
-        <div className="relative mx-auto aspect-square w-full max-w-xs">
+        <div className="relative mx-auto aspect-square w-full max-w-[min(78vw,680px)]">
           <div
             className={cn(
               'h-full w-full rounded-full border-4 border-gold/40',
@@ -787,7 +787,7 @@ export function OriginalsClient({
   const tutorial = isAr ? game.tutorialAr : game.tutorialEn;
 
   return (
-    <div className="space-y-5">
+    <div className="casino-stage-layout flex min-h-[calc(100dvh-8rem)] w-full flex-col gap-4">
       <div className="casino-shell">
         <div className="relative flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -866,8 +866,8 @@ export function OriginalsClient({
         ) : null}
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_280px]">
-        <div className="casino-card p-4 sm:p-6">
+      <div className="grid w-full grid-cols-1 gap-4">
+        <div className="casino-card min-h-[58vh] w-full p-4 sm:p-7">
           <div className="mb-4 flex gap-1 rounded-xl border border-white/10 bg-black/30 p-1 text-xs">
             {(['play', 'rules', 'tutorial'] as const).map((k) => (
               <button
@@ -912,7 +912,7 @@ export function OriginalsClient({
           ) : null}
         </div>
 
-        <aside className="space-y-4">
+        <aside className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <div className="casino-card p-4">
             <h2 className="text-xs font-bold uppercase tracking-widest text-white/45">{t.history}</h2>
             <div className="mt-3 space-y-1.5">
