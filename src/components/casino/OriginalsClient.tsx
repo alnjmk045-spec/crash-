@@ -809,10 +809,14 @@ export function OriginalsClient({
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <div className="casino-stat">
-              <p className="text-[10px] text-white/45">{t.balance}</p>
-              <p className="font-display text-base font-bold text-gold-300">{points(balance, lang)} ◈</p>
-            </div>
+            {/* Pinned at the top, the page header right above already shows the
+                balance; repeating it here reads as two headers. */}
+            {topBar ? null : (
+              <div className="casino-stat">
+                <p className="text-[10px] text-white/45">{t.balance}</p>
+                <p className="font-display text-base font-bold text-gold-300">{points(balance, lang)} ◈</p>
+              </div>
+            )}
             <button
               type="button"
               onClick={toggleSound}
