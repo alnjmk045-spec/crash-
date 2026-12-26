@@ -4,6 +4,7 @@ import './globals.css';
 import './v4.css';
 import './v5.css';
 import './casino-v6.css';
+import './casino-v6-games.css';
 import { Shell } from '@/components/Shell';
 import { AppVariantProvider } from '@/components/AppVariantProvider';
 import { resolveVariant } from '@/lib/app-variant';
