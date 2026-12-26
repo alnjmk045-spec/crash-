@@ -20,7 +20,6 @@ export default function LiveCrashClient({ initialBalance, minBet, maxBet, lang =
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(Date.now());
-  const [history, setHistory] = useState<Settled[]>([]);
 
   const startedAt = round && 'startedAt' in round ? round.startedAt : null;
   const active = !!round && round.status !== 'settled';
@@ -44,7 +43,6 @@ export default function LiveCrashClient({ initialBalance, minBet, maxBet, lang =
       setBalance(result.balance);
       if (result.status === 'settled') {
         setRound(result);
-        setHistory((items) => [result, ...items].slice(0, 8));
       } else {
         setRound((current) => current && 'betId' in current ? { ...current, startedAt: result.startedAt, balance: result.balance } : result);
       }
@@ -61,15 +59,16 @@ export default function LiveCrashClient({ initialBalance, minBet, maxBet, lang =
     return () => { mounted = false; };
   }, []);
 
+  const activeBetId = round && 'betId' in round ? round.betId : null;
   useEffect(() => {
-    if (!active || !round || !('betId' in round)) return;
-    const id = round.betId;
+    if (!active || !activeBetId) return;
+    const id = activeBetId;
     const timer = window.setInterval(() => {
       setNow(Date.now());
       void refresh(id);
     }, 900);
     return () => window.clearInterval(timer);
-  }, [active, round, refresh]);
+  }, [active, activeBetId, refresh]);
 
   async function start() {
     setBusy(true); setError('');
@@ -94,7 +93,6 @@ export default function LiveCrashClient({ initialBalance, minBet, maxBet, lang =
       });
       setBalance(result.balance);
       setRound(result);
-      setHistory((items) => [result, ...items].slice(0, 8));
     } catch (e) {
       setError(e instanceof ApiClientError ? e.message : (ar ? 'تعذر السحب' : 'Cash out failed'));
       if (round && 'betId' in round) void refresh(round.betId);
@@ -117,7 +115,7 @@ export default function LiveCrashClient({ initialBalance, minBet, maxBet, lang =
         <div className="relative flex min-h-[300px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-sky-300/15 bg-gradient-to-b from-[#0b1930] via-[#0b1020] to-[#080a10]">
           <div className="z-10 text-center">
             <div className={`font-black tabular-nums leading-none ${terminal ? terminal.payout > 0 ? 'text-emerald-300' : 'text-rose-400' : 'text-white'}`} style={{fontSize:'clamp(3.5rem,12vw,8rem)'}}>
-              {terminal ? `${terminal.multiplier.toFixed(2)}×` : active ? `${multiplier.toFixed(2)}×` : '1.00×'}
+              {terminal ? `${(terminal.payout > 0 ? terminal.multiplier : terminal.outcome?.crashPoint ?? 1).toFixed(2)}×` : active ? `${multiplier.toFixed(2)}×` : '1.00×'}
             </div>
             {terminal && <p className="mt-3 text-sm font-bold">{terminal.payout > 0 ? (ar ? 'تم السحب بنجاح' : 'Cashed out') : (ar ? 'انفجرت الجولة' : 'Round crashed')}</p>}
           </div>
