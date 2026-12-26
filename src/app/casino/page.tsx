@@ -136,7 +136,7 @@ export default async function CasinoLobby() {
                 >
                   {lang === 'ar' ? 'النقاط الترفيهية (بلا قيمة نقدية)' : 'Entertainment points (no cash value)'}
                 </span>
-                <span className="whitespace-nowrap text-2xl font-black text-gold-300">{points(chips, lang)} 🪙</span>
+                <span className="whitespace-nowrap text-2xl font-black text-gold-300">{points(chips, lang)} ◈</span>
               </div>
               <Link href="/wallet" className="chip-btn">
                 {lang === 'ar' ? 'المحفظة' : 'Wallet'}
