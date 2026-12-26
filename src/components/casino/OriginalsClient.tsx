@@ -23,11 +23,6 @@ type PlayRes = {
 
 type HistoryRow = { id: string; label: string; win: boolean; amount: number; at: string };
 
-const WHEEL_SEGMENTS = [
-  0, 1.5, 0, 2, 0, 1.5, 0, 3, 0, 1.5, 0, 2, 0, 1.5, 0, 5, 0, 1.5, 0, 2, 0, 1.5, 0, 3, 0, 1.5, 0, 2, 0, 1.5, 0, 10,
-  0, 1.5, 0, 2, 0, 1.5, 0, 3, 0, 1.5, 0, 2, 0, 1.5, 0, 20, 0, 1.5, 0, 2, 0, 50
-];
-
 const T = {
   ar: {
     rules: 'القواعد',
@@ -150,6 +145,7 @@ function parseCard(c: string): FxCard {
 import { AmericanWheel } from './AmericanWheel';
 
 import { MinesBoard } from './MinesBoard';
+import { WheelBoard } from './WheelBoard';
 
 export function OriginalsClient({
   game,
@@ -313,60 +309,14 @@ export function OriginalsClient({
 
   /* ---------------------------- game boards ---------------------------- */
 
-  function WheelBoard() {
-    // The wheel has to start turning the moment the round is placed, not when
-    // the outcome lands. While the round is revealing, the drawn segment is
-    // already in pendingOutcome, so the rotation can run through the hold and
-    // the result panel only appears once the wheel has stopped.
-    const wheel = (revealing && pendingOutcome ? pendingOutcome : outcome) as Record<string, unknown>;
-    const wheelIndex = Number(wheel.index ?? 0);
-    return (
-      <div className="space-y-4">
-        <div className="relative mx-auto aspect-square w-full max-w-[min(62vw,380px)]">
-          <div
-            className={cn(
-              // The transition has to be on the element before the transform
-              // changes. Applied in the same render as the new angle, the
-              // browser snaps instead of animating.
-              'h-full w-full rounded-full border-4 border-gold/40 transition-transform duration-[2200ms] ease-out'
-            )}
-            style={{
-              transform:
-                anim && (revealing || last)
-                  ? `rotate(${(wheelIndex * 360) / WHEEL_SEGMENTS.length + 720}deg)`
-                  : 'rotate(0deg)',
-              background: `conic-gradient(${WHEEL_SEGMENTS.map((v, i) => {
-                const a = (i / WHEEL_SEGMENTS.length) * 100;
-                const b = ((i + 1) / WHEEL_SEGMENTS.length) * 100;
-                const color = v === 0 ? '#2a2a2a' : v >= 20 ? '#D4AF37' : v >= 5 ? '#c98a4b' : '#3f3620';
-                return `${color} ${a}% ${b}%`;
-              }).join(',')})`
-            }}
-          >
-            <div className="absolute inset-[38%] grid place-items-center rounded-full bg-black text-center">
-              <span className="text-lg font-black text-gold">{revealing ? '…' : last ? `${last.multiplier}×` : '★'}</span>
-            </div>
-          </div>
-        </div>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => {
-            setSpinning(true);
-            // 2600, not 2200: the wheel only starts turning when the drawn
-            // segment comes back from the server, so its 2.2s spin ends a
-            // little after the request. The result must not land on screen
-            // while the wheel is still moving.
-            void play({}, 2600);
-            window.setTimeout(() => setSpinning(false), 2600);
-          }}
-          className="w-full rounded-xl btn-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
-        >
-          {busy ? t.playing : t.spin}
-        </button>
-      </div>
-    );
-  }
+  const spinWheel = () => {
+    setSpinning(true);
+    // 2600, not 2200: the wheel only starts turning when the drawn segment
+    // comes back from the server, so its 2.2s spin ends a little after the
+    // request. The result must not land on screen while the wheel is moving.
+    void play({}, 2600);
+    window.setTimeout(() => setSpinning(false), 2600);
+  };
 
   function KenoBoard() {
     const drawn = (outcome.drawn as number[] | undefined) ?? [];
@@ -789,7 +739,19 @@ export function OriginalsClient({
           />
         );
       case 'WHEEL':
-        return <WheelBoard />;
+        return (
+          <WheelBoard
+            copy={{ spin: t.spin, playing: t.playing }}
+            busy={busy}
+            anim={anim}
+            spinning={spinning}
+            revealing={revealing}
+            pendingOutcome={pendingOutcome}
+            outcome={outcome}
+            last={last}
+            onSpin={spinWheel}
+          />
+        );
       case 'KENO':
         return <KenoBoard />;
       case 'BACCARAT':
