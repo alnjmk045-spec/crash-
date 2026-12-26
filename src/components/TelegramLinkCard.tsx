@@ -22,10 +22,14 @@ export function TelegramLinkCard() {
 
   function load() {
     api<Status>('/api/telegram/link')
-      .then(setStatus)
-      .catch(() =>
-        setStatus({ botReady: false, botUsername: 'Rewards0_bot', linked: false, telegramId: null, code: null, expiresAt: null })
-      );
+      .then((next) => {
+        setStatus(next);
+        setDeepLink(!next.linked && next.code ? `https://t.me/${next.botUsername}?start=${next.code}` : '');
+      })
+      .catch(() => {
+        setStatus({ botReady: false, botUsername: 'Rewards0_bot', linked: false, telegramId: null, code: null, expiresAt: null });
+        setDeepLink('');
+      });
   }
 
   useEffect(load, []);
