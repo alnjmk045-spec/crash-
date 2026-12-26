@@ -77,16 +77,55 @@ export default function LiveCrashClient({
 }) {
   const ar = lang === 'ar';
   const [balance, setBalance] = useState(initialBalance);
-  const [bet, setBet] = useState(Math.max(minBet, 50));
   const [round, setRound] = useState<Round | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // Two bet slots, the way a crash table is laid out: each carries its own stake
+  // and its own auto cash-out, and the selected one is the one in red. The round
+  // engine takes one bet per player at a time, so only one slot can be in play;
+  // the other waits for the next round instead of pretending to hold a bet.
+  const [selected, setSelected] = useState(0);
+  const [slots, setSlots] = useState([
+    { stake: Math.max(minBet, 50), auto: '' },
+    { stake: Math.max(minBet, 50), auto: '' }
+  ]);
+  const [owner, setOwner] = useState<number | null>(null);
+  const [history, setHistory] = useState<{ id: string; point: number }[]>([]);
+  const [muted, setMuted] = useState(false);
+  const ownerRef = useRef<number | null>(null);
+  const autoTargetRef = useRef<number | null>(null);
+  const autoDoneRef = useRef(false);
+  const cashOutRef = useRef<(() => void) | null>(null);
+  const audioRef = useRef<AudioContext | null>(null);
+
+  /** Three cues only: the round opens, the press lands, the rise ends. No files. */
+  const cue = useCallback((freq: number, ms: number, shape: OscillatorType = 'sine') => {
+    if (muted) return;
+    try {
+      const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!Ctor) return;
+      const ctx = audioRef.current ?? new Ctor();
+      audioRef.current = ctx;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = shape;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.06, ctx.currentTime + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + ms / 1000);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + ms / 1000 + 0.02);
+    } catch {
+      /* a browser that refuses audio just stays quiet */
+    }
+  }, [muted]);
 
   const startedAtRef = useRef<number | null>(null);
   const skewRef = useRef(0);
   const liveRef = useRef(false);
-  const betRef = useRef(bet);
-  betRef.current = bet;
+  const betRef = useRef(Math.max(minBet, 50));
 
   const numberRef = useRef<HTMLDivElement | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
@@ -116,6 +155,13 @@ export default function LiveCrashClient({
         const span = Math.max(8000, elapsed * 1.15);
         const top = Math.max(2, Math.min(30, m * 1.25));
         paint(elapsed, m, span, top);
+        // Auto cash-out: a client press at the target, priced by the server like
+        // any other press. It runs while this tab is open and no longer than that.
+        const target = autoTargetRef.current;
+        if (target && !autoDoneRef.current && m >= target) {
+          autoDoneRef.current = true;
+          cashOutRef.current?.();
+        }
       }
       raf = requestAnimationFrame(frame);
     };
@@ -129,6 +175,7 @@ export default function LiveCrashClient({
     skewRef.current = r.serverNow - Date.now();
     if (r.status === 'active') {
       startedAtRef.current = r.startedAt;
+      if (r.crashed) cue(140, 320, 'sawtooth');
       liveRef.current = !r.crashed;
       if (r.crashed) {
         const cp = r.crashPoint ?? 1;
@@ -153,6 +200,19 @@ export default function LiveCrashClient({
     }
   }, [adopt, ar]);
 
+  const loadHistory = useCallback(async () => {
+    try {
+      const r = await api<{ rounds: { id: string; point: number }[] }>('/api/casino/crash/history');
+      setHistory(r.rounds.slice(0, 24));
+    } catch {
+      /* the rail is decoration only when it has data; a failed read leaves it out */
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadHistory();
+  }, [loadHistory]);
+
   useEffect(() => {
     let mounted = true;
     api<Active | { status: 'none' }>('/api/casino/crash/active')
@@ -175,14 +235,23 @@ export default function LiveCrashClient({
     return () => window.clearInterval(timer);
   }, [live, activeBetId, refresh]);
 
-  async function start() {
+  async function start(slotIndex: number) {
     setBusy(true);
     setError('');
+    setSelected(slotIndex);
+    const stake = Math.max(minBet, Math.min(maxBet, slots[slotIndex].stake));
+    const auto = Number(slots[slotIndex].auto);
     try {
       const r = await api<Active>('/api/casino/crash/start', {
         method: 'POST',
-        json: { bet, requestId: crypto.randomUUID() }
+        json: { bet: stake, requestId: crypto.randomUUID() }
       });
+      cue(520, 120);
+      ownerRef.current = slotIndex;
+      setOwner(slotIndex);
+      betRef.current = stake;
+      autoDoneRef.current = false;
+      autoTargetRef.current = Number.isFinite(auto) && auto > 1 ? auto : null;
       adopt(r);
     } catch (e) {
       setError(e instanceof ApiClientError ? e.message : ar ? 'تعذر بدء الجولة' : 'Could not start round');
@@ -196,6 +265,7 @@ export default function LiveCrashClient({
     setBusy(true);
     setError('');
     try {
+      cue(880, 110);
       const r = await api<Settled>('/api/casino/crash/cashout', {
         method: 'POST',
         json: { betId: round.betId }
@@ -209,8 +279,15 @@ export default function LiveCrashClient({
     }
   }
 
-  const setQuickBet = (value: number) => setBet(Math.max(minBet, Math.min(maxBet, value)));
+  cashOutRef.current = cashOut;
+
+  const setSlot = (i: number, patch: Partial<{ stake: number; auto: string }>) =>
+    setSlots((prev) => prev.map((slot, index) => (index === i ? { ...slot, ...patch } : slot)));
+  const setStake = (i: number, value: number) => setSlot(i, { stake: Math.max(minBet, Math.min(maxBet, value || minBet)) });
   const terminal = round?.status === 'settled' ? round : null;
+  useEffect(() => {
+    if (terminal) void loadHistory();
+  }, [terminal, loadHistory]);
   const crashed = round?.status === 'active' && round.crashed ? round : null;
   const statusText = live
     ? ar ? '● الجولة جارية' : '● Round live'
@@ -226,17 +303,50 @@ export default function LiveCrashClient({
           <p className="text-[10px] tracking-[.3em] text-amber-300/60">FORTRESS ORIGINALS</p>
           <h1 className="text-xl font-black">{ar ? 'كراش مباشر' : 'Live Crash'}</h1>
         </div>
+        <div className="flex items-center gap-2">
+        <button
+          onClick={() => setMuted((m) => !m)}
+          aria-label={muted ? (ar ? 'تشغيل الصوت' : 'Unmute') : ar ? 'كتم الصوت' : 'Mute'}
+          className="rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white/60 hover:border-amber-300/50"
+        >
+          {muted ? '🔇' : '🔊'}
+        </button>
         <div className="rounded-xl border border-amber-300/20 bg-black/40 px-4 py-2 text-end">
           <p className="text-[10px] text-white/45">{ar ? 'رصيد الكازينو' : 'Casino balance'}</p>
           <p className="font-bold tabular-nums text-amber-300">{fmt(balance)} ◈</p>
         </div>
+        </div>
       </header>
 
+      <div className="relative flex flex-1 flex-col lg:flex-row">
       <section className="relative flex flex-1 flex-col justify-center px-3 py-5 sm:px-7">
         <div className="mb-3 flex items-center justify-between text-xs text-white/40">
           <span>{ar ? 'المضاعف المباشر' : 'Live multiplier'}</span>
           <span className={live ? 'text-emerald-300' : crashed || terminal ? 'text-rose-300' : 'text-white/35'}>{statusText}</span>
         </div>
+        {history.length > 0 ? (
+          <div
+            aria-label={ar ? 'آخر الجولات' : 'Last rounds'}
+            className="mb-3 flex items-center gap-1.5 overflow-x-auto pb-1"
+          >
+            {history.map((h) => {
+              const high = h.point >= 2;
+              return (
+                <span
+                  key={h.id}
+                  title={`${h.point.toFixed(2)}×`}
+                  className={`shrink-0 rounded-full border px-2 py-1 text-[10px] font-black tabular-nums ${
+                    high
+                      ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
+                      : 'border-red-500/40 bg-red-500/15 text-red-300'
+                  }`}
+                >
+                  {h.point.toFixed(2)}×
+                </span>
+              );
+            })}
+          </div>
+        ) : null}
         <div className="relative flex min-h-[300px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-sky-300/15 bg-gradient-to-b from-[#0b1930] via-[#0b1020] to-[#080a10]">
           <div className="z-10 text-center">
             <div
@@ -266,57 +376,113 @@ export default function LiveCrashClient({
         </div>
       </section>
 
-      <footer className="relative border-t border-white/10 bg-black/60 p-4 sm:px-7">
-        <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-          <div>
-            <label className="mb-2 block text-xs text-white/50">{ar ? 'قيمة الرهان' : 'Stake'}</label>
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                aria-label={ar ? 'قيمة الرهان' : 'Stake'}
-                type="number"
-                min={minBet}
-                max={maxBet}
-                value={bet}
-                disabled={!!live || busy}
-                onChange={(e) => setQuickBet(Number(e.target.value) || minBet)}
-                className="w-28 rounded-xl border border-white/15 bg-white/5 px-3 py-3 font-bold outline-none focus:border-amber-300"
-              />
-              {[50, 100, 250, 500, 1000]
-                .filter((n) => n >= minBet && n <= maxBet)
-                .map((n) => (
+      <aside
+        aria-label={ar ? 'خانات الرهان' : 'Bet slots'}
+        className="relative w-full shrink-0 border-t border-white/10 bg-black/50 p-3 lg:w-[340px] lg:border-s lg:border-t-0"
+      >
+        <div className="grid grid-cols-2 gap-2">
+          {slots.map((slot, i) => {
+            const isOwner = owner === i;
+            const slotLive = live && isOwner;
+            const quick = [50, 100, 250, 500, 1000].filter((n) => n >= minBet && n <= maxBet).slice(0, 3);
+            return (
+              <div
+                key={i}
+                onClick={() => setSelected(i)}
+                className={`cursor-pointer rounded-2xl border p-2.5 transition ${
+                  selected === i
+                    ? 'border-red-500 bg-red-500/10 shadow-[0_0_0_1px_rgba(239,68,68,.35)]'
+                    : 'border-white/10 bg-white/[.03] hover:border-white/25'
+                }`}
+              >
+                <div className="mb-2 flex items-center justify-between">
+                  <span className={`text-[11px] font-bold ${selected === i ? 'text-red-300' : 'text-white/45'}`}>
+                    {ar ? `رهان ${i + 1}` : `Bet ${i + 1}`}
+                  </span>
+                  {slotLive ? (
+                    <span className="text-[10px] font-bold text-emerald-300">● {ar ? 'جارية' : 'Live'}</span>
+                  ) : null}
+                </div>
+
+                <input
+                  aria-label={ar ? `قيمة الرهان ${i + 1}` : `Stake ${i + 1}`}
+                  type="number"
+                  min={minBet}
+                  max={maxBet}
+                  value={slot.stake}
+                  disabled={slotLive || busy}
+                  onChange={(e) => setStake(i, Number(e.target.value))}
+                  className={`w-full rounded-lg border bg-black/40 px-2 py-2 text-sm font-bold tabular-nums outline-none ${
+                    selected === i ? 'border-red-500/60 focus:border-red-400' : 'border-white/15 focus:border-amber-300'
+                  }`}
+                />
+
+                <div className="mt-1.5 flex gap-1">
+                  {quick.map((n) => (
+                    <button
+                      key={n}
+                      disabled={slotLive || busy}
+                      onClick={() => setStake(i, n)}
+                      className="flex-1 rounded border border-white/10 py-1 text-[10px] text-white/60 hover:border-amber-300/50 disabled:opacity-40"
+                    >
+                      {n}
+                    </button>
+                  ))}
+                </div>
+
+                <label className="mt-2 block text-[10px] text-white/40">{ar ? 'سحب تلقائي عند' : 'Auto cash-out at'}</label>
+                <input
+                  aria-label={ar ? `سحب تلقائي ${i + 1}` : `Auto cash-out ${i + 1}`}
+                  inputMode="decimal"
+                  value={slot.auto}
+                  disabled={slotLive || busy}
+                  onChange={(e) => setSlot(i, { auto: e.target.value.replace(/[^0-9.]/g, '').slice(0, 6) })}
+                  placeholder="2.00×"
+                  className="w-full rounded-lg border border-white/15 bg-black/40 px-2 py-1.5 text-xs tabular-nums outline-none focus:border-amber-300"
+                />
+
+                {slotLive ? (
                   <button
-                    key={n}
-                    disabled={!!live || busy}
-                    onClick={() => setQuickBet(n)}
-                    className="rounded-lg border border-white/10 px-3 py-2 text-xs text-white/70 hover:border-amber-300/50 disabled:opacity-40"
+                    ref={buttonRef}
+                    onClick={cashOut}
+                    disabled={busy}
+                    className="mt-2 w-full rounded-lg bg-emerald-500 py-2.5 text-sm font-black text-black shadow-lg shadow-emerald-500/20 disabled:opacity-50"
                   >
-                    {n}
+                    {ar ? 'اسحب الآن' : 'CASH OUT'}
                   </button>
-                ))}
-            </div>
-            <p className="mt-2 text-[10px] text-white/35">
-              {ar ? `الحدود: ${minBet} – ${maxBet} شريحة. الرصيد ترفيهي بلا قيمة نقدية.` : `Limits: ${minBet}–${maxBet} chips. Entertainment chips have no cash value.`}
-            </p>
-          </div>
-          {live ? (
-            <button
-              ref={buttonRef}
-              onClick={cashOut}
-              disabled={busy}
-              className="min-h-14 rounded-xl bg-emerald-500 px-8 text-lg font-black text-black shadow-lg shadow-emerald-500/20 disabled:opacity-50"
-            >
-              {ar ? 'اسحب الآن' : 'CASH OUT'}
-            </button>
-          ) : (
-            <button
-              onClick={start}
-              disabled={busy || !!terminal || !!crashed}
-              className="min-h-14 rounded-xl bg-gradient-to-r from-amber-300 to-yellow-500 px-8 text-lg font-black text-black shadow-lg shadow-amber-500/20 disabled:opacity-50"
-            >
-              {busy ? '…' : ar ? 'ابدأ الجولة' : 'START ROUND'}
-            </button>
-          )}
+                ) : live ? (
+                  <button
+                    disabled
+                    className="mt-2 w-full rounded-lg border border-white/10 py-2.5 text-[11px] text-white/35"
+                  >
+                    {ar ? 'مستني الجولة تخلص' : 'Waiting for this round'}
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => void start(i)}
+                    disabled={busy || !!terminal || !!crashed}
+                    className={`mt-2 w-full rounded-lg py-2.5 text-sm font-black disabled:opacity-50 ${
+                      selected === i
+                        ? 'bg-gradient-to-r from-amber-300 to-yellow-500 text-black shadow-lg shadow-amber-500/20'
+                        : 'border border-white/15 text-white/70'
+                    }`}
+                  >
+                    {ar ? 'ابدأ الجولة' : 'START ROUND'}
+                  </button>
+                )}
+              </div>
+            );
+          })}
         </div>
+        <p className="mt-2 text-[10px] leading-relaxed text-white/35">
+          {ar
+            ? `الحدود: ${minBet} – ${maxBet} شريحة. رصيد ترفيهي بلا قيمة نقدية. السحب التلقائي بيشتغل والصفحة مفتوحة.`
+            : `Limits: ${minBet}–${maxBet} chips. Entertainment chips, no cash value. Auto cash-out runs while this page is open.`}
+        </p>
+      </aside>
+      </div>
+
+      <footer className="relative border-t border-white/10 bg-black/60 px-4 py-3 sm:px-7">
         {error && (
           <p role="alert" className="mt-3 rounded-lg border border-rose-500/20 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
             {error}
@@ -327,7 +493,10 @@ export default function LiveCrashClient({
             <span className="text-rose-300">
               {ar ? 'نقطة الانفجار' : 'Crash point'}: {(crashed.crashPoint ?? 1).toFixed(2)}×
             </span>
-            <button onClick={start} className="rounded-lg border border-white/10 px-3 py-2 text-white/70">
+            <button
+              onClick={() => void start(selected)}
+              className="rounded-lg border border-white/10 px-3 py-2 text-white/70"
+            >
               {ar ? 'جولة جديدة' : 'New round'}
             </button>
           </div>
@@ -345,6 +514,9 @@ export default function LiveCrashClient({
               onClick={() => {
                 setRound(null);
                 setError('');
+                setOwner(null);
+                ownerRef.current = null;
+                autoTargetRef.current = null;
                 liveRef.current = false;
                 startedAtRef.current = null;
                 if (numberRef.current) numberRef.current.textContent = '1.00×';
