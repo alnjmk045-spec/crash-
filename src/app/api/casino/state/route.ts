@@ -64,7 +64,9 @@ export async function GET() {
         available: !bonus,
         nextAt: bonus ? new Date(bonus.createdAt.getTime() + 24 * 3600 * 1000) : null
       },
-      recent
+      recent: recent.map((row) => row.game === 'CRASH' && row.status === 'ACTIVE'
+        ? { ...row, outcome: { pending: true } }
+        : row)
     });
   } catch (e) {
     return handleError(e);
