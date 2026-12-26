@@ -48,18 +48,21 @@ export function AmericanWheel({
         }}
       >
         {ORDER.map((n, i) => (
-          <div
+          <span
             key={`${n}-${i}`}
-            className="absolute left-1/2 top-1/2 origin-top"
-            style={{ transform: `rotate(${i * STEP}deg) translate(-50%, 6px)` }}
+            className="absolute grid h-6 w-6 place-items-center rounded-full text-[10px] font-black text-white"
+            style={{
+              left: '50%',
+              top: '50%',
+              marginLeft: -12,
+              marginTop: -12,
+              background: color(n),
+              // Rotate to the pocket's angle, then push it out to the rim.
+              transform: `rotate(${i * STEP}deg) translateY(-104px)`
+            }}
           >
-            <span
-              className="grid h-6 w-6 place-items-center rounded-full text-[10px] font-black text-white"
-              style={{ background: color(n) }}
-            >
-              {n === 37 ? '00' : n}
-            </span>
-          </div>
+            {n === 37 ? '00' : n}
+          </span>
         ))}
       </div>
       <div className="z-10 grid h-16 w-16 place-items-center rounded-full border-2 border-gold/50 bg-black text-center">
