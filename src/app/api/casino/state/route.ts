@@ -48,7 +48,7 @@ export async function GET() {
     const returned = today.reduce((a, r) => a + r.payoutPoints, 0);
 
     return ok({
-      enabled: settings.gamesEnabled,
+      enabled: settings.casinoEnabled && settings.gamesEnabled,
       balance: chipBalance,
       limits: CASINO_LIMITS,
       games: CASINO_GAMES,
