@@ -1,8 +1,7 @@
 import Link from 'next/link';
 import { points } from '@/lib/format/money';
 import { PageHero } from '@/components/PageHero';
-import { SlugArt } from '@/components/casino/SlugArt';
-import { LOBBY_ART, TILE_ART } from '@/lib/casino/art';
+import { LOBBY_ART } from '@/lib/casino/art';
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { getCurrentUser } from '@/lib/auth';
@@ -13,6 +12,7 @@ import { getSettings } from '@/lib/settings';
 import { fmt } from '@/lib/utils';
 import { getChipBalance } from '@/lib/chips';
 import type { Lang } from '@/lib/i18n';
+import { CasinoGameGrid } from '@/components/casino/CasinoGameGrid';
 
 export const dynamic = 'force-dynamic';
 
@@ -106,96 +106,7 @@ export default async function CasinoLobby() {
         </div>
       )}
 
-      {/* Category jump nav */}
-      <nav className="flex flex-wrap gap-2">
-        {GAME_CATEGORIES.map((c) => (
-          <a
-            key={c.key}
-            href={`#${c.key}`}
-            className="rounded-full border border-white/10 bg-white/[0.03] px-4 py-2 text-xs font-bold text-white/70 transition hover:border-gold-500/50 hover:text-gold-200"
-          >
-            {lang === 'ar' ? c.titleAr : c.titleEn}
-            <span className="ms-2 text-white/35">{GAMES.filter((g) => g.category === c.key).length}</span>
-          </a>
-        ))}
-      </nav>
-
-      {GAME_CATEGORIES.map((cat) => {
-        const list = GAMES.filter((g) => g.category === cat.key);
-        return (
-          <section key={cat.key} id={cat.key} className="scroll-mt-24">
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-              <div>
-                <h2 className="font-display text-2xl font-black text-white">{lang === 'ar' ? cat.titleAr : cat.titleEn}</h2>
-                <p className="mt-1 text-xs text-white/45">{lang === 'ar' ? cat.blurbAr : cat.blurbEn}</p>
-              </div>
-              <span className="text-[11px] text-white/35">
-                {lang === 'ar'
-                  ? `الحد ${CASINO_LIMITS.minBet} ★ — ${fmt(CASINO_LIMITS.maxBet)} ★`
-                  : `Min ${CASINO_LIMITS.minBet} ★ — Max ${fmt(CASINO_LIMITS.maxBet)} ★`}
-              </span>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {list.map((g) => {
-                const href = !enabled
-                  ? '#'
-                  : g.mode === 'skill'
-                    ? `/skill/${g.slug}`
-                    : `/casino/${g.slug}`;
-                return (
-                  <Link
-                    key={g.slug}
-                    href={href}
-                    aria-disabled={!enabled}
-                    className="casino-card casino-card--art fx-casino-tile fx-rise group relative overflow-hidden p-5"
-                  >
-                    <div className="pointer-events-none absolute inset-0 bg-glass-sheen opacity-0 transition group-hover:opacity-100" />
-                    {(() => {
-                      const art = TILE_ART[g.slug];
-                      return (
-                        <div className={`fx-tile-art${art ? ' fx-tile-art--photo' : ''}`}>
-                          {art ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={art.src}
-                              srcSet={`${art.src400} 400w, ${art.src800} 800w`}
-                              sizes="(min-width: 1280px) 300px, (min-width: 1024px) 30vw, (min-width: 640px) 44vw, 88vw"
-                              alt=""
-                              loading="lazy"
-                              decoding="async"
-                              className="h-full w-full object-contain"
-                            />
-                          ) : (
-                            <SlugArt slug={g.slug} className="h-full w-full" />
-                          )}
-                        </div>
-                      );
-                    })()}
-                    <div className="relative mt-3 flex items-start justify-between">
-                      <span className="rounded-full border border-white/15 bg-black/30 px-2 py-1 text-[10px] font-bold text-white/70">
-                        {g.mode === 'skill' ? (lang === 'ar' ? 'مهارة' : 'Skill') : `${lang === 'ar' ? 'عائد اللاعب' : 'Player RTP'} ${g.rtp}`}
-                      </span>
-                    </div>
-                    <h3 className="relative mt-4 font-display text-lg font-black text-white">
-                      {lang === 'ar' ? g.titleAr : g.titleEn}
-                    </h3>
-                    <p className="relative mt-1 line-clamp-2 text-xs leading-relaxed text-white/60">
-                      {lang === 'ar' ? g.taglineAr : g.taglineEn}
-                    </p>
-                    <span className="relative mt-4 inline-flex items-center gap-1 text-xs font-bold text-gold-300">
-                      {g.mode === 'skill'
-                        ? lang === 'ar' ? 'ابدأ التحدي' : 'Start challenge'
-                        : lang === 'ar' ? 'ادخل الطاولة' : 'Enter table'}
-                      <span aria-hidden>→</span>
-                    </span>
-                  </Link>
-                );
-              })}
-            </div>
-          </section>
-        );
-      })}
+      <CasinoGameGrid enabled={enabled} lang={lang} />
 
       <section className="grid gap-4 lg:grid-cols-2">
         <div className="casino-card p-5">
