@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db';
 import type { GameType } from '@prisma/client';
+import { ARCADE_GAMES_ENABLED } from '@/lib/feature-flags';
 
 /**
  * One definition of "a game you can actually open today". The games index, the
@@ -21,7 +22,7 @@ export const CASINO_TYPES: GameType[] = [
  * shown as game cards: a casino card is a dead end for anyone who taps it.
  */
 export function catalogueWhere(_casinoOn?: boolean) {
-  return { active: true, type: { notIn: CASINO_TYPES } };
+  return { active: true, type: { notIn: ARCADE_GAMES_ENABLED ? CASINO_TYPES : [...CASINO_TYPES, 'ARCADE' as GameType] } };
 }
 
 export function gameHref(game: { slug: string; type: string }) {
