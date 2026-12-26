@@ -36,7 +36,7 @@ export default async function V5Layout({ children }: { children: React.ReactNode
               <div className="border-s border-white/10 ps-3">
                 <p className="text-[9px] leading-none text-white/40">{ar ? PLAY.ar : PLAY.en}</p>
                 <p className="mt-1 text-sm font-black leading-none tabular-nums text-sky-300">
-                  {points(balances.chips, lang)} <span className="text-[10px]">{PLAY.glyph}</span>
+                  {points(balances.chips, lang)}
                 </p>
               </div>
             </div>

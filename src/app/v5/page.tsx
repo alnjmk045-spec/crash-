@@ -29,7 +29,7 @@ export default async function V5Home() {
           href="/v5/play"
           className="mt-4 block rounded-xl bg-gradient-to-r from-amber-300 to-yellow-500 py-3 text-center text-sm font-black text-black"
         >
-          {ar ? 'العب دلوقتي' : 'Play now'}
+          {ar ? 'العب' : 'Play'}
         </Link>
       </section>
 

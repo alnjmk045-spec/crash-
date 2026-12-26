@@ -81,12 +81,12 @@ export default async function V5Wallet() {
       <section className="space-y-2">
         <div className="flex items-baseline justify-between">
           <h2 className="text-sm font-bold text-white/80">
-            {ar ? PLAY.ar : PLAY.en} <span className="text-sky-300">{PLAY.glyph}</span>
+            {ar ? PLAY.ar : PLAY.en}
           </h2>
           <p className="text-lg font-black tabular-nums text-sky-300">{points(balances.chips, lang)}</p>
         </div>
         <p className="text-[10px] text-white/35">{ar ? 'اللي بتلعب بيه. مبتتحولش لفلوس.' : 'What you play with. Never turns into money.'}</p>
-        {rowsFor(played, playReasonLabel, PLAY.glyph, 'sky')}
+        {rowsFor(played, playReasonLabel, '', 'sky')}
       </section>
 
       <Link href="/v5/activity" className="block rounded-xl border border-white/10 py-3 text-center text-xs font-bold text-white/70">

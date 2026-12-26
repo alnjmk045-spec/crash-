@@ -23,4 +23,4 @@ export async function memberBalances(userId: string): Promise<Balances> {
 export const POINTS = { ar: 'نقاط', en: 'Points', glyph: '★' } as const;
 
 /** What a game stakes. Never converts to money. */
-export const PLAY = { ar: 'نقاط ترفيهية', en: 'Play points', glyph: '✦' } as const;
+export const PLAY = { ar: 'نقاط ترفيهية', en: 'Play points' } as const;

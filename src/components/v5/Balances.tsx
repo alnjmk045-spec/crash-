@@ -15,9 +15,7 @@ export function BalancePair({ balances, lang }: { balances: Balances; lang: Lang
       </div>
       <div className="rounded-2xl border border-sky-400/25 bg-gradient-to-b from-sky-400/10 to-transparent p-3">
         <p className="text-[10px] text-white/45">{ar ? PLAY.ar : PLAY.en}</p>
-        <p className="mt-1 text-xl font-black tabular-nums text-sky-300">
-          {points(balances.chips, lang)} <span className="text-sm">{PLAY.glyph}</span>
-        </p>
+        <p className="mt-1 text-xl font-black tabular-nums text-sky-300">{points(balances.chips, lang)}</p>
       </div>
     </div>
   );

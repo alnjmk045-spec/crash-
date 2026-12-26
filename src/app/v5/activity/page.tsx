@@ -9,7 +9,7 @@ import type { Lang } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
 
-type Row = { id: string; amount: number; label: string; at: Date; glyph: string; tone: string };
+type Row = { id: string; amount: number; label: string; at: Date; store: string; tone: string };
 
 export default async function V5Activity() {
   const lang: Lang = cookies().get('fortress_lang')?.value === 'en' ? 'en' : 'ar';
@@ -38,8 +38,8 @@ export default async function V5Activity() {
   ]);
 
   const rows: Row[] = [
-    ...earned.map((r) => ({ id: `p-${r.id}`, amount: r.amount, label: reasonLabel(r.reason, lang), at: r.createdAt, glyph: POINTS.glyph, tone: 'text-gold-300' })),
-    ...played.map((r) => ({ id: `c-${r.id}`, amount: r.amount, label: playReasonLabel(r.reason, lang), at: r.createdAt, glyph: PLAY.glyph, tone: 'text-sky-300' }))
+    ...earned.map((r) => ({ id: `p-${r.id}`, amount: r.amount, label: reasonLabel(r.reason, lang), at: r.createdAt, store: ar ? POINTS.ar : POINTS.en, tone: 'text-gold-300' })),
+    ...played.map((r) => ({ id: `c-${r.id}`, amount: r.amount, label: playReasonLabel(r.reason, lang), at: r.createdAt, store: ar ? PLAY.ar : PLAY.en, tone: 'text-sky-300' }))
   ]
     .sort((a, b) => b.at.getTime() - a.at.getTime())
     .slice(0, 40);
@@ -66,11 +66,13 @@ export default async function V5Activity() {
             <li key={r.id} className="flex items-center justify-between gap-3 px-4 py-3">
               <div className="min-w-0">
                 <p className="truncate text-xs font-semibold text-white/80">{r.label}</p>
-                <p className="text-[10px] text-white/35">{fmtDate(r.at)}</p>
+                <p className="text-[10px] text-white/35">
+                  {fmtDate(r.at)} <span className={r.tone}>· {r.store}</span>
+                </p>
               </div>
               <span className={`shrink-0 text-xs font-black tabular-nums ${r.amount >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
                 {r.amount >= 0 ? '+' : ''}
-                {points(r.amount, lang)} <span className={r.tone}>{r.glyph}</span>
+                {points(r.amount, lang)}
               </span>
             </li>
           ))}
