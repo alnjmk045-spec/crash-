@@ -57,14 +57,14 @@ export default async function AccountPage() {
       <header className="fx-page-hero fx-rise">
           <img className="ph-art" src="/3d/obj-bar.webp" alt="" width={360} height={360} decoding="async" />
           <div className="pointer-events-none absolute -end-16 -top-20 h-56 w-56 rounded-full bg-gold-500/15 blur-3xl" />
-        <div className="relative flex flex-wrap items-center gap-5">
-          <div className="grid h-20 w-20 place-items-center rounded-2xl border border-gold-400/60 bg-gold-500/15 text-3xl font-black text-gold-300 shadow-[0_0_28px_rgba(212,175,55,.3)]">
+        <div className="relative flex items-center gap-3 sm:gap-5">
+          <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border border-gold-400/60 bg-gold-500/15 text-2xl font-black text-gold-300 shadow-[0_0_28px_rgba(212,175,55,.3)] sm:h-20 sm:w-20 sm:text-3xl">
             {(profile?.displayName || me.username).slice(0, 1).toUpperCase()}
           </div>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate font-display text-2xl font-black text-white">{profile?.displayName || me.username}</h1>
+            <h1 className="truncate font-display text-xl font-black text-white sm:text-2xl">{profile?.displayName || me.username}</h1>
             <p className="truncate text-xs text-white/45">@{me.username}</p>
-            <p className="mt-1 break-all text-[11px] text-white/35">{me.email}</p>
+            <p className="mt-1 truncate text-[11px] text-white/35">{me.email}</p>
             {profile?.country ? (
               <span
                 className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-gold-500/25 bg-gold-500/10 px-2.5 py-1 text-[11px] font-semibold text-gold-200"
@@ -75,7 +75,7 @@ export default async function AccountPage() {
               </span>
             ) : null}
           </div>
-          <div className="ms-auto rounded-2xl border border-gold-500/30 bg-black/30 px-4 py-3 text-center">
+          <div className="ms-auto hidden rounded-2xl border border-gold-500/30 bg-black/30 px-4 py-3 text-center sm:block">
             <p className="text-[10px] uppercase tracking-widest text-white/40">
               {lang === 'ar' ? 'العضوية' : 'Membership'}
             </p>
@@ -85,8 +85,8 @@ export default async function AccountPage() {
           </div>
         </div>
 
-        <div className="relative mt-5">
-          <div className="flex justify-between text-[11px] text-white/45">
+        <div className="relative mt-4">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-white/45">
             <span>
               {fmtPoints(me.pointsBalance, lang)} ★
             </span>
