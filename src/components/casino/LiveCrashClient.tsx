@@ -55,8 +55,8 @@ export default function LiveCrashClient({ initialBalance, minBet, maxBet, lang =
 
   useEffect(() => {
     let mounted = true;
-    api<Active & { betId: string }>('/api/casino/crash/active')
-      .then((r) => { if (mounted) { setRound(r); setBalance(r.balance); } })
+    api<Started | { status: 'none' }>('/api/casino/crash/active')
+      .then((r) => { if (mounted && r.status === 'active') { setRound(r); setBalance(r.balance); } })
       .catch(() => undefined);
     return () => { mounted = false; };
   }, []);
