@@ -105,7 +105,9 @@ describe('roulette shows its number only after the spin', () => {
     const board = src2('components/casino/OriginalsClient.tsx');
     expect(board).toContain('holdMs');
     expect(board).toContain('setRevealing(true)');
-    expect(board).toContain('}, 4200)');
+    expect(board).toContain('}, 5200)');
+    // The wheel must outlast the reveal, not the other way round.
+    expect(board).toContain('<AmericanWheel');
     // The shared result panel must not print the outcome mid-spin.
     expect(board).toContain('{last && !revealing ? (');
   });

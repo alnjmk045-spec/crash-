@@ -147,6 +147,8 @@ function parseCard(c: string): FxCard {
   return { r, s: suit === 's' ? 0 : suit === 'h' ? 1 : suit === 'd' ? 2 : 3 };
 }
 
+import { AmericanWheel } from './AmericanWheel';
+
 export function OriginalsClient({
   game,
   initialBalance,
@@ -196,6 +198,7 @@ export function OriginalsClient({
   // so the number the server drew is never printed before the animation lands.
   const [revealing, setRevealing] = useState(false);
   const [flicker, setFlicker] = useState(0);
+  const [spinKey, setSpinKey] = useState(0);
 
   useEffect(() => {
     setSound(localStorage.getItem('fortress_sound') !== 'off');
@@ -241,6 +244,7 @@ export function OriginalsClient({
           );
         };
         if (holdMs > 0) {
+          setSpinKey((k) => k + 1);
           setRevealing(true);
           window.setTimeout(() => {
             setRevealing(false);
@@ -537,6 +541,7 @@ export function OriginalsClient({
     const n = revealing ? flicker : (outcome.number as number | undefined);
     return (
       <div className="space-y-4">
+        <AmericanWheel result={revealing ? undefined : (outcome.number as number | undefined)} spinning={revealing} spinKey={spinKey} />
         <div className="flex flex-wrap gap-2">
           {(['red', 'black', 'even', 'odd', 'low', 'high', 'straight'] as const).map((b) => (
             <button
@@ -593,7 +598,7 @@ export function OriginalsClient({
         <button
           type="button"
           disabled={busy}
-          onClick={() => void play({ betType: rouletteBet, number: rouletteNumber }, 4200)}
+          onClick={() => void play({ betType: rouletteBet, number: rouletteNumber }, 5200)}
           className="rounded-xl btn-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
         >
           {busy || revealing ? t.playing : t.play}
