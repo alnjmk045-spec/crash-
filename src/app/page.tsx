@@ -363,7 +363,9 @@ function Chapters({ lang }: { lang: Lang }) {
       items: [
         { href: '/earn', label: ar ? 'كل طرق الكسب' : 'All ways to earn' },
         { href: '/affiliate', label: ar ? 'العمولة' : 'Affiliate' },
-        { href: '/offers-wall', label: ar ? 'عروض إضافية' : 'Offer wall' },
+        // /offers-wall is hidden until a partner network is live; the internal
+        // offers page is real and carries the same promise.
+        { href: '/offers', label: ar ? 'عروض الشركاء' : 'Partner offers' },
         { href: '/invite', label: ar ? 'ادعُ أصدقاءك' : 'Invite' }
       ]
     },
