@@ -344,7 +344,7 @@ export default function LiveCrashClient({
         : ar ? '● انتظار الجولة' : '● Waiting';
 
   return (
-    <main className="crash-live-v6 relative flex min-h-[calc(100dvh-5rem)] w-full flex-col overflow-hidden rounded-3xl border border-amber-400/20 bg-[#07090f] text-white shadow-2xl">
+    <main className="crash-live-v6 relative flex min-h-[calc(100dvh-5rem)] w-full flex-col overflow-x-hidden rounded-3xl border border-amber-400/20 bg-[#07090f] text-white shadow-2xl">
       <div className="absolute inset-0 pointer-events-none opacity-40" style={{ backgroundImage: 'radial-gradient(circle at 50% 30%, rgba(34,110,170,.22), transparent 55%), linear-gradient(135deg, transparent 60%, rgba(212,165,70,.08))' }} />
       <header className="relative flex items-center justify-between border-b border-white/10 px-4 py-3 sm:px-7">
         <div>
@@ -522,9 +522,9 @@ export default function LiveCrashClient({
             );
           })}
         </div>
-        <p className="mt-2 text-[10px] leading-relaxed text-white/35">
+        <p className="mt-2 pb-1 text-[10px] leading-relaxed text-white/35">
           {ar
-            ? `الحدود: ${minBet} – ${maxBet} شريحة. رصيد ترفيهي بلا قيمة نقدية. السحب التلقائي بيشتغل والصفحة مفتوحة.`
+            ? `الحدود: ${minBet} – ${maxBet} شريحة. شرائح ترفيهية بلا قيمة نقدية. السحب التلقائي شغّال والصفحة مفتوحة.`
             : `Limits: ${minBet}–${maxBet} chips. Entertainment chips, no cash value. Auto cash-out runs while this page is open.`}
         </p>
       </aside>

@@ -34,6 +34,7 @@ const T = {
     bet: 'الرهان',
     all: 'الكل',
     play: 'العب',
+    startRound: 'ابدأ الجولة',
     playing: 'جارٍ…',
     balance: 'رصيدك',
     fair: 'نتائج محسوبة على الخادم ببذرة عادلة',
@@ -84,6 +85,7 @@ const T = {
     bet: 'Stake',
     all: 'All in',
     play: 'Play',
+    startRound: 'Start round',
     playing: 'Playing…',
     balance: 'Balance',
     fair: 'Server-computed outcomes from a provably-fair seed',
@@ -732,7 +734,7 @@ export function OriginalsClient({
       case 'MINES':
         return (
           <MinesBoard
-            copy={{ pickMines: t.pickMines, picks: t.picks, multiplier: t.multiplier, play: t.play, playing: t.playing }}
+            copy={{ pickMines: t.pickMines, picks: t.picks, multiplier: t.multiplier, play: t.startRound, playing: t.playing }}
             busy={busy}
             last={last}
             revealing={revealing}
@@ -844,7 +846,7 @@ export function OriginalsClient({
           </div>
           {quick.map((v) => (
             <button key={v} type="button" className={cn('bet-chip', bet === v && 'ring-1 ring-gold-300')} onClick={() => setBet(v)}>
-              {fmt(v)}
+              {points(v, lang)}
             </button>
           ))}
           <button type="button" className="bet-chip" onClick={() => setBet(Math.min(limits.maxBet, balance))}>
