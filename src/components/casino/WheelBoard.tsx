@@ -64,7 +64,7 @@ export function WheelBoard({
           }}
         >
           <div className="absolute inset-[38%] grid place-items-center rounded-full bg-black text-center">
-            <span className="text-lg font-black text-gold">{revealing ? '…' : last ? `${last.multiplier}×` : '★'}</span>
+            <span className="text-lg font-black text-gold">{revealing ? '…' : last ? `${last.multiplier}×` : '◈'}</span>
           </div>
         </div>
       </div>

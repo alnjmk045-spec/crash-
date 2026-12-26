@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useFloatingSlot } from './FloatingSlot';
 import { api } from '@/lib/client';
+import { hasPlayed } from '@/lib/play-signal';
 
 const DISMISS_KEY = 'fortress_push_dismissed';
 
@@ -79,6 +80,9 @@ export function PushSetup() {
 
         // Permission already granted but no live subscription (e.g. the device
         // was reset) — offer the one-tap re-subscribe.
+        // Never in a first session: the ask waits until a round has come back
+        // from the server, so it cannot land before the player has played.
+        if (!hasPlayed()) return;
         if (Notification.permission === 'granted' && alive) setShow(true);
         else if (Notification.permission === 'default' && alive) setShow(true);
       } catch {

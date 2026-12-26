@@ -133,9 +133,16 @@ export default function RegisterPage() {
         <h1 className="heading text-center">إنشاء حساب</h1>
         <p className="muted mt-1 text-center">أنشئ حسابك على FORTRESS</p>
 
-        <p className="mt-3 rounded-xl border border-gold-500/30 bg-gold-500/10 px-4 py-3 text-center text-xs leading-relaxed text-gold-200">
-          🎁 <span className="font-bold">{POINTS_RULES.SIGNUP_BONUS} نقطة ترحيبية</span> بتتضاف لرصيدك بمجرد إنشاء الحساب
-        </p>
+        <div className="mt-3 rounded-xl border border-gold-500/30 bg-gold-500/10 px-4 py-3 text-center text-xs leading-relaxed text-gold-200">
+          <p>
+            🎁 <span className="font-bold">{POINTS_RULES.SIGNUP_BONUS} نقطة ترحيبية</span> بتتضاف لرصيدك بمجرد إنشاء الحساب
+          </p>
+          {/* 1,000 matches CHIPS.START_GRANT in lib/chips.ts (one-time start grant). */}
+          <p className="mt-2 text-gold-200/80">
+            وكمان <span className="font-bold">1,000 شريحة كازينو</span> تبدأ بيها اللعب. الشرائح حاجة تانية خالص:
+            النقاط بتتجمّع من الأنشطة وليها قيمة في المحفظة، والشرائح للعب بس وملهاش قيمة نقدية ومش بتتحوّل لفلوس.
+          </p>
+        </div>
 
         {ref ? (
           <div className="mt-4 rounded-xl border border-gold-500/30 bg-gold-500/10 px-4 py-3 text-center text-xs text-gold-200">

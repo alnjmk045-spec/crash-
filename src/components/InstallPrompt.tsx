@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useFloatingSlot } from './FloatingSlot';
+import { hasPlayed } from '@/lib/play-signal';
 
 const DISMISS_KEY = 'fortress_install_dismissed';
 const DISMISS_MS = 7 * 24 * 60 * 60 * 1000;
@@ -37,6 +38,8 @@ export function InstallPrompt() {
   // Held back until the visitor has scrolled: on a phone the card lands exactly on
   // top of the home stat cards, and the first screen is not the place to cover them.
   const [scrolled, setScrolled] = useState(false);
+  // A brand-new account should meet the games, not an install card.
+  const [played, setPlayed] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -45,6 +48,7 @@ export function InstallPrompt() {
       (window.navigator as unknown as { standalone?: boolean }).standalone === true;
     if (standalone) return;
     if (recentlyDismissed()) return;
+    setPlayed(hasPlayed());
 
     function onPrompt(e: Event) {
       e.preventDefault();
@@ -65,7 +69,7 @@ export function InstallPrompt() {
 
   // Never over the admin consoles: the banner floats above tables and config rows there.
   const isAdmin = path.startsWith('/admin');
-  const wants = Boolean(visible && event && scrolled) && path !== '/download' && !isAdmin;
+  const wants = Boolean(visible && event && scrolled && played) && path !== '/download' && !isAdmin;
   const slot = useFloatingSlot('install', 40, wants);
   if (!wants || !slot || !event) return null;
 

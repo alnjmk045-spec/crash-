@@ -66,7 +66,7 @@ export function AmericanWheel({
         ))}
       </div>
       <div className="z-10 grid h-16 w-16 place-items-center rounded-full border-2 border-gold/50 bg-black text-center">
-        <span className="text-xs font-black text-gold">{spinning ? '…' : result === undefined ? '★' : result === 37 ? '00' : result}</span>
+        <span className="text-xs font-black text-gold">{spinning ? '…' : result === undefined ? '◈' : result === 37 ? '00' : result}</span>
       </div>
     </div>
   );

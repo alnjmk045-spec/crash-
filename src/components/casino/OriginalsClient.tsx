@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { api, ApiClientError, fmt } from '@/lib/client';
 import { cn } from '@/lib/utils';
+import { markPlayed } from '@/lib/play-signal';
 import type { GameEntry } from '@/lib/games/registry';
 
 type Limits = { minBet: number; maxBet: number; maxDailyLoss: number; maxPayout: number };
@@ -227,6 +228,7 @@ export function OriginalsClient({
         // The stake is already settled, so the balance moves at once. Only the
         // display of the outcome waits for the spin.
         setBalance(r.balance);
+        markPlayed();
         const commit = () => {
           setLast(r);
           beep(sound, r.payout > r.bet ? 720 : 240, 120);
@@ -790,7 +792,7 @@ export function OriginalsClient({
           <div className="flex items-center gap-2">
             <div className="casino-stat">
               <p className="text-[10px] text-white/45">{t.balance}</p>
-              <p className="font-display text-base font-bold text-gold-300">{fmt(balance)} ★</p>
+              <p className="font-display text-base font-bold text-gold-300">{fmt(balance)} ◈</p>
             </div>
             <button
               type="button"
@@ -897,7 +899,7 @@ export function OriginalsClient({
             >
               <p className="font-semibold">{isAr ? last.detailAr : last.detailEn}</p>
               <p className="mt-1 text-xs opacity-70">
-                {last.multiplier}× · {last.payout > 0 ? `+${fmt(last.payout)}` : '0'} ★
+                {last.multiplier}× · {last.payout > 0 ? `+${fmt(last.payout)}` : '0'} ◈
               </p>
             </div>
           ) : null}

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiClientError, fmt } from '@/lib/client';
 import { multiplierAt, msToReach, toCents } from '@/lib/club/crash';
 import type { RoundView } from '@/lib/casino/crash-round';
+import { markPlayed } from '@/lib/play-signal';
 
 /**
  * The live crash stage.
@@ -287,6 +288,7 @@ export default function LiveCrashClient({
         json: { bet: stake, requestId: crypto.randomUUID() }
       });
       cue(520, 120);
+      markPlayed();
       ownerRef.current = slotIndex;
       setOwner(slotIndex);
       betRef.current = stake;
@@ -311,6 +313,7 @@ export default function LiveCrashClient({
         json: { betId: round.betId }
       });
       adopt(r);
+      markPlayed();
     } catch (e) {
       setError(e instanceof ApiClientError ? e.message : ar ? 'تعذر السحب' : 'Cash out failed');
       void refresh(round.betId);
@@ -363,7 +366,7 @@ export default function LiveCrashClient({
       </header>
 
       <div className="relative flex flex-1 flex-col lg:min-h-0 lg:flex-row">
-      <section className="relative flex min-w-0 flex-1 flex-col justify-center px-3 py-5 sm:px-7">
+      <section className="relative flex min-w-0 flex-1 flex-col justify-center px-3 py-3 sm:px-7">
         <div className="mb-3 flex items-center justify-between text-xs text-white/40">
           <span>{ar ? 'المضاعف المباشر' : 'Live multiplier'}</span>
           <span className={live ? 'text-emerald-300' : crashed || terminal ? 'text-rose-300' : 'text-white/35'}>{statusText}</span>
@@ -391,7 +394,7 @@ export default function LiveCrashClient({
             })}
           </div>
         ) : null}
-        <div className="relative flex min-h-[300px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-sky-300/15 bg-gradient-to-b from-[#0b1930] via-[#0b1020] to-[#080a10]">
+        <div className="relative flex min-h-[190px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-sky-300/15 bg-gradient-to-b from-[#0b1930] via-[#0b1020] to-[#080a10]">
           <div className="z-10 text-center">
             <div
               ref={numberRef}
@@ -422,7 +425,7 @@ export default function LiveCrashClient({
 
       <aside
         aria-label={ar ? 'خانات الرهان' : 'Bet slots'}
-        className="relative w-full shrink-0 border-t border-white/10 bg-black/50 p-3 lg:w-[340px] lg:border-s lg:border-t-0"
+        className="relative w-full shrink-0 border-t border-white/10 bg-black/50 p-2 sm:p-3 lg:w-[340px] lg:border-s lg:border-t-0"
       >
         <div className="grid grid-cols-2 gap-2">
           {slots.map((slot, i) => {

@@ -9,6 +9,7 @@ import RouletteWheel from './RouletteWheel';
 import PlayingCardFx from './PlayingCardFx';
 import CrashStage, { type CrashRun } from './CrashStage';
 import PlinkoBoard, { type PlinkoDrop } from './PlinkoBoard';
+import { markPlayed } from '@/lib/play-signal';
 import { sfx, soundEnabled, setSoundEnabled } from '@/lib/sfx';
 import { themeFor } from '@/lib/gameTheme';
 import type { CatalogGame } from '@/lib/casinoCatalog';
@@ -111,6 +112,7 @@ export function CasinoClient({
     try {
       const r = await api<PlayRes>('/api/casino/bet', { method: 'POST', json: { game, bet, params, requestId: crypto.randomUUID() } });
       setBalance(r.balance);
+      markPlayed();
       setLast(r);
       if (!silent) {
         if (r.payout > r.bet) sfx.win(r.multiplier);
@@ -138,7 +140,7 @@ export function CasinoClient({
 
   return (
     <div className="casino-stage-layout flex min-h-[calc(100dvh-8rem)] w-full flex-col gap-4">
-      <div className="flex justify-end">
+      <div className="hidden justify-end sm:flex">
         <button
           type="button"
           className="chip-btn"
@@ -167,7 +169,7 @@ export function CasinoClient({
           <div className="flex items-center gap-2">
             <div className="casino-stat">
               <p className="text-[10px] text-white/45">رصيدك</p>
-              <p className="font-display text-base font-bold text-gold-300">{fmt(balance)} ★</p>
+              <p className="font-display text-base font-bold text-gold-300">{fmt(balance)} ◈</p>
             </div>
             <div className="casino-stat">
               <p className="text-[10px] text-white/45">الرهان</p>
@@ -215,7 +217,7 @@ export function CasinoClient({
       </div>
 
       <div className="order-first grid w-full grid-cols-1 gap-4 pb-2">
-        <div className="casino-card min-h-[58vh] w-full p-4 sm:p-7">
+        <div className="casino-card min-h-0 w-full p-3 sm:min-h-[58vh] sm:p-7">
           {g === 'slots' && (
             <SlotMachine
               theme={themeFor(SLOTS_ENTRY)}
@@ -460,7 +462,7 @@ function Roulette({ busy, onPlay, last }: { busy: boolean; onPlay: (p: Record<st
           <RouletteWheel result={winning} spinKey={spinKey} spinning={spinning} />
           <div
             className={cn(
-              'mt-3 grid h-14 w-14 place-items-center rounded-full border-4 border-white/15 text-2xl font-black shadow-2xl transition',
+              'mt-2 grid h-11 w-11 place-items-center rounded-full border-4 border-white/15 text-lg font-black shadow-2xl transition',
               winning === undefined || !revealed
                 ? 'bg-black/40 text-white/40'
                 : winning === 0

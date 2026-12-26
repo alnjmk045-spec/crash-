@@ -146,6 +146,6 @@ describe('mines and the wheel hold their result too', () => {
   });
 
   it('the wheel game holds its result for the spin', () => {
-    expect(board()).toContain('void play({}, 2200);');
+    expect(board()).toContain('void play({}, 2600);');
   });
 });
