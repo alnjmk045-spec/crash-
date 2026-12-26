@@ -795,7 +795,7 @@ export function OriginalsClient({
           // Plinko and mines put their action button at the bottom of the board,
           // where a pinned bar would sit on top of it. On those two the bar pins
           // at the top instead: the stake stays visible and the action stays clear.
-          topBar ? 'order-first sticky top-0' : 'order-last sticky bottom-0'
+          topBar ? 'order-first sticky top-0 casino-bar-solid' : 'order-last sticky bottom-0'
         )}
       >
         <div className="relative flex flex-wrap items-center justify-between gap-3">

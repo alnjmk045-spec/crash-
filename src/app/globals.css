@@ -188,6 +188,13 @@ body {
     background: linear-gradient(180deg, #0d0d10, #050506);
   }
 
+  /* Pinned bars on the v5 boards sit over scrolling content. The shell's own
+     background is not applied there, so give the pinned bar a solid one or the
+     board shows through it. */
+  .casino-bar-solid {
+    background: linear-gradient(180deg, #0d0d10, #050506);
+  }
+
   .casino-shell::before {
     content: '';
     @apply pointer-events-none absolute inset-0 opacity-70;

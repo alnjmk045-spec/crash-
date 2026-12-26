@@ -132,7 +132,7 @@ export function CasinoClient({
           'casino-shell z-30 border border-gold-400/20 bg-[#08090df2] shadow-2xl backdrop-blur-xl',
           // Plinko drops the ball from a button at the bottom of the board, so a
           // bar pinned there would sit on top of it. It pins at the top instead.
-          topBar ? 'order-first sticky top-0' : 'order-last sticky bottom-0'
+          topBar ? 'order-first sticky top-0 casino-bar-solid' : 'order-last sticky bottom-0'
         )}
       >
         <div className="relative flex flex-wrap items-center justify-between gap-3">
