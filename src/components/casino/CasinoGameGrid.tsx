@@ -94,7 +94,7 @@ export function CasinoGameGrid({ enabled, lang }: Props) {
                   ) : <SlugArt slug={game.slug} className="h-full w-full transition duration-500 group-hover:scale-105" />}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-white/[0.03]" />
                   <span className="absolute start-3 top-3 rounded-full border border-white/15 bg-black/55 px-2.5 py-1 text-[9px] font-black text-white/75 backdrop-blur">
-                    {game.mode === 'skill' ? (ar ? 'مهارة' : 'SKILL') : (ar ? 'أصلية' : 'ORIGINAL')}
+                    {game.mode === 'skill' ? (ar ? 'مهارة' : 'SKILL') : game.category === 'classic' ? (ar ? 'كلاسيك' : 'CLASSIC') : (ar ? 'أصلية' : 'ORIGINAL')}
                   </span>
                   <span className="absolute bottom-3 end-3 text-2xl drop-shadow-lg">{game.icon}</span>
                 </div>
