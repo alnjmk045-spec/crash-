@@ -98,7 +98,7 @@ export default function RouletteWheel({ result, spinKey, spinning }: { result?: 
   }, [spinKey, result]);
 
   return (
-    <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="mx-auto w-full max-w-[320px] drop-shadow-[0_18px_30px_rgba(0,0,0,0.55)]" role="img" aria-label="Roulette wheel">
+    <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="roulette-wheel-v6 mx-auto w-full max-w-[320px] drop-shadow-[0_18px_30px_rgba(0,0,0,0.55)]" role="img" aria-label="Roulette wheel">
       <defs>
         <radialGradient id="rw-wood" cx="50%" cy="50%" r="50%">
           <stop offset="86%" stopColor="#5a2f12" />
