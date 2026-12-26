@@ -62,7 +62,7 @@ export function MinesBoard({
         ))}
       </div>
 
-      <div className="mx-auto grid w-full max-w-[360px] grid-cols-5 gap-2">
+      <div className="mx-auto grid w-full max-w-[280px] grid-cols-5 gap-2 sm:max-w-[360px]">
         {Array.from({ length: 25 }, (_, i) => {
           const picked = tiles.includes(i);
           const isMine = minesAt.includes(i) || hit === i;
