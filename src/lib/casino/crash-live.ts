@@ -57,7 +57,10 @@ export async function startCrashRound(userId: string, bet: number, requestId: st
     where: { userId, game: 'CRASH', status: 'ACTIVE' },
     select: { id: true }
   });
-  if (existing) {\n    const settled = await settleRound(userId, existing.id, false);\n    if (settled.status === 'active') throw new ApiError(409, 'لديك جولة كراش مفتوحة بالفعل', 'CRASH_ALREADY_ACTIVE');\n  }
+  if (existing) {
+    const settled = await settleRound(userId, existing.id, false);
+    if (settled.status === 'active') throw new ApiError(409, 'لديك جولة كراش مفتوحة بالفعل', 'CRASH_ALREADY_ACTIVE');
+  }
 
   const startedAtMs = Date.now();
   const crashPoint = crashPointFor(seed.serverSeed, seed.clientSeed, seed.nonce);
