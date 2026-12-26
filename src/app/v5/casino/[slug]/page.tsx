@@ -52,7 +52,7 @@ export default async function V5Game({ params }: { params: { slug: string } }) {
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-2">
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-16 pt-2">
         <GameBoard game={game} lang={lang} chips={chips} seedHash={seed.serverSeedHash} clientSeed={seed.clientSeed} />
         <p className="mt-3 text-center text-[10px] text-white/30">
           {ar ? 'نقاط ترفيهية للعب فقط · لا قيمة نقدية · +18' : 'Entertainment points only · no cash value · 18+'}
