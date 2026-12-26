@@ -89,11 +89,8 @@ export function LimboBoard({
         >
           {shown.toFixed(2)}×
         </p>
-        {settled && (
-          <p className="mt-2 text-sm font-bold text-white/70">
-            {won ? (ar ? `وصل الحد ${target.toFixed(2)}×` : `Reached ${target.toFixed(2)}x`) : ar ? `تحت الحد ${target.toFixed(2)}×` : `Under ${target.toFixed(2)}x`}
-          </p>
-        )}
+        {/* One verdict only: the floating result card carries the sentence and the
+            money. The board keeps the number and its colour. */}
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
