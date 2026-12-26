@@ -35,7 +35,7 @@ export default async function CasinoGamePage({ params }: { params: { slug: strin
 
   return (
     <div className="casino-fullscreen fixed inset-0 z-[60] overflow-y-auto">
-     <div className={`relative mx-auto flex min-h-full w-full flex-col gap-4 px-3 pb-10 pt-3 sm:px-6 ${game.slug === 'crash' ? 'max-w-none' : 'max-w-5xl'}`}>
+     <div className="relative mx-auto flex min-h-full w-full max-w-none flex-col gap-4 px-3 pb-10 pt-3 sm:px-6">
       <div className="sticky top-0 z-10 -mx-3 flex flex-wrap items-center justify-between gap-3 border-b border-gold-500/20 bg-black/70 px-3 py-2 backdrop-blur-xl sm:-mx-6 sm:px-6">
         <Link href="/casino" className="chip-btn">
           <span aria-hidden>←</span> {lang === 'ar' ? 'كل الألعاب' : 'All games'}
