@@ -44,7 +44,7 @@ export async function loadLibrary(filter: Omit<LibraryFilter, 'casinoEnabled'>) 
 
 export async function favouriteSlugs(userId: string): Promise<string[]> {
   const rows = await prisma.gameFavorite
-    .findMany({ where: { userId, ...(ARCADE_GAMES_ENABLED ? {} : { game: { type: { not: 'ARCADE' as const } } }) }, orderBy: { createdAt: 'desc' }, select: { gameSlug: true } })
+    .findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, select: { gameSlug: true } })
     .catch(() => []);
   return rows.map((r) => r.gameSlug);
 }
@@ -52,7 +52,7 @@ export async function favouriteSlugs(userId: string): Promise<string[]> {
 export async function loadSessions(userId: string, take = 300): Promise<SessionRow[]> {
   const rows = await prisma.gameSession
     .findMany({
-      where: { userId },
+      where: { userId, ...(ARCADE_GAMES_ENABLED ? {} : { game: { type: { not: 'ARCADE' as const } } }) },
       orderBy: { startedAt: 'desc' },
       take,
       select: {
