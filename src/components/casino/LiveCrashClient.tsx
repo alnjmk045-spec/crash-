@@ -5,6 +5,7 @@ import { api, ApiClientError, fmt } from '@/lib/client';
 import { multiplierAt, msToReach, toCents } from '@/lib/club/crash';
 import type { RoundView } from '@/lib/casino/crash-round';
 import { markPlayed } from '@/lib/play-signal';
+import { points } from '@/lib/format/money';
 
 /**
  * The live crash stage.
@@ -360,7 +361,7 @@ export default function LiveCrashClient({
         </button>
         <div className="rounded-xl border border-amber-300/20 bg-black/40 px-4 py-2 text-end">
           <p className="text-[10px] text-white/45">{ar ? 'رصيد الكازينو' : 'Casino balance'}</p>
-          <p className="font-bold tabular-nums text-amber-300">{fmt(balance)} ◈</p>
+          <p className="font-bold tabular-nums text-amber-300">{points(balance, lang)} ◈</p>
         </div>
         </div>
       </header>
@@ -552,7 +553,7 @@ export default function LiveCrashClient({
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className={terminal.payout > 0 ? 'text-emerald-300' : 'text-rose-300'}>
               {ar ? 'النتيجة' : 'Result'}: {terminal.payout > 0 ? '+' : ''}
-              {fmt(terminal.payout - terminal.bet)} ◈
+              {points(terminal.payout - terminal.bet, lang)} ◈
             </span>
             <span className="text-white/35">
               {ar ? 'نقطة الانفجار' : 'Crash point'}: {terminal.outcome.crashPoint?.toFixed(2) ?? '—'}×

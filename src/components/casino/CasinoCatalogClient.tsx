@@ -8,6 +8,7 @@ import { themeFor } from '@/lib/gameTheme';
 import type { CatalogGame } from '@/lib/casinoCatalog';
 import { relatedGames } from '@/lib/casinoCatalog';
 import SlotMachine from './SlotMachine';
+import { points } from '@/lib/format/money';
 
 type Limits = { minBet: number; maxBet: number; maxDailyLoss: number; maxPayout: number };
 
@@ -129,11 +130,11 @@ export function CasinoCatalogClient({
           <div className="flex items-center gap-2">
             <div className="casino-stat">
               <p className="text-[10px] text-white/45">رصيدك</p>
-              <p className="font-display text-base font-bold text-gold-300">{fmt(balance)} ◈</p>
+              <p className="font-display text-base font-bold text-gold-300">{points(balance, lang)} ◈</p>
             </div>
             <div className="casino-stat">
               <p className="text-[10px] text-white/45">الرهان</p>
-              <p className="font-display text-base font-bold text-white">{fmt(bet)}</p>
+              <p className="font-display text-base font-bold text-white">{points(bet, lang)}</p>
             </div>
           </div>
         </div>
@@ -163,7 +164,7 @@ export function CasinoCatalogClient({
           </div>
           {quick.map((v) => (
             <button key={v} className={cn('bet-chip', bet === v && 'ring-1 ring-gold-300')} onClick={() => setBet(v)}>
-              {fmt(v)}
+              {points(v, lang)}
             </button>
           ))}
           <button className="bet-chip" onClick={() => setBet(Math.min(limits.maxBet, balance))}>
@@ -220,7 +221,7 @@ export function CasinoCatalogClient({
                   <span className={cn('font-bold', h.win ? 'text-jade-400' : 'text-white/45')}>{h.label}</span>
                   <span className={cn('font-mono', h.amount >= 0 ? 'text-jade-400' : 'text-ruby-400')}>
                     {h.amount >= 0 ? '+' : ''}
-                    {fmt(h.amount)}
+                    {points(h.amount, lang)}
                   </span>
                 </div>
               ))}
@@ -234,7 +235,7 @@ export function CasinoCatalogClient({
             <ul className="mt-2 space-y-1.5 text-[11px] leading-relaxed text-white/50">
               <li>• الرهان بالنقاط فقط — النقاط مش فلوس ومش بتُشترى.</li>
               <li>• كل نتيجة بتتحسب على الخادم ببذرة عادلة (عادل وقابل للتحقق).</li>
-              <li>• حد أقصى للرهان {fmt(limits.maxBet)} نقطة، وحد خسارة يومي {fmt(limits.maxDailyLoss)} نقطة.</li>
+              <li>• حد أقصى للرهان {points(limits.maxBet, lang)} نقطة، وحد خسارة يومي {points(limits.maxDailyLoss, lang)} نقطة.</li>
               <li>• أي فوز بيتحوّل لنقاط فورًا في محفظتك.</li>
             </ul>
           </div>
@@ -287,7 +288,7 @@ function ResultBanner({ last }: { last: PlayRes | null }) {
     >
       {last.detailAr}
       <span className="ms-2 text-xs font-normal opacity-80">
-        ({last.payout > 0 ? `+${fmt(last.payout)}` : '0'} نقطة)
+        ({last.payout > 0 ? `+${points(last.payout, 'ar')}` : '0'} نقطة)
       </span>
     </div>
   );
@@ -707,7 +708,7 @@ function Blackjack({
 
       {!round || done ? (
         <button onClick={() => call('deal')} disabled={busy || balance < bet} className="btn-gold mt-4 w-full">
-          {busy ? 'بيوزّع…' : `وزّع — ${fmt(bet)} نقطة`}
+          {busy ? 'بيوزّع…' : `وزّع — ${points(bet, 'ar')} نقطة`}
         </button>
       ) : (
         <div className="mt-4 grid grid-cols-3 gap-2">

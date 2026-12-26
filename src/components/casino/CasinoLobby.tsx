@@ -5,6 +5,7 @@ import { PageHero } from '@/components/PageHero';
 import { useEffect, useMemo, useState } from 'react';
 import GameArt from './GameArt';
 import { fmt } from '@/lib/utils';
+import { points } from '@/lib/format/money';
 import {
   CASINO_CATALOG,
   CATEGORY_META,
@@ -105,7 +106,7 @@ export default function CasinoLobby({
                 <span className="text-[11px] uppercase tracking-widest text-white/45">
                   {ar ? 'رصيدك' : 'Balance'}
                 </span>
-                <span className="text-2xl font-black text-gold-300">{fmt(balance)} ◈</span>
+                <span className="text-2xl font-black text-gold-300">{points(balance, lang)} ◈</span>
               </div>
               <Link href="/wallet" className="chip-btn">
                 {ar ? 'المحفظة' : 'Wallet'}
@@ -255,7 +256,7 @@ export default function CasinoLobby({
                     <span className="text-white/50">{r.multiplier}×</span>
                     <span className={win ? 'font-black text-jade-400' : 'font-black text-ruby-400'}>
                       {win ? '+' : ''}
-                      {fmt(r.payoutPoints - r.betPoints)} ◈
+                      {points(r.payoutPoints - r.betPoints, lang)} ◈
                     </span>
                   </li>
                 );
@@ -281,7 +282,7 @@ export default function CasinoLobby({
                 >
                   <span className="w-5 text-center font-black text-gold-400">{i + 1}</span>
                   <span className="flex-1 truncate text-sm font-bold text-white/85">{t.name}</span>
-                  <span className="text-sm font-black text-gold-300">{fmt(t.points)} ◈</span>
+                  <span className="text-sm font-black text-gold-300">{points(t.points, lang)} ◈</span>
                 </li>
               ))}
             </ol>

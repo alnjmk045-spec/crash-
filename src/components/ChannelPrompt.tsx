@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { hasPlayed } from '@/lib/play-signal';
 import { useEffect, useState } from 'react';
 import type { Lang } from '@/lib/i18n';
 import { useFloatingActive } from './FloatingSlot';
@@ -18,9 +20,16 @@ export function ChannelPrompt({ lang, telegram, push }: { lang: Lang; telegram: 
   // One ask at a time: while a bottom card (install or notifications) holds the
   // floating slot, this in-flow card stays away instead of stacking with it.
   const floatingActive = useFloatingActive();
+  const path = usePathname();
 
   useEffect(() => {
     if (telegram || push) {
+      setShow(false);
+      return;
+    }
+    // A first session is for meeting the platform, not for setup chores: the
+    // reminder ask waits until the member has actually played a round.
+    if (!hasPlayed()) {
       setShow(false);
       return;
     }
@@ -33,6 +42,8 @@ export function ChannelPrompt({ lang, telegram, push }: { lang: Lang; telegram: 
     setShow(true);
   }, [telegram, push]);
 
+  // The sign-up page has exactly one job.
+  if (path?.startsWith('/register') || path?.startsWith('/login')) return null;
   if (!show || telegram || push || floatingActive) return null;
 
   const ar = lang === 'ar';

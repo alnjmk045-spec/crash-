@@ -6,6 +6,7 @@ import { fmt } from '@/lib/client';
 import { sfx } from '@/lib/sfx';
 import type { GameTheme } from '@/lib/gameTheme';
 import { PAYLINES } from '@/lib/gameTheme';
+import { points } from '@/lib/format/money';
 
 export type SlotOutcome = {
   grid: number[][];
@@ -244,7 +245,7 @@ export default function SlotMachine({ theme, bet, busy, onPlay, last, nameAr, na
                 <p className="font-display text-3xl font-black text-gold-200 drop-shadow-[0_2px_16px_rgba(212,175,55,0.8)]">
                   {mult.toFixed(2)}×
                 </p>
-                <p className="text-xs font-bold text-white/80">{fmt(Math.floor(bet * mult))} ◈</p>
+                <p className="text-xs font-bold text-white/80">{points(Math.floor(bet * mult), lang)} ◈</p>
               </div>
             </div>
           )}
@@ -268,7 +269,7 @@ export default function SlotMachine({ theme, bet, busy, onPlay, last, nameAr, na
           disabled={busy || spinning}
           className="btn-gold relative flex-1 overflow-hidden text-base"
         >
-          {spinning ? (lang === 'ar' ? 'بتلف…' : 'Spinning…') : `${lang === 'ar' ? 'لف' : 'Spin'} · ${fmt(bet)} ◈`}
+          {spinning ? (lang === 'ar' ? 'بتلف…' : 'Spinning…') : `${lang === 'ar' ? 'لف' : 'Spin'} · ${points(bet, lang)} ◈`}
         </button>
 
         <button
@@ -312,7 +313,7 @@ export default function SlotMachine({ theme, bet, busy, onPlay, last, nameAr, na
           )}
         >
           {lang === 'ar' ? last.detailAr : last.detailEn}
-          {last.multiplier > 0 && ` · +${fmt(last.payout)} ◈`}
+          {last.multiplier > 0 && ` · +${points(last.payout, lang)} ◈`}
         </div>
       )}
 

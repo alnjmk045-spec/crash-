@@ -13,6 +13,7 @@ import { markPlayed } from '@/lib/play-signal';
 import { sfx, soundEnabled, setSoundEnabled } from '@/lib/sfx';
 import { themeFor } from '@/lib/gameTheme';
 import type { CatalogGame } from '@/lib/casinoCatalog';
+import { points } from '@/lib/format/money';
 
 type Limits = { minBet: number; maxBet: number; maxDailyLoss: number; maxPayout: number };
 
@@ -169,11 +170,11 @@ export function CasinoClient({
           <div className="flex items-center gap-2">
             <div className="casino-stat">
               <p className="text-[10px] text-white/45">رصيدك</p>
-              <p className="font-display text-base font-bold text-gold-300">{fmt(balance)} ◈</p>
+              <p className="font-display text-base font-bold text-gold-300">{points(balance, lang)} ◈</p>
             </div>
             <div className="casino-stat">
               <p className="text-[10px] text-white/45">الرهان</p>
-              <p className="font-display text-base font-bold text-white">{fmt(bet)}</p>
+              <p className="font-display text-base font-bold text-white">{points(bet, lang)}</p>
             </div>
           </div>
         </div>
@@ -203,7 +204,7 @@ export function CasinoClient({
           </div>
           {quick.map((v) => (
             <button key={v} className={cn('bet-chip', bet === v && 'ring-1 ring-gold-300')} onClick={() => setBet(v)}>
-              {fmt(v)}
+              {points(v, lang)}
             </button>
           ))}
           <button className="bet-chip" onClick={() => setBet(Math.min(limits.maxBet, balance))}>
