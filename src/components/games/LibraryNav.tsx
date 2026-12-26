@@ -1,7 +1,9 @@
 import Link from 'next/link';
+import { ARCADE_GAMES_ENABLED } from '@/lib/feature-flags';
 
 const LINKS = [
   { href: '/games', label: 'كل الألعاب' },
+  ...(ARCADE_GAMES_ENABLED ? [{ href: '/games/arcade', label: 'أركيد' }] : []),
   { href: '/games/new', label: 'جديد' },
   { href: '/games/favorites', label: 'المفضلة' },
   { href: '/games/recent', label: 'آخر ما لعبت' },
