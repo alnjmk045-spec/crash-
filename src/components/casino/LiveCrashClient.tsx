@@ -25,16 +25,23 @@ export default function LiveCrashClient({ initialBalance, minBet, maxBet, lang =
   const active = !!round && round.status !== 'settled';
   const elapsed = startedAt ? Math.max(0, now - startedAt) : 0;
   const multiplier = active ? Math.max(1, Math.floor(Math.exp(RATE * elapsed / 1000) * 100) / 100) : 1;
+  const terminal = round?.status === 'settled' ? round : null;
+  const endpoint = terminal ? (terminal.payout > 0 ? terminal.multiplier : terminal.outcome?.crashPoint ?? 1) : multiplier;
+  const displayMultiplier = terminal ? endpoint : multiplier;
   const points = useMemo(() => {
+    const count = 36;
+    if (terminal) {
+      const endLog = Math.log(Math.max(1, endpoint));
+      return Array.from({ length: count + 1 }, (_, i) => [i / count, Math.exp(endLog * i / count)] as [number, number]);
+    }
     if (!startedAt || !active) return [[0, 1] as [number, number]];
     const duration = Math.max(1, now - startedAt);
-    const count = 36;
     return Array.from({ length: count + 1 }, (_, i) => {
       const t = duration * i / count;
       return [i / count, Math.exp(RATE * t / 1000)] as [number, number];
     });
-  }, [startedAt, active, now]);
-  const top = Math.max(2, Math.min(30, multiplier * 1.25));
+  }, [startedAt, active, now, terminal, endpoint]);
+  const top = Math.max(2, Math.min(30, displayMultiplier * 1.25));
   const path = points.map(([x, m], i) => `${i ? 'L' : 'M'}${24 + x * 920},${300 - (Math.min(m, top) - 1) / (top - 1) * 250}`).join(' ');
 
   const refresh = useCallback(async (betId: string) => {
@@ -99,7 +106,6 @@ export default function LiveCrashClient({ initialBalance, minBet, maxBet, lang =
     } finally { setBusy(false); }
   }
 
-  const terminal = round?.status === 'settled' ? round : null;
   const setQuickBet = (value: number) => setBet(Math.max(minBet, Math.min(maxBet, value)));
 
   return (
@@ -115,7 +121,7 @@ export default function LiveCrashClient({ initialBalance, minBet, maxBet, lang =
         <div className="relative flex min-h-[300px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-sky-300/15 bg-gradient-to-b from-[#0b1930] via-[#0b1020] to-[#080a10]">
           <div className="z-10 text-center">
             <div className={`font-black tabular-nums leading-none ${terminal ? terminal.payout > 0 ? 'text-emerald-300' : 'text-rose-400' : 'text-white'}`} style={{fontSize:'clamp(3.5rem,12vw,8rem)'}}>
-              {terminal ? `${(terminal.payout > 0 ? terminal.multiplier : terminal.outcome?.crashPoint ?? 1).toFixed(2)}×` : active ? `${multiplier.toFixed(2)}×` : '1.00×'}
+              {terminal ? `${displayMultiplier.toFixed(2)}×` : active ? `${multiplier.toFixed(2)}×` : '1.00×'}
             </div>
             {terminal && <p className="mt-3 text-sm font-bold">{terminal.payout > 0 ? (ar ? 'تم السحب بنجاح' : 'Cashed out') : (ar ? 'انفجرت الجولة' : 'Round crashed')}</p>}
           </div>
