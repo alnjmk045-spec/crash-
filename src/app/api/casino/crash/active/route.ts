@@ -10,7 +10,8 @@ export async function GET() {
     const user = await requireUser();
     const active = await getActiveCrashRound(user.id);
     if (!active) return ok({ status: 'none' });
-    const state = await readCrashRound(user.id, active.betId);\n    return ok(state.status === 'active' ? active : state);
+    const state = await readCrashRound(user.id, active.betId);
+    return ok(state.status === 'active' ? active : state);
   } catch (error) {
     return handleError(error);
   }
