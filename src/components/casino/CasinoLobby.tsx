@@ -87,7 +87,7 @@ export default function CasinoLobby({
   const isFiltering = query.trim() !== '' || category !== 'ALL' || provider !== 'ALL';
 
   return (
-    <div className="casino-shell space-y-8">
+    <div className="casino-shell casino-lobby space-y-8">
       {/* ── HERO ─────────────────────────────────────────────── */}
       <PageHero
         kicker={ar ? 'كازينو النقاط الترفيهية — لعب فقط، بلا فلوس حقيقية' : 'Entertainment Points Casino — play only, no real money'}
