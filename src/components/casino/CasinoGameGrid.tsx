@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { GAMES, GAME_CATEGORIES, type GameCategory } from '@/lib/games/registry';
 import { TILE_ART } from '@/lib/casino/art';
 import { SlugArt } from '@/components/casino/SlugArt';
@@ -73,7 +73,7 @@ export function CasinoGameGrid({ enabled, lang }: Props) {
 
       {filtered.length ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
-          {filtered.map((game, index) => {
+          {filtered.map((game) => {
             const art = TILE_ART[game.slug];
             const href = game.mode === 'skill' ? `/skill/${game.slug}` : `/casino/${game.slug}`;
             const content = (
@@ -125,7 +125,7 @@ export function CasinoGameGrid({ enabled, lang }: Props) {
   );
 }
 
-function CategoryButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+function CategoryButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={active} className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2.5 text-[11px] font-bold transition ${active ? 'border-gold-300/45 bg-gold-300/15 text-gold-100 shadow-[0_0_22px_rgba(212,175,55,.08)]' : 'border-white/10 bg-white/[0.025] text-white/55 hover:border-white/20 hover:text-white'}`}>
       {children}
