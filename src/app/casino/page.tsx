@@ -72,8 +72,22 @@ export default async function CasinoLobby() {
       .catch(() => [] as { id: string; game: string; betPoints: number; payoutPoints: number; multiplier: number; userId: string }[])
   ]);
 
-  // A row is a win only when the payout beat the stake; the rest are losses.
-  const wins = liveWins.filter((w) => w.payoutPoints > w.betPoints).slice(0, 24);
+  // A row is a win only when the payout beat the stake. Identical rows are
+  // collapsed: one player winning the same stake at the same multiplier twice
+  // is two rounds, but showing it twice makes the strip read like a pasted
+  // placeholder. And the strip only appears once there are enough different
+  // wins to look like a room, not like one account.
+  const seenWins = new Set<string>();
+  const wins = liveWins
+    .filter((w) => w.payoutPoints > w.betPoints)
+    .filter((w) => {
+      const key = `${w.userId}|${w.game}|${w.multiplier}|${w.payoutPoints - w.betPoints}`;
+      if (seenWins.has(key)) return false;
+      seenWins.add(key);
+      return true;
+    })
+    .slice(0, 24);
+  const showWins = wins.length >= 4;
   const winUsers = wins.length
     ? await prisma.user
         .findMany({
@@ -163,9 +177,11 @@ export default async function CasinoLobby() {
             {lang === 'ar' ? 'آخر 24 ساعة · جولات مسوّاة على الخادم' : 'Last 24h · settled server-side'}
           </span>
         </div>
-        {wins.length === 0 ? (
+        {!showWins ? (
           <p className="text-sm text-white/40">
-            {lang === 'ar' ? 'لا جولات رابحة في آخر 24 ساعة بعد.' : 'No winning rounds in the last 24 hours yet.'}
+            {lang === 'ar'
+              ? 'لا أرباح متنوعة كافية في آخر 24 ساعة بعد.'
+              : 'Not enough different wins in the last 24 hours yet.'}
           </p>
         ) : (
           <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

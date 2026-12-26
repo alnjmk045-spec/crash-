@@ -70,6 +70,47 @@ export function AdSlot({
   }
 
   const isVideo = ad.type === 'VIDEO' && ad.mediaUrl;
+  // A creative with no picture still needs to look designed, not like an empty
+  // grey slot. The panel is built from the advertiser's own name: their
+  // initials on a colour derived from that name. Nothing is drawn on their
+  // behalf beyond that.
+  const brand = (ad.advertiser || ad.headline || '').trim();
+  const initials = brand
+    .split(/\s+/)
+    .map((word) => word[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+  const hue = [...brand].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 360;
+  const fallbackMedia = (compact: boolean) => (
+    <div
+      className={
+        compact
+          ? 'relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/10'
+          : 'relative flex h-36 w-full items-center justify-center overflow-hidden rounded-xl border border-white/10'
+      }
+      style={{
+        background: `radial-gradient(120% 120% at 15% 0%, hsl(${hue} 55% 26%) 0%, hsl(${(hue + 40) % 360} 45% 12%) 55%, #0b0b0d 100%)`
+      }}
+    >
+      <span
+        className={
+          compact
+            ? 'select-none font-display text-sm font-black text-white/80'
+            : 'select-none font-display text-4xl font-black tracking-tight text-white/80'
+        }
+        style={{ textShadow: '0 2px 18px rgba(0,0,0,0.55)' }}
+        aria-hidden
+      >
+        {initials || '★'}
+      </span>
+      <span
+        className="pointer-events-none absolute inset-0 opacity-40"
+        style={{ background: 'conic-gradient(from 210deg at 80% 90%, rgba(212,175,55,0.35), transparent 55%)' }}
+        aria-hidden
+      />
+    </div>
+  );
 
   return (
     <div
@@ -93,8 +134,8 @@ export function AdSlot({
             playsInline
             autoPlay
           />
-        ) : (
-          ad.thumbnailUrl && (
+        ) : ad.thumbnailUrl ? (
+          (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={ownThumbnail(ad.thumbnailUrl)}
@@ -112,6 +153,8 @@ export function AdSlot({
               }
             />
           )
+        ) : (
+          fallbackMedia(compact)
         )}
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-white">{ad.headline}</p>
