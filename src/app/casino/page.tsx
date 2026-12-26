@@ -6,7 +6,6 @@ import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { getCurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/db';
-import { CASINO_LIMITS } from '@/lib/casino';
 import { GAMES, GAME_CATEGORIES } from '@/lib/games/registry';
 import { getSettings } from '@/lib/settings';
 import { fmt } from '@/lib/utils';
