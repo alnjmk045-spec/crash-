@@ -788,7 +788,7 @@ export function OriginalsClient({
 
   return (
     <div className="casino-stage-layout flex min-h-[calc(100dvh-8rem)] w-full flex-col gap-4">
-      <div className="casino-shell">
+      <div className="casino-shell order-last sticky bottom-0 z-30 border border-gold-400/20 bg-[#08090df2] shadow-2xl backdrop-blur-xl">
         <div className="relative flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/10 text-2xl backdrop-blur">{game.icon}</span>
@@ -866,7 +866,7 @@ export function OriginalsClient({
         ) : null}
       </div>
 
-      <div className="grid w-full grid-cols-1 gap-4">
+      <div className="order-first grid w-full grid-cols-1 gap-4 pb-2">
         <div className="casino-card min-h-[58vh] w-full p-4 sm:p-7">
           <div className="mb-4 flex gap-1 rounded-xl border border-white/10 bg-black/30 p-1 text-xs">
             {(['play', 'rules', 'tutorial'] as const).map((k) => (
