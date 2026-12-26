@@ -697,14 +697,17 @@ function Plinko({ busy, onPlay, last }: { busy: boolean; onPlay: (p: Record<stri
         ))}
       </div>
 
-      <div className="mt-4">
+      {/* The result sits above the board: a board this tall would push it under
+          the stake bar, and the player would land the ball and see nothing. */}
+      {revealed && <ResultBanner last={last} />}
+
+      <div className="mx-auto mt-3 w-full max-w-[520px]">
         <PlinkoBoard rows={rows} multipliers={table} drop={drop} onLand={landed} />
       </div>
 
-      <button onClick={dropBall} disabled={busy || falling} className="btn-gold mt-4 w-full">
+      <button onClick={dropBall} disabled={busy || falling} className="btn-gold mt-3 w-full">
         {busy || falling ? 'بينزل…' : 'أسقط الكرة'}
       </button>
-      {revealed && <ResultBanner last={last} />}
     </div>
   );
 }
