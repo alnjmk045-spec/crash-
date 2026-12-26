@@ -41,7 +41,9 @@ export async function POST(req: Request) {
     await checkRateLimit(`casino-bet:${user.id}`, 240, 3600);
 
     const body = schema.parse(await readJson(req));
-    if (body.game === 'CRASH') throw new ApiError(410, 'لعبة كراش تستخدم واجهة الجولة المباشرة الآن', 'USE_LIVE_CRASH');\n\n    const result = await playInstant({
+    if (body.game === 'CRASH') throw new ApiError(410, 'لعبة كراش تستخدم واجهة الجولة المباشرة الآن', 'USE_LIVE_CRASH');
+
+    const result = await playInstant({
       userId: user.id,
       game: body.game as CasinoGameKind,
       bet: body.bet,
