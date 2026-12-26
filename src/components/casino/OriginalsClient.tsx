@@ -964,11 +964,15 @@ export function OriginalsClient({
         </aside>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <Link href="/casino" className="chip-btn">
-          ← {isAr ? 'كل الألعاب' : 'All games'}
-        </Link>
-      </div>
+      {/* The v5 shell header already carries the title and the way back, so the
+          in-page link is a second copy of it on the pinned-bar boards. */}
+      {topBar ? null : (
+        <div className="flex flex-wrap gap-2">
+          <Link href="/casino" className="chip-btn">
+            ← {isAr ? 'كل الألعاب' : 'All games'}
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

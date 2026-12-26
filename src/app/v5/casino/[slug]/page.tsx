@@ -38,20 +38,12 @@ export default async function V5Game({ params }: { params: { slug: string } }) {
 
   return (
     <div className="-mx-4 -mt-4 flex h-[calc(100dvh-51px-65px)] flex-col">
-      <div className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-2">
-        <Link href="/v5/play" className="flex items-center gap-1 text-[11px] font-bold text-white/60">
-          <span aria-hidden>←</span> {ar ? 'كل الألعاب' : 'All games'}
-        </Link>
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="text-lg">{game.icon}</span>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-black leading-tight">{ar ? game.titleAr : game.titleEn}</p>
-            <p className="text-[9px] leading-tight text-white/40">
-              {ar ? PLAY.ar : PLAY.en} {points(chips, lang)} · {ar ? 'عائد اللاعب' : 'RTP'} {game.rtp}
-            </p>
-          </div>
-        </div>
-      </div>
+      {/* The shell header above already shows the game and the way back to the
+          lobby; a second title row here slides under the pinned bar and peeks out
+          above it. Only the payout line stays. */}
+      <p className="border-b border-white/10 px-4 py-1.5 text-center text-[10px] text-white/40">
+        {ar ? PLAY.ar : PLAY.en} {points(chips, lang)} · {ar ? 'عائد اللاعب' : 'RTP'} {game.rtp}
+      </p>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-16 pt-2">
         <GameBoard game={game} lang={lang} chips={chips} seedHash={seed.serverSeedHash} clientSeed={seed.clientSeed} />
