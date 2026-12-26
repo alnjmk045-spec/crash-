@@ -470,6 +470,12 @@ body { overflow-x: clip; }
     padding: 0 !important;
   }
   .casino-shell::before { display: none !important; }
+  /* The phone reset above makes every shell transparent, which is right for
+     lobby panels and wrong for a bar pinned over scrolling content: the board
+     shows through it. Pinned game bars stay solid. */
+  .casino-stage-layout .casino-shell.casino-bar-solid {
+    background: linear-gradient(180deg, #0d0d10, #050506) !important;
+  }
   .casino-shell > *:not(.casino-lobby-bg) { padding-inline: 1rem; }
   .casino-lobby-bg {
     width: 100vw;
