@@ -3,10 +3,10 @@ import type { Lang } from '@/lib/i18n';
 /**
  * Member copy for ledger reasons.
  *
- * The Prisma enum is a database detail. A member reads a sentence, and an
+ * The Prisma enums are a database detail. A member reads a sentence, and an
  * unmapped reason falls back to a plain line rather than the raw key.
  */
-const REASONS: Record<string, { ar: string; en: string }> = {
+const EARNED: Record<string, { ar: string; en: string }> = {
   TASK_REWARD: { ar: 'مكافأة مهمة', en: 'Task reward' },
   VIDEO_WATCHED: { ar: 'فيديو شاهدته', en: 'Video watched' },
   SIGNUP_BONUS: { ar: 'مكافأة الترحيب', en: 'Welcome bonus' },
@@ -35,8 +35,24 @@ const REASONS: Record<string, { ar: string; en: string }> = {
   EXTERNAL_PROMOTION_REFUND: { ar: 'استرداد طلب', en: 'Order refund' }
 };
 
+const PLAY: Record<string, { ar: string; en: string }> = {
+  BET: { ar: 'رهان في لعبة', en: 'Bet in a game' },
+  WIN: { ar: 'مكسب من لعبة', en: 'Win in a game' },
+  REFUND: { ar: 'استرداد رهان', en: 'Bet refund' },
+  DAILY_BONUS: { ar: 'مكافأة اليوم', en: 'Daily bonus' },
+  START_GRANT: { ar: 'نقاط البداية', en: 'Starting play points' },
+  REFILL: { ar: 'تعبئة مجانية', en: 'Free refill' },
+  ADMIN_GRANT: { ar: 'من الإدارة', en: 'From the team' }
+};
+
 export function reasonLabel(reason: string, lang: Lang): string {
-  const hit = REASONS[reason];
+  const hit = EARNED[reason];
   if (hit) return lang === 'ar' ? hit.ar : hit.en;
-  return lang === 'ar' ? 'حركة على رصيدك' : 'A change to your balance';
+  return lang === 'ar' ? 'حركة على نقاطك' : 'A change to your points';
+}
+
+export function playReasonLabel(reason: string, lang: Lang): string {
+  const hit = PLAY[reason];
+  if (hit) return lang === 'ar' ? hit.ar : hit.en;
+  return lang === 'ar' ? 'حركة على نقاطك الترفيهية' : 'A change to your play points';
 }

@@ -1,18 +1,26 @@
 import { prisma } from '@/lib/db';
+import { getChipBalance } from '@/lib/chips';
 
 /**
- * The one balance.
+ * The two balances, and nothing else.
  *
- * The member surface reads this and nothing else. The other stores in the
- * schema (the wallet kinds, the casino chip ledger) keep their history but are
- * not read here, so no screen can disagree with another about what a member has.
+ * A member has exactly two numbers: the points they earn (read here) and the
+ * play points a game stakes (read from the chips module, which owns them). Every
+ * screen that shows a number reads one of these two, so no screen can invent a
+ * third, and nothing here writes or converts either balance.
  */
-export async function memberBalance(userId: string): Promise<number> {
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { pointsBalance: true } });
-  return Math.max(0, user?.pointsBalance ?? 0);
+export type Balances = { points: number; chips: number };
+
+export async function memberBalances(userId: string): Promise<Balances> {
+  const [user, chips] = await Promise.all([
+    prisma.user.findUnique({ where: { id: userId }, select: { pointsBalance: true } }),
+    getChipBalance(userId).catch(() => 0)
+  ]);
+  return { points: Math.max(0, user?.pointsBalance ?? 0), chips: Math.max(0, chips) };
 }
 
-export const BALANCE_NAME = { ar: 'نقاطك', en: 'Your points' } as const;
+/** The points a member earns. */
+export const POINTS = { ar: 'نقاط', en: 'Points', glyph: '★' } as const;
 
-/** One glyph for one thing, everywhere. */
-export const BALANCE_GLYPH = '★';
+/** What a game stakes. Never converts to money. */
+export const PLAY = { ar: 'نقاط ترفيهية', en: 'Play points', glyph: '✦' } as const;
