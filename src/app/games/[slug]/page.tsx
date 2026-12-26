@@ -7,6 +7,7 @@ import { GamePlayer } from '@/components/GamePlayer';
 import { ArcadePlayer } from '@/components/ArcadePlayer';
 import { isEngine, type EngineName } from '@/lib/arcade';
 import { ensureGames } from '@/lib/games/ensure';
+import { ARCADE_GAMES_ENABLED } from '@/lib/feature-flags';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +16,7 @@ export default async function GamePage({ params }: { params: { slug: string } })
   await ensureGames().catch(() => null);
   const game = await prisma.game.findUnique({ where: { slug: params.slug } });
   if (!game || !game.active) notFound();
+  if (!ARCADE_GAMES_ENABLED && game.type === 'ARCADE') notFound();
   if (game.type.startsWith('CASINO_')) redirect(`/casino/${game.slug}`);
 
   const cfg = publicConfig(game);
