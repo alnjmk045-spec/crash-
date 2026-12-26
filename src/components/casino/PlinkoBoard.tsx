@@ -74,7 +74,9 @@ export default function PlinkoBoard({ rows, multipliers, drop, onLand }: { rows:
 
   return (
     <div className="plinko-board-v6 rounded-3xl border border-violet-400/20 bg-gradient-to-b from-[#150c2e] to-black p-3">
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full">
+      {/* The board scales down to the height it is given, never past it: the
+          buckets are the point, and they were ending up under the stake bar. */}
+      <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto block h-auto w-full" style={{ maxHeight: 'min(52vh, 420px)' }}>
         {Array.from({ length: rows }, (_, row) =>
           Array.from({ length: row + 1 }, (_, i) => (
             <circle key={`${row}-${i}`} cx={W / 2 + (i - row / 2) * gap} cy={TOP + (row + 1) * rowH - rowH * 0.15} r={2.6} fill="#c4b5fd" opacity={0.85} />
