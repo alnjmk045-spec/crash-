@@ -3,6 +3,7 @@ import { cookies, headers } from 'next/headers';
 import './globals.css';
 import './v4.css';
 import './v5.css';
+import './casino-v6.css';
 import { Shell } from '@/components/Shell';
 import { AppVariantProvider } from '@/components/AppVariantProvider';
 import { resolveVariant } from '@/lib/app-variant';
