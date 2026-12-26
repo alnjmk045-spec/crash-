@@ -73,7 +73,7 @@ export default function PlinkoBoard({ rows, multipliers, drop, onLand }: { rows:
   }, [drop?.key, rows]);
 
   return (
-    <div className="rounded-3xl border border-violet-400/20 bg-gradient-to-b from-[#150c2e] to-black p-3">
+    <div className="plinko-board-v6 rounded-3xl border border-violet-400/20 bg-gradient-to-b from-[#150c2e] to-black p-3">
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full">
         {Array.from({ length: rows }, (_, row) =>
           Array.from({ length: row + 1 }, (_, i) => (
