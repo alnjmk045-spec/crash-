@@ -192,6 +192,10 @@ export function OriginalsClient({
   const [numCombo, setNumCombo] = useState<'even-red' | 'odd-black' | 'even-black' | 'odd-red'>('even-red');
   const [pokerBet, setPokerBet] = useState<'call' | 'fold'>('call');
   const [spinning, setSpinning] = useState(false);
+  // A board that has a spin to finish holds its result until the spin is over,
+  // so the number the server drew is never printed before the animation lands.
+  const [revealing, setRevealing] = useState(false);
+  const [flicker, setFlicker] = useState(0);
 
   useEffect(() => {
     setSound(localStorage.getItem('fortress_sound') !== 'off');
@@ -212,26 +216,39 @@ export function OriginalsClient({
   };
 
   const play = useCallback(
-    async (params: Record<string, unknown>) => {
+    async (params: Record<string, unknown>, holdMs = 0) => {
       setBusy(true);
       setError('');
       try {
         const r = await api<PlayRes>('/api/casino/bet', { method: 'POST', json: { game: kind, bet, params, requestId: crypto.randomUUID() } });
+        // The stake is already settled, so the balance moves at once. Only the
+        // display of the outcome waits for the spin.
         setBalance(r.balance);
-        setLast(r);
-        beep(sound, r.payout > r.bet ? 720 : 240, 120);
-        setHistory((h) =>
-          [
-            {
-              id: r.betId,
-              label: `${r.multiplier}×`,
-              win: r.payout > r.bet,
-              amount: r.payout - r.bet,
-              at: new Date().toISOString()
-            },
-            ...h
-          ].slice(0, 12)
-        );
+        const commit = () => {
+          setLast(r);
+          beep(sound, r.payout > r.bet ? 720 : 240, 120);
+          setHistory((h) =>
+            [
+              {
+                id: r.betId,
+                label: `${r.multiplier}×`,
+                win: r.payout > r.bet,
+                amount: r.payout - r.bet,
+                at: new Date().toISOString()
+              },
+              ...h
+            ].slice(0, 12)
+          );
+        };
+        if (holdMs > 0) {
+          setRevealing(true);
+          window.setTimeout(() => {
+            setRevealing(false);
+            commit();
+          }, holdMs);
+        } else {
+          commit();
+        }
         return r;
       } catch (e) {
         setError(e instanceof ApiClientError ? e.message : t.error);
@@ -250,6 +267,12 @@ export function OriginalsClient({
   );
 
   const outcome = (last?.outcome ?? {}) as Record<string, unknown>;
+
+  useEffect(() => {
+    if (!revealing) return;
+    const id = window.setInterval(() => setFlicker(Math.floor(Math.random() * 37)), 70);
+    return () => window.clearInterval(id);
+  }, [revealing]);
 
   /* ---------------------------- game boards ---------------------------- */
 
@@ -511,7 +534,7 @@ export function OriginalsClient({
   }
 
   function AmericanRouletteBoard() {
-    const n = outcome.number as number | undefined;
+    const n = revealing ? flicker : (outcome.number as number | undefined);
     return (
       <div className="space-y-4">
         <div className="flex flex-wrap gap-2">
@@ -570,10 +593,10 @@ export function OriginalsClient({
         <button
           type="button"
           disabled={busy}
-          onClick={() => void play({ betType: rouletteBet, number: rouletteNumber })}
+          onClick={() => void play({ betType: rouletteBet, number: rouletteNumber }, 4200)}
           className="rounded-xl btn-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
         >
-          {busy ? t.playing : t.play}
+          {busy || revealing ? t.playing : t.play}
         </button>
       </div>
     );
@@ -895,7 +918,7 @@ export function OriginalsClient({
             </ol>
           )}
 
-          {last ? (
+          {last && !revealing ? (
             <div
               className={cn(
                 'mt-5 rounded-xl border px-4 py-3 text-sm',

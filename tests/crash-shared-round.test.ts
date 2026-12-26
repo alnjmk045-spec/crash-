@@ -97,3 +97,23 @@ describe('shared crash round', () => {
     expect(live).not.toContain('crashPointFor(seed.serverSeed, seed.clientSeed, nonce)');
   });
 });
+
+describe('roulette shows its number only after the spin', () => {
+  const src2 = (p: string) => readFileSync(join(process.cwd(), 'src', p), 'utf8');
+
+  it('the american board holds its result for the spin', () => {
+    const board = src2('components/casino/OriginalsClient.tsx');
+    expect(board).toContain('holdMs');
+    expect(board).toContain('setRevealing(true)');
+    expect(board).toContain('}, 4200)');
+    // The shared result panel must not print the outcome mid-spin.
+    expect(board).toContain('{last && !revealing ? (');
+  });
+
+  it('the european board already waits for its wheel', () => {
+    const casino = src2('components/casino/CasinoClient.tsx');
+    expect(casino).toContain('setSpinning(true)');
+    expect(casino).toContain('setRevealed(true)');
+    expect(casino).toMatch(/5600/);
+  });
+});
