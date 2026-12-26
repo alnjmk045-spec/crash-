@@ -1547,6 +1547,6 @@ html { scroll-padding-top: 5rem; }
 /* v5 game screens: the board's own stake bar sits in the flow instead of
    pinning over the board's primary action, so nothing the member must press
    ends up underneath it. Frame only; the board markup is unchanged. */
-.v5-game .casino-shell {
+.v5-game--static-bar .casino-shell {
   position: static;
 }
