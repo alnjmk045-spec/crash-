@@ -200,3 +200,63 @@
   .casino-catalog-stage .slot-cabinet { border-radius: 18px; padding: 10px; }
   .casino-catalog-stage .slot-reels { gap: 4px; }
 }
+
+/* Premium game discovery: visual hierarchy, compact category rails and tactile tiles. */
+.casino-lobby {
+  border-color: rgba(212,175,55,.2);
+  background:
+    radial-gradient(ellipse 85% 28% at 50% 0%, rgba(212,175,55,.08), transparent 70%),
+    linear-gradient(180deg, rgba(12,12,15,.96), rgba(5,6,9,.98));
+}
+.casino-lobby .fx-game {
+  min-height: 100%;
+  border: 1px solid rgba(212,175,55,.17);
+  border-radius: 18px;
+  background: linear-gradient(155deg, rgba(25,25,29,.96), rgba(8,9,12,.98));
+  box-shadow: 0 14px 35px -26px rgba(0,0,0,.95), inset 0 1px rgba(255,255,255,.045);
+  transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+}
+.casino-lobby .fx-game:hover {
+  transform: translateY(-4px);
+  border-color: rgba(247,231,163,.52);
+  box-shadow: 0 22px 42px -26px rgba(212,175,55,.3), inset 0 1px rgba(255,255,255,.07);
+}
+.casino-lobby .fx-game > :first-child {
+  overflow: hidden;
+  border-radius: 17px 17px 0 0;
+}
+.casino-lobby .fx-game h3 { letter-spacing: -.01em; }
+.casino-lobby .fx-game p { color: rgba(255,255,255,.48); }
+.casino-lobby section > .grid {
+  gap: clamp(10px, 1.5vw, 18px);
+}
+.casino-lobby section > div.flex.overflow-x-auto {
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(212,175,55,.28) transparent;
+}
+.casino-lobby section > div.flex.overflow-x-auto > div { scroll-snap-align: start; }
+.casino-lobby .casino-stat {
+  border-color: rgba(212,175,55,.25);
+  background: linear-gradient(145deg, rgba(212,175,55,.1), rgba(0,0,0,.34));
+}
+.casino-lobby .input {
+  min-height: 48px;
+  border-color: rgba(212,175,55,.18);
+  background: rgba(0,0,0,.36);
+}
+.casino-lobby button:focus-visible,
+.casino-lobby a:focus-visible,
+.casino-lobby input:focus-visible {
+  outline: 2px solid rgba(247,231,163,.9);
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .casino-lobby { padding: 14px; border-radius: 22px; }
+  .casino-lobby .fx-game { border-radius: 15px; }
+  .casino-lobby .fx-game > :first-child { border-radius: 14px 14px 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .casino-lobby .fx-game { transition: none; }
+  .casino-lobby .fx-game:hover { transform: none; }
+}
