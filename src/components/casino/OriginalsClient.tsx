@@ -782,12 +782,22 @@ export function OriginalsClient({
     }
   };
 
+  const topBar = kind === 'MINES' || kind === 'PLINKO';
+
   const rules = isAr ? game.rulesAr : game.rulesEn;
   const tutorial = isAr ? game.tutorialAr : game.tutorialEn;
 
   return (
     <div className="casino-stage-layout flex min-h-[calc(100dvh-8rem)] w-full flex-col gap-4">
-      <div className="casino-shell order-last sticky bottom-0 z-30 border border-gold-400/20 bg-[#08090df2] shadow-2xl backdrop-blur-xl">
+      <div
+        className={cn(
+          'casino-shell z-30 border border-gold-400/20 bg-[#08090df2] shadow-2xl backdrop-blur-xl',
+          // Plinko and mines put their action button at the bottom of the board,
+          // where a pinned bar would sit on top of it. On those two the bar pins
+          // at the top instead: the stake stays visible and the action stays clear.
+          topBar ? 'order-first sticky top-0' : 'order-last sticky bottom-0'
+        )}
+      >
         <div className="relative flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/10 text-2xl backdrop-blur">{game.icon}</span>
@@ -865,7 +875,7 @@ export function OriginalsClient({
         ) : null}
       </div>
 
-      <div className="order-first grid w-full grid-cols-1 gap-4 pb-2">
+      <div className={cn('grid w-full grid-cols-1 gap-4 pb-2', topBar ? 'order-last' : 'order-first')}>
         <div className="casino-card relative w-full self-start p-4 pb-6 sm:p-7 sm:pb-6">
           <div className="mb-4 flex gap-1 rounded-xl border border-white/10 bg-black/30 p-1 text-xs">
             {(['play', 'rules', 'tutorial'] as const).map((k) => (

@@ -35,13 +35,9 @@ export default async function V5Game({ params }: { params: { slug: string } }) {
 
   const [seed, chips] = await Promise.all([getOrCreateSeed(me.id), getChipBalance(me.id)]);
 
-  // Boards whose own stake bar covers their primary action when it pins to the
-  // bottom of the screen. On those the bar sits in the flow instead. Everywhere
-  // else it stays pinned, where it is the only place the stake is set.
-  const STATIC_BAR = new Set(['plinko', 'mines']);
 
   return (
-    <div className={`${STATIC_BAR.has(game.slug) ? 'v5-game--static-bar' : ''} -mx-4 -mt-4 flex h-[calc(100dvh-51px-65px)] flex-col`}>
+    <div className="-mx-4 -mt-4 flex h-[calc(100dvh-51px-65px)] flex-col">
       <div className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-2">
         <Link href="/v5/play" className="flex items-center gap-1 text-[11px] font-bold text-white/60">
           <span aria-hidden>←</span> {ar ? 'كل الألعاب' : 'All games'}
