@@ -1,0 +1,262 @@
+/* FORTRESS Casino V6 — consistent premium game-stage treatment.
+   Presentation-only layer: no game, wager, settlement or wallet behavior. */
+.casino-fullscreen {
+  background:
+    radial-gradient(ellipse 85% 42% at 50% -8%, rgba(212,175,55,.16), transparent 68%),
+    radial-gradient(ellipse 70% 45% at 50% 105%, rgba(25,100,78,.12), transparent 70%),
+    #050609;
+}
+.casino-stage-layout { gap: clamp(12px, 2vw, 22px); }
+.casino-stage-layout > .order-first { gap: clamp(12px, 1.8vw, 20px); }
+.casino-stage-layout > .order-first > .casino-card {
+  min-height: clamp(430px, 64vh, 820px);
+  padding: clamp(14px, 2.2vw, 30px);
+  border-color: rgba(212,175,55,.2);
+  background:
+    radial-gradient(ellipse 90% 34% at 50% 0%, rgba(212,175,55,.075), transparent 72%),
+    linear-gradient(160deg, rgba(19,19,23,.98), rgba(6,7,10,.98));
+  box-shadow: 0 24px 80px -42px rgba(0,0,0,.95), inset 0 1px rgba(255,255,255,.045);
+}
+.casino-stage-layout .casino-table {
+  border-color: rgba(212,175,55,.28);
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(18,92,67,.58), rgba(5,37,29,.94) 72%),
+    #08271e;
+  box-shadow: inset 0 0 70px rgba(0,0,0,.42), 0 24px 65px -34px rgba(0,0,0,.9);
+  padding: clamp(16px, 2.5vw, 32px);
+}
+.casino-stage-layout .casino-table > * { position: relative; z-index: 1; }
+.casino-stage-layout .casino-table::after {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border: 1px solid rgba(239,204,103,.16);
+  border-radius: 22px;
+  pointer-events: none;
+}
+.casino-stage-layout .casino-card aside,
+.casino-stage-layout aside .casino-card {
+  border-color: rgba(212,175,55,.15);
+  background: linear-gradient(155deg, rgba(20,20,24,.94), rgba(8,9,12,.96));
+}
+.casino-stage-layout button:not(:disabled) { touch-action: manipulation; }
+.casino-stage-layout button:focus-visible,
+.casino-stage-layout input:focus-visible,
+.casino-stage-layout select:focus-visible {
+  outline: 2px solid rgba(247,231,163,.9);
+  outline-offset: 3px;
+}
+.casino-stage-layout .casino-shell {
+  border-color: rgba(212,175,55,.3);
+  box-shadow: 0 -12px 45px rgba(0,0,0,.35), 0 20px 65px rgba(0,0,0,.55), inset 0 1px rgba(255,255,255,.06);
+}
+.casino-stage-layout .casino-stat {
+  border-color: rgba(212,175,55,.2);
+  background: linear-gradient(145deg, rgba(212,175,55,.09), rgba(0,0,0,.42));
+}
+.casino-stage-layout .bet-chip,
+.casino-stage-layout .chip-btn { min-height: 36px; }
+.casino-stage-layout .chip-btn-active,
+.casino-stage-layout .bet-chip:focus-visible {
+  border-color: rgba(247,231,163,.8);
+  box-shadow: 0 0 0 1px rgba(212,175,55,.18), 0 0 22px rgba(212,175,55,.12);
+}
+.casino-stage-layout .slot-cabinet {
+  width: min(100%, 1040px);
+  margin-inline: auto;
+  padding: clamp(12px, 2vw, 24px);
+  border-radius: 26px;
+  box-shadow: 0 28px 80px -36px rgba(0,0,0,.95), inset 0 1px rgba(255,255,255,.14);
+}
+.casino-stage-layout .slot-reels {
+  width: 100%;
+  max-width: 920px;
+  margin-inline: auto;
+  gap: clamp(4px, 1vw, 12px);
+}
+.casino-stage-layout .slot-reel { min-width: 0; }
+.casino-stage-layout .slot-cell { min-width: 0; }
+.casino-stage-layout .slot-glyph { filter: drop-shadow(0 4px 9px rgba(0,0,0,.45)); }
+.casino-stage-layout .plinko-board,
+.casino-stage-layout svg[viewBox*="0 0"] {
+  max-width: 100%;
+}
+.casino-stage-layout .paytable-cell {
+  min-height: 38px;
+  border-color: rgba(212,175,55,.12);
+  background: linear-gradient(110deg, rgba(212,175,55,.07), rgba(0,0,0,.3));
+}
+.casino-stage-layout .card-fx { filter: drop-shadow(0 9px 14px rgba(0,0,0,.38)); }
+.casino-stage-layout .card-fx-face { border-color: rgba(212,175,55,.32); }
+.casino-stage-layout .card-fx-back { border-color: rgba(212,175,55,.48); }
+.casino-stage-layout [class*="animate-"] { will-change: transform, opacity; }
+@media (min-width: 1024px) {
+  .casino-stage-layout > .order-first > .casino-card { padding: 30px clamp(24px, 4vw, 56px); }
+  .casino-stage-layout .casino-table { min-height: 280px; }
+}
+@media (max-width: 640px) {
+  .casino-stage-layout { min-height: calc(100dvh - 5rem); }
+  .casino-stage-layout > .order-first > .casino-card {
+    min-height: 440px;
+    padding: 13px;
+    border-radius: 20px;
+  }
+  .casino-stage-layout .casino-table { padding: 15px 12px; border-radius: 20px; }
+  .casino-stage-layout .casino-table::after { inset: 6px; border-radius: 15px; }
+  .casino-stage-layout .casino-shell {
+    padding: 12px;
+    border-radius: 20px;
+    max-height: 42dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .casino-stage-layout .casino-stat { padding: 7px 9px; }
+  .casino-stage-layout .casino-stat p:last-child { font-size: 13px; }
+  .casino-stage-layout .slot-cabinet { border-radius: 18px; padding: 10px; }
+  .casino-stage-layout .slot-reels { gap: 4px; }
+  .casino-stage-layout .slot-pill { font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .casino-stage-layout *, .casino-stage-layout *::before, .casino-stage-layout *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* Catalog-backed games use the same full-stage layout as Originals. */
+.casino-catalog-stage > .casino-shell {
+  border-color: rgba(212,175,55,.28);
+  background:
+    radial-gradient(ellipse 85% 55% at 50% 0%, rgba(212,175,55,.11), transparent 72%),
+    linear-gradient(160deg, rgba(18,18,22,.98), rgba(6,7,10,.98));
+  box-shadow: 0 20px 65px -42px rgba(0,0,0,.95), inset 0 1px rgba(255,255,255,.05);
+}
+.casino-catalog-stage > .grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(12px, 2vw, 22px);
+}
+.casino-catalog-stage > .grid > .casino-card {
+  min-height: clamp(430px, 64vh, 820px);
+  padding: clamp(14px, 2.2vw, 30px);
+  border-color: rgba(212,175,55,.2);
+  background:
+    radial-gradient(ellipse 90% 34% at 50% 0%, rgba(212,175,55,.075), transparent 72%),
+    linear-gradient(160deg, rgba(19,19,23,.98), rgba(6,7,10,.98));
+  box-shadow: 0 24px 80px -42px rgba(0,0,0,.95), inset 0 1px rgba(255,255,255,.045);
+}
+.casino-catalog-stage > .grid > aside {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.casino-catalog-stage > .grid > aside > * {
+  min-width: 0;
+  border-color: rgba(212,175,55,.15);
+  background: linear-gradient(155deg, rgba(20,20,24,.94), rgba(8,9,12,.96));
+}
+.casino-catalog-stage .casino-table {
+  border-color: rgba(212,175,55,.28);
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(18,92,67,.58), rgba(5,37,29,.94) 72%),
+    #08271e;
+  box-shadow: inset 0 0 70px rgba(0,0,0,.42), 0 24px 65px -34px rgba(0,0,0,.9);
+  padding: clamp(16px, 2.5vw, 32px);
+}
+.casino-catalog-stage .slot-cabinet {
+  width: min(100%, 1040px);
+  margin-inline: auto;
+  padding: clamp(12px, 2vw, 24px);
+  border-radius: 26px;
+}
+.casino-catalog-stage .slot-reels {
+  width: 100%;
+  max-width: 920px;
+  margin-inline: auto;
+  gap: clamp(4px, 1vw, 12px);
+}
+.casino-catalog-stage .paytable-cell {
+  min-height: 38px;
+  border-color: rgba(212,175,55,.12);
+  background: linear-gradient(110deg, rgba(212,175,55,.07), rgba(0,0,0,.3));
+}
+.casino-catalog-stage button:focus-visible,
+.casino-catalog-stage input:focus-visible,
+.casino-catalog-stage select:focus-visible {
+  outline: 2px solid rgba(247,231,163,.9);
+  outline-offset: 3px;
+}
+@media (max-width: 767px) {
+  .casino-catalog-stage > .grid > aside { grid-template-columns: minmax(0, 1fr); }
+  .casino-catalog-stage > .grid > .casino-card {
+    min-height: 440px;
+    padding: 13px;
+    border-radius: 20px;
+  }
+  .casino-catalog-stage > .casino-shell { padding: 14px; border-radius: 20px; }
+  .casino-catalog-stage .casino-table { padding: 15px 12px; border-radius: 20px; }
+  .casino-catalog-stage .slot-cabinet { border-radius: 18px; padding: 10px; }
+  .casino-catalog-stage .slot-reels { gap: 4px; }
+}
+
+/* Premium game discovery: visual hierarchy, compact category rails and tactile tiles. */
+.casino-lobby {
+  border-color: rgba(212,175,55,.2);
+  background:
+    radial-gradient(ellipse 85% 28% at 50% 0%, rgba(212,175,55,.08), transparent 70%),
+    linear-gradient(180deg, rgba(12,12,15,.96), rgba(5,6,9,.98));
+}
+.casino-lobby .fx-game {
+  min-height: 100%;
+  border: 1px solid rgba(212,175,55,.17);
+  border-radius: 18px;
+  background: linear-gradient(155deg, rgba(25,25,29,.96), rgba(8,9,12,.98));
+  box-shadow: 0 14px 35px -26px rgba(0,0,0,.95), inset 0 1px rgba(255,255,255,.045);
+  transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+}
+.casino-lobby .fx-game:hover {
+  transform: translateY(-4px);
+  border-color: rgba(247,231,163,.52);
+  box-shadow: 0 22px 42px -26px rgba(212,175,55,.3), inset 0 1px rgba(255,255,255,.07);
+}
+.casino-lobby .fx-game > :first-child {
+  overflow: hidden;
+  border-radius: 17px 17px 0 0;
+}
+.casino-lobby .fx-game h3 { letter-spacing: -.01em; }
+.casino-lobby .fx-game p { color: rgba(255,255,255,.48); }
+.casino-lobby section > .grid {
+  gap: clamp(10px, 1.5vw, 18px);
+}
+.casino-lobby section > div.flex.overflow-x-auto {
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(212,175,55,.28) transparent;
+}
+.casino-lobby section > div.flex.overflow-x-auto > div { scroll-snap-align: start; }
+.casino-lobby .casino-stat {
+  border-color: rgba(212,175,55,.25);
+  background: linear-gradient(145deg, rgba(212,175,55,.1), rgba(0,0,0,.34));
+}
+.casino-lobby .input {
+  min-height: 48px;
+  border-color: rgba(212,175,55,.18);
+  background: rgba(0,0,0,.36);
+}
+.casino-lobby button:focus-visible,
+.casino-lobby a:focus-visible,
+.casino-lobby input:focus-visible {
+  outline: 2px solid rgba(247,231,163,.9);
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .casino-lobby { padding: 14px; border-radius: 22px; }
+  .casino-lobby .fx-game { border-radius: 15px; }
+  .casino-lobby .fx-game > :first-child { border-radius: 14px 14px 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .casino-lobby .fx-game { transition: none; }
+  .casino-lobby .fx-game:hover { transform: none; }
+}

@@ -83,3 +83,6 @@ export function isHiddenPath(pathname: string): boolean {
   const p = pathname.length > 1 && pathname.endsWith('/') ? pathname.replace(/\/+$/, '') : pathname;
   return HIDDEN_ROUTES.some((hidden) => p === hidden || p.startsWith(hidden + '/'));
 }
+
+/** Arcade catalogue visibility kill switch. Keep the games and engines intact; default OFF. */
+export const ARCADE_GAMES_ENABLED = process.env.NEXT_PUBLIC_ARCADE_GAMES_ENABLED === '1';

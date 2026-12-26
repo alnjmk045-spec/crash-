@@ -114,7 +114,7 @@ export function CasinoCatalogClient({
   const quick = [limits.minBet, 50, 100, 250, 500, 1000].filter((v, i, a) => v <= limits.maxBet && a.indexOf(v) === i);
 
   return (
-    <div className="space-y-5">
+    <div className="casino-stage-layout casino-catalog-stage flex min-h-[calc(100dvh-8rem)] w-full flex-col gap-4">
       <div className="casino-shell">
         <div className="relative flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">

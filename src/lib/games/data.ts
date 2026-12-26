@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/db';
 import { getSettings } from '@/lib/settings';
 import { ensureGames } from '@/lib/games/ensure';
+import { ARCADE_GAMES_ENABLED } from '@/lib/feature-flags';
 import {
   buildLibrary,
   type BetRow,
@@ -19,7 +20,7 @@ export async function casinoVisible(): Promise<boolean> {
 export async function loadGameRows(): Promise<GameRow[]> {
   await ensureGames();
   const rows = await prisma.game.findMany({
-    where: { active: true },
+    where: { active: true, ...(ARCADE_GAMES_ENABLED ? {} : { type: { not: 'ARCADE' as const } }) },
     select: {
       slug: true,
       titleAr: true,
@@ -51,7 +52,7 @@ export async function favouriteSlugs(userId: string): Promise<string[]> {
 export async function loadSessions(userId: string, take = 300): Promise<SessionRow[]> {
   const rows = await prisma.gameSession
     .findMany({
-      where: { userId },
+      where: { userId, ...(ARCADE_GAMES_ENABLED ? {} : { game: { type: { not: 'ARCADE' as const } } }) },
       orderBy: { startedAt: 'desc' },
       take,
       select: {
