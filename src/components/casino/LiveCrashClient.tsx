@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiClientError, fmt } from '@/lib/client';
 import { multiplierAt, msToReach, toCents } from '@/lib/club/crash';
+import type { RoundView } from '@/lib/casino/crash-round';
 
 /**
  * The live crash stage.
@@ -92,6 +93,9 @@ export default function LiveCrashClient({
   const [owner, setOwner] = useState<number | null>(null);
   const [history, setHistory] = useState<{ id: string; point: number }[]>([]);
   const [muted, setMuted] = useState(false);
+  // The shared round everyone is in. It comes from the server clock, so this is
+  // a display of the round, never a timer of our own.
+  const [rv, setRv] = useState<RoundView | null>(null);
   const ownerRef = useRef<number | null>(null);
   const autoTargetRef = useRef<number | null>(null);
   const autoDoneRef = useRef(false);
@@ -200,6 +204,23 @@ export default function LiveCrashClient({
     }
   }, [adopt, ar]);
 
+  useEffect(() => {
+    let alive = true;
+    const tick = () => {
+      api<RoundView>('/api/casino/crash/round')
+        .then((r) => {
+          if (alive) setRv(r);
+        })
+        .catch(() => undefined);
+    };
+    tick();
+    const id = window.setInterval(tick, 500);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+    };
+  }, []);
+
   const loadHistory = useCallback(async () => {
     try {
       const r = await api<{ rounds: { id: string; point: number }[] }>('/api/casino/crash/history');
@@ -225,6 +246,25 @@ export default function LiveCrashClient({
       mounted = false;
     };
   }, [adopt]);
+
+  useEffect(() => {
+    if (!rv) return;
+    if (round && round.status === 'active') return; // our own bet drives the stage
+    skewRef.current = rv.serverNow - Date.now();
+    if (rv.phase === 'running') {
+      startedAtRef.current = rv.serverNow - rv.elapsedMs;
+      liveRef.current = true;
+    } else if (rv.phase === 'settling') {
+      liveRef.current = false;
+      startedAtRef.current = null;
+      const cp = rv.crashPoint ?? 1;
+      const span = Math.max(1000, msToReach(cp) * 1.05);
+      paint(msToReach(cp), cp, span, Math.max(2, Math.min(30, cp * 1.25)));
+    } else {
+      liveRef.current = false;
+      startedAtRef.current = null;
+    }
+  }, [rv, round, paint]);
 
   const activeBetId = round && round.status === 'active' ? round.betId : null;
   const live = round?.status === 'active' && !round.crashed;
@@ -289,11 +329,15 @@ export default function LiveCrashClient({
     if (terminal) void loadHistory();
   }, [terminal, loadHistory]);
   const crashed = round?.status === 'active' && round.crashed ? round : null;
-  const statusText = live
-    ? ar ? '● الجولة جارية' : '● Round live'
-    : crashed
-      ? ar ? '● انفجرت' : '● Crashed'
-      : ar ? '● انتظار الجولة' : '● Waiting';
+  const betting = rv?.phase === 'betting';
+  const countdown = betting && rv ? Math.max(1, Math.ceil(rv.startsInMs / 1000)) : 0;
+  const statusText = betting
+    ? ar ? `● الرهان مفتوح · ${countdown}` : `● Betting · ${countdown}`
+    : rv?.phase === 'running' || live
+      ? ar ? '● الجولة جارية' : '● Round live'
+      : crashed || rv?.phase === 'settling'
+        ? ar ? '● انفجرت' : '● Crashed'
+        : ar ? '● انتظار الجولة' : '● Waiting';
 
   return (
     <main className="crash-live-v6 relative flex min-h-[calc(100dvh-5rem)] w-full flex-col overflow-hidden rounded-3xl border border-amber-400/20 bg-[#07090f] text-white shadow-2xl">
@@ -460,14 +504,14 @@ export default function LiveCrashClient({
                 ) : (
                   <button
                     onClick={() => void start(i)}
-                    disabled={busy || !!terminal || !!crashed}
+                    disabled={busy || !betting}
                     className={`mt-2 w-full rounded-lg py-2.5 text-sm font-black disabled:opacity-50 ${
                       selected === i
                         ? 'bg-gradient-to-r from-amber-300 to-yellow-500 text-black shadow-lg shadow-amber-500/20'
                         : 'border border-white/15 text-white/70'
                     }`}
                   >
-                    {ar ? 'ابدأ الجولة' : 'START ROUND'}
+                    {betting ? (ar ? `ارمِ الرهان · ${countdown}` : `PLACE BET · ${countdown}`) : ar ? 'استنى العدّ' : 'Wait for the count'}
                   </button>
                 )}
               </div>

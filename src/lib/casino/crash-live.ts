@@ -3,6 +3,7 @@ import { ApiError } from '@/lib/http';
 import { creditChips, debitChips } from '@/lib/chips';
 import { CASINO_LIMITS, floats, getOrCreateSeed, validateBet } from '@/lib/casino';
 import { multiplierAt, msToReach, normalizeCrashPoint, toCents } from '@/lib/club/crash';
+import { BETTING_MS, roundCrashPoint, roundDurationMs, roundStartMs, roundView } from '@/lib/casino/crash-round';
 
 /**
  * A live crash round: the player presses while the rise is climbing and the
@@ -29,6 +30,8 @@ type CrashState = {
   startedAtMs: number;
   durationMs: number;
   serverSeed: string;
+  /** The shared round this bet joined. */
+  roundId?: number;
 };
 
 export type CrashActive = {
@@ -42,6 +45,8 @@ export type CrashActive = {
   crashed: boolean;
   /** Revealed only once the rise is over. */
   crashPoint?: number;
+  /** The shared round this bet belongs to. */
+  roundId?: number;
   serverSeedHash: string;
   clientSeed: string;
   nonce: number;
@@ -186,11 +191,21 @@ export async function startCrashRound(userId: string, bet: number, requestId: st
     if (swept.status === 'active') throw new ApiError(409, 'لديك جولة كراش مفتوحة بالفعل', 'CRASH_ALREADY_ACTIVE');
   }
 
+  // Bets join the round that is counting down. A player who misses the window
+  // waits for the next one, which is what makes the rhythm shared.
+  const view = roundView();
+  if (view.phase !== 'betting') {
+    throw new ApiError(409, 'الجولة بدأت خلاص، استنى العدّ الجاي', 'ROUND_IN_PROGRESS');
+  }
+  const roundId = view.roundId;
+
   const seed = await getOrCreateSeed(userId);
   const nonce = nextCrashNonce(seed.nonce);
-  const crashPoint = crashPointFor(seed.serverSeed, seed.clientSeed, nonce);
-  const durationMs = crashPoint <= 1 ? 0 : Math.ceil(msToReach(crashPoint));
-  const startedAtMs = Date.now();
+  // The point belongs to the round, not to the player: everyone in this round
+  // meets the same one. It is fixed from the round id before any bet lands.
+  const crashPoint = roundCrashPoint(roundId);
+  const durationMs = roundDurationMs(roundId);
+  const startedAtMs = roundStartMs(roundId) + BETTING_MS;
 
   return prisma.$transaction(
     async (tx) => {
@@ -210,7 +225,7 @@ export async function startCrashRound(userId: string, bet: number, requestId: st
           multiplier: 0,
           status: 'ACTIVE',
           outcome: {},
-          state: { crashPoint, startedAtMs, durationMs, serverSeed: seed.serverSeed },
+          state: { crashPoint, startedAtMs, durationMs, serverSeed: seed.serverSeed, roundId },
           serverSeedHash: seed.serverSeedHash,
           clientSeed: seed.clientSeed,
           nonce,
@@ -226,6 +241,7 @@ export async function startCrashRound(userId: string, bet: number, requestId: st
         startedAt: startedAtMs,
         serverNow: Date.now(),
         crashed: false,
+        roundId,
         serverSeedHash: seed.serverSeedHash,
         clientSeed: seed.clientSeed,
         nonce
