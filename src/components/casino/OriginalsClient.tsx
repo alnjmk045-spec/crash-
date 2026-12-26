@@ -149,6 +149,8 @@ function parseCard(c: string): FxCard {
 
 import { AmericanWheel } from './AmericanWheel';
 
+import { MinesBoard } from './MinesBoard';
+
 export function OriginalsClient({
   game,
   initialBalance,
@@ -179,8 +181,6 @@ export function OriginalsClient({
   const [anim, setAnim] = useState(true);
 
   // per-game local state
-  const [mineCount, setMineCount] = useState(3);
-  const [tiles, setTiles] = useState<number[]>([]);
   const [kenoPicks, setKenoPicks] = useState<number[]>([]);
   const [baccaratBet, setBaccaratBet] = useState<'player' | 'banker' | 'tie'>('player');
   const [sicboBet, setSicboBet] = useState<'small' | 'big' | 'triple' | 'total'>('small');
@@ -307,69 +307,6 @@ export function OriginalsClient({
   }, [revealing, pendingOutcome]);
 
   /* ---------------------------- game boards ---------------------------- */
-
-  function MinesBoard() {
-    const view = revealing && pendingOutcome ? pendingOutcome : outcome;
-    const allRevealed = (view.revealed as number[] | undefined) ?? [];
-    const revealed = revealing ? allRevealed.slice(0, revealCount) : allRevealed;
-    const minePositions = (view.mines as number[] | undefined) ?? [];
-    return (
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-white/50">{t.pickMines}</span>
-          {[1, 3, 5, 10, 24].map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setMineCount(m)}
-              className={cn('bet-chip', mineCount === m && 'ring-1 ring-gold-300')}
-            >
-              {m}
-            </button>
-          ))}
-        </div>
-        <div className="mx-auto grid w-full max-w-[520px] grid-cols-5 gap-2">
-          {Array.from({ length: 25 }, (_, i) => {
-            const picked = tiles.includes(i);
-            const isMine = minePositions.includes(i);
-            const shown = revealed.includes(i);
-            return (
-              <button
-                key={i}
-                type="button"
-                onClick={() => setTiles((p) => (p.includes(i) ? p.filter((x) => x !== i) : [...p, i]))}
-                className={cn(
-                  'grid aspect-square place-items-center rounded-xl border text-lg transition',
-                  picked
-                    ? 'border-gold-400/60 bg-gold-500/20 text-gold-200'
-                    : 'border-white/10 bg-black/40 text-white/30 hover:border-white/25',
-                  shown && isMine && 'border-ruby-500/60 bg-ruby-500/20 text-ruby-300',
-                  shown && !isMine && 'border-jade-500/50 bg-jade-500/15 text-jade-300'
-                )}
-                aria-label={`tile ${i + 1}`}
-              >
-                {shown ? (isMine ? '💥' : '💎') : picked ? '•' : ''}
-              </button>
-            );
-          })}
-        </div>
-        <p className="text-[11px] text-white/40">
-          {t.picks}: {tiles.length} · {t.multiplier}: {revealing ? '…' : (last?.multiplier ?? '—')}×
-        </p>
-        <button
-          type="button"
-          disabled={busy || tiles.length === 0}
-          onClick={() => {
-            void play({ mines: mineCount, picks: tiles }, -1);
-            setTiles([]);
-          }}
-          className="rounded-xl btn-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
-        >
-          {busy ? t.playing : t.play}
-        </button>
-      </div>
-    );
-  }
 
   function WheelBoard() {
     return (
@@ -820,7 +757,17 @@ export function OriginalsClient({
   const board = () => {
     switch (kind) {
       case 'MINES':
-        return <MinesBoard />;
+        return (
+          <MinesBoard
+            copy={{ pickMines: t.pickMines, picks: t.picks, multiplier: t.multiplier, play: t.play, playing: t.playing }}
+            busy={busy}
+            last={last}
+            revealing={revealing}
+            pendingOutcome={pendingOutcome}
+            revealCount={revealCount}
+            play={play}
+          />
+        );
       case 'WHEEL':
         return <WheelBoard />;
       case 'KENO':

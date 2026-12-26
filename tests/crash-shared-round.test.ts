@@ -127,8 +127,19 @@ describe('mines and the wheel hold their result too', () => {
     const src3 = board();
     expect(src3).toContain('setRevealCount');
     expect(src3).toContain('}, 120);');
-    expect(src3).toContain('revealing ? allRevealed.slice(0, revealCount) : allRevealed');
-    expect(src3).toContain("void play({ mines: mineCount, picks: tiles }, -1);");
+    const mines = readFileSync(join(process.cwd(), 'src/components/casino/MinesBoard.tsx'), 'utf8');
+    expect(mines).toContain('revealing ? allRevealed.slice(0, revealCount) : allRevealed');
+    expect(mines).toContain('void play({ mines: mineCount, picks }, -1);');
+  });
+
+  it('the mines board owns its own state, outside the page component', () => {
+    // A board declared inside the page is a new component identity on every
+    // parent render, so its selection state is thrown away and the cells read
+    // as dead. The board is a top-level component for that reason.
+    const mines = readFileSync(join(process.cwd(), 'src/components/casino/MinesBoard.tsx'), 'utf8');
+    expect(mines).toContain('export function MinesBoard');
+    expect(mines).toContain('useState<number[]>([])');
+    expect(board()).toContain("import { MinesBoard } from './MinesBoard';");
   });
 
   it('the wheel game holds its result for the spin', () => {
