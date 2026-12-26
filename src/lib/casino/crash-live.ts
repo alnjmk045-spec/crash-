@@ -32,7 +32,7 @@ async function dailyLoss(userId: string) {
   const since = new Date();
   since.setHours(0, 0, 0, 0);
   const rows = await prisma.casinoBet.aggregate({
-    where: { userId, game: 'CRASH', createdAt: { gte: since }, status: 'SETTLED' },
+    where: { userId, createdAt: { gte: since }, status: 'SETTLED' },
     _sum: { betPoints: true, payoutPoints: true }
   });
   return Math.max(0, (rows._sum.betPoints ?? 0) - (rows._sum.payoutPoints ?? 0));
@@ -57,7 +57,7 @@ export async function startCrashRound(userId: string, bet: number, requestId: st
     where: { userId, game: 'CRASH', status: 'ACTIVE' },
     select: { id: true }
   });
-  if (existing) throw new ApiError(409, 'لديك جولة كراش مفتوحة بالفعل', 'CRASH_ALREADY_ACTIVE');
+  if (existing) {\n    const settled = await settleRound(userId, existing.id, false);\n    if (settled.status === 'active') throw new ApiError(409, 'لديك جولة كراش مفتوحة بالفعل', 'CRASH_ALREADY_ACTIVE');\n  }
 
   const startedAtMs = Date.now();
   const crashPoint = crashPointFor(seed.serverSeed, seed.clientSeed, seed.nonce);
