@@ -34,6 +34,14 @@ describe('paths the Play build must not reach', () => {
     expect(isPlayBlockedPath('/club/play/crash')).toBe(true);
     expect(isPlayBlockedPath('/api/casino/bet')).toBe(true);
     expect(isPlayBlockedPath('/api/club/deposit')).toBe(true);
+    // The v5 family reaches the same boards, so it is closed the same way.
+    expect(isPlayBlockedPath('/v5/casino')).toBe(true);
+    expect(isPlayBlockedPath('/v5/casino/blackjack')).toBe(true);
+    expect(isPlayBlockedPath('/v5/play')).toBe(true);
+    // The rest of v5 is not gambling and stays open to the store build.
+    expect(isPlayBlockedPath('/v5')).toBe(false);
+    expect(isPlayBlockedPath('/v5/wallet')).toBe(false);
+    expect(isPlayBlockedPath('/v5/account')).toBe(false);
   });
 
   it('leaves the paid clubs feature (points only) alone', () => {
