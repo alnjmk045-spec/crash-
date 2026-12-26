@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, ApiClientError, fmt } from '@/lib/client';
 
-type Started = { betId: string; bet: number; balance: number; startedAt: number; serverSeedHash: string; clientSeed: string; nonce: number };
+type Started = { status: 'active'; betId: string; bet: number; balance: number; startedAt: number; serverSeedHash: string; clientSeed: string; nonce: number };
 type Settled = { status: 'settled'; balance: number; bet: number; payout: number; multiplier: number; outcome?: { crashPoint?: number; serverSeed?: string; serverSeedHash?: string; clientSeed?: string; nonce?: number } };
 type Active = { status: 'active'; balance: number; bet: number; startedAt: number };
 type RoundState = Started | Settled | Active;
