@@ -8,20 +8,29 @@ import { SlugArt } from '@/components/casino/SlugArt';
 
 type Props = { enabled: boolean; lang: 'ar' | 'en' };
 
+export function filterCasinoGames(
+  games: typeof GAMES,
+  category: GameCategory | 'all',
+  query: string
+) {
+  const q = query.trim().toLocaleLowerCase();
+  return games.filter((game) => {
+    if (category !== 'all' && game.category !== category) return false;
+    if (!q) return true;
+    return [game.titleAr, game.titleEn, game.taglineAr, game.taglineEn]
+      .some((value) => value.toLocaleLowerCase().includes(q));
+  });
+}
+
 export function CasinoGameGrid({ enabled, lang }: Props) {
   const ar = lang === 'ar';
   const [category, setCategory] = useState<GameCategory | 'all'>('all');
   const [query, setQuery] = useState('');
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase();
-    return GAMES.filter((game) => {
-      if (category !== 'all' && game.category !== category) return false;
-      if (!q) return true;
-      return [game.titleAr, game.titleEn, game.taglineAr, game.taglineEn]
-        .some((value) => value.toLocaleLowerCase().includes(q));
-    });
-  }, [category, query]);
+  const filtered = useMemo(
+    () => filterCasinoGames(GAMES, category, query),
+    [category, query]
+  );
 
   return (
     <section className="space-y-5" aria-label={ar ? 'كتالوج ألعاب الكازينو' : 'Casino game catalogue'}>
