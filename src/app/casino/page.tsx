@@ -49,7 +49,7 @@ export default async function CasinoLobby() {
   });
   const topMap = new Map(topUsers.map((u) => [u.id, u]));
 
-  const enabled = settings?.gamesEnabled !== false;
+  const enabled = settings?.casinoEnabled === true && settings.gamesEnabled !== false;
   const chips = me ? await getChipBalance(me.id) : 0;
 
   return (
