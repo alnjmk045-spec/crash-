@@ -109,7 +109,7 @@ export default function LiveCrashClient({ initialBalance, minBet, maxBet, lang =
   const setQuickBet = (value: number) => setBet(Math.max(minBet, Math.min(maxBet, value)));
 
   return (
-    <main className="relative flex min-h-[calc(100dvh-5rem)] w-full flex-col overflow-hidden rounded-3xl border border-amber-400/20 bg-[#07090f] text-white shadow-2xl">
+    <main className="crash-live-v6 relative flex min-h-[calc(100dvh-5rem)] w-full flex-col overflow-hidden rounded-3xl border border-amber-400/20 bg-[#07090f] text-white shadow-2xl">
       <div className="absolute inset-0 pointer-events-none opacity-40" style={{ backgroundImage: 'radial-gradient(circle at 50% 30%, rgba(34,110,170,.22), transparent 55%), linear-gradient(135deg, transparent 60%, rgba(212,165,70,.08))' }} />
       <header className="relative flex items-center justify-between border-b border-white/10 px-4 py-3 sm:px-7">
         <div><p className="text-[10px] tracking-[.3em] text-amber-300/60">FORTRESS ORIGINALS</p><h1 className="text-xl font-black">{ar ? 'كراش مباشر' : 'Live Crash'}</h1></div>
