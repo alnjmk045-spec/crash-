@@ -105,6 +105,9 @@ export function Shell({
 }) {
   const path = usePathname();
   if (/^\/casino\/[^/]+\/?$/.test(path ?? '')) return <>{children}</>;
+  // The v5 member surface brings its own shell: it is the rebuild, and it must
+  // not inherit the chrome it is replacing.
+  if (/^\/v5(\/|$)/.test(path ?? '')) return <>{children}</>;
   if (/^\/club(\/|$)/.test(path ?? '')) return <>{children}</>;
   // The admin panel brings its own header, its own drawer and its own alerts.
   // The member header, the quick rail and the bottom bar above it are not just
