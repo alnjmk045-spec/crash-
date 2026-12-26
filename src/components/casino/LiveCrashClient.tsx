@@ -318,8 +318,8 @@ export default function LiveCrashClient({
         </div>
       </header>
 
-      <div className="relative flex flex-1 flex-col lg:flex-row">
-      <section className="relative flex flex-1 flex-col justify-center px-3 py-5 sm:px-7">
+      <div className="relative flex flex-1 flex-col lg:min-h-0 lg:flex-row">
+      <section className="relative flex min-w-0 flex-1 flex-col justify-center px-3 py-5 sm:px-7">
         <div className="mb-3 flex items-center justify-between text-xs text-white/40">
           <span>{ar ? 'المضاعف المباشر' : 'Live multiplier'}</span>
           <span className={live ? 'text-emerald-300' : crashed || terminal ? 'text-rose-300' : 'text-white/35'}>{statusText}</span>
