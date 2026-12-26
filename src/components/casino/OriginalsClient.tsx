@@ -908,7 +908,8 @@ export function OriginalsClient({
             >
               <p className="font-semibold">{isAr ? last.detailAr : last.detailEn}</p>
               <p className="mt-1 text-xs opacity-70">
-                {last.multiplier}× · {last.payout > 0 ? `+${points(last.payout, lang)}` : '0'} ◈
+                {last.multiplier}× · {last.payout - last.bet >= 0 ? '+' : ''}
+                {points(last.payout - last.bet, lang)} ◈
               </p>
             </div>
           ) : null}

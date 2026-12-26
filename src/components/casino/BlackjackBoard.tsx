@@ -210,10 +210,8 @@ export function BlackjackBoard({
         </div>
       )}
 
-      <p className="mt-3 pb-1 text-[10px] leading-relaxed text-white/35">
-        {ar
-          ? 'بلاك جاك 3:2 · الموزّع يقف على 17 · المضاعفة في أول دورين فقط · 6 مجموعات بطاقات'
-          : 'Blackjack pays 3:2 · dealer stands on 17 · double on the first two cards only · six decks'}
+      <p className="mt-3 pb-2 text-[10px] leading-relaxed text-white/35">
+        {ar ? 'بلاك جاك 3:2 · الموزّع يقف على 17 · المضاعفة في أول دورين' : 'Blackjack pays 3:2 · dealer stands on 17 · double on the first two cards'}
       </p>
     </div>
   );

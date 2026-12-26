@@ -567,7 +567,7 @@ export function playLimbo(f: number[], target: number): RoundResult {
     outcome: { result, target: bar },
     multiplier,
     payout: 0,
-    detailAr: `النتيجة ${result.toFixed(2)}× — ${multiplier ? `فزت ${bar.toFixed(2)}×` : `أقل من ${bar.toFixed(2)}×`}`,
+    detailAr: `النتيجة ${result.toFixed(2)}× — ${multiplier ? `وصلت الحد ${bar.toFixed(2)}×` : `تحت الحد ${bar.toFixed(2)}×`}`,
     detailEn: `Result ${result.toFixed(2)}x — ${multiplier ? `you won ${bar.toFixed(2)}x` : `under ${bar.toFixed(2)}x`}`
   };
 }
