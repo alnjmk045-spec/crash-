@@ -45,6 +45,13 @@ export async function startCrashRound(userId: string, bet: number, requestId: st
   if (await dailyLoss(userId) + bet > MAX_DAILY_LOSS) {
     throw new ApiError(422, 'وصلت إلى حد الخسارة اليومي', 'DAILY_LOSS_LIMIT');
   }
+  const prior = await prisma.casinoBet.findUnique({ where: { idempotencyKey: requestId } });
+  if (prior && prior.userId === userId && prior.game === 'CRASH' && prior.status === 'ACTIVE') {
+    const state = outcomeOf(prior.outcome);
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { casinoBalance: true } });
+    return { status: 'active' as const, betId: prior.id, bet: prior.betPoints, balance: user.casinoBalance, startedAt: state.startedAtMs, serverSeedHash: prior.serverSeedHash, clientSeed: prior.clientSeed, nonce: prior.nonce };
+  }
+  if (prior) throw new ApiError(409, 'معرّف الطلب مستخدم بالفعل', 'DUPLICATE_CRASH_REQUEST');
   const seed = await getOrCreateSeed(userId);
   const existing = await prisma.casinoBet.findFirst({
     where: { userId, game: 'CRASH', status: 'ACTIVE' },
@@ -85,7 +92,7 @@ export async function startCrashRound(userId: string, bet: number, requestId: st
       }
     });
     const balance = await debitChips(tx, userId, bet, 'BET', { refId: row.id, note: 'Crash stake' });
-    return { betId: row.id, bet, balance, startedAt: startedAtMs, serverSeedHash: seed.serverSeedHash, clientSeed: seed.clientSeed, nonce: seed.nonce };
+    return { status: 'active' as const, betId: row.id, bet, balance, startedAt: startedAtMs, serverSeedHash: seed.serverSeedHash, clientSeed: seed.clientSeed, nonce: seed.nonce };
   }, { isolationLevel: 'Serializable' });
 }
 
@@ -147,4 +154,24 @@ export async function cashOutCrashRound(userId: string, betId: string) {
 
 export async function readCrashRound(userId: string, betId: string) {
   return settleRound(userId, betId, false);
+}
+
+export async function getActiveCrashRound(userId: string) {
+  const row = await prisma.casinoBet.findFirst({
+    where: { userId, game: 'CRASH', status: 'ACTIVE' },
+    orderBy: { createdAt: 'desc' }
+  });
+  if (!row) return null;
+  const outcome = outcomeOf(row.outcome);
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { casinoBalance: true } });
+  return {
+    status: 'active' as const,
+    betId: row.id,
+    bet: row.betPoints,
+    balance: user.casinoBalance,
+    startedAt: outcome.startedAtMs,
+    serverSeedHash: row.serverSeedHash,
+    clientSeed: row.clientSeed,
+    nonce: row.nonce
+  };
 }
