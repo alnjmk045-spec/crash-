@@ -43,7 +43,7 @@ export default async function V5Home() {
         <ul className="grid grid-cols-2 gap-3">
           {featured.map((g) => (
             <li key={g.slug}>
-              <Link href={`/casino/${g.slug}`} className="block rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+              <Link href={`/v5/casino/${g.slug}`} className="block rounded-2xl border border-white/10 bg-white/[0.03] p-3">
                 <span className="text-2xl">{g.icon}</span>
                 <p className="mt-2 text-sm font-bold">{ar ? g.titleAr : g.titleEn}</p>
                 <p className="mt-0.5 text-[10px] text-white/40">{ar ? g.taglineAr : g.taglineEn}</p>

@@ -30,7 +30,7 @@ export default function V5Play() {
               {games.map((g) => (
                 <li key={g.slug}>
                   <Link
-                    href={`/casino/${g.slug}`}
+                    href={`/v5/casino/${g.slug}`}
                     className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3"
                   >
                     <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/[0.06] text-2xl">{g.icon}</span>
