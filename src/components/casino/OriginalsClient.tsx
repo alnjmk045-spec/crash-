@@ -322,11 +322,13 @@ export function OriginalsClient({
     const wheelIndex = Number(wheel.index ?? 0);
     return (
       <div className="space-y-4">
-        <div className="relative mx-auto aspect-square w-full max-w-[min(70vw,440px)]">
+        <div className="relative mx-auto aspect-square w-full max-w-[min(62vw,380px)]">
           <div
             className={cn(
-              'h-full w-full rounded-full border-4 border-gold/40',
-              anim && spinning && 'transition-transform duration-[2200ms] ease-out'
+              // The transition has to be on the element before the transform
+              // changes. Applied in the same render as the new angle, the
+              // browser snaps instead of animating.
+              'h-full w-full rounded-full border-4 border-gold/40 transition-transform duration-[2200ms] ease-out'
             )}
             style={{
               transform:
@@ -351,8 +353,12 @@ export function OriginalsClient({
           disabled={busy}
           onClick={() => {
             setSpinning(true);
-            void play({}, 2200);
-            window.setTimeout(() => setSpinning(false), 2200);
+            // 2600, not 2200: the wheel only starts turning when the drawn
+            // segment comes back from the server, so its 2.2s spin ends a
+            // little after the request. The result must not land on screen
+            // while the wheel is still moving.
+            void play({}, 2600);
+            window.setTimeout(() => setSpinning(false), 2600);
           }}
           className="w-full rounded-xl btn-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
         >
