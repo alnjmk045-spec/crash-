@@ -133,6 +133,8 @@ const ROWS: Row[] = [
   ['Live Speed Roulette', 'روليت سريع', 'Evolution', 'LIVE', 'ROULETTE', '97.3%', 'medium', '🎯', '#0f172a', '#ef4444'],
   ['Live Blackjack', 'بلاك جاك مباشر', 'Evolution', 'LIVE', 'BLACKJACK', '99.5%', 'low', '♠️', '#052e16', '#facc15'],
   ['Live Baccarat', 'باكارات مباشر', 'Evolution', 'LIVE', 'BLACKJACK', '98.9%', 'low', '🀄', '#4c0519', '#f43f5e'],
+  ['Dragon Tiger', 'التنين والنمر', 'FORTRESS', 'TABLE', 'BLACKJACK', '96.7%', 'medium', '🐉', '#7f1d1d', '#eab308'],
+  ['Limbo', 'ليمبو', 'FORTRESS', 'CRASH', 'CRASH', '99.0%', 'high', '📈', '#0c4a6e', '#22d3ee'],
   ['Live Dragon Tiger', 'دراغون تايغر', 'Evolution', 'LIVE', 'BLACKJACK', '96.7%', 'medium', '🐉', '#7f1d1d', '#eab308'],
 
   // ── Microgaming ───────────────────────────────────────────────────────────

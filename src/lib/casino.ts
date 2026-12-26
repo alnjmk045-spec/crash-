@@ -13,11 +13,14 @@ import {
   playDiceArena,
   playNumberChallenge,
   playTexasHoldem,
+  playDragonTiger,
+  playLimbo,
   type BaccaratBet,
   type SicBoBet,
   type DiceArenaBet,
   type NumberBet,
-  type PokerBet
+  type PokerBet,
+  type DragonTigerBet
 } from './casino/originals';
 
 /**
@@ -38,6 +41,8 @@ export type CasinoGameKind =
   | 'CRASH'
   | 'PLINKO'
   | 'BLACKJACK'
+  | 'DRAGON_TIGER'
+  | 'LIMBO'
   | 'AMERICAN_ROULETTE'
   | 'MINES'
   | 'WHEEL'
@@ -720,6 +725,18 @@ export async function playInstant(input: PlayInput): Promise<PlayOutput> {
         throw new ApiError(422, 'نوع رهان غير معروف', 'BAD_POKER_BET');
       }
       round = playTexasHoldem(f, bet as PokerBet);
+      break;
+    }
+    case 'DRAGON_TIGER': {
+      const bet = String(params.bet || 'dragon');
+      if (!['dragon', 'tiger', 'tie'].includes(bet)) {
+        throw new ApiError(422, 'نوع رهان غير معروف', 'BAD_DRAGON_TIGER_BET');
+      }
+      round = playDragonTiger(f, bet as DragonTigerBet);
+      break;
+    }
+    case 'LIMBO': {
+      round = playLimbo(f, Number(params.target ?? 2));
       break;
     }
     default:

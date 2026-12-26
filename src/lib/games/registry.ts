@@ -382,6 +382,34 @@ const RULES = {
       'The result is validated server-side within plausible limits.'
     ]
   },
+  dragonTiger: {
+    ar: [
+      'ورقة واحدة للتنين وورقة واحدة للنمر، والنتيجة تُحسب على الخادم.',
+      'الأعلى يفوز، والورقتان المتساويتان تعادل.',
+      'التعادل يدفع 12×، والجانبان يدفعان 2×.',
+      'الشرائح ترفيهية بلا قيمة نقدية ولا تُحوَّل لفلوس.'
+    ],
+    en: [
+      'One card to the dragon and one to the tiger, both drawn server-side.',
+      'High card wins, equal ranks tie.',
+      'A tie pays 12x, the two sides pay 2x.',
+      'Chips are entertainment only and never convert to money.'
+    ]
+  },
+  limbo: {
+    ar: [
+      'اختر الحد الأدنى للمضاعف قبل كل جولة.',
+      'المضاعف يُسحب على الخادم من بذرة عادلة.',
+      'لو الرقم وصل حدك أو عدّاه تكسب الحد × الرهان، وإلا تخسر الرهان.',
+      'الشرائح ترفيهية بلا قيمة نقدية ولا تُحوَّل لفلوس.'
+    ],
+    en: [
+      'Name the multiplier bar before each round.',
+      'The multiplier is drawn server-side from the provably-fair seed.',
+      'If the number reaches your bar you win the bar times your stake; otherwise you lose the stake.',
+      'Chips are entertainment only and never convert to money.'
+    ]
+  },
   puzzle: {
     ar: [
       'رتّب المربعات المرقّمة 1–15 في مكانها.',
@@ -453,6 +481,8 @@ export const GAMES: GameEntry[] = [
   entry('mines', 'modern', 'casino', '💣', 'from-lime-500/30 via-emerald-500/20 to-teal-500/10', 'الألغام', 'Mines', '5×5 — كل مربع آمن يرفع المضاعف', '5×5 — every safe tile raises the multiplier', '97%', 'mines', { casinoKind: 'MINES' }),
   entry('lucky-wheel', 'modern', 'casino', '🎡', 'from-amber-500/30 via-orange-500/20 to-red-500/10', 'عجلة الحظ', 'Lucky Wheel', '54 قطاعًا حتى 50×', '54 segments up to 50x', '96%', 'wheel', { casinoKind: 'WHEEL' }),
   entry('dice-arena', 'modern', 'casino', '⚔️', 'from-rose-500/30 via-pink-500/20 to-fuchsia-500/10', 'ساحة النرد', 'Dice Arena', 'حجران لك وحجران للبنك', 'Two dice each — highest total wins', '97%', 'diceArena', { casinoKind: 'DICE_ARENA' }),
+  entry('dragon-tiger', 'modern', 'casino', '🐉', 'from-red-500/30 via-rose-500/20 to-amber-500/10', 'التنين والنمر', 'Dragon Tiger', 'ورقة لكل جانب — الأعلى يفوز', 'One card each, high card wins', '96.7%', 'dragonTiger', { casinoKind: 'DRAGON_TIGER' }),
+  entry('limbo', 'modern', 'casino', '📈', 'from-sky-500/30 via-cyan-500/20 to-emerald-500/10', 'ليمبو', 'Limbo', 'حدد المضاعف — الرقم لازم يوصله', 'Name the multiplier the number must reach', '99%', 'limbo', { casinoKind: 'LIMBO' }),
   entry('number-challenge', 'modern', 'casino', '🔟', 'from-teal-500/30 via-cyan-500/20 to-sky-500/10', 'تحدي الأرقام', 'Number Challenge', 'خاصيتان معًا بمضاعف 4×', 'Two properties combined for 4x', '97.3%', 'numberChallenge', { casinoKind: 'NUMBER_CHALLENGE' }),
 
   /* ── Skill games ────────────────────────────────────────────────── */

@@ -25,7 +25,9 @@ const schema = z.object({
     'DICE_ARENA',
     'TEXAS_HOLDEM',
     'OLYMPUS',
-    'CRYSTAL'
+    'CRYSTAL',
+    'DRAGON_TIGER',
+    'LIMBO'
   ]),
   bet: z.number().int(),
   params: z.record(z.unknown()).optional(),

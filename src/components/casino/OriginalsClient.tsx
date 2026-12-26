@@ -149,6 +149,8 @@ import { AmericanWheel } from './AmericanWheel';
 
 import { MinesBoard } from './MinesBoard';
 import { WheelBoard } from './WheelBoard';
+import { DragonTigerBoard } from './DragonTigerBoard';
+import { LimboBoard } from './LimboBoard';
 import { points } from '@/lib/format/money';
 
 export function OriginalsClient({
@@ -771,6 +773,10 @@ export function OriginalsClient({
         return <NumberChallengeBoard />;
       case 'TEXAS_HOLDEM':
         return <PokerBoard />;
+      case 'DRAGON_TIGER':
+        return <DragonTigerBoard busy={busy} last={last} play={play} lang={lang} />;
+      case 'LIMBO':
+        return <LimboBoard busy={busy} last={last} play={play} lang={lang} />;
       default:
         return null;
     }

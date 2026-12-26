@@ -520,3 +520,54 @@ export function playTexasHoldem(f: number[], bet: PokerBet): RoundResult {
             : `${h.nameEn} beats ${p.nameEn}`
   };
 }
+
+/* ----------------------------- DRAGON TIGER ----------------------------- */
+
+export type DragonTigerBet = 'dragon' | 'tiger' | 'tie';
+
+const DT_RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+
+/** One card each. High card wins, equal ranks tie. Tie pays 12x, the sides pay 2x. */
+export function playDragonTiger(f: number[], bet: DragonTigerBet): RoundResult {
+  const rank = (i: number) => 1 + Math.min(12, Math.floor(f[i] * 13));
+  const dragon = rank(0);
+  const tiger = rank(1);
+  const winner: DragonTigerBet = dragon > tiger ? 'dragon' : tiger > dragon ? 'tiger' : 'tie';
+  const multiplier = bet === winner ? (winner === 'tie' ? 12 : 2) : 0;
+  const label = (r: number) => DT_RANKS[r - 1] ?? 'A';
+  return {
+    outcome: {
+      dragon,
+      tiger,
+      dragonLabel: label(dragon),
+      tigerLabel: label(tiger),
+      winner,
+      bet
+    },
+    multiplier,
+    payout: 0,
+    detailAr: `التنين ${label(dragon)} — النمر ${label(tiger)} — ${
+      winner === 'tie' ? 'تعادل' : winner === 'dragon' ? 'التنين كسب' : 'النمر كسب'
+    }${multiplier ? ` · فوز ${multiplier}×` : ''}`,
+    detailEn: `Dragon ${label(dragon)} — Tiger ${label(tiger)} — ${
+      winner === 'tie' ? 'tie' : winner === 'dragon' ? 'dragon wins' : 'tiger wins'
+    }${multiplier ? ` · win ${multiplier}x` : ''}`
+  };
+}
+
+/* --------------------------------- LIMBO -------------------------------- */
+
+/** A single multiplier drawn from one float; the player names the bar it must clear. */
+export function playLimbo(f: number[], target: number): RoundResult {
+  const bar = Math.min(1_000_000, Math.max(1.01, Math.round(target * 100) / 100));
+  const u = Math.min(0.999999, Math.max(0.000001, f[0]));
+  const result = Math.min(1_000_000, Math.max(1, Math.floor((0.99 / u) * 100) / 100));
+  const multiplier = result >= bar ? bar : 0;
+  return {
+    outcome: { result, target: bar },
+    multiplier,
+    payout: 0,
+    detailAr: `النتيجة ${result.toFixed(2)}× — ${multiplier ? `فزت ${bar.toFixed(2)}×` : `أقل من ${bar.toFixed(2)}×`}`,
+    detailEn: `Result ${result.toFixed(2)}x — ${multiplier ? `you won ${bar.toFixed(2)}x` : `under ${bar.toFixed(2)}x`}`
+  };
+}
