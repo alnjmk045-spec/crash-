@@ -105,14 +105,18 @@ async function linkedUser(telegramId: number) {
 /* Message screens                                                     */
 /* ------------------------------------------------------------------ */
 
-function welcomeText(firstName: string, telegramId: number, owner: boolean) {
+function welcomeText(firstName: string, _telegramId: number, owner: boolean) {
   return [
-    `👋 أهلاً <b>${esc(firstName)}</b> في <b>فورتريــس</b> 🛡️`,
+    '🛡️ <b>FORTRESS</b>',
+    `أهلاً بيك يا <b>${esc(firstName)}</b>`,
+    '━━━━━━━━━━━━━━━━',
     '',
-    'من هنا تقدر تتابع نقاطك، تستلم مكافأتك اليومية، تدخل الكازينو، وتحوّل نقاطك فلوس — كل ده بأزرار جاهزة 👇',
+    'كل خدمات حسابك في مكان واحد.',
+    'تابع نقاطك ومكافآتك، افتح الألعاب، وشوف آخر التحديثات بسهولة.',
     '',
-    `🆔 آيدي تليجرام: <code>${telegramId}</code>`,
-    owner ? '👑 أنت داخل بحساب <b>المالك</b> — عندك لوحة تحكم كاملة.' : ''
+    '<b>اختار القسم اللي محتاجه من القائمة بالأسفل 👇</b>',
+    owner ? '' : '',
+    owner ? '👑 <b>وضع المالك مفعّل</b> — أدوات الإدارة متاحة في القائمة.' : ''
   ]
     .filter(Boolean)
     .join('\n');
