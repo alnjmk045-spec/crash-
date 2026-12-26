@@ -199,6 +199,10 @@ export function OriginalsClient({
   const [revealing, setRevealing] = useState(false);
   const [flicker, setFlicker] = useState(0);
   const [spinKey, setSpinKey] = useState(0);
+  // The outcome of a bet whose reveal is still running, and how many of its
+  // cells have been turned over so far.
+  const [pendingOutcome, setPendingOutcome] = useState<Record<string, unknown> | null>(null);
+  const [revealCount, setRevealCount] = useState(0);
 
   useEffect(() => {
     setSound(localStorage.getItem('fortress_sound') !== 'off');
@@ -243,13 +247,22 @@ export function OriginalsClient({
             ].slice(0, 12)
           );
         };
-        if (holdMs > 0) {
+        // A negative hold means: work it out from the outcome itself. Mines
+        // reveals a variable number of cells, so the hold has to follow it.
+        const hold =
+          holdMs < 0
+            ? 400 + ((((r.outcome ?? {}) as Record<string, unknown>).revealed as number[] | undefined)?.length ?? 0) * 120
+            : holdMs;
+        if (hold > 0) {
           setSpinKey((k) => k + 1);
+          setPendingOutcome((r.outcome ?? {}) as Record<string, unknown>);
+          setRevealCount(0);
           setRevealing(true);
           window.setTimeout(() => {
             setRevealing(false);
+            setPendingOutcome(null);
             commit();
-          }, holdMs);
+          }, hold);
         } else {
           commit();
         }
@@ -278,11 +291,28 @@ export function OriginalsClient({
     return () => window.clearInterval(id);
   }, [revealing]);
 
+  // Mines turn their cells over one at a time, so the reveal is read rather
+  // than delivered in one frame.
+  useEffect(() => {
+    if (!revealing) return;
+    const total = ((pendingOutcome?.revealed as number[] | undefined) ?? []).length;
+    if (total === 0) return;
+    const id = window.setInterval(() => {
+      setRevealCount((n) => {
+        if (n + 1 >= total) window.clearInterval(id);
+        return Math.min(total, n + 1);
+      });
+    }, 120);
+    return () => window.clearInterval(id);
+  }, [revealing, pendingOutcome]);
+
   /* ---------------------------- game boards ---------------------------- */
 
   function MinesBoard() {
-    const revealed = (outcome.revealed as number[] | undefined) ?? [];
-    const minePositions = (outcome.mines as number[] | undefined) ?? [];
+    const view = revealing && pendingOutcome ? pendingOutcome : outcome;
+    const allRevealed = (view.revealed as number[] | undefined) ?? [];
+    const revealed = revealing ? allRevealed.slice(0, revealCount) : allRevealed;
+    const minePositions = (view.mines as number[] | undefined) ?? [];
     return (
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
@@ -324,13 +354,13 @@ export function OriginalsClient({
           })}
         </div>
         <p className="text-[11px] text-white/40">
-          {t.picks}: {tiles.length} · {t.multiplier}: {last?.multiplier ?? '—'}×
+          {t.picks}: {tiles.length} · {t.multiplier}: {revealing ? '…' : (last?.multiplier ?? '—')}×
         </p>
         <button
           type="button"
           disabled={busy || tiles.length === 0}
           onClick={() => {
-            void play({ mines: mineCount, picks: tiles });
+            void play({ mines: mineCount, picks: tiles }, -1);
             setTiles([]);
           }}
           className="rounded-xl btn-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
@@ -370,7 +400,8 @@ export function OriginalsClient({
           disabled={busy}
           onClick={() => {
             setSpinning(true);
-            void play({}).finally(() => setTimeout(() => setSpinning(false), 2200));
+            void play({}, 2200);
+            window.setTimeout(() => setSpinning(false), 2200);
           }}
           className="w-full rounded-xl btn-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
         >

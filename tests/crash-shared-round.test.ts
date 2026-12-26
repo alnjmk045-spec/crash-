@@ -119,3 +119,19 @@ describe('roulette shows its number only after the spin', () => {
     expect(casino).toMatch(/5600/);
   });
 });
+
+describe('mines and the wheel hold their result too', () => {
+  const board = () => readFileSync(join(process.cwd(), 'src/components/casino/OriginalsClient.tsx'), 'utf8');
+
+  it('mines turns the cells over one at a time before the result', () => {
+    const src3 = board();
+    expect(src3).toContain('setRevealCount');
+    expect(src3).toContain('}, 120);');
+    expect(src3).toContain('revealing ? allRevealed.slice(0, revealCount) : allRevealed');
+    expect(src3).toContain("void play({ mines: mineCount, picks: tiles }, -1);");
+  });
+
+  it('the wheel game holds its result for the spin', () => {
+    expect(board()).toContain('void play({}, 2200);');
+  });
+});
