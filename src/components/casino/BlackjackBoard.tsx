@@ -190,7 +190,7 @@ export function BlackjackBoard({
 
       {!round || done ? (
         <button onClick={() => call('deal')} disabled={busy || balance < bet} className="btn-gold mt-3 w-full">
-          {busy ? (ar ? 'بيوزّع…' : 'Dealing…') : `${ar ? 'وزّع' : 'Deal'} — ${points(bet, lang)} ◈`}
+          {busy ? (ar ? 'بيوزّع…' : 'Dealing…') : ar ? 'وزّع' : 'Deal'}
         </button>
       ) : (
         <div className="mt-3 grid grid-cols-3 gap-2">

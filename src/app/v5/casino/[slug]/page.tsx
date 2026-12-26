@@ -57,6 +57,9 @@ export default async function V5Game({ params }: { params: { slug: string } }) {
         <p className="mt-3 text-center text-[10px] text-white/30">
           {ar ? 'نقاط ترفيهية للعب فقط · لا قيمة نقدية · +18' : 'Entertainment points only · no cash value · 18+'}
         </p>
+        {/* Room below the board so its own stake bar never sits on top of the
+            board's primary action while the member scrolls. Frame only. */}
+        <div aria-hidden className="h-40" />
       </div>
     </div>
   );
