@@ -328,7 +328,7 @@ export function OriginalsClient({
             </button>
           ))}
         </div>
-        <div className="grid grid-cols-5 gap-2">
+        <div className="mx-auto grid w-full max-w-[520px] grid-cols-5 gap-2">
           {Array.from({ length: 25 }, (_, i) => {
             const picked = tiles.includes(i);
             const isMine = minePositions.includes(i);
