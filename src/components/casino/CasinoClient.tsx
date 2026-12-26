@@ -137,7 +137,7 @@ export function CasinoClient({
   useEffect(() => setSoundOn(soundEnabled()), []);
 
   return (
-    <div className="space-y-5">
+    <div className="casino-stage-layout flex min-h-[calc(100dvh-8rem)] w-full flex-col gap-4">
       <div className="flex justify-end">
         <button
           type="button"
@@ -214,8 +214,8 @@ export function CasinoClient({
         )}
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_280px]">
-        <div className="casino-card p-4 sm:p-6">
+      <div className="grid w-full grid-cols-1 gap-4">
+        <div className="casino-card min-h-[58vh] w-full p-4 sm:p-7">
           {g === 'slots' && (
             <SlotMachine
               theme={themeFor(SLOTS_ENTRY)}
@@ -245,7 +245,7 @@ export function CasinoClient({
           )}
         </div>
 
-        <aside className="space-y-4">
+        <aside className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <div className="casino-card p-4">
             <h2 className="text-xs font-bold uppercase tracking-widest text-white/45">آخر الجولات</h2>
             <div className="mt-3 space-y-1.5">
