@@ -49,6 +49,52 @@ export default async function CasinoLobby() {
   });
   const topMap = new Map(topUsers.map((u) => [u.id, u]));
 
+  // The rail and the ticker are read from settled rounds only. No counts and
+  // no wins are ever made up: when there is no data, the section says so.
+  const weekStart = new Date(Date.now() - 7 * 24 * 3600 * 1000);
+  const [topGames, liveWins] = await Promise.all([
+    prisma.casinoBet
+      .groupBy({
+        by: ['game'],
+        where: { status: 'SETTLED', createdAt: { gte: weekStart } },
+        _count: { _all: true },
+        orderBy: { _count: { game: 'desc' } },
+        take: 10
+      })
+      .catch(() => [] as { game: string; _count: { _all: number } }[]),
+    prisma.casinoBet
+      .findMany({
+        where: { status: 'SETTLED', createdAt: { gte: dayStart }, payoutPoints: { gt: 0 } },
+        orderBy: { createdAt: 'desc' },
+        take: 60,
+        select: { id: true, game: true, betPoints: true, payoutPoints: true, multiplier: true, userId: true }
+      })
+      .catch(() => [] as { id: string; game: string; betPoints: number; payoutPoints: number; multiplier: number; userId: string }[])
+  ]);
+
+  // A row is a win only when the payout beat the stake; the rest are losses.
+  const wins = liveWins.filter((w) => w.payoutPoints > w.betPoints).slice(0, 24);
+  const winUsers = wins.length
+    ? await prisma.user
+        .findMany({
+          where: { id: { in: [...new Set(wins.map((w) => w.userId))] } },
+          select: { id: true, username: true }
+        })
+        .catch(() => [] as { id: string; username: string }[])
+    : [];
+  const winUserMap = new Map(winUsers.map((u) => [u.id, u.username]));
+  // A win is shown with the player's own handle shortened, never a made-up name.
+  const shortHandle = (name: string | undefined) => {
+    if (!name) return null;
+    const clean = name.trim();
+    if (clean.length <= 2) return clean;
+    return `${clean.slice(0, 1)}${'•'.repeat(Math.min(4, clean.length - 2))}${clean.slice(-1)}`;
+  };
+  const byKind = new Map(GAMES.filter((g) => g.casinoKind).map((g) => [g.casinoKind as string, g]));
+  const railGames = topGames
+    .map((t) => ({ game: byKind.get(t.game), rounds: t._count._all }))
+    .filter((t): t is { game: NonNullable<typeof t.game>; rounds: number } => Boolean(t.game));
+
   const enabled = settings?.casinoEnabled === true && settings.gamesEnabled !== false;
   const chips = me ? await getChipBalance(me.id) : 0;
 
@@ -106,8 +152,89 @@ export default async function CasinoLobby() {
         </div>
       )}
 
+      {/* Live wins — every row is a settled round from the last 24 hours */}
+      <section className="casino-card px-4 py-3">
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <h2 className="flex items-center gap-2 font-display text-sm font-black text-white">
+            <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-jade-400" aria-hidden />
+            {lang === 'ar' ? 'أرباح حقيقية الآن' : 'Live wins'}
+          </h2>
+          <span className="text-[11px] text-white/35">
+            {lang === 'ar' ? 'آخر 24 ساعة · جولات مسوّاة على الخادم' : 'Last 24h · settled server-side'}
+          </span>
+        </div>
+        {wins.length === 0 ? (
+          <p className="text-sm text-white/40">
+            {lang === 'ar' ? 'لا جولات رابحة في آخر 24 ساعة بعد.' : 'No winning rounds in the last 24 hours yet.'}
+          </p>
+        ) : (
+          <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {wins.map((w) => {
+              const g = byKind.get(w.game);
+              const handle = shortHandle(winUserMap.get(w.userId));
+              return (
+                <span
+                  key={w.id}
+                  className="flex shrink-0 items-center gap-2 rounded-full border border-white/10 bg-black/30 px-3 py-1.5 text-xs"
+                >
+                  <span aria-hidden>{g?.icon ?? '♛'}</span>
+                  <span className="font-bold text-white/75">{g ? (lang === 'ar' ? g.titleAr : g.titleEn) : w.game}</span>
+                  <span className="font-black text-gold-300">{w.multiplier}×</span>
+                  <span className="font-black text-jade-400">+{fmt(w.payoutPoints - w.betPoints)} ★</span>
+                  {handle ? <span className="text-white/30">{handle}</span> : null}
+                </span>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Most played this week — counts are settled rounds, nothing else */}
+      <section>
+        <div className="mb-3 flex items-end justify-between gap-2">
+          <h2 className="font-display text-xl font-black text-white">
+            {lang === 'ar' ? 'الأكثر لعبًا هذا الأسبوع' : 'Most played this week'}
+          </h2>
+          <span className="text-[11px] text-white/35">{lang === 'ar' ? 'بعدد الجولات المسوّاة' : 'By settled rounds'}</span>
+        </div>
+        {railGames.length === 0 ? (
+          <p className="text-sm text-white/40">
+            {lang === 'ar' ? 'لا جولات هذا الأسبوع بعد — أول طاولة تظهر هنا.' : 'No rounds this week yet — the first table shows here.'}
+          </p>
+        ) : (
+          <div className="flex gap-3 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {railGames.map(({ game: g, rounds }) => (
+              <Link
+                key={g.slug}
+                href={!enabled ? '#' : g.mode === 'skill' ? `/skill/${g.slug}` : `/casino/${g.slug}`}
+                className="casino-card fx-rise group w-[190px] shrink-0 overflow-hidden p-3"
+              >
+                <div className={`fx-tile-art${TILE_ART[g.slug] ? ' fx-tile-art--photo' : ''}`}>
+                  {TILE_ART[g.slug] ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={TILE_ART[g.slug].src400}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-contain"
+                    />
+                  ) : (
+                    <SlugArt slug={g.slug} className="h-full w-full" />
+                  )}
+                </div>
+                <h3 className="mt-2 truncate text-sm font-black text-white">{lang === 'ar' ? g.titleAr : g.titleEn}</h3>
+                <p className="mt-1 text-[11px] text-white/45">
+                  {rounds.toLocaleString('en-US')} {lang === 'ar' ? 'جولة' : rounds === 1 ? 'round' : 'rounds'}
+                </p>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+
       {/* Category jump nav */}
-      <nav className="flex flex-wrap gap-2">
+      <nav className="sticky top-[64px] z-30 -mx-1 flex flex-wrap gap-2 rounded-2xl bg-[#0b0b0d]/85 px-1 py-2 backdrop-blur">
         {GAME_CATEGORIES.map((c) => (
           <a
             key={c.key}
