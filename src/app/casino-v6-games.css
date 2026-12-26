@@ -75,6 +75,16 @@
 @media (max-width: 640px) {
   .casino-stage-layout .roulette-wheel-v6,
   .casino-catalog-stage .roulette-wheel-v6 { width: min(100%, 420px); }
+/* A phone is not a table: the wheel has to leave room for the outside bets and
+   the spin button, or the only way to start a round is a blind tap. */
+@media (max-width: 640px) {
+  .casino-stage-layout .roulette-wheel-v6,
+  .casino-catalog-stage .roulette-wheel-v6 {
+    width: min(100%, 218px);
+    max-width: 218px;
+  }
+}
+
   .casino-stage-layout .plinko-board-v6,
   .casino-catalog-stage .plinko-board-v6 { border-radius: 18px; padding: 9px; }
   .crash-live-v6 { border-radius: 20px; }

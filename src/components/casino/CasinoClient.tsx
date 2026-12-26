@@ -477,7 +477,7 @@ function Roulette({ busy, onPlay, last }: { busy: boolean; onPlay: (p: Record<st
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-1.5 sm:grid-cols-5">
+      <div className="mt-3 grid grid-cols-3 gap-1.5 sm:mt-4 sm:grid-cols-5">
         {outside.map((o) => (
           <button
             key={o.key}
@@ -515,7 +515,7 @@ function Roulette({ busy, onPlay, last }: { busy: boolean; onPlay: (p: Record<st
       <button
         onClick={throwBall}
         disabled={busy || spinning}
-        className="btn-gold mt-4 w-full"
+        className="btn-gold mt-3 w-full sm:mt-4"
       >
         {busy || spinning ? 'بيدور…' : 'ارمي الكورة'}
       </button>
