@@ -895,7 +895,7 @@ export function OriginalsClient({
       </div>
 
       <div className="order-first grid w-full grid-cols-1 gap-4 pb-2">
-        <div className="casino-card w-full self-start p-4 pb-6 sm:p-7 sm:pb-6">
+        <div className="casino-card relative w-full self-start p-4 pb-6 sm:p-7 sm:pb-6">
           <div className="mb-4 flex gap-1 rounded-xl border border-white/10 bg-black/30 p-1 text-xs">
             {(['play', 'rules', 'tutorial'] as const).map((k) => (
               <button
@@ -926,7 +926,10 @@ export function OriginalsClient({
           {last && !revealing ? (
             <div
               className={cn(
-                'mt-5 rounded-xl border px-4 py-3 text-sm',
+                // The result belongs on the board, not under it: pinned to the
+                // corner of the play area so it is on screen whatever the board's
+                // height or the page's scroll position.
+                'pointer-events-none absolute end-3 top-16 z-20 max-w-[280px] rounded-xl border px-4 py-3 text-sm shadow-2xl backdrop-blur',
                 last.payout > last.bet
                   ? 'border-jade-500/40 bg-jade-500/10 text-jade-200'
                   : 'border-white/10 bg-black/30 text-white/60'
