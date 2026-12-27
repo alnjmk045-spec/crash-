@@ -2,7 +2,7 @@ import { prisma } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
 import { ok, handleError } from '@/lib/http';
 import { appUrl } from '@/lib/telegram';
-import { emailConfigured } from '@/lib/email';
+import { verificationMailReachable } from '@/lib/email';
 import { referralStats, REFERRAL_SIGNUP_POINTS, REFERRAL_VERIFIED_POINTS, REFERRAL_ACTIVE_POINTS, REFERRAL_JOINEE_POINTS, REFERRAL_MONTHLY_CAP } from '@/lib/referral';
 
 export const runtime = 'nodejs';
@@ -39,7 +39,7 @@ export async function GET() {
       },
       // The invite pays on verification, so a deployment with no mail provider
       // can pay nothing. The surface must not print a number it cannot pay.
-      verificationAvailable: emailConfigured(),
+      verificationAvailable: verificationMailReachable(),
       recent: recent.map((r) => ({
         id: r.id,
         username: r.username,

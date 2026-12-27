@@ -68,15 +68,21 @@ describe('the ad reward sits under what the ad earns', () => {
 
 describe('an invite surface never prints a number it cannot pay', () => {
   it('the invite dashboard knows whether verification is possible', () => {
-    expect(read('src/app/api/referral/route.ts')).toContain('verificationAvailable: emailConfigured()');
+    expect(read('src/app/api/referral/route.ts')).toContain('verificationAvailable: verificationMailReachable()');
     const page = read('src/app/invite/page.tsx');
     expect(page).toContain('data.verificationAvailable ?');
     expect(page).toContain('مفيش نقاط دعوات بتتصرف');
   });
 
+  it('a provider key alone does not count as mail that reaches members', () => {
+    const email = read('src/lib/email.ts');
+    expect(email).toContain('export function verificationMailReachable');
+    expect(email).toContain("process.env.EMAIL_CAN_REACH_MEMBERS?.trim() === 'true'");
+  });
+
   it('the join landing page drops the amount when mail is not configured', () => {
     const page = read('src/app/join/[code]/page.tsx');
-    expect(page).toContain('emailConfigured()');
+    expect(page).toContain('verificationMailReachable()');
     expect(page).toContain('بتتصرف بعد ما تأكّد بريدك الإلكتروني');
   });
 });

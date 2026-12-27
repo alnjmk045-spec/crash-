@@ -25,6 +25,25 @@ export function emailConfigured(): boolean {
   return Boolean(process.env.RESEND_API_KEY?.trim() || process.env.BREVO_API_KEY?.trim());
 }
 
+/**
+ * Whether verification mail can actually reach a member, which is not the same
+ * question as "is a provider key set".
+ *
+ * With a Resend key but no verified sending domain, the sender falls back to
+ * onboarding@resend.dev, and Resend only delivers that address to the account
+ * owner's own inbox. Every member's verification email then fails, so the invite
+ * payout (which lands on verification) pays nothing while the invite page keeps
+ * printing an amount.
+ *
+ * The flag is set only once a sending domain is verified and EMAIL_FROM points
+ * at it. Until then the invite surfaces say the reward comes after the email is
+ * confirmed and print no number, because a number they cannot pay is a promise
+ * the product breaks.
+ */
+export function verificationMailReachable(): boolean {
+  return emailConfigured() && process.env.EMAIL_CAN_REACH_MEMBERS?.trim() === 'true';
+}
+
 async function sendViaResend(to: string, subject: string, html: string, text: string): Promise<EmailResult> {
   const key = process.env.RESEND_API_KEY!.trim();
   const res = await fetch('https://api.resend.com/emails', {
