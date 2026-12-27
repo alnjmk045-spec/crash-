@@ -60,7 +60,7 @@ export function SicBoStage({
   const triple = faces[0] === faces[1] && faces[1] === faces[2] && dice.length > 0;
   return (
     <div
-      className="relative flex min-h-[300px] flex-col justify-center overflow-hidden rounded-2xl border border-gold-500/30 bg-[#071009] bg-cover bg-center px-4 pb-4 pt-6"
+      className="relative flex min-h-[228px] flex-col justify-center overflow-hidden rounded-2xl border border-gold-500/30 bg-[#071009] bg-cover bg-center px-4 pb-4 pt-6 sm:min-h-[300px]"
       style={boardArt('sic-bo') ? { backgroundImage: `url(${boardArt('sic-bo')})` } : undefined}
     >
       {/* The render is the room; this scrim keeps the dice readable on it. */}

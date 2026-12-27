@@ -339,7 +339,7 @@ announceChips(r.balance);
         <div className="relative">
           <KenoCage drawing={busy} balls={drawn} />
         </div>
-        <div className="relative grid grid-cols-10 gap-1">
+        <div className="relative mx-auto grid w-full max-w-[306px] grid-cols-10 gap-1">
           {Array.from({ length: 80 }, (_, i) => i + 1).map((n) => {
             const picked = kenoPicks.includes(n);
             const hit = drawn.includes(n);
