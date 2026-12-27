@@ -44,7 +44,7 @@ export function GameTile({
           {ar ? 'جديد' : 'NEW'}
         </span>
       ) : null}
-      <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent p-2 pt-6">
+      <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/80 to-transparent p-2 pt-8">
         <span className="block text-[12.5px] font-black leading-tight text-white">{ar ? game.titleAr : game.titleEn}</span>
         <span className="mt-1 flex items-center gap-1 text-[9px] font-bold text-emerald-300/90">
           <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,.9)]" />

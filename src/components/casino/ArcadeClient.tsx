@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { sfx } from '@/lib/sfx';
 import { markPlayed } from '@/lib/play-signal';
 import { AviatorStage, ScratchStage, ColorStage, CoinStage } from './ArcadeStages';
+import { GameArt } from '@/components/games/Art';
 import { points } from '@/lib/format/money';
 import type { GameEntry } from '@/lib/games/registry';
 import type { Lang } from '@/lib/i18n';
@@ -27,14 +28,15 @@ type HistoryRow = { id: string; label: string; win: boolean; amount: number; at:
 
 const SUIT_GLYPH: Record<string, string> = { '♠': '♠', '♥': '♥', '♦': '♦', '♣': '♣' };
 
-function Card({ token, hidden }: { token: string; hidden?: boolean }) {
+function Card({ token, hidden, delay = 0 }: { token: string; hidden?: boolean; delay?: number }) {
   const suit = token.slice(-1);
   const rank = token.slice(0, -1);
   const red = suit === '♥' || suit === '♦';
   return (
     <span
+      style={{ animationDelay: `${delay}ms` }}
       className={cn(
-        'relative grid h-14 w-10 shrink-0 place-items-center rounded-lg border text-sm font-black shadow-lg transition-transform duration-300',
+        'relative grid h-14 w-10 shrink-0 place-items-center rounded-lg border text-sm font-black shadow-lg animate-[deal_.45s_ease-out_both]',
         hidden
           ? 'border-gold-500/40 bg-[linear-gradient(135deg,#1b1b22,#0a0a0d)] text-transparent'
           : 'border-white/15 bg-[#f7f3e8] text-[#111]',
@@ -218,7 +220,7 @@ export function ArcadeClient({
               </div>
               <div className="flex -space-x-3 rtl:space-x-reverse">
                 {(pile.length ? pile.slice(0, 5) : ['?♠', '?♠', '?♠']).map((c, i) => (
-                  <Card key={`${s}-${i}`} token={c} hidden={c.startsWith('?')} />
+                  <Card key={`${s}-${i}-${last?.betId ?? 'idle'}`} token={c} hidden={c.startsWith('?')} delay={i * 90} />
                 ))}
               </div>
             </div>
@@ -259,7 +261,7 @@ export function ArcadeClient({
             </div>
             <div className="flex gap-2">
               {(cards.length ? cards : ['?♠', '?♠', '?♠']).map((c, i) => (
-                <Card key={`${key}-${i}`} token={c} hidden={c.startsWith('?')} />
+                <Card key={`${key}-${i}-${last?.betId ?? 'idle'}`} token={c} hidden={c.startsWith('?')} delay={i * 110} />
               ))}
             </div>
           </div>
@@ -368,7 +370,9 @@ export function ArcadeClient({
       <div className="casino-shell casino-bar-solid z-30 order-first border border-gold-400/20 shadow-2xl backdrop-blur-xl sticky top-0">
         <div className="relative flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/10 text-2xl backdrop-blur">{game.icon}</span>
+            <span className="relative grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-2xl border border-gold-500/30">
+              <GameArt slug={game.slug} className="absolute inset-0 h-full w-full" />
+            </span>
             <div>
               <p className="text-[11px] uppercase tracking-widest text-white/45">FORTRESS ARCADE</p>
               <h1 className="font-display text-xl font-black text-white sm:text-2xl">{ar ? game.titleAr : game.titleEn}</h1>
@@ -427,8 +431,9 @@ export function ArcadeClient({
       </div>
 
       <div className="grid w-full grid-cols-1 gap-4 pb-2">
-        <div className="casino-card relative w-full self-start p-4 pb-6 sm:p-7">
-          {board}
+        <div className="casino-card relative w-full self-start overflow-hidden p-4 pb-6 sm:p-7">
+          <GameArt slug={game.slug} className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.13]" />
+          <div className="relative">{board}</div>
           <button
             type="button"
             disabled={busy}

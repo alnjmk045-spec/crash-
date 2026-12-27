@@ -157,9 +157,16 @@ export function GameArt({ slug, className }: Props) {
         return (
           <>
             <rect width="100%" height="100%" fill="#071427" />
-            <circle cx="76%" cy="22%" r="18%" fill="#123055" opacity={0.7} />
-            <path d="M-5% 92% Q 40% 70% 105% 12%" stroke={GOLD} strokeWidth="1.4" fill="none" opacity={0.75} strokeDasharray="3 4" />
-            <Plane x={slug === 'crash' ? 66 : 70} y={slug === 'crash' ? 34 : 30} />
+            <circle cx="78%" cy="20%" r="20%" fill="#123055" opacity={0.75} />
+            <path d="M0 86% L100% 86%" stroke="#1d3a63" strokeWidth="1" opacity={0.7} />
+            <path d="M-8% 96% Q 42% 74% 108% 6%" stroke="#ffd75e" strokeWidth="2.2" fill="none" opacity={0.9} />
+            <path d="M-8% 96% Q 42% 74% 108% 6%" stroke="#ffd75e" strokeWidth="6" fill="none" opacity={0.18} />
+            <g transform="translate(66 34) rotate(-20) scale(1.9)">
+              <path d="M-12 0 L16 -3 L20 0 L16 3 L-12 4 Z" fill="#f6ead0" />
+              <path d="M-2 -2 L6 -14 L10 -13 L4 -2 Z" fill={GOLD} />
+              <path d="M-2 3 L6 15 L10 14 L4 3 Z" fill={GOLD_DIM} />
+              <circle cx="-9" cy="0" r="2.2" fill="#ffd75e" />
+            </g>
             <Sparkles seed={seed} n={14} />
           </>
         );

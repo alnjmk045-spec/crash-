@@ -53,6 +53,7 @@ export function AviatorStage({
   };
   const head = curve(t);
   const trail = Array.from({ length: 40 }, (_, i) => curve((i / 39) * Math.max(t, 0.001)));
+  const ghost = Array.from({ length: 30 }, (_, i) => curve(i / 29));
 
   return (
     <div
@@ -72,6 +73,17 @@ export function AviatorStage({
 
       {/* the curve drawing itself */}
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
+        <polyline
+          points={ghost.map((p) => `${p.x},${p.y}`).join(' ')}
+          fill="none"
+          stroke="#ffd75e"
+          strokeWidth={0.8}
+          strokeDasharray="2 3"
+          opacity={0.22}
+        />
+        {[0, 1, 2, 3].map((i) => (
+          <line key={i} x1="4" y1={20 + i * 22} x2="96" y2={20 + i * 22} stroke="#ffffff" strokeWidth="0.15" opacity={0.06} />
+        ))}
         <polyline
           points={trail.map((p) => `${p.x},${p.y}`).join(' ')}
           fill="none"
