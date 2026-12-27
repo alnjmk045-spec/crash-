@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const title = referrer ? `@${referrer.username} يدعوك إلى FORTRESS` : 'انضم إلى FORTRESS';
   return {
     title,
-    description: `سجّل الآن واحصل على ${REFERRAL_JOINEE_POINTS} نقطة إضافية هدية من الدعوة.`,
+    description: `سجّل الآن وأكّد بريدك واحصل على ${REFERRAL_JOINEE_POINTS} نقطة إضافية هدية من الدعوة.`,
     openGraph: {
       title,
       description: 'منصة الفيديو والألعاب — FORTRESS V4.0',

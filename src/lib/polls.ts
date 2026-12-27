@@ -5,14 +5,19 @@ import { ApiError } from './http';
 /**
  * Polls and surveys. One vote per member per poll; results are public.
  *
- * A vote pays a small points reward (Kareem's decision, 2026-12-04: 500 points
- * = 5 EGP, changeable through the `poll.reward` setting). It is one grant per
- * member per poll, made through the points ledger with an idempotency key, and
- * paid at face value: the earn multiplier never applies, so a poll reward can
- * never be multiplied by a paid membership.
+ * A vote pays a small points reward, and small is the point: points convert to
+ * money (100 points = 1 EGP), so a vote worth hundreds of points is a payout
+ * anyone can drain by voting in a loop. Kareem's decision (2026-12-27): a vote
+ * pays single-digit points, so the default is 5 and the `poll.reward` setting
+ * cannot be set above POLL_REWARD_MAX however it is written. It is one grant
+ * per member per poll, made through the points ledger with an idempotency key,
+ * and paid at face value: the earn multiplier never applies, so a poll reward
+ * can never be multiplied by a paid membership.
  */
 
-export const DEFAULT_POLL_REWARD = 500;
+export const DEFAULT_POLL_REWARD = 5;
+/** Hard ceiling on a single vote reward, whatever the setting says. */
+export const POLL_REWARD_MAX = 9;
 
 /** Points paid for a vote, from the `poll.reward` setting (0 disables it). */
 export async function pollReward(): Promise<number> {
@@ -20,7 +25,7 @@ export async function pollReward(): Promise<number> {
   if (!row) return DEFAULT_POLL_REWARD;
   const n = Number(row.value);
   if (!Number.isFinite(n) || n < 0) return DEFAULT_POLL_REWARD;
-  return Math.min(Math.round(n), 10000);
+  return Math.min(Math.round(n), POLL_REWARD_MAX);
 }
 
 export const pollSchema = z.object({

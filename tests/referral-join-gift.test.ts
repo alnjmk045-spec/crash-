@@ -1,41 +1,56 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import {
+  REFERRAL_JOINEE_POINTS,
+  REFERRAL_VERIFIED_POINTS,
+  REFERRAL_ACTIVE_POINTS,
+  REFERRAL_MONTHLY_CAP
+} from '../src/lib/referral';
 
 /**
- * The joining gift: an invited account is promised 100 points on the invite
- * page and on /join/<code>. Points convert to money here, so the award has to
- * be once per account, idempotent, and readable in the member's own history.
+ * The joining gift and the invite payout. Points convert to money here
+ * (100 points = 1 EGP), so an invite has to stay small, land only on a verified
+ * account, and be capped per inviting account per month. Kareem's decision,
+ * 2026-12-27.
  */
 const read = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8');
 
-describe('the joining gift is paid once, and says what it is', () => {
+describe('an invite pays a few points, on verification only', () => {
   const referral = read('src/lib/referral.ts');
 
-  it('pays the invitee the promised amount under its own reason', () => {
-    expect(referral).toContain('export const REFERRAL_JOINEE_POINTS = 1000;');
-    const block = referral.slice(referral.indexOf('userId: newUserId'), referral.indexOf("return { attached: true"));
+  it('keeps every invite payout small', () => {
+    expect(REFERRAL_JOINEE_POINTS).toBeLessThanOrEqual(200);
+    expect(REFERRAL_VERIFIED_POINTS + REFERRAL_ACTIVE_POINTS).toBeLessThanOrEqual(200);
+    expect(REFERRAL_MONTHLY_CAP).toBeLessThanOrEqual(200);
+  });
+
+  it('pays nothing at signup', () => {
+    const attach = referral.slice(referral.indexOf('export async function attachReferral'), referral.indexOf('export async function referralPaidThisMonth'));
+    expect(attach).not.toContain('awardPoints');
+    expect(referral).toContain('export const REFERRAL_SIGNUP_POINTS = 0;');
+  });
+
+  it('pays the invitee on verification, under its own reason, once per account', () => {
+    const block = referral.slice(referral.indexOf('export async function creditReferralOnVerification'), referral.indexOf('export async function creditReferrerForActivity'));
     expect(block).toContain('amount: REFERRAL_JOINEE_POINTS');
     expect(block).toContain("reason: 'REFERRAL_JOIN'");
+    expect(block).toContain('idempotencyKey: `referral:join:${user.id}`');
+    expect(read('src/lib/email-verify.ts')).toContain('creditReferralOnVerification');
   });
 
-  it('is idempotent per account, not per request', () => {
-    expect(referral).toContain('idempotencyKey: `referral:join:${newUserId}`');
-    // The unique key is the guard, so a retry cannot pay a second time.
-    expect(read('prisma/schema.prisma')).toContain('idempotencyKey String?');
-    expect(read('prisma/schema.prisma')).toContain('idempotencyKey String?      @unique');
+  it('pays the inviter nothing before the invitee verifies', () => {
+    const block = referral.slice(referral.indexOf('export async function creditReferrerForActivity'));
+    expect(block).toContain('if (!user.emailVerified && !user.verifiedAt) return { credited: false as const, unverified: true as const };');
+    expect(block).toContain("reason: 'REFERRAL'");
+    expect(block).toContain('referralHeadroom');
   });
 
-  it('pays nothing without a valid invite code', () => {
-    expect(referral).toContain('if (!code) return { attached: false as const };');
-    expect(referral).toContain('if (!referrer || referrer.id === newUserId) return { attached: false as const };');
-  });
-
-  it('leaves the inviter rewards on the REFERRAL reason', () => {
-    expect(referral).toContain("reason: 'REFERRAL',\n    refType: 'user',\n    refId: newUserId");
-    expect(referral).toContain("reason: 'REFERRAL',\n    refType: 'user',\n    refId: userId");
-    expect(referral).toContain('export const REFERRAL_SIGNUP_POINTS = 150;');
-    expect(referral).toContain('export const REFERRAL_ACTIVE_POINTS = 250;');
+  it('caps what one inviting account can earn per month', () => {
+    expect(referral).toContain('REFERRAL_MONTHLY_CAP');
+    expect(referral).toContain('referralPaidThisMonth');
+    const headroom = referral.slice(referral.indexOf('async function referralHeadroom'));
+    expect(headroom).toContain('REFERRAL_MONTHLY_CAP - paid');
   });
 
   it('the new reason exists in the enum and is labelled for the member', () => {

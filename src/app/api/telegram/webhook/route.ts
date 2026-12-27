@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/db';
-import { referralStats, REFERRAL_SIGNUP_POINTS, REFERRAL_ACTIVE_POINTS, REFERRAL_JOINEE_POINTS } from '@/lib/referral';
+import { referralStats, REFERRAL_VERIFIED_POINTS, REFERRAL_ACTIVE_POINTS, REFERRAL_JOINEE_POINTS } from '@/lib/referral';
 import { awardPoints, pointsToEgp, MIN_REDEEM_POINTS, levelForPoints } from '@/lib/points';
 import { notify } from '@/lib/notify';
 import { audit } from '@/lib/audit';
@@ -340,7 +340,7 @@ async function inviteScreen(telegramId: number) {
       `⚡ أعضاء نشطون: <b>${fmt(s.active)}</b>`,
       `⭐ نقاط كسبتها من الدعوات: <b>${fmt(s.pointsEarned)}</b>`,
       '',
-      `<b>النقاط:</b> +${REFERRAL_SIGNUP_POINTS} عند تسجيل صديقك، +${REFERRAL_ACTIVE_POINTS} لما يبدأ يتفرّج أو يلعب، وهو بياخد +${REFERRAL_JOINEE_POINTS} هدية.`,
+      `<b>النقاط:</b> +${REFERRAL_VERIFIED_POINTS} لما صديقك يأكّد حسابه، +${REFERRAL_ACTIVE_POINTS} لما يبدأ يتفرّج أو يلعب، وهو بياخد +${REFERRAL_JOINEE_POINTS} هدية.`,
       '',
       'شارك الرابط على واتساب أو تلجرام 👇'
     ].join('\n'),

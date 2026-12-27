@@ -1,13 +1,16 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_POLL_REWARD } from '../src/lib/polls';
+import { DEFAULT_POLL_REWARD, POLL_REWARD_MAX } from '../src/lib/polls';
 
 const src = (p: string) => readFileSync(join(__dirname, '..', 'src', p), 'utf8');
 
 describe('poll vote reward', () => {
-  it('defaults to 500 points and reads the poll.reward setting', () => {
-    expect(DEFAULT_POLL_REWARD).toBe(500);
+  it('defaults to single-digit points and cannot be raised above the ceiling', () => {
+    // Points convert to money (100 = 1 EGP), so a vote must not be worth farming.
+    expect(DEFAULT_POLL_REWARD).toBeLessThanOrEqual(9);
+    expect(POLL_REWARD_MAX).toBe(9);
+    expect(src('lib/polls.ts')).toContain('Math.min(Math.round(n), POLL_REWARD_MAX)');
     const lib = src('lib/polls.ts');
     expect(lib).toContain("'poll.reward'");
     expect(lib).toContain('POLL_REWARD');

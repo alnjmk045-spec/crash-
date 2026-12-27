@@ -2,7 +2,7 @@ import { prisma } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
 import { ok, handleError } from '@/lib/http';
 import { appUrl } from '@/lib/telegram';
-import { referralStats, REFERRAL_SIGNUP_POINTS, REFERRAL_ACTIVE_POINTS, REFERRAL_JOINEE_POINTS } from '@/lib/referral';
+import { referralStats, REFERRAL_SIGNUP_POINTS, REFERRAL_VERIFIED_POINTS, REFERRAL_ACTIVE_POINTS, REFERRAL_JOINEE_POINTS, REFERRAL_MONTHLY_CAP } from '@/lib/referral';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -31,8 +31,10 @@ export async function GET() {
       link: appUrl(`/join/${stats.code}`),
       rewards: {
         signup: REFERRAL_SIGNUP_POINTS,
+        verified: REFERRAL_VERIFIED_POINTS,
         active: REFERRAL_ACTIVE_POINTS,
-        joinBonus: REFERRAL_JOINEE_POINTS
+        joinBonus: REFERRAL_JOINEE_POINTS,
+        monthlyCap: REFERRAL_MONTHLY_CAP
       },
       recent: recent.map((r) => ({
         id: r.id,

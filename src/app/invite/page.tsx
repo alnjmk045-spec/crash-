@@ -23,7 +23,7 @@ type Payload = {
   active: number;
   pendingActive: number;
   pointsEarned: number;
-  rewards: { signup: number; active: number; joinBonus: number };
+  rewards: { signup: number; verified: number; active: number; joinBonus: number; monthlyCap: number };
   recent: Recent[];
 };
 
@@ -123,20 +123,20 @@ export default function InvitePage() {
             <h2 className="text-sm font-bold text-white">إزاي بتتحسب النقاط؟</h2>
             <ul className="mt-3 space-y-2 text-xs text-white/60">
               <li className="flex justify-between border-b border-white/5 pb-2">
-                <span>عند تسجيل صديقك من رابطك</span>
-                <span className="font-bold text-gold-300">+{data.rewards.signup}</span>
-              </li>
-              <li className="flex justify-between border-b border-white/5 pb-2">
-                <span>لصديقك كهدية انضمام</span>
+                <span>لصديقك بعد ما يأكّد بريده</span>
                 <span className="font-bold text-gold-300">+{data.rewards.joinBonus}</span>
               </li>
+              <li className="flex justify-between border-b border-white/5 pb-2">
+                <span>لك بعد ما صديقك يأكّد بريده</span>
+                <span className="font-bold text-gold-300">+{data.rewards.verified}</span>
+              </li>
               <li className="flex justify-between">
-                <span>لك عندما يصبح صديقك نشطًا (يتفرّج / يلعب / ينشر)</span>
+                <span>ولك تاني لما يبقى نشط (يتفرّج / يلعب / ينشر)</span>
                 <span className="font-bold text-gold-300">+{data.rewards.active}</span>
               </li>
             </ul>
             <p className="mt-3 text-[11px] text-white/30">
-              النقاط مكافآت داخلية تُستخدم في الألعاب والمكافآت. {POINTS_VALUE_AR}
+              النقاط مكافآت داخلية تُستخدم في الألعاب والمكافآت. {POINTS_VALUE_AR} الحد الأقصى من الدعوات {data.rewards.monthlyCap} نقطة في الشهر.
             </p>
           </div>
 
