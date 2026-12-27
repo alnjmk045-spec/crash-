@@ -50,20 +50,40 @@ describe('no per-action reward is worth farming', () => {
 });
 
 describe('the ad reward sits under what the ad earns', () => {
-  it('pays a placeholder below any plausible eCPM, not the old 0.6 EGP a view', () => {
+  it('pays nothing at all while the publisher account behind the unit is not ours', () => {
     const admob = read('src/lib/admob.ts');
     const points = Number(admob.match(/export const REWARDED_POINTS = (\d+);/)![1]);
     const cap = Number(admob.match(/export const REWARDED_DAILY_CAP = (\d+);/)![1]);
-    // 100 points = 1 EGP. 10 points a view is 0.10 EGP; 100 a day is 1 EGP.
-    expect(points).toBeLessThanOrEqual(10);
-    expect(cap).toBeLessThanOrEqual(100);
+    // The publisher id behind the unit was never traced to the owner, so no
+    // view is rewarded: a point paid against a stranger's account is a loss.
+    expect(points).toBe(0);
+    expect(cap).toBe(0);
+    expect(admob).toMatch(/export const REWARDED_ADS_ENABLED = false;/);
     expect(points * 10).toBe(cap);
   });
 
-  it('says in the code that the number is a placeholder, not a measurement', () => {
+  it('says in the code where the publisher id came from and why that turned it off', () => {
     const admob = read('src/lib/admob.ts');
-    expect(admob).toContain('PLACEHOLDER');
-    expect(admob).toContain('no access to AdMob or');
+    expect(admob).toContain('0976bd24');
+    expect(admob).toContain('pub-5883534617644283');
+    expect(admob).toContain('access denied');
+  });
+
+  it('the card cannot offer an ad and the callback cannot credit one while it is off', () => {
+    const card = read('src/components/RewardedAdCard.tsx');
+    const ssv = read('src/app/api/ads/rewarded/ssv/route.ts');
+    const token = read('src/app/api/ads/rewarded/route.ts');
+    expect(card).toContain('status?.enabled');
+    expect(ssv).toContain('rewardedPays()');
+    expect(token).toContain('rewardedPays()');
+  });
+
+  it('no publisher id sits in the build as a default', () => {
+    const adsense = read('src/lib/adsense.ts');
+    // The id may be named in the comment that explains why it was removed, but
+    // it must not be a fallback value the build ships with.
+    expect(adsense).toContain("process.env.NEXT_PUBLIC_ADSENSE_CLIENT || ''");
+    expect(adsense).not.toMatch(/FALLBACK_CLIENT/);
   });
 });
 

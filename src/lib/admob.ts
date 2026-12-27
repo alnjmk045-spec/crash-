@@ -40,21 +40,46 @@ export const ADMOB_REWARDED_UNIT = (
  * daily cap only limits how fast it drains. It was 60 points (0.6 EGP) a view
  * with a 600-point day, which no Egyptian rewarded-video eCPM covers.
  *
- * 10 points (0.10 EGP) a view and 100 points (1 EGP) a day is a conservative
- * PLACEHOLDER, not a measured figure, and nothing here was read off a
- * dashboard. Checked again on 2026-12-27 and there is still no reporting to
- * read: signed in as the platform's own Google account
- * (support.fortress@gmail.com), apps.admob.com opens the AdMob signup flow
- * instead of a console, and AdSense answers "access denied" for this publisher
- * id (pub-5883534617644283), so that account belongs to some other Google
- * identity. Adsterra is behind its kill switch. Replace this with the measured
- * figure once a console is reachable under an identity we hold, and keep it
- * under the eCPM rather than at it.
+ * It then sat at 10 points (0.10 EGP) a view and 100 points (1 EGP) a day as a
+ * PLACEHOLDER, never a measured figure. On 2026-12-27 there was still nothing
+ * to measure, and worse: the publisher account behind the unit is not ours (see
+ * REWARDED_ADS_ENABLED below), so the placeholder was paying members for
+ * impressions that earn a stranger. It is now ZERO, and the surface is off, so
+ * no view is rewarded until a console we hold shows a real Egypt eCPM. When it
+ * does: turn REWARDED_ADS_ENABLED on, set the points from that measurement, and
+ * keep them under the eCPM rather than at it.
  */
-export const REWARDED_POINTS = 10;
+export const REWARDED_POINTS = 0;
 
-/** Hard daily ceiling for rewarded ads (10 ads/day, 1 EGP). */
-export const REWARDED_DAILY_CAP = 100;
+/** Hard daily ceiling for rewarded ads. Zero while the switch is off. */
+export const REWARDED_DAILY_CAP = 0;
+
+/**
+ * The hard switch for rewarded video, and the reason it is off.
+ *
+ * The ad unit above and the publisher id behind it were committed on 2026-11-29
+ * by an earlier builder (commit 0976bd24, "wire publisher id
+ * pub-5883534617644283 as default + setup guide", author SuperNinja), together
+ * with a setup document that calls it "this account's publisher id". Nothing in
+ * the record ties that id to the owner: no message from him ever mentions it,
+ * and when the platform's own Google identity (support.fortress@gmail.com)
+ * opened the console on 2026-12-27, apps.admob.com answered with the AdMob
+ * signup flow and AdSense answered "access denied" for that publisher id. So
+ * the id belongs to some other Google identity, every impression it serves pays
+ * that identity, and any point we hand out against it is paid for out of
+ * nothing.
+ *
+ * Therefore: no points for a rewarded view until an account of the platform's
+ * own is verified and this constant is turned back on with a measured figure.
+ * The unit id stays, behind env (NEXT_PUBLIC_ADMOB_REWARDED_UNIT), so nothing
+ * has to be rewritten when a real account exists.
+ */
+export const REWARDED_ADS_ENABLED = false;
+
+/** True only when the surface is switched on AND pays something for a view. */
+export function rewardedPays(): boolean {
+  return REWARDED_ADS_ENABLED && REWARDED_POINTS > 0;
+}
 
 /** Minimum seconds between two rewarded ads for the same account. */
 export const REWARDED_MIN_INTERVAL_SEC = 45;
