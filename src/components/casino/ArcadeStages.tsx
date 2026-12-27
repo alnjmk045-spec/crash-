@@ -111,12 +111,15 @@ export function AviatorStage({
         className="absolute transition-transform duration-100"
         style={{ left: `${head.x}%`, top: `${head.y}%`, transform: 'translate(-50%,-50%) rotate(-22deg)' }}
       >
-        <svg width="104" height="68" viewBox="0 0 46 30" className="drop-shadow-[0_10px_22px_rgba(0,0,0,.85)]">
-          <path d="M2 16 L40 10 L44 14 L40 18 L2 20 Z" fill="#f4e7c3" />
-          <path d="M16 14 L26 1 L32 3 L24 15 Z" fill="#e9c968" />
-          <path d="M16 17 L26 29 L32 27 L24 16 Z" fill="#8a6f22" />
-          <circle cx="7" cy="17" r="2" fill="#ffd75e" />
-        </svg>
+        {/* The plane is the render from the tile, not a drawn shape: the board
+            has to look like a still from the same game the tile sells. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/art/gen/obj-plane.png"
+          alt=""
+          className="w-[124px] drop-shadow-[0_12px_26px_rgba(0,0,0,.9)]"
+          style={{ transform: 'scaleX(-1)' }}
+        />
       </div>
 
       <div className="absolute inset-x-0 top-3 text-center">
@@ -235,12 +238,16 @@ export function ScratchStage({
   };
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-gold-500/30 bg-[linear-gradient(180deg,#0d1a10,#060b07)] p-3">
-      <div className="mb-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-gold-300/70">
+    <div
+      className="relative overflow-hidden rounded-2xl border border-gold-500/40 bg-[#0d1a10] bg-cover bg-center p-4 shadow-[0_22px_44px_-20px_rgba(0,0,0,.95)]"
+      style={{ backgroundImage: "url('/art/gen/obj-scratch-card.png')" }}
+    >
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_50%,rgba(0,0,0,.25),rgba(0,0,0,.72)_78%)]" />
+      <div className="relative mb-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-gold-300/80">
         <span>FORTRESS SCRATCH</span>
         <span>{revealed ? (multiplier > 0 ? `${multiplier}×` : 'لا جائزة') : 'بطاقة جديدة'}</span>
       </div>
-      <div className="relative">
+      <div className="relative mx-auto max-w-[300px]">
         <div className="grid grid-cols-3 gap-1.5">
           {Array.from({ length: 9 }).map((_, i) => {
             const sym = grid[i];
@@ -253,7 +260,7 @@ export function ScratchStage({
                   isLine ? 'border-gold-400/60' : 'border-white/10',
                   revealed
                     ? 'bg-white/[0.03]'
-                    : 'bg-[linear-gradient(135deg,#6b5316_0%,#e9c968_22%,#8a6f22_46%,#f6e2a4_68%,#6b5316_100%)]'
+                    : 'bg-[linear-gradient(135deg,rgba(107,83,22,.92)_0%,rgba(233,201,104,.94)_22%,rgba(138,111,34,.92)_46%,rgba(246,226,164,.95)_68%,rgba(107,83,22,.92)_100%)]'
                 )}
               >
                 {!revealed ? (
@@ -381,10 +388,15 @@ export function CoinStage({ flipping, face }: { flipping: boolean; face: 'heads'
           {(['heads', 'tails'] as const).map((side, i) => (
             <div
               key={side}
-              className="absolute inset-0 grid place-items-center rounded-full border-[3px] border-gold-300/70 bg-[radial-gradient(circle_at_32%_28%,#fdf3c4,#d8b447_52%,#7a5f10)] shadow-[0_0_45px_rgba(212,175,55,.4)]"
+              className="absolute inset-0 grid place-items-center"
               style={{ transform: `rotateY(${i * 180}deg) translateZ(0.1px)`, backfaceVisibility: 'hidden' }}
             >
-              <span className="font-display text-2xl font-black text-[#3a2a05]">{side === 'heads' ? 'صورة' : 'كتابة'}</span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`/art/gen/obj-coin-${side}.png`}
+                alt=""
+                className="h-full w-full object-contain drop-shadow-[0_0_38px_rgba(212,175,55,.5)]"
+              />
             </div>
           ))}
         </div>
