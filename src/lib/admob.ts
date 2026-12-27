@@ -31,11 +31,40 @@ export const ADMOB_REWARDED_UNIT = (
   process.env.NEXT_PUBLIC_ADMOB_REWARDED_UNIT || FALLBACK_REWARDED_UNIT
 ).trim();
 
-/** Points credited for one fully-watched rewarded ad. */
-export const REWARDED_POINTS = 60;
+/**
+ * Points credited for one fully-watched rewarded ad: NONE, while the publisher
+ * account behind the unit is not ours.
+ *
+ * The app id and the rewarded unit below were committed on 2026-11-29/30 by an
+ * earlier builder (0976bd24 and 0226b3f7) as an "account default", together
+ * with a setup guide that called the publisher id "this account's". Nothing in
+ * the record ties it to the owner: no message from him ever mentions the id,
+ * and on 2026-12-27, under the platform's own Google identity
+ * (support.fortress@gmail.com), apps.admob.com answered with the AdMob signup
+ * flow instead of a console, and AdSense answered "access denied" for
+ * pub-5883534617644283. So that account belongs to someone else: every
+ * impression this unit serves pays them, and every point we credit against it
+ * is paid out of nothing.
+ *
+ * Hence zero. The unit id stays, behind env (NEXT_PUBLIC_ADMOB_REWARDED_UNIT),
+ * so nothing has to be rewritten once an account of the platform's own exists
+ * and a real Egypt eCPM can be measured.
+ */
+export const REWARDED_POINTS = 0;
 
-/** Hard daily ceiling for rewarded ads (10 ads/day by default). */
-export const REWARDED_DAILY_CAP = 600;
+/** Hard daily ceiling for rewarded ads. Zero while the switch is off. */
+export const REWARDED_DAILY_CAP = 0;
+
+/**
+ * The hard switch for rewarded video. See the note on REWARDED_POINTS: it stays
+ * false until a publisher account of the platform's own is verified.
+ */
+export const REWARDED_ADS_ENABLED = false;
+
+/** True only when the surface is switched on AND pays something for a view. */
+export function rewardedPays(): boolean {
+  return REWARDED_ADS_ENABLED && REWARDED_POINTS > 0;
+}
 
 /** Minimum seconds between two rewarded ads for the same account. */
 export const REWARDED_MIN_INTERVAL_SEC = 45;
