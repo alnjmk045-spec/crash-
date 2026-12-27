@@ -6,10 +6,9 @@ import { getOrCreateSeed } from '@/lib/casino';
 import { getChipBalance } from '@/lib/chips';
 import { getSettings } from '@/lib/settings';
 import { gameBySlug } from '@/lib/v5/games';
-import { PLAY } from '@/lib/v5/balance';
 import { GameBoard } from '@/components/casino/GameBoard';
+import { LiveChipsLine } from '@/components/v5/LiveChipsLine';
 import { boardArt } from '@/lib/v5/art';
-import { points } from '@/lib/format/money';
 import type { Lang } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
@@ -42,9 +41,7 @@ export default async function V5Game({ params }: { params: { slug: string } }) {
       {/* The shell header above already shows the game and the way back to the
           lobby; a second title row here slides under the pinned bar and peeks out
           above it. Only the payout line stays. */}
-      <p className="border-b border-white/10 px-4 py-1.5 text-center text-[10px] text-white/40">
-        {ar ? PLAY.ar : PLAY.en} {points(chips, lang)} · {ar ? 'عائد اللاعب' : 'RTP'} {game.rtp}
-      </p>
+      <LiveChipsLine chips={chips} rtp={game.rtp} lang={lang} />
 
       <div className="relative min-h-0 flex-1 overflow-y-auto px-3 pb-16 pt-2">
         {/* The board sits on the game's own scene, not on a black panel: the
