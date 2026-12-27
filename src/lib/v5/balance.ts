@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db';
 import { getChipBalance } from '@/lib/chips';
+import type { Balances } from './balance-labels';
 
 /**
  * The two balances, and nothing else.
@@ -9,7 +10,8 @@ import { getChipBalance } from '@/lib/chips';
  * screen that shows a number reads one of these two, so no screen can invent a
  * third, and nothing here writes or converts either balance.
  */
-export type Balances = { points: number; chips: number };
+export type { Balances } from './balance-labels';
+export { POINTS, PLAY } from './balance-labels';
 
 export async function memberBalances(userId: string): Promise<Balances> {
   const [user, chips] = await Promise.all([
@@ -18,9 +20,3 @@ export async function memberBalances(userId: string): Promise<Balances> {
   ]);
   return { points: Math.max(0, user?.pointsBalance ?? 0), chips: Math.max(0, chips) };
 }
-
-/** The points a member earns. */
-export const POINTS = { ar: 'نقاط', en: 'Points', glyph: '★' } as const;
-
-/** What a game stakes. Never converts to money. */
-export const PLAY = { ar: 'نقاط ترفيهية', en: 'Play points' } as const;

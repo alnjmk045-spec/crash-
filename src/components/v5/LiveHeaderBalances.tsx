@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { POINTS, PLAY, type Balances } from '@/lib/v5/balance';
+import { POINTS, PLAY, type Balances } from '@/lib/v5/balance-labels';
 import { points } from '@/lib/format/money';
 import type { Lang } from '@/lib/i18n';
 
