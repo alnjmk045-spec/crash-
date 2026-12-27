@@ -12,7 +12,7 @@ import type { Lang } from '@/lib/i18n';
  * takes the same announced balance the header takes, so every number on the
  * screen is the same number.
  */
-export function LiveChipsLine({ chips, rtp, lang }: { chips: number; rtp: number; lang: Lang }) {
+export function LiveChipsLine({ chips, rtp, lang }: { chips: number; rtp: string; lang: Lang }) {
   const ar = lang === 'ar';
   const [value, setValue] = useState(chips);
 
