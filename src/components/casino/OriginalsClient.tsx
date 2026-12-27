@@ -371,7 +371,7 @@ announceChips(r.balance);
           type="button"
           disabled={busy || kenoPicks.length === 0}
           onClick={() => void play({ picks: kenoPicks })}
-          className="relative rounded-xl btn-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
+          className="relative w-full rounded-xl btn-gold py-3 text-sm font-bold text-black disabled:opacity-40"
         >
           {busy ? t.playing : t.play}
         </button>
@@ -418,7 +418,7 @@ announceChips(r.balance);
           type="button"
           disabled={busy}
           onClick={() => void play({ bet: baccaratBet })}
-          className="rounded-xl btn-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
+          className="w-full rounded-xl btn-gold py-3 text-sm font-bold text-black disabled:opacity-40"
         >
           {busy ? t.playing : t.play}
         </button>
@@ -465,7 +465,7 @@ announceChips(r.balance);
           type="button"
           disabled={busy}
           onClick={() => void play({ bet: sicboBet, totalPick: sicboTotal })}
-          className="rounded-xl btn-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
+          className="w-full rounded-xl btn-gold py-3 text-sm font-bold text-black disabled:opacity-40"
         >
           {busy ? t.playing : t.play}
         </button>
@@ -535,7 +535,7 @@ announceChips(r.balance);
           type="button"
           disabled={busy}
           onClick={() => void play({ betType: rouletteBet, number: rouletteNumber }, 5200)}
-          className="rounded-xl btn-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
+          className="w-full rounded-xl btn-gold py-3 text-sm font-bold text-black disabled:opacity-40"
         >
           {busy || revealing ? t.playing : t.play}
         </button>
@@ -590,7 +590,7 @@ announceChips(r.balance);
           type="button"
           disabled={busy}
           onClick={() => void play({ bet: diceBet, target: diceTarget })}
-          className="rounded-xl btn-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
+          className="w-full rounded-xl btn-gold py-3 text-sm font-bold text-black disabled:opacity-40"
         >
           {busy ? t.playing : t.play}
         </button>
@@ -667,7 +667,7 @@ announceChips(r.balance);
           type="button"
           disabled={busy}
           onClick={() => void play({ bet: numBet, pick: numPick, combo: numCombo })}
-          className="rounded-xl btn-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
+          className="w-full rounded-xl btn-gold py-3 text-sm font-bold text-black disabled:opacity-40"
         >
           {busy ? t.playing : t.play}
         </button>
@@ -714,7 +714,7 @@ announceChips(r.balance);
           type="button"
           disabled={busy}
           onClick={() => void play({ bet: pokerBet })}
-          className="rounded-xl btn-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
+          className="w-full rounded-xl btn-gold py-3 text-sm font-bold text-black disabled:opacity-40"
         >
           {busy ? t.playing : t.play}
         </button>
@@ -773,7 +773,10 @@ announceChips(r.balance);
     }
   };
 
-  const topBar = kind === 'MINES' || kind === 'PLINKO';
+  // One order on every staged board: name and stake above the stage, the gold
+  // action full width under it. Plinko and mines keep their own top bar because
+  // their action sits at the bottom of the board.
+  const topBar = kind === 'MINES' || kind === 'PLINKO' || kind === 'SICBO' || kind === 'BACCARAT' || kind === 'KENO';
 
   const rules = isAr ? game.rulesAr : game.rulesEn;
   const tutorial = isAr ? game.tutorialAr : game.tutorialEn;

@@ -105,7 +105,7 @@ announceChips(r.balance);
     }
   }
 
-  const topBar = game === 'PLINKO';
+  const topBar = game === 'PLINKO' || game === 'dice';
 
   const quick = [limits.minBet, 50, 100, 250, 500, 1000].filter((v, i, a) => v <= limits.maxBet && a.indexOf(v) === i);
 
