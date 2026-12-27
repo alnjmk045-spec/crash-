@@ -910,7 +910,14 @@ announceChips(r.balance);
                 // The result belongs on the board, not under it: pinned to the
                 // corner of the play area so it is on screen whatever the board's
                 // height or the page's scroll position.
-                'pointer-events-none absolute end-3 top-16 z-20 max-w-[280px] rounded-xl border px-4 py-3 text-sm shadow-2xl backdrop-blur',
+                //
+                // Keno is the exception: its board is a full-width 80-number grid
+                // that starts at the top of the card, so a pinned card covers the
+                // first row. There the result sits in the flow, above the board,
+                // where it covers nothing.
+                kind === 'KENO'
+                  ? 'relative mb-3 w-full rounded-xl border px-4 py-3 text-sm shadow-lg'
+                  : 'pointer-events-none absolute end-3 top-16 z-20 max-w-[280px] rounded-xl border px-4 py-3 text-sm shadow-2xl backdrop-blur',
                 last.payout > last.bet
                   ? 'border-jade-500/40 bg-jade-500/10 text-jade-200'
                   : 'border-white/10 bg-black/30 text-white/60'

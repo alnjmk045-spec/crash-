@@ -537,6 +537,7 @@ function Dice({ busy, onPlay, last }: { busy: boolean; onPlay: (p: Record<string
         won={last ? last.payout > last.bet : null}
         direction={direction}
         target={target}
+        multiplier={last ? last.multiplier : null}
       />
 
       <div className="mt-4 flex items-center gap-2">

@@ -212,7 +212,7 @@ export function ScratchStage({
     ctx.fillStyle = 'rgba(20,14,4,.72)';
     ctx.font = 'bold 13px system-ui';
     ctx.textAlign = 'center';
-    ctx.fillText('اخدش بصباعك', rect.width / 2, rect.height / 2);
+    ctx.fillText('اخدش بإيدك على الكارت', rect.width / 2, rect.height / 2);
     setCleared(0);
     done.current = false;
   }, [revealed]);

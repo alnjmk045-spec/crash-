@@ -225,30 +225,40 @@ export function DiceStage({
   rolling,
   won,
   direction,
-  target
+  target,
+  multiplier
 }: {
   roll: number | null;
   rolling: boolean;
   won: boolean | null;
   direction: 'over' | 'under';
   target: number;
+  multiplier: number | null;
 }) {
-  // The die face is a reading of the roll, not the game: it exists so the board
-  // has an object on it instead of a number floating in a box.
-  const face = roll === null ? 1 : (Math.floor(roll) % 6) + 1;
-  const face2 = roll === null ? 1 : (Math.floor(roll * 1.7) % 6) + 1;
+  // The roll IS the number here (0-100, two decimals), so the board names it and
+  // names the payout beside it. Two dice used to sit above this number as
+  // decoration, and they contradicted it: a player read 1 and 4 above a roll of
+  // 21.73 and could not tell which was his result. A 0-100 roll cannot be shown
+  // by two dice, so the dice are gone from this board and the number carries a
+  // label instead.
   return (
     <div
-      className="relative flex min-h-[280px] flex-col justify-center overflow-hidden rounded-2xl border border-gold-500/30 bg-[#060d08] bg-cover bg-center p-4"
+      className="relative flex min-h-[240px] flex-col justify-center overflow-hidden rounded-2xl border border-gold-500/30 bg-[#060d08] bg-cover bg-center p-4"
       style={boardArt('dice') ? { backgroundImage: `url(${boardArt('dice')})` } : undefined}
     >
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(0,0,0,.25),rgba(3,8,5,.82)_80%)]" />
-      <div className="relative flex items-center justify-center gap-5">
-        <Die value={face} rolling={rolling} size="lg" />
-        <Die value={face2} rolling={rolling} delay={90} size="lg" />
-      </div>
-      <p className="mt-3 text-center font-display text-4xl font-black tabular-nums text-white">
+      <p className="relative text-center text-[11px] font-bold uppercase tracking-[0.2em] text-gold-300/70">
+        الرقم اللي طلع
+      </p>
+      <p className="relative mt-1 text-center font-display text-5xl font-black tabular-nums text-white">
         {roll === null ? '—' : roll.toFixed(2)}
+      </p>
+      <p className="relative mt-1 text-center text-[12px] font-bold text-white/55">
+        {won === null
+          ? `${direction === 'over' ? 'أكبر من' : 'أقل من'} ${target}`
+          : won
+            ? `المضاعف ×${(multiplier ?? 0).toFixed(2)}`
+            : `المضاعف ×${(multiplier ?? 0).toFixed(2)} — خسارة`}
       </p>
       <div className="relative mx-auto mt-3 h-2.5 w-full max-w-md overflow-hidden rounded-full bg-black/60">
         <div
@@ -263,7 +273,7 @@ export function DiceStage({
       {won !== null ? (
         <p
           className={cn(
-            'mx-auto mt-3 w-fit rounded-full px-3 py-1 text-[11px] font-black',
+            'relative mx-auto mt-3 w-fit rounded-full px-3 py-1 text-[11px] font-black',
             won ? 'bg-gold-400 text-black' : 'bg-white/10 text-white/50'
           )}
         >

@@ -186,7 +186,7 @@ export function WinnersStrip({
     <div className="relative overflow-hidden rounded-xl border border-gold-500/20 bg-black/40 py-1.5">
       <div className="pointer-events-none absolute inset-y-0 start-0 z-10 w-8 bg-gradient-to-r from-[#05060a] to-transparent" />
       <div className="pointer-events-none absolute inset-y-0 end-0 z-10 w-8 bg-gradient-to-l from-[#05060a] to-transparent" />
-      <div className="flex w-max animate-[marquee_38s_linear_infinite] gap-4 whitespace-nowrap px-3 text-[10px]">
+      <div className="flex w-max animate-[marquee_38s_linear_infinite] gap-4 whitespace-nowrap px-3 text-[11.5px]">
         {doubled.map((r, i) => (
           <span key={`${r.game}-${i}`} className="flex items-center gap-1.5 text-white/55">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400/90" />
