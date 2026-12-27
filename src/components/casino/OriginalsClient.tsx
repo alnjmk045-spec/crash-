@@ -2,6 +2,7 @@
 
 import PlayingCardFx, { type FxCard } from './PlayingCardFx';
 import { SicBoStage, KenoCage, BaccaratStage } from './TableStages';
+import { boardArt } from '@/lib/v5/art';
 import { sfx } from '@/lib/sfx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -329,9 +330,15 @@ export function OriginalsClient({
   function KenoBoard() {
     const drawn = (outcome.drawn as number[] | undefined) ?? [];
     return (
-      <div className="space-y-3">
-        <KenoCage drawing={busy} balls={drawn} />
-        <div className="grid grid-cols-10 gap-1">
+      <div
+        className="relative space-y-3 overflow-hidden rounded-2xl border border-gold-500/30 bg-[#060d08] bg-cover bg-center p-3"
+        style={boardArt('keno') ? { backgroundImage: `url(${boardArt('keno')})` } : undefined}
+      >
+        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(3,8,5,.72),rgba(3,8,5,.9))]" />
+        <div className="relative">
+          <KenoCage drawing={busy} balls={drawn} />
+        </div>
+        <div className="relative grid grid-cols-10 gap-1">
           {Array.from({ length: 80 }, (_, i) => i + 1).map((n) => {
             const picked = kenoPicks.includes(n);
             const hit = drawn.includes(n);
@@ -356,14 +363,14 @@ export function OriginalsClient({
             );
           })}
         </div>
-        <p className="text-[11px] text-white/40">
+        <p className="relative text-[11px] text-white/50">
           {t.picks}: {kenoPicks.length}/10 · {t.multiplier}: {last?.multiplier ?? '—'}×
         </p>
         <button
           type="button"
           disabled={busy || kenoPicks.length === 0}
           onClick={() => void play({ picks: kenoPicks })}
-          className="rounded-xl btn-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
+          className="relative rounded-xl btn-gold px-6 py-2.5 text-sm font-bold text-black disabled:opacity-40"
         >
           {busy ? t.playing : t.play}
         </button>

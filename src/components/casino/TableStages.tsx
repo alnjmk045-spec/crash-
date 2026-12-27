@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
+import { boardArt } from '@/lib/v5/art';
 
 /**
  * Stages for the table games.
@@ -26,8 +27,8 @@ export function Die({ value, rolling, delay = 0, size = 'md' }: { value: number;
   return (
     <div
       className={cn(
-        'relative grid grid-cols-3 grid-rows-3 gap-[3px] rounded-[14px] border border-black/20 bg-[linear-gradient(155deg,#fffdf6,#e9e2cf_60%,#cfc6ae)] p-2 shadow-[0_14px_26px_-10px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.9)]',
-        size === 'lg' ? 'h-[76px] w-[76px]' : 'h-[58px] w-[58px]',
+        'relative grid grid-cols-3 grid-rows-3 gap-[3px] rounded-[16px] border border-black/40 bg-[linear-gradient(160deg,#fffdf4_0%,#efe7d2_45%,#c9bfa4_100%)] p-2.5 shadow-[0_18px_30px_-10px_rgba(0,0,0,.95),inset_0_2px_3px_rgba(255,255,255,.95),inset_0_-3px_6px_rgba(120,105,70,.45)]',
+        size === 'lg' ? 'h-[86px] w-[86px]' : 'h-[62px] w-[62px]',
         rolling && 'animate-[dice-tumble_.42s_linear_infinite]'
       )}
       style={rolling ? { animationDelay: `${delay}ms` } : undefined}
@@ -64,9 +65,12 @@ export function SicBoStage({
   const faces = dice.length ? dice : [1, 1, 1];
   const triple = faces[0] === faces[1] && faces[1] === faces[2] && dice.length > 0;
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-gold-500/25 bg-[radial-gradient(ellipse_at_50%_20%,#0f3a26,#071009_70%)] px-4 pb-4 pt-6">
-      {/* felt + rail */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-[radial-gradient(ellipse_at_50%_0%,rgba(0,0,0,.5),transparent_70%)]" />
+    <div
+      className="relative flex min-h-[300px] flex-col justify-center overflow-hidden rounded-2xl border border-gold-500/30 bg-[#071009] bg-cover bg-center px-4 pb-4 pt-6"
+      style={boardArt('sic-bo') ? { backgroundImage: `url(${boardArt('sic-bo')})` } : undefined}
+    >
+      {/* The render is the room; this scrim keeps the dice readable on it. */}
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(0,0,0,.15),rgba(3,8,5,.82)_78%)]" />
       <div className="relative flex items-end justify-center gap-4 pb-3">
         {faces.map((d, i) => (
           <Die key={i} value={d} rolling={rolling} delay={i * 70} size="lg" />
@@ -167,8 +171,8 @@ export function BaccaratStage({
     return (
       <div
         className={cn(
-          'relative flex-1 rounded-2xl border p-2.5 transition duration-500',
-          isWinner ? 'border-gold-400/80 bg-gold-500/10 shadow-[0_0_28px_rgba(212,175,55,.35)]' : 'border-white/10 bg-black/40',
+          'relative flex-1 rounded-2xl border p-2.5 backdrop-blur-[2px] transition duration-500',
+          isWinner ? 'border-gold-400/80 bg-black/45 shadow-[0_0_28px_rgba(212,175,55,.35)]' : 'border-white/15 bg-black/55',
           winner && !isWinner && 'opacity-55'
         )}
       >
@@ -201,8 +205,12 @@ export function BaccaratStage({
   };
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-gold-500/25 bg-[radial-gradient(ellipse_at_50%_0%,#0d3524,#060d08_75%)] p-3">
-      <div className="flex gap-2">
+    <div
+      className="relative flex min-h-[260px] flex-col justify-center overflow-hidden rounded-2xl border border-gold-500/30 bg-[#060d08] bg-cover bg-center p-3"
+      style={boardArt('baccarat') ? { backgroundImage: `url(${boardArt('baccarat')})` } : undefined}
+    >
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_50%,rgba(0,0,0,.2),rgba(3,8,5,.8)_80%)]" />
+      <div className="relative flex gap-2">
         {hand('player')}
         {hand('banker')}
       </div>
@@ -233,8 +241,12 @@ export function DiceStage({
   const face = roll === null ? 1 : (Math.floor(roll) % 6) + 1;
   const face2 = roll === null ? 1 : (Math.floor(roll * 1.7) % 6) + 1;
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-gold-500/25 bg-[radial-gradient(ellipse_at_50%_0%,#0f3a26,#060d08_75%)] p-4">
-      <div className="flex items-center justify-center gap-5">
+    <div
+      className="relative flex min-h-[280px] flex-col justify-center overflow-hidden rounded-2xl border border-gold-500/30 bg-[#060d08] bg-cover bg-center p-4"
+      style={boardArt('dice') ? { backgroundImage: `url(${boardArt('dice')})` } : undefined}
+    >
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(0,0,0,.25),rgba(3,8,5,.82)_80%)]" />
+      <div className="relative flex items-center justify-center gap-5">
         <Die value={face} rolling={rolling} size="lg" />
         <Die value={face2} rolling={rolling} delay={90} size="lg" />
       </div>
