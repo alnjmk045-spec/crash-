@@ -3,6 +3,7 @@ import type { GameEntry } from '@/lib/games/registry';
 import type { Lang } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { GameArt } from '@/components/games/Art';
+import { tileArt } from '@/lib/v5/art';
 
 /**
  * The casino floor.
@@ -34,7 +35,12 @@ export function GameTile({
         wide ? 'aspect-[16/10] w-full' : 'aspect-[3/4] w-[136px]'
       )}
     >
-      <GameArt slug={game.slug} className="absolute inset-0 h-full w-full object-cover" />
+      {tileArt(game.slug) ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={tileArt(game.slug) as string} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      ) : (
+        <GameArt slug={game.slug} className="absolute inset-0 h-full w-full object-cover" />
+      )}
       <span className="absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-black/55 to-transparent" />
       <span className="absolute end-1.5 top-1.5 rounded-md border border-gold-300/40 bg-black/55 px-1.5 py-0.5 text-[9px] font-bold text-gold-200 backdrop-blur">
         {game.rtp}
@@ -129,7 +135,12 @@ export function FloorHero({
   return (
     <section className="relative overflow-hidden rounded-3xl border border-gold-500/30 shadow-[0_26px_60px_-24px_rgba(212,175,55,.35)]">
       <div className="relative aspect-[16/11] w-full">
-        <GameArt slug={featured.slug} wide className="absolute inset-0 h-full w-full" />
+        {tileArt(featured.slug) ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={tileArt(featured.slug) as string} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        ) : (
+          <GameArt slug={featured.slug} wide className="absolute inset-0 h-full w-full" />
+        )}
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(5,6,10,.15)_0%,rgba(5,6,10,.35)_45%,rgba(5,6,10,.94)_100%)]" />
         <div className="absolute inset-x-0 top-0 flex items-start justify-between p-3">
           <span className="rounded-full border border-gold-300/40 bg-black/45 px-2 py-0.5 text-[9px] font-black uppercase tracking-[0.18em] text-gold-200 backdrop-blur">
