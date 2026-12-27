@@ -276,7 +276,9 @@ export function DiceStage({
           ? `${direction === 'over' ? 'أكبر من' : 'أقل من'} ${target}`
           : won
             ? `المضاعف ×${(multiplier ?? 0).toFixed(2)}`
-            : `المضاعف ×${(multiplier ?? 0).toFixed(2)} — خسارة`}
+            : // A loss pays nothing, so it quotes no multiplier: the line says
+              // why it lost instead of printing ×0.00, which means nothing.
+              `${roll} مش ${direction === 'over' ? 'أكبر من' : 'أقل من'} ${target}`}
       </p>
       <div className="relative mx-auto mt-2 h-2.5 w-full max-w-md overflow-hidden rounded-full bg-black/60">
         <div
