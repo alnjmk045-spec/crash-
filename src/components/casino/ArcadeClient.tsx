@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, fmt, announceChips} from '@/lib/client';
 import { cn } from '@/lib/utils';
+
+/** Plain thousands grouping: a limit reads 5,000, never 5.0K, on an Arabic board. */
+const grouped = (n: number) => n.toLocaleString('en-US');
 import { sfx } from '@/lib/sfx';
 import { markPlayed } from '@/lib/play-signal';
 import { AviatorStage, ScratchStage, ColorStage, CoinStage } from './ArcadeStages';
@@ -376,7 +379,9 @@ announceChips(r.balance);
             </span>
             <div>
               <p className="text-[11px] uppercase tracking-widest text-white/45">FORTRESS ARCADE</p>
-              <h1 className="font-display text-xl font-black text-white sm:text-2xl">{ar ? game.titleAr : game.titleEn}</h1>
+              <h1 className={cn('text-2xl font-black text-white sm:text-3xl', ar ? 'font-sans' : 'font-display')}>
+                {ar ? game.titleAr : game.titleEn}
+              </h1>
             </div>
           </div>
           <button
@@ -455,7 +460,9 @@ announceChips(r.balance);
 
         <aside className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <div className="casino-card p-4">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-white/45">{ar ? 'آخر الجولات' : 'Recent rounds'}</h2>
+            <h2 className={cn('text-xs font-bold text-white/45', ar ? 'tracking-normal' : 'uppercase tracking-widest')}>
+              {ar ? 'آخر الجولات' : 'Recent rounds'}
+            </h2>
             <div className="mt-3 space-y-1.5">
               {history.length === 0 ? (
                 <p className="text-[11px] text-white/35">{ar ? 'لسه مفيش جولات — ابدأ اللعب.' : 'No rounds yet. Start playing.'}</p>
@@ -473,7 +480,7 @@ announceChips(r.balance);
           </div>
 
           <div className="casino-card min-w-0 p-4">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-white/45">عادل وقابل للتحقق</h2>
+            <h2 className="text-xs font-bold tracking-normal text-white/45">عادل وقابل للتحقق</h2>
             <div className="mt-2 min-w-0">
               <p dir="ltr" className="break-all font-mono text-[10px] leading-relaxed text-white/40 [overflow-wrap:anywhere]">{seedHash}</p>
               <p dir="ltr" className="mt-1 break-all font-mono text-[10px] leading-relaxed text-white/40 [overflow-wrap:anywhere]">{clientSeed}</p>
@@ -484,13 +491,17 @@ announceChips(r.balance);
           </div>
 
           <div className="casino-card p-4">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-white/45">{ar ? 'عائد اللاعب' : 'Player RTP'}</h2>
+            <h2 className={cn('text-xs font-bold text-white/45', ar ? 'tracking-normal' : 'uppercase tracking-widest')}>
+              {ar ? 'حدود اللعبة والعائد' : 'Game limits and return'}
+            </h2>
             <p className="mt-1 text-lg font-black text-gold-300">{game.rtp}</p>
             <p className="mt-2 text-[11px] leading-relaxed text-white/45">
               {ar ? 'وضع تجريبي — الرهان بالنقاط فقط' : 'Demo mode — points only'}
             </p>
             <p className="mt-1 text-[11px] leading-relaxed text-white/30">
-              max {fmt(limits.maxBet)} · daily loss cap {fmt(limits.maxDailyLoss)}
+              {ar
+                ? `أقصى رهان ${grouped(limits.maxBet)} نقطة · حد الخسارة اليومي ${grouped(limits.maxDailyLoss)} نقطة`
+                : `max ${grouped(limits.maxBet)} · daily loss cap ${grouped(limits.maxDailyLoss)}`}
             </p>
           </div>
         </aside>

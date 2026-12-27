@@ -245,18 +245,30 @@ export function DiceStage({
   const targetPos = ((target - 2) / span) * 100;
   return (
     <div
-      className="relative flex min-h-[260px] flex-col justify-center overflow-hidden rounded-2xl border border-gold-500/30 bg-[#060d08] bg-cover bg-center p-4"
+      className="relative flex min-h-[196px] flex-col justify-center overflow-hidden rounded-2xl border border-gold-500/30 bg-[#060d08] bg-cover bg-center p-3"
       style={boardArt('dice') ? { backgroundImage: `url(${boardArt('dice')})` } : undefined}
     >
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(0,0,0,.25),rgba(3,8,5,.82)_80%)]" />
-      <div className="relative flex items-center justify-center gap-6">
-        <Die value={dice[0] ?? 1} rolling={rolling} size="lg" />
-        <Die value={dice[1] ?? 1} rolling={rolling} delay={90} size="lg" />
+      {/* The win chip floats in the stage corner: in the flow it pushed the
+          throw button under the nav bar after a settled round. */}
+      {won !== null ? (
+        <p
+          className={cn(
+            'absolute end-3 top-3 z-10 w-fit rounded-full px-3 py-1 text-[11px] font-black',
+            won ? 'bg-gold-400 text-black' : 'bg-white/10 text-white/50'
+          )}
+        >
+          {won ? 'كسبت' : 'خسارة'}
+        </p>
+      ) : null}
+      <div className="relative flex items-center justify-center gap-5">
+        <Die value={dice[0] ?? 1} rolling={rolling} size="md" />
+        <Die value={dice[1] ?? 1} rolling={rolling} delay={90} size="md" />
       </div>
-      <p className="relative mt-3 text-center text-[11px] font-bold uppercase tracking-[0.2em] text-gold-300/70">
+      <p className="relative mt-2 text-center text-[11px] font-bold tracking-normal text-gold-300/70">
         مجموع الزهر
       </p>
-      <p className="relative text-center font-display text-5xl font-black tabular-nums text-white">
+      <p className="relative text-center font-display text-4xl font-black tabular-nums text-white">
         {roll === null ? '—' : roll}
       </p>
       <p className="relative mt-1 text-center text-[12px] font-bold text-white/55">
@@ -266,7 +278,7 @@ export function DiceStage({
             ? `المضاعف ×${(multiplier ?? 0).toFixed(2)}`
             : `المضاعف ×${(multiplier ?? 0).toFixed(2)} — خسارة`}
       </p>
-      <div className="relative mx-auto mt-3 h-2.5 w-full max-w-md overflow-hidden rounded-full bg-black/60">
+      <div className="relative mx-auto mt-2 h-2.5 w-full max-w-md overflow-hidden rounded-full bg-black/60">
         <div
           className={cn('absolute inset-y-0', direction === 'over' ? 'bg-jade-500/60' : 'bg-ruby-500/60')}
           style={direction === 'over' ? { left: `${targetPos}%`, right: 0 } : { left: 0, width: `${targetPos}%` }}
@@ -276,16 +288,6 @@ export function DiceStage({
           <div className="absolute -top-1 h-[18px] w-[3px] rounded bg-white shadow-[0_0_8px_rgba(255,255,255,.9)]" style={{ left: `${pos}%` }} />
         ) : null}
       </div>
-      {won !== null ? (
-        <p
-          className={cn(
-            'relative mx-auto mt-3 w-fit rounded-full px-3 py-1 text-[11px] font-black',
-            won ? 'bg-gold-400 text-black' : 'bg-white/10 text-white/50'
-          )}
-        >
-          {won ? 'كسبت' : 'خسارة'}
-        </p>
-      ) : null}
     </div>
   );
 }

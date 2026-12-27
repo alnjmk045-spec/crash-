@@ -149,7 +149,9 @@ announceChips(r.balance);
             </span>
             <div>
               <p className="text-[11px] uppercase tracking-widest text-white/45">FORTRESS CASINO</p>
-              <h1 className="font-display text-xl font-black text-white sm:text-2xl">{GAME_META[g]?.ar ?? game}</h1>
+              <h1 className={cn('text-2xl font-black text-white sm:text-3xl', lang === 'ar' ? 'font-sans' : 'font-display')}>
+                {GAME_META[g]?.ar ?? game}
+              </h1>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -244,7 +246,7 @@ announceChips(r.balance);
 
         <aside className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <div className="casino-card p-4">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-white/45">آخر الجولات</h2>
+            <h2 className="text-xs font-bold tracking-normal text-white/45">آخر الجولات</h2>
             <div className="mt-3 space-y-1.5">
               {history.length === 0 && <p className="text-[11px] text-white/35">لسه مفيش جولات — ابدأ اللعب.</p>}
               {history.map((h) => (
@@ -262,7 +264,7 @@ announceChips(r.balance);
           <ProvablyFair seedHash={seedHash} clientSeed={clientSeed} />
 
           <div className="casino-card p-4">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-white/45">قواعد مهمة</h2>
+            <h2 className="text-xs font-bold tracking-normal text-white/45">قواعد مهمة</h2>
             <ul className="mt-2 space-y-1.5 text-[11px] leading-relaxed text-white/50">
               <li>• الرهان بالنقاط فقط — النقاط مش فلوس ومش بتُشترى.</li>
               <li>• كل نتيجة بتتحسب على الخادم ببذرة عادلة (عادل وقابل للتحقق).</li>
@@ -549,13 +551,13 @@ function Dice({ busy, onPlay, last }: { busy: boolean; onPlay: (p: Record<string
         multiplier={last ? last.multiplier : null}
       />
 
-      <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/30 px-3 py-2">
+      <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/30 px-3 py-1.5">
         <span className="text-xs text-white/55">الهدف</span>
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => setTarget((t) => Math.max(3, t - 1))}
-            className="grid h-8 w-8 place-items-center rounded-lg border border-white/15 text-lg font-black text-white/70"
+            className="grid h-7 w-7 place-items-center rounded-lg border border-white/15 text-base font-black text-white/70"
             aria-label="أنقص الهدف"
           >
             −
@@ -564,7 +566,7 @@ function Dice({ busy, onPlay, last }: { busy: boolean; onPlay: (p: Record<string
           <button
             type="button"
             onClick={() => setTarget((t) => Math.min(11, t + 1))}
-            className="grid h-8 w-8 place-items-center rounded-lg border border-white/15 text-lg font-black text-white/70"
+            className="grid h-7 w-7 place-items-center rounded-lg border border-white/15 text-base font-black text-white/70"
             aria-label="زوّد الهدف"
           >
             +
@@ -572,7 +574,7 @@ function Dice({ busy, onPlay, last }: { busy: boolean; onPlay: (p: Record<string
         </div>
       </div>
 
-      <div className="mt-3 flex items-center gap-2">
+      <div className="mt-2 flex items-center gap-2">
         <button onClick={() => setDirection('under')} className={cn('chip-btn flex-1', direction === 'under' && 'chip-btn-active')}>
           أقل من {target}
         </button>
@@ -581,11 +583,11 @@ function Dice({ busy, onPlay, last }: { busy: boolean; onPlay: (p: Record<string
         </button>
       </div>
 
-      <button onClick={() => onPlay({ target, direction })} disabled={busy} className="btn-gold mt-3 w-full">
+      <button onClick={() => onPlay({ target, direction })} disabled={busy} className="btn-gold mt-2 w-full">
         {busy ? 'بيرمي…' : 'ارمي النرد'}
       </button>
 
-      <div className="mt-3 grid grid-cols-2 gap-2 text-center text-xs">
+      <div className="mt-2 grid grid-cols-2 gap-2 text-center text-xs">
         <div className="casino-stat">
           <p className="text-white/45">فرصة الفوز</p>
           <p className="font-bold text-white">{(chance * 100).toFixed(2)}%</p>
@@ -759,7 +761,7 @@ function ProvablyFair({ seedHash, clientSeed }: { seedHash: string; clientSeed: 
   return (
     <div className="casino-card p-4">
       <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between">
-        <h2 className="text-xs font-bold uppercase tracking-widest text-white/45">العدالة القابلة للتحقق</h2>
+        <h2 className="text-xs font-bold tracking-normal text-white/45">العدالة القابلة للتحقق</h2>
         <span className="text-white/40">{open ? '−' : '+'}</span>
       </button>
       {open && (

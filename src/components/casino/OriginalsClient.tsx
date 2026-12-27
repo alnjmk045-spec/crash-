@@ -13,6 +13,9 @@ import type { GameEntry } from '@/lib/games/registry';
 
 type Limits = { minBet: number; maxBet: number; maxDailyLoss: number; maxPayout: number };
 
+/** Plain thousands grouping: a limit reads 5,000, never 5.0K, on an Arabic board. */
+const grouped = (n: number) => n.toLocaleString('en-US');
+
 type PlayRes = {
   betId: string;
   bet: number;
@@ -797,7 +800,7 @@ announceChips(r.balance);
             <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/10 text-2xl backdrop-blur">{game.icon}</span>
             <div>
               <p className="text-[11px] uppercase tracking-widest text-white/45">FORTRESS ORIGINALS</p>
-              <h1 className="font-display text-xl font-black text-white sm:text-2xl">
+              <h1 className={cn('text-2xl font-black text-white sm:text-3xl', isAr ? 'font-sans' : 'font-display')}>
                 {isAr ? game.titleAr : game.titleEn}
               </h1>
             </div>
@@ -934,7 +937,7 @@ announceChips(r.balance);
 
         <aside className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <div className="casino-card p-4">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-white/45">{t.history}</h2>
+            <h2 className={cn('text-xs font-bold text-white/45', isAr ? 'tracking-normal' : 'uppercase tracking-widest')}>{t.history}</h2>
             <div className="mt-3 space-y-1.5">
               {history.length === 0 ? <p className="text-[11px] text-white/35">{t.empty}</p> : null}
               {history.map((h) => (
@@ -950,7 +953,7 @@ announceChips(r.balance);
           </div>
 
           <div className="casino-card min-w-0 p-4">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-white/45">عادل وقابل للتحقق</h2>
+            <h2 className="text-xs font-bold tracking-normal text-white/45">عادل وقابل للتحقق</h2>
             {/* The fairness claim stays on the card; the seed does not. A 64-character
                 hex string on the board reads as a broken string, not as proof, so it
                 sits behind a tap for anyone who actually wants to verify a round. */}
@@ -965,11 +968,15 @@ announceChips(r.balance);
           </div>
 
           <div className="casino-card p-4">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-white/45">{lang === 'ar' ? 'عائد اللاعب' : 'Player RTP'}</h2>
+            <h2 className={cn('text-xs font-bold text-white/45', isAr ? 'tracking-normal' : 'uppercase tracking-widest')}>
+              {isAr ? 'حدود اللعبة والعائد' : 'Game limits and return'}
+            </h2>
             <p className="mt-1 text-lg font-black text-gold-300">{game.rtp}</p>
             <p className="mt-2 text-[11px] leading-relaxed text-white/45">{t.demo}</p>
             <p className="mt-1 text-[11px] leading-relaxed text-white/30">
-              max {fmt(limits.maxBet)} · daily loss cap {fmt(limits.maxDailyLoss)}
+              {isAr
+                ? `أقصى رهان ${grouped(limits.maxBet)} نقطة · حد الخسارة اليومي ${grouped(limits.maxDailyLoss)} نقطة`
+                : `max ${grouped(limits.maxBet)} · daily loss cap ${grouped(limits.maxDailyLoss)}`}
             </p>
           </div>
         </aside>
