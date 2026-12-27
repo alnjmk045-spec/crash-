@@ -23,6 +23,7 @@ declare global {
 }
 
 type Status = {
+  enabled: boolean;
   configured: boolean;
   pointsPerAd: number;
   dailyCap: number;
@@ -130,6 +131,9 @@ export function RewardedAdCard({ onCredited }: { onCredited?: () => void }) {
   // Reward ads are served by the Android wrapper's AdMob bridge. In a browser
   // there is nothing this button can do, so the card does not render at all.
   if (!native) return null;
+  // And while the surface is switched off (no publisher account of ours behind
+  // the unit) the card does not offer an ad to anyone, in the app either.
+  if (!status?.enabled || (status?.pointsPerAd ?? 0) <= 0) return null;
 
   return (
     <section className="panel p-5">

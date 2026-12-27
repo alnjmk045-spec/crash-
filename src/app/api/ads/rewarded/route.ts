@@ -7,6 +7,7 @@ import { rewardedEnabled } from '@/lib/rewarded-surface';
 import {
   admobPublicConfig,
   signRewardToken,
+  rewardedPays,
   REWARDED_POINTS,
   REWARDED_DAILY_CAP,
   REWARDED_MIN_INTERVAL_SEC
@@ -36,10 +37,11 @@ export async function GET() {
 
     return ok({
       ...config,
-      // Shipped off: the surface opens only when someone turns the setting on.
-      enabled: await rewardedEnabled(),
+      // Shipped off twice over: the code switch (rewardedPays) and the setting.
+      // Both must be on before a member is offered an ad.
+      enabled: rewardedPays() && (await rewardedEnabled()),
       earnedToday: earned,
-      remainingToday: Math.max(0, REWARDED_DAILY_CAP - earned),
+      remainingToday: rewardedPays() ? Math.max(0, REWARDED_DAILY_CAP - earned) : 0,
       cooldownUntil: cooldownUntil && cooldownUntil > new Date() ? cooldownUntil.toISOString() : null,
       balance: user.pointsBalance
     });
@@ -58,6 +60,11 @@ export async function POST() {
     const user = await requireUser();
     await checkRateLimit(`admob:token:${user.id}`, 30, 3600);
 
+    // No token while the surface is off: a token is what Google answers with a
+    // signed callback, and that callback is what credits points.
+    if (!rewardedPays()) {
+      throw new ApiError(503, 'إعلانات المكافأة متوقفة حاليًا', 'ADMOB_DISABLED');
+    }
     if (!admobPublicConfig().configured) {
       throw new ApiError(503, 'إعلانات المكافأة غير مُهيّأة على الخادم', 'ADMOB_NOT_CONFIGURED');
     }

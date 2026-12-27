@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/db';
 import { awardPoints, earnedToday, isPrismaUniqueError } from '@/lib/points';
 import { parseSsvPayload, verifySsvSignature } from '@/lib/admob-ssv';
-import { userIdFromCustomData, REWARDED_POINTS, REWARDED_DAILY_CAP } from '@/lib/admob';
+import { userIdFromCustomData, rewardedPays, REWARDED_POINTS, REWARDED_DAILY_CAP } from '@/lib/admob';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -24,6 +24,13 @@ export async function GET(req: Request) {
   if (!verified) {
     console.warn('[admob-ssv] signature rejected', { tx: payload.transactionId });
     return new Response('INVALID_SIGNATURE', { status: 403 });
+  }
+
+  // The switch is off, so nothing is credited even if a callback arrives with a
+  // valid signature: no point is paid for an impression we cannot account for.
+  if (!rewardedPays()) {
+    console.warn('[admob-ssv] rewarded surface is off, nothing credited', { tx: payload.transactionId });
+    return new Response('DISABLED', { status: 200 });
   }
 
   const userId = userIdFromCustomData(payload.customData);
