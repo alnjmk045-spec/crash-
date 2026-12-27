@@ -6,7 +6,7 @@ import { boardArt } from '@/lib/v5/art';
 import { sfx } from '@/lib/sfx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { api, ApiClientError, fmt } from '@/lib/client';
+import { api, ApiClientError, fmt, announceChips} from '@/lib/client';
 import { cn } from '@/lib/utils';
 import { markPlayed } from '@/lib/play-signal';
 import type { GameEntry } from '@/lib/games/registry';
@@ -235,6 +235,7 @@ export function OriginalsClient({
         // The stake is already settled, so the balance moves at once. Only the
         // display of the outcome waits for the spin.
         setBalance(r.balance);
+announceChips(r.balance);
         markPlayed();
         const commit = () => {
           setLast(r);

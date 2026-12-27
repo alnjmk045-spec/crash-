@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api, fmt } from '@/lib/client';
+import { api, fmt, announceChips} from '@/lib/client';
 import { cn } from '@/lib/utils';
 import { sfx } from '@/lib/sfx';
 import { markPlayed } from '@/lib/play-signal';
@@ -124,6 +124,7 @@ export function ArcadeClient({
         json: { game: kind, bet, params: params(), requestId: crypto.randomUUID() }
       });
       setBalance(r.balance);
+announceChips(r.balance);
       markPlayed();
       // The reveal runs before the outcome is printed, so the result is never
       // read off the screen before the animation lands.

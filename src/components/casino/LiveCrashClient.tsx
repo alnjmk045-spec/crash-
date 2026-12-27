@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, ApiClientError, fmt } from '@/lib/client';
+import { api, ApiClientError, fmt, announceChips} from '@/lib/client';
 import { multiplierAt, msToReach, toCents } from '@/lib/club/crash';
 import type { RoundView } from '@/lib/casino/crash-round';
 import { markPlayed } from '@/lib/play-signal';
@@ -178,6 +178,7 @@ export default function LiveCrashClient({
   const adopt = useCallback((r: Round) => {
     setRound(r);
     setBalance(r.balance);
+announceChips(r.balance);
     skewRef.current = r.serverNow - Date.now();
     if (r.status === 'active') {
       startedAtRef.current = r.startedAt;

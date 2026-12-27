@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { api, ApiClientError, fmt } from '@/lib/client';
+import { api, ApiClientError, fmt, announceChips} from '@/lib/client';
 import { cn } from '@/lib/utils';
 import { themeFor } from '@/lib/gameTheme';
 import type { CatalogGame } from '@/lib/casinoCatalog';
@@ -96,6 +96,7 @@ export function CasinoCatalogClient({
     try {
       const r = await api<PlayRes>('/api/casino/bet', { method: 'POST', json: { game: engine, bet, params, requestId: crypto.randomUUID() } });
       setBalance(r.balance);
+announceChips(r.balance);
       setLast(r);
       setHistory((h) =>
         [

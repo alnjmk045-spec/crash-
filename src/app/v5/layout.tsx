@@ -4,6 +4,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { memberBalances, POINTS, PLAY } from '@/lib/v5/balance';
 import { points } from '@/lib/format/money';
 import { V5Nav } from '@/components/v5/Nav';
+import { LiveHeaderBalances } from '@/components/v5/LiveHeaderBalances';
 import type { Lang } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
@@ -26,20 +27,7 @@ export default async function V5Layout({ children }: { children: React.ReactNode
               {ar ? 'دخول' : 'Sign in'}
             </Link>
           ) : (
-            <div className="flex items-center gap-3 text-end">
-              <div>
-                <p className="text-[9px] leading-none text-white/40">{ar ? POINTS.ar : POINTS.en}</p>
-                <p className="mt-1 text-sm font-black leading-none tabular-nums text-gold-300">
-                  {points(balances.points, lang)} <span className="text-[10px]">{POINTS.glyph}</span>
-                </p>
-              </div>
-              <div className="border-s border-white/10 ps-3">
-                <p className="text-[9px] leading-none text-white/40">{ar ? PLAY.ar : PLAY.en}</p>
-                <p className="mt-1 text-sm font-black leading-none tabular-nums text-sky-300">
-                  {points(balances.chips, lang)}
-                </p>
-              </div>
-            </div>
+            <LiveHeaderBalances initial={balances} lang={lang} />
           )}
         </div>
       </header>

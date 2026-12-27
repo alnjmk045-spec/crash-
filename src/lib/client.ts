@@ -138,3 +138,21 @@ export function ago(input: string | Date, lang: 'ar' | 'en' = 'ar'): string {
   }
   return lang === 'ar' ? 'قبل سنة' : '1y ago';
 }
+
+/**
+ * Tell the shell the settled chips balance.
+ *
+ * The pinned header is a client component now; every board that settles a round
+ * calls this with the balance the server returned, so the header and the bet bar
+ * never disagree about the member's chips.
+ */
+export function announceChips(balance: number) {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent('fortress:chips', { detail: { balance } }));
+}
+
+/** The same for the entertainment points, when a screen changes them. */
+export function announcePoints(balance: number) {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent('fortress:points', { detail: { balance } }));
+}

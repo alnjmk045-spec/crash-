@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { api, ApiClientError } from '@/lib/client';
+import { api, ApiClientError, announceChips} from '@/lib/client';
 import { cn } from '@/lib/utils';
 import { sfx, soundEnabled, setSoundEnabled } from '@/lib/sfx';
 import { SkyScene, ReelFrame, ControlBar, cellStyle } from './SlotChrome';
@@ -233,6 +233,7 @@ export default function ThemedSlotClient({
           setGrid(final);
           setStopped(99);
           setBalance(r.balance);
+announceChips(r.balance);
           setRes(r);
           setSpinning(false);
           const ob = (r.outcome.orbs as number[] | undefined) ?? [];
