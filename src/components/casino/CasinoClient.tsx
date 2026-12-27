@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { api, ApiClientError, fmt } from '@/lib/client';
 import { cn } from '@/lib/utils';
+import { DiceStage } from './TableStages';
 import SlotMachine from './SlotMachine';
 import { BlackjackBoard } from './BlackjackBoard';
 import RouletteWheel from './RouletteWheel';
@@ -520,22 +521,13 @@ function Dice({ busy, onPlay, last }: { busy: boolean; onPlay: (p: Record<string
 
   return (
     <div>
-      <div className="rounded-3xl border border-emerald-400/25 bg-gradient-to-b from-emerald-500/10 to-transparent p-5 text-center">
-        <p className="text-[11px] uppercase tracking-widest text-emerald-200/70">Roll</p>
-        <p className="font-display text-5xl font-black text-white">{roll !== undefined ? roll.toFixed(2) : '—'}</p>
-        <div className="relative mx-auto mt-4 h-3 w-full max-w-md overflow-hidden rounded-full bg-black/50">
-          <div
-            className={cn('absolute inset-y-0', direction === 'over' ? 'bg-jade-500/60' : 'bg-ruby-500/60')}
-            style={
-              direction === 'over'
-                ? { left: `${target}%`, right: 0 }
-                : { left: 0, width: `${target}%` }
-            }
-          />
-          <div className="absolute inset-y-0 w-0.5 bg-gold-300" style={{ left: `${target}%` }} />
-          {roll !== undefined && <div className="absolute -top-1 h-5 w-1 rounded bg-white" style={{ left: `${roll}%` }} />}
-        </div>
-      </div>
+      <DiceStage
+        roll={roll ?? null}
+        rolling={busy}
+        won={last ? last.payout > last.bet : null}
+        direction={direction}
+        target={target}
+      />
 
       <div className="mt-4 flex items-center gap-2">
         <button onClick={() => setDirection('under')} className={cn('chip-btn flex-1', direction === 'under' && 'chip-btn-active')}>

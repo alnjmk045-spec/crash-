@@ -21,7 +21,7 @@ const PIPS: Record<number, number[]> = {
 };
 
 /** One die, drawn as pips on a real cube face. */
-function Die({ value, rolling, delay = 0, size = 'md' }: { value: number; rolling: boolean; delay?: number; size?: 'md' | 'lg' }) {
+export function Die({ value, rolling, delay = 0, size = 'md' }: { value: number; rolling: boolean; delay?: number; size?: 'md' | 'lg' }) {
   const on = PIPS[value] ?? PIPS[1];
   return (
     <div
@@ -208,6 +208,58 @@ export function BaccaratStage({
       </div>
       {winner === 'tie' ? (
         <p className="mt-2 rounded-lg bg-gold-400/20 py-1 text-center text-[11px] font-black text-gold-200">{labels.tie}</p>
+      ) : null}
+    </div>
+  );
+}
+
+/* ── Dice (roll over / under) ─────────────────────────────────────── */
+
+export function DiceStage({
+  roll,
+  rolling,
+  won,
+  direction,
+  target
+}: {
+  roll: number | null;
+  rolling: boolean;
+  won: boolean | null;
+  direction: 'over' | 'under';
+  target: number;
+}) {
+  // The die face is a reading of the roll, not the game: it exists so the board
+  // has an object on it instead of a number floating in a box.
+  const face = roll === null ? 1 : (Math.floor(roll) % 6) + 1;
+  const face2 = roll === null ? 1 : (Math.floor(roll * 1.7) % 6) + 1;
+  return (
+    <div className="relative overflow-hidden rounded-2xl border border-gold-500/25 bg-[radial-gradient(ellipse_at_50%_0%,#0f3a26,#060d08_75%)] p-4">
+      <div className="flex items-center justify-center gap-5">
+        <Die value={face} rolling={rolling} size="lg" />
+        <Die value={face2} rolling={rolling} delay={90} size="lg" />
+      </div>
+      <p className="mt-3 text-center font-display text-4xl font-black tabular-nums text-white">
+        {roll === null ? '—' : roll.toFixed(2)}
+      </p>
+      <div className="relative mx-auto mt-3 h-2.5 w-full max-w-md overflow-hidden rounded-full bg-black/60">
+        <div
+          className={cn('absolute inset-y-0', direction === 'over' ? 'bg-jade-500/60' : 'bg-ruby-500/60')}
+          style={direction === 'over' ? { left: `${target}%`, right: 0 } : { left: 0, width: `${target}%` }}
+        />
+        <div className="absolute inset-y-0 w-0.5 bg-gold-300" style={{ left: `${target}%` }} />
+        {roll !== null ? (
+          <div className="absolute -top-1 h-[18px] w-[3px] rounded bg-white shadow-[0_0_8px_rgba(255,255,255,.9)]" style={{ left: `${roll}%` }} />
+        ) : null}
+      </div>
+      {won !== null ? (
+        <p
+          className={cn(
+            'mx-auto mt-3 w-fit rounded-full px-3 py-1 text-[11px] font-black',
+            won ? 'bg-gold-400 text-black' : 'bg-white/10 text-white/50'
+          )}
+        >
+          {won ? 'كسبت' : 'خسارة'}
+        </p>
       ) : null}
     </div>
   );
