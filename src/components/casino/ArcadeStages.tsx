@@ -242,10 +242,18 @@ export function ScratchStage({
               <div
                 key={i}
                 className={cn(
-                  'grid aspect-square place-items-center rounded-lg border text-3xl',
-                  isLine ? 'border-gold-400/60 bg-gold-500/[0.07]' : 'border-white/10 bg-white/[0.03]'
+                  'relative grid aspect-square place-items-center overflow-hidden rounded-lg border text-3xl',
+                  isLine ? 'border-gold-400/60' : 'border-white/10',
+                  revealed
+                    ? 'bg-white/[0.03]'
+                    : 'bg-[linear-gradient(135deg,#6b5316_0%,#e9c968_22%,#8a6f22_46%,#f6e2a4_68%,#6b5316_100%)]'
                 )}
               >
+                {!revealed ? (
+                  <span className="pointer-events-none absolute inset-0 grid place-items-center text-[10px] font-black tracking-[0.2em] text-black/45">
+                    اخدش
+                  </span>
+                ) : null}
                 {revealed ? SYMBOL_GLYPH[sym] ?? '🍒' : ''}
               </div>
             );

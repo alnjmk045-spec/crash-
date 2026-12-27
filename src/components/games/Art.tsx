@@ -7,7 +7,7 @@
  * so two card games do not look like the same picture twice.
  */
 
-type Props = { slug: string; className?: string };
+type Props = { slug: string; className?: string; wide?: boolean };
 
 function hash(slug: string): number {
   let h = 2166136261;
@@ -128,7 +128,7 @@ function Plane({ x = 62, y = 40 }: { x?: number; y?: number }) {
   );
 }
 
-export function GameArt({ slug, className }: Props) {
+export function GameArt({ slug, className, wide }: Props) {
   const seed = hash(slug);
 
   const base = (
@@ -342,7 +342,11 @@ export function GameArt({ slug, className }: Props) {
   return (
     <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" className={className} aria-hidden>
       {base}
-      {scene}
+      {/* A wide frame scales the square scene down so the art reads as a picture
+          inside the hero instead of a blown-up tile crop. */}
+      <g transform={wide ? 'translate(50 50) scale(0.66) translate(-50 -50)' : undefined}>
+        {scene}
+      </g>
       {scrim}
     </svg>
   );
