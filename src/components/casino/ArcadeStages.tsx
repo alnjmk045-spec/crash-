@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
+import { boardArt } from '@/lib/v5/art';
 
 /**
  * The stages the games are played on.
@@ -62,7 +63,13 @@ export function AviatorStage({
         phase === 'lost' ? 'border-ruby-500/60' : 'border-gold-400/25'
       )}
     >
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_-10%,rgba(94,150,255,.22),transparent_55%),linear-gradient(180deg,#071427,#04070f)]" />
+      {boardArt('aviator') ? (
+        <div
+          className="absolute inset-0 bg-cover bg-center opacity-90"
+          style={{ backgroundImage: `url(${boardArt('aviator')})` }}
+        />
+      ) : null}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_-10%,rgba(94,150,255,.18),transparent_55%),linear-gradient(180deg,rgba(4,7,15,.55),rgba(4,7,15,.86))]" />
       {Array.from({ length: 26 }).map((_, i) => (
         <span
           key={i}
@@ -104,7 +111,7 @@ export function AviatorStage({
         className="absolute transition-transform duration-100"
         style={{ left: `${head.x}%`, top: `${head.y}%`, transform: 'translate(-50%,-50%) rotate(-22deg)' }}
       >
-        <svg width="64" height="42" viewBox="0 0 46 30" className="drop-shadow-[0_6px_16px_rgba(0,0,0,.7)]">
+        <svg width="104" height="68" viewBox="0 0 46 30" className="drop-shadow-[0_10px_22px_rgba(0,0,0,.85)]">
           <path d="M2 16 L40 10 L44 14 L40 18 L2 20 Z" fill="#f4e7c3" />
           <path d="M16 14 L26 1 L32 3 L24 15 Z" fill="#e9c968" />
           <path d="M16 17 L26 29 L32 27 L24 16 Z" fill="#8a6f22" />
@@ -361,7 +368,11 @@ export function ColorStage({
 
 export function CoinStage({ flipping, face }: { flipping: boolean; face: 'heads' | 'tails' | null }) {
   return (
-    <div className="relative grid place-items-center gap-3 rounded-2xl border border-gold-500/25 bg-[radial-gradient(ellipse_at_50%_10%,rgba(212,175,55,.2),transparent_60%),linear-gradient(180deg,#171004,#06050b)] py-7">
+    <div
+      className="relative grid min-h-[260px] place-items-center gap-3 overflow-hidden rounded-2xl border border-gold-500/30 bg-[#06050b] bg-cover bg-center py-7"
+      style={boardArt('coin-flip') ? { backgroundImage: `url(${boardArt('coin-flip')})` } : undefined}
+    >
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(0,0,0,.2),rgba(6,5,11,.8)_80%)]" />
       <div className="[perspective:900px]">
         <div
           className={cn('relative h-28 w-28 transition-transform duration-700', flipping && 'animate-[spin_0.45s_linear_infinite]')}
