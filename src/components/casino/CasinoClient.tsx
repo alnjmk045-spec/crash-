@@ -105,7 +105,12 @@ announceChips(r.balance);
     }
   }
 
-  const topBar = game === 'PLINKO' || game === 'dice';
+  // casinoKind arrives upper-case ('DICE', 'PLINKO'); comparing it to a
+  // lower-case slug silently put dice's bar back at the bottom, over its own
+  // throw button. Both games drop or throw from inside the board, so both pin
+  // the bar at the top.
+  const kindUpper = (game || '').toUpperCase();
+  const topBar = kindUpper === 'PLINKO' || kindUpper === 'DICE';
 
   const quick = [limits.minBet, 50, 100, 250, 500, 1000].filter((v, i, a) => v <= limits.maxBet && a.indexOf(v) === i);
 
