@@ -1,0 +1,214 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { cn } from '@/lib/utils';
+
+/**
+ * Stages for the table games.
+ *
+ * The old boards printed the result: three numbers in boxes, two cards on grey
+ * panels. These draw the game instead. Everything here is presentational: the
+ * round is already settled on the server, these only decide how it lands.
+ */
+
+const PIPS: Record<number, number[]> = {
+  1: [4],
+  2: [0, 8],
+  3: [0, 4, 8],
+  4: [0, 2, 6, 8],
+  5: [0, 2, 4, 6, 8],
+  6: [0, 2, 3, 5, 6, 8]
+};
+
+/** One die, drawn as pips on a real cube face. */
+function Die({ value, rolling, delay = 0, size = 'md' }: { value: number; rolling: boolean; delay?: number; size?: 'md' | 'lg' }) {
+  const on = PIPS[value] ?? PIPS[1];
+  return (
+    <div
+      className={cn(
+        'relative grid grid-cols-3 grid-rows-3 gap-[3px] rounded-[14px] border border-black/20 bg-[linear-gradient(155deg,#fffdf6,#e9e2cf_60%,#cfc6ae)] p-2 shadow-[0_14px_26px_-10px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.9)]',
+        size === 'lg' ? 'h-[76px] w-[76px]' : 'h-[58px] w-[58px]',
+        rolling && 'animate-[dice-tumble_.42s_linear_infinite]'
+      )}
+      style={rolling ? { animationDelay: `${delay}ms` } : undefined}
+      aria-label={String(value)}
+    >
+      {Array.from({ length: 9 }).map((_, i) => (
+        <span
+          key={i}
+          className={cn(
+            'rounded-full transition-opacity',
+            on.includes(i) ? 'bg-[radial-gradient(circle_at_35%_30%,#4a4a4a,#0a0a0a_70%)] opacity-100' : 'opacity-0'
+          )}
+        />
+      ))}
+    </div>
+  );
+}
+
+/* ── Sic Bo ───────────────────────────────────────────────────────── */
+
+export function SicBoStage({
+  dice,
+  rolling,
+  total,
+  won,
+  label
+}: {
+  dice: number[];
+  rolling: boolean;
+  total: number | null;
+  won: boolean | null;
+  label?: string;
+}) {
+  const faces = dice.length ? dice : [1, 1, 1];
+  const triple = faces[0] === faces[1] && faces[1] === faces[2] && dice.length > 0;
+  return (
+    <div className="relative overflow-hidden rounded-2xl border border-gold-500/25 bg-[radial-gradient(ellipse_at_50%_20%,#0f3a26,#071009_70%)] px-4 pb-4 pt-6">
+      {/* felt + rail */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-[radial-gradient(ellipse_at_50%_0%,rgba(0,0,0,.5),transparent_70%)]" />
+      <div className="relative flex items-end justify-center gap-4 pb-3">
+        {faces.map((d, i) => (
+          <Die key={i} value={d} rolling={rolling} delay={i * 70} size="lg" />
+        ))}
+      </div>
+      {/* dome */}
+      <div
+        className={cn(
+          'pointer-events-none absolute left-1/2 top-3 h-[132px] w-[210px] -translate-x-1/2 rounded-t-[110px] border border-white/25 bg-[linear-gradient(150deg,rgba(255,255,255,.28),rgba(255,255,255,.04)_45%,rgba(255,255,255,.16))] shadow-[inset_0_0_30px_rgba(255,255,255,.18)] transition-all duration-700',
+          rolling ? 'translate-y-0 opacity-100' : '-translate-y-[140%] opacity-0'
+        )}
+      >
+        <span className="absolute left-6 top-4 h-10 w-5 rotate-[18deg] rounded-full bg-white/40 blur-[2px]" />
+      </div>
+      <div className="relative mt-1 flex items-center justify-center gap-2">
+        <span className="rounded-full border border-gold-400/40 bg-black/50 px-3 py-1 text-[11px] font-bold text-gold-200">
+          {total === null ? '—' : total}
+        </span>
+        {won !== null ? (
+          <span
+            className={cn(
+              'rounded-full px-3 py-1 text-[11px] font-black',
+              won ? 'bg-gold-400 text-black' : 'bg-white/10 text-white/50'
+            )}
+          >
+            {triple ? 'ثلاثي' : label ?? (won ? 'كسبت' : 'خسارة')}
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/* ── Keno ─────────────────────────────────────────────────────────── */
+
+export function KenoCage({ drawing, balls }: { drawing: boolean; balls: number[] }) {
+  return (
+    <div className="flex items-center gap-3">
+      <div className="relative h-16 w-16 shrink-0">
+        <div
+          className={cn(
+            'absolute inset-0 rounded-full border-2 border-gold-400/70 bg-[conic-gradient(from_0deg,rgba(233,201,104,.28),rgba(0,0,0,.6),rgba(233,201,104,.28))] shadow-[0_0_22px_rgba(212,175,55,.35)]',
+            drawing && 'animate-[splash-spin_1.1s_linear_infinite]'
+          )}
+        >
+          {[0, 45, 90, 135].map((a) => (
+            <span
+              key={a}
+              className="absolute left-1/2 top-1/2 h-[2px] w-[58px] -translate-x-1/2 -translate-y-1/2 bg-gold-300/30"
+              style={{ transform: `translate(-50%,-50%) rotate(${a}deg)` }}
+            />
+          ))}
+          <span className="absolute inset-[26%] rounded-full bg-[radial-gradient(circle_at_35%_30%,#fff6d0,#c9a233)]" />
+        </div>
+      </div>
+      <div className="flex min-h-[44px] flex-1 items-center gap-1.5 overflow-x-auto">
+        {balls.length === 0 ? (
+          <span className="text-[11px] text-white/35">لسه مفيش أرقام</span>
+        ) : (
+          balls.map((b, i) => (
+            <span
+              key={`${b}-${i}`}
+              className="grid h-9 w-9 shrink-0 animate-[ball-in_.32s_ease-out] place-items-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#fff8dc,#e9c968_55%,#8a6f22)] text-[11px] font-black text-black shadow-[0_4px_10px_rgba(0,0,0,.6)]"
+              style={{ animationDelay: `${i * 60}ms` }}
+            >
+              {b}
+            </span>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ── Baccarat ─────────────────────────────────────────────────────── */
+
+export function BaccaratStage({
+  player,
+  banker,
+  playerTotal,
+  bankerTotal,
+  winner,
+  revealing,
+  labels
+}: {
+  player: string[];
+  banker: string[];
+  playerTotal: number | null;
+  bankerTotal: number | null;
+  winner: string | null;
+  revealing: boolean;
+  labels: { player: string; banker: string; tie: string };
+}) {
+  const hand = (side: 'player' | 'banker') => {
+    const cards = side === 'player' ? player : banker;
+    const total = side === 'player' ? playerTotal : bankerTotal;
+    const isWinner = winner === side;
+    return (
+      <div
+        className={cn(
+          'relative flex-1 rounded-2xl border p-2.5 transition duration-500',
+          isWinner ? 'border-gold-400/80 bg-gold-500/10 shadow-[0_0_28px_rgba(212,175,55,.35)]' : 'border-white/10 bg-black/40',
+          winner && !isWinner && 'opacity-55'
+        )}
+      >
+        <div className="mb-1.5 flex items-center justify-between">
+          <span className="text-[11px] font-bold text-white/70">{labels[side]}</span>
+          <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-black', isWinner ? 'bg-gold-400 text-black' : 'bg-white/10 text-white/60')}>
+            {total ?? '—'}
+          </span>
+        </div>
+        <div className="flex min-h-[52px] items-center gap-1">
+          {cards.length === 0 ? (
+            <span className="text-[10px] text-white/25">—</span>
+          ) : (
+            cards.map((c, i) => (
+              <span
+                key={`${c}-${i}`}
+                className={cn(
+                  'grid h-[52px] w-[38px] place-items-center rounded-md border border-black/30 bg-[linear-gradient(160deg,#fffdf6,#e6dfcd)] text-[12px] font-black text-black shadow-[0_8px_16px_-8px_rgba(0,0,0,.9)]',
+                  revealing ? 'animate-[card-in_.34s_ease-out]' : ''
+                )}
+                style={{ animationDelay: `${i * 90}ms` }}
+              >
+                {c}
+              </span>
+            ))
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="relative overflow-hidden rounded-2xl border border-gold-500/25 bg-[radial-gradient(ellipse_at_50%_0%,#0d3524,#060d08_75%)] p-3">
+      <div className="flex gap-2">
+        {hand('player')}
+        {hand('banker')}
+      </div>
+      {winner === 'tie' ? (
+        <p className="mt-2 rounded-lg bg-gold-400/20 py-1 text-center text-[11px] font-black text-gold-200">{labels.tie}</p>
+      ) : null}
+    </div>
+  );
+}

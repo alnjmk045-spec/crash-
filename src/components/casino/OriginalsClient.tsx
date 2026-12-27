@@ -1,6 +1,7 @@
 'use client';
 
 import PlayingCardFx, { type FxCard } from './PlayingCardFx';
+import { SicBoStage, KenoCage, BaccaratStage } from './TableStages';
 import { sfx } from '@/lib/sfx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -328,7 +329,8 @@ export function OriginalsClient({
   function KenoBoard() {
     const drawn = (outcome.drawn as number[] | undefined) ?? [];
     return (
-      <div className="space-y-4">
+      <div className="space-y-3">
+        <KenoCage drawing={busy} balls={drawn} />
         <div className="grid grid-cols-10 gap-1">
           {Array.from({ length: 80 }, (_, i) => i + 1).map((n) => {
             const picked = kenoPicks.includes(n);
@@ -395,22 +397,15 @@ export function OriginalsClient({
             </button>
           ))}
         </div>
-        {last ? (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-xl border border-white/10 bg-black/30 p-3">
-              <p className="mb-2 text-[11px] text-white/45">
-                {t.betPlayer} — {String(outcome.playerTotal ?? '')}
-              </p>
-              <Cards cards={outcome.player as string[]} />
-            </div>
-            <div className="rounded-xl border border-white/10 bg-black/30 p-3">
-              <p className="mb-2 text-[11px] text-white/45">
-                {t.betBanker} — {String(outcome.bankerTotal ?? '')}
-              </p>
-              <Cards cards={outcome.banker as string[]} />
-            </div>
-          </div>
-        ) : null}
+        <BaccaratStage
+          player={(outcome.player as string[] | undefined) ?? []}
+          banker={(outcome.banker as string[] | undefined) ?? []}
+          playerTotal={last ? Number(outcome.playerTotal ?? 0) : null}
+          bankerTotal={last ? Number(outcome.bankerTotal ?? 0) : null}
+          winner={last ? String(outcome.winner ?? outcome.result ?? '') || null : null}
+          revealing={Boolean(last) && !busy}
+          labels={{ player: t.betPlayer, banker: t.betBanker, tie: t.betTie }}
+        />
         <button
           type="button"
           disabled={busy}
@@ -452,24 +447,12 @@ export function OriginalsClient({
             </select>
           ) : null}
         </div>
-        {dice.length > 0 ? (
-          <div className="flex gap-3">
-            {dice.map((d, i) => (
-              <span
-                key={i}
-                className={cn(
-                  'grid h-14 w-14 place-items-center rounded-xl border border-white/20 bg-white text-2xl font-black text-black',
-                  anim && 'transition-transform'
-                )}
-              >
-                {d}
-              </span>
-            ))}
-            <span className="grid place-items-center text-sm text-white/60">
-              = {dice.reduce((a, b) => a + b, 0)}
-            </span>
-          </div>
-        ) : null}
+        <SicBoStage
+          dice={dice}
+          rolling={busy}
+          total={dice.length ? dice.reduce((a, b) => a + b, 0) : null}
+          won={last ? last.payout > last.bet : null}
+        />
         <button
           type="button"
           disabled={busy}
