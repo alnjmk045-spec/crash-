@@ -41,11 +41,15 @@ export const ADMOB_REWARDED_UNIT = (
  * with a 600-point day, which no Egyptian rewarded-video eCPM covers.
  *
  * 10 points (0.10 EGP) a view and 100 points (1 EGP) a day is a conservative
- * PLACEHOLDER, not a measured figure: this build has no access to AdMob or
- * Adsterra reporting (Adsterra is behind its kill switch and AdMob reporting
- * needs a Google API connection that is not wired up), so nothing here was read
- * off a dashboard. Replace it with the measured figure once reporting is
- * reachable, and keep it under the eCPM rather than at it.
+ * PLACEHOLDER, not a measured figure, and nothing here was read off a
+ * dashboard. Checked again on 2026-12-27 and there is still no reporting to
+ * read: signed in as the platform's own Google account
+ * (support.fortress@gmail.com), apps.admob.com opens the AdMob signup flow
+ * instead of a console, and AdSense answers "access denied" for this publisher
+ * id (pub-5883534617644283), so that account belongs to some other Google
+ * identity. Adsterra is behind its kill switch. Replace this with the measured
+ * figure once a console is reachable under an identity we hold, and keep it
+ * under the eCPM rather than at it.
  */
 export const REWARDED_POINTS = 10;
 
