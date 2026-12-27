@@ -3,7 +3,6 @@ import { cookies } from 'next/headers';
 import { getCurrentUser } from '@/lib/auth';
 import { memberBalances } from '@/lib/v5/balance';
 import { V5_GAMES, V5_GAME_COUNT } from '@/lib/v5/games';
-import { BalancePair } from '@/components/v5/Balances';
 import { FloorHero, Rail, CategoryChips, WinnersStrip } from '@/components/v5/Floor';
 import { floorSignals } from '@/lib/v5/floor-data';
 import { STAGED } from '@/lib/v5/art';
@@ -33,21 +32,14 @@ export default async function V5Home() {
 
   return (
     <div className="space-y-5">
-      <section className="rounded-3xl border border-gold-500/25 bg-[radial-gradient(ellipse_at_50%_-20%,rgba(212,175,55,.18),transparent_60%),linear-gradient(180deg,#0c0c11,#05060a)] p-4">
-        {balances ? (
-          <BalancePair balances={balances} lang={lang} />
-        ) : (
-          <p className="text-center text-sm text-white/60">
-            {ar ? 'ادخل عشان تلعب وتحفظ نقاطك.' : 'Sign in to play and keep your points.'}
-          </p>
-        )}
-        <Link
-          href="/v5/play"
-          className="mt-4 block rounded-xl bg-gradient-to-r from-amber-300 to-yellow-500 py-3 text-center text-sm font-black text-black shadow-[0_12px_30px_rgba(212,175,55,.32)]"
-        >
-          {ar ? 'العب' : 'Play'}
-        </Link>
-      </section>
+      {/* The pinned header already carries both balances. Repeating them in a
+          card under it, with a second gold Play button beside the hero's own,
+          read as two headers and two actions on one screen. */}
+      {balances ? null : (
+        <p className="text-center text-sm text-white/60">
+          {ar ? 'ادخل عشان تلعب وتحفظ نقاطك.' : 'Sign in to play and keep your points.'}
+        </p>
+      )}
 
       <FloorHero
         lang={lang}

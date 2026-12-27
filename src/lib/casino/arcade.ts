@@ -40,11 +40,14 @@ export function playCoinFlip(f: number[], side: CoinSide, flips: number): RoundR
   const won = results.every((r) => r === side);
   const multiplier = won ? coinFlipMultiplier(n) : 0;
   const shown = results.map((r) => (r === 'heads' ? 'H' : 'T')).join('');
+  // The member reads Arabic. A Latin H or T in the result line is the only
+  // place on the board where a letter from another alphabet shows up.
+  const shownAr = results.map((r) => (r === 'heads' ? 'صورة' : 'كتابة')).join(' ');
   return {
     outcome: { side, flips: n, results, shown },
     multiplier,
     payout: 0,
-    detailAr: won ? `${n} من ${n} — ${multiplier}×` : `النتيجة ${shown} — خسارة`,
+    detailAr: won ? `${n} من ${n} — ${multiplier}×` : `النتيجة ${shownAr} — خسارة`,
     detailEn: won ? `${n}/${n} correct — ${multiplier}x` : `Landed ${shown} — loss`
   };
 }
@@ -249,7 +252,7 @@ export function playScratch(f: number[]): RoundResult {
       multiplier > 0
         ? n === 3
           ? `ثلاثة ${SCRATCH_AR[symbol]} على خط الفوز — ${multiplier}×`
-          : `اتنين ${SCRATCH_AR[symbol]} — ${multiplier}×`
+          : `زوج ${SCRATCH_AR[symbol]} على خط الفوز — ${multiplier}×`
         : 'خط الفوز من غير زوج',
     detailEn:
       multiplier > 0

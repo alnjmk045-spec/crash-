@@ -129,13 +129,22 @@ export function AviatorStage({
             phase === 'lost' ? 'text-ruby-400' : 'text-gold-300'
           )}
         >
-          {phase === 'idle' ? `${target.toFixed(2)}×` : `${Math.max(1, shown).toFixed(2)}×`}
+          {phase === 'idle'
+            ? `${target.toFixed(2)}×`
+            : phase === 'flying'
+              ? `${Math.max(1, shown).toFixed(2)}×`
+              : phase === 'won'
+                ? `${target.toFixed(2)}×`
+                : '0×'}
         </p>
         <p className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">
           {phase === 'idle' && `الهدف ${target.toFixed(2)}×`}
           {phase === 'flying' && 'الطيارة طلعت'}
-          {phase === 'won' && `قفزت في الوقت · +${payout}`}
-          {phase === 'lost' && 'الطيارة طارت'}
+          {/* The big number is what he walked away with. The plane's peak is the
+              smaller line under it, so a ×12 flight he left at ×2 cannot read as
+              a ×12 win. */}
+          {phase === 'won' && `+${payout} نقطة · طارت عند ${crashPoint.toFixed(2)}×`}
+          {phase === 'lost' && `طارت عند ${crashPoint.toFixed(2)}× · مفيش قفزة`}
         </p>
       </div>
 
@@ -146,13 +155,7 @@ export function AviatorStage({
           </span>
         </div>
       ) : null}
-      {phase === 'won' ? (
-        <div className="absolute inset-0 grid place-items-center">
-          <span className="rounded-xl border border-gold-300/60 bg-black/60 px-4 py-2 text-sm font-black text-gold-200 shadow-[0_0_40px_rgba(212,175,55,.45)]">
-            +{payout} نقطة
-          </span>
-        </div>
-      ) : null}
+
 
       <div className="absolute inset-x-0 bottom-2 flex justify-center gap-2 text-[10px] text-white/30">
         <span>0×</span>

@@ -161,10 +161,14 @@ announceChips(r.balance);
                 <p className="font-display text-base font-bold text-gold-300">{points(balance, lang)} ◈</p>
               </div>
             )}
-            <div className="casino-stat">
-              <p className="text-[10px] text-white/45">الرهان</p>
-              <p className="font-display text-base font-bold text-white">{points(bet, lang)}</p>
-            </div>
+            {/* Pinned at the top, this box floated over the page header on its
+                own. The stake chips directly below already show the stake. */}
+            {topBar ? null : (
+              <div className="casino-stat">
+                <p className="text-[10px] text-white/45">الرهان</p>
+                <p className="font-display text-base font-bold text-white">{points(bet, lang)}</p>
+              </div>
+            )}
           </div>
         </div>
 

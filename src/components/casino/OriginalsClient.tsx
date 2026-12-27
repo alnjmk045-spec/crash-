@@ -811,24 +811,6 @@ announceChips(r.balance);
                 <p className="font-display text-base font-bold text-gold-300">{points(balance, lang)} ◈</p>
               </div>
             )}
-            <button
-              type="button"
-              onClick={toggleSound}
-              aria-pressed={sound}
-              className={cn('bet-chip', sound && 'text-gold-200')}
-              title={t.sound}
-            >
-              {sound ? '🔊' : '🔇'}
-            </button>
-            <button
-              type="button"
-              onClick={toggleAnim}
-              aria-pressed={anim}
-              className={cn('bet-chip', anim && 'text-gold-200')}
-              title={t.anim}
-            >
-              {anim ? '✦' : '◇'}
-            </button>
           </div>
         </div>
 
@@ -865,6 +847,26 @@ announceChips(r.balance);
           ))}
           <button type="button" className="bet-chip" onClick={() => setBet(Math.min(limits.maxBet, balance))}>
             {t.all}
+          </button>
+          {/* Sound and animation belong with the other controls, not floating in
+              the pinned bar above the stage. */}
+          <button
+            type="button"
+            onClick={toggleSound}
+            aria-pressed={sound}
+            className={cn('bet-chip', sound && 'text-gold-200')}
+            title={t.sound}
+          >
+            {sound ? '🔊' : '🔇'}
+          </button>
+          <button
+            type="button"
+            onClick={toggleAnim}
+            aria-pressed={anim}
+            className={cn('bet-chip', anim && 'text-gold-200')}
+            title={t.anim}
+          >
+            {anim ? '✦' : '◇'}
           </button>
         </div>
 
