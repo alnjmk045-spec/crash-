@@ -544,6 +544,14 @@ function Dice({ busy, onPlay, last }: { busy: boolean; onPlay: (p: Record<string
         </button>
       </div>
 
+      {/* The throw sits right under the over/under choice, above the slider:
+          on a 390x844 phone the board plus the slider pushed it below the fold,
+          and the action has to be on screen the way it is on the other seven
+          boards. The slider and the odds stay underneath as the fine control. */}
+      <button onClick={() => onPlay({ target, direction })} disabled={busy} className="btn-gold mt-3 w-full">
+        {busy ? 'بيرمي…' : 'ارمي النرد'}
+      </button>
+
       <input
         type="range"
         min={2}
@@ -563,10 +571,6 @@ function Dice({ busy, onPlay, last }: { busy: boolean; onPlay: (p: Record<string
           <p className="font-bold text-gold-300">{multiplier}×</p>
         </div>
       </div>
-
-      <button onClick={() => onPlay({ target, direction })} disabled={busy} className="btn-gold mt-4 w-full">
-        {busy ? 'بيرمي…' : 'ارمي النرد'}
-      </button>
       <ResultBanner last={last} />
     </div>
   );
