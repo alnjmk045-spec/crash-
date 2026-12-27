@@ -1,0 +1,364 @@
+'use client';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { cn } from '@/lib/utils';
+
+/**
+ * The stages the games are played on.
+ *
+ * Each one is its own little scene: it draws the game, runs the motion, and
+ * reports nothing back to the server. The round is already settled when these
+ * animate; they only decide how the result is revealed.
+ */
+
+/* ── Aviator ──────────────────────────────────────────────────────── */
+
+export function AviatorStage({
+  phase,
+  crashPoint,
+  target,
+  payout,
+  onDone
+}: {
+  phase: 'idle' | 'flying' | 'won' | 'lost';
+  crashPoint: number;
+  target: number;
+  payout: number;
+  onDone?: () => void;
+}) {
+  const [t, setT] = useState(0); // 0..1 along the flight
+  const raf = useRef<number | null>(null);
+  const startedAt = useRef(0);
+
+  useEffect(() => {
+    if (phase !== 'flying') return;
+    startedAt.current = performance.now();
+    const step = (now: number) => {
+      const p = Math.min(1, (now - startedAt.current) / 2400);
+      setT(p);
+      if (p < 1) raf.current = requestAnimationFrame(step);
+      else onDone?.();
+    };
+    raf.current = requestAnimationFrame(step);
+    return () => {
+      if (raf.current) cancelAnimationFrame(raf.current);
+    };
+  }, [phase, onDone]);
+
+  const shown = phase === 'flying' ? 1 + (crashPoint - 1) * t : crashPoint;
+  const curve = (p: number) => {
+    const x = 6 + p * 78;
+    const y = 88 - Math.pow(p, 1.35) * 62;
+    return { x, y };
+  };
+  const head = curve(t);
+  const trail = Array.from({ length: 40 }, (_, i) => curve((i / 39) * Math.max(t, 0.001)));
+
+  return (
+    <div
+      className={cn(
+        'relative h-[290px] overflow-hidden rounded-2xl border transition',
+        phase === 'lost' ? 'border-ruby-500/60' : 'border-gold-400/25'
+      )}
+    >
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_-10%,rgba(94,150,255,.22),transparent_55%),linear-gradient(180deg,#071427,#04070f)]" />
+      {Array.from({ length: 26 }).map((_, i) => (
+        <span
+          key={i}
+          className="absolute rounded-full bg-white/60"
+          style={{ left: `${(i * 37) % 96}%`, top: `${(i * 61) % 70}%`, width: 1.4, height: 1.4, opacity: 0.15 + (i % 4) / 20 }}
+        />
+      ))}
+
+      {/* the curve drawing itself */}
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
+        <polyline
+          points={trail.map((p) => `${p.x},${p.y}`).join(' ')}
+          fill="none"
+          stroke="url(#trailGrad)"
+          strokeWidth={1.6}
+          strokeLinecap="round"
+        />
+        <defs>
+          <linearGradient id="trailGrad" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0%" stopColor="#e9c968" stopOpacity="0.15" />
+            <stop offset="100%" stopColor="#ffd75e" stopOpacity="0.95" />
+          </linearGradient>
+        </defs>
+      </svg>
+
+      {/* the plane rides the head of the curve */}
+      <div
+        className="absolute transition-transform duration-100"
+        style={{ left: `${head.x}%`, top: `${head.y}%`, transform: 'translate(-50%,-50%) rotate(-22deg)' }}
+      >
+        <svg width="46" height="30" viewBox="0 0 46 30">
+          <path d="M2 16 L40 10 L44 14 L40 18 L2 20 Z" fill="#f4e7c3" />
+          <path d="M16 14 L26 1 L32 3 L24 15 Z" fill="#e9c968" />
+          <path d="M16 17 L26 29 L32 27 L24 16 Z" fill="#8a6f22" />
+          <circle cx="7" cy="17" r="2" fill="#ffd75e" />
+        </svg>
+      </div>
+
+      <div className="absolute inset-x-0 top-3 text-center">
+        <p
+          className={cn(
+            'font-display text-4xl font-black tabular-nums transition-colors',
+            phase === 'lost' ? 'text-ruby-400' : 'text-gold-300'
+          )}
+        >
+          {phase === 'idle' ? `${target.toFixed(2)}×` : `${Math.max(1, shown).toFixed(2)}×`}
+        </p>
+        <p className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">
+          {phase === 'idle' && `الهدف ${target.toFixed(2)}×`}
+          {phase === 'flying' && 'الطيارة طلعت'}
+          {phase === 'won' && `قفزت في الوقت · +${payout}`}
+          {phase === 'lost' && 'الطيارة طارت'}
+        </p>
+      </div>
+
+      {phase === 'lost' ? (
+        <div className="absolute inset-0 grid place-items-center bg-ruby-500/10">
+          <span className="rounded-xl border border-ruby-500/50 bg-black/60 px-4 py-2 text-sm font-black text-ruby-300">
+            طارت عند {crashPoint.toFixed(2)}×
+          </span>
+        </div>
+      ) : null}
+      {phase === 'won' ? (
+        <div className="absolute inset-0 grid place-items-center">
+          <span className="rounded-xl border border-gold-300/60 bg-black/60 px-4 py-2 text-sm font-black text-gold-200 shadow-[0_0_40px_rgba(212,175,55,.45)]">
+            +{payout} نقطة
+          </span>
+        </div>
+      ) : null}
+
+      <div className="absolute inset-x-0 bottom-2 flex justify-center gap-2 text-[10px] text-white/30">
+        <span>0×</span>
+        <span className="flex-1 border-b border-dashed border-white/10" />
+        <span>{Math.max(2, crashPoint).toFixed(2)}×</span>
+      </div>
+    </div>
+  );
+}
+
+/* ── Scratch card ─────────────────────────────────────────────────── */
+
+const SYMBOL_GLYPH: Record<string, string> = { cherry: '🍒', lemon: '🍋', bell: '🔔', diamond: '💎', seven: '7️⃣' };
+
+export function ScratchStage({
+  grid,
+  revealed,
+  prize,
+  multiplier,
+  onScratched
+}: {
+  grid: string[];
+  revealed: boolean;
+  prize: number;
+  multiplier: number;
+  onScratched?: () => void;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [cleared, setCleared] = useState(0);
+  const drawing = useRef(false);
+  const done = useRef(false);
+
+  useEffect(() => {
+    const c = canvasRef.current;
+    if (!c || !revealed) return;
+    const rect = c.getBoundingClientRect();
+    c.width = rect.width;
+    c.height = rect.height;
+    const ctx = c.getContext('2d');
+    if (!ctx) return;
+    const grad = ctx.createLinearGradient(0, 0, rect.width, rect.height);
+    grad.addColorStop(0, '#8a6f22');
+    grad.addColorStop(0.35, '#e9c968');
+    grad.addColorStop(0.55, '#a8862c');
+    grad.addColorStop(1, '#6d5518');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, rect.width, rect.height);
+    ctx.globalAlpha = 0.25;
+    ctx.fillStyle = '#fff8dc';
+    for (let i = 0; i < 90; i++) {
+      ctx.fillRect(Math.random() * rect.width, Math.random() * rect.height, 1.6, 1.6);
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(20,14,4,.72)';
+    ctx.font = 'bold 13px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText('اخدش بصباعك', rect.width / 2, rect.height / 2);
+    setCleared(0);
+    done.current = false;
+  }, [revealed]);
+
+  const scratchAt = (clientX: number, clientY: number) => {
+    const c = canvasRef.current;
+    if (!c || done.current) return;
+    const ctx = c.getContext('2d');
+    if (!ctx) return;
+    const rect = c.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath();
+    ctx.arc(x, y, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+    const pct = Math.min(100, cleared + 3);
+    setCleared(pct);
+    if (pct >= 45) {
+      done.current = true;
+      ctx.clearRect(0, 0, rect.width, rect.height);
+      setCleared(100);
+      onScratched?.();
+    }
+  };
+
+  return (
+    <div className="relative overflow-hidden rounded-2xl border border-gold-500/30 bg-[linear-gradient(180deg,#0d1a10,#060b07)] p-3">
+      <div className="mb-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-gold-300/70">
+        <span>FORTRESS SCRATCH</span>
+        <span>{revealed ? (multiplier > 0 ? `${multiplier}×` : 'لا جائزة') : 'بطاقة جديدة'}</span>
+      </div>
+      <div className="relative">
+        <div className="grid grid-cols-3 gap-1.5">
+          {Array.from({ length: 9 }).map((_, i) => {
+            const sym = grid[i];
+            const isLine = i === 3 || i === 4 || i === 5;
+            return (
+              <div
+                key={i}
+                className={cn(
+                  'grid aspect-square place-items-center rounded-lg border text-3xl',
+                  isLine ? 'border-gold-400/60 bg-gold-500/[0.07]' : 'border-white/10 bg-white/[0.03]'
+                )}
+              >
+                {revealed ? SYMBOL_GLYPH[sym] ?? '🍒' : ''}
+              </div>
+            );
+          })}
+        </div>
+        {revealed && cleared < 100 ? (
+          <canvas
+            ref={canvasRef}
+            className="absolute inset-0 h-full w-full cursor-crosshair rounded-lg"
+            onPointerDown={(e) => {
+              drawing.current = true;
+              scratchAt(e.clientX, e.clientY);
+            }}
+            onPointerMove={(e) => {
+              if (drawing.current) scratchAt(e.clientX, e.clientY);
+            }}
+            onPointerUp={() => {
+              drawing.current = false;
+            }}
+            onPointerLeave={() => {
+              drawing.current = false;
+            }}
+          />
+        ) : null}
+      </div>
+      <p className={cn('mt-2 text-center text-[11px] font-bold', prize > 0 ? 'text-gold-300' : 'text-white/40')}>
+        {revealed ? (prize > 0 ? `كسبت ${prize} نقطة` : 'مفيش ثلاث متشابهين على خط الفوز') : 'خط الفوز هو الصف اللي في النص'}
+      </p>
+    </div>
+  );
+}
+
+/* ── Colour wheel ─────────────────────────────────────────────────── */
+
+export function ColorStage({
+  number,
+  colour,
+  spinning,
+  bet
+}: {
+  number: number | null;
+  colour: string | null;
+  spinning: boolean;
+  bet: string;
+}) {
+  const segments = useMemo(
+    () =>
+      Array.from({ length: 10 }, (_, n) => ({
+        n,
+        colour: [1, 3, 7, 9].includes(n) ? 'red' : [2, 4, 6, 8].includes(n) ? 'green' : 'violet'
+      })),
+    []
+  );
+  const fill: Record<string, string> = { red: '#c8102e', green: '#0f7a3d', violet: '#6d28d9' };
+  const angle = number !== null ? -(number * 36 + 18) : 0;
+
+  return (
+    <div className="relative grid place-items-center rounded-2xl border border-gold-500/25 bg-[radial-gradient(ellipse_at_50%_0%,rgba(212,175,55,.16),transparent_60%),linear-gradient(180deg,#120a1c,#06050b)] py-5">
+      <div className="relative h-52 w-52">
+        <div
+          className="absolute inset-0 rounded-full border-2 border-gold-400/60 shadow-[0_0_50px_rgba(212,175,55,.28)] transition-transform duration-[2200ms] ease-out"
+          style={{ transform: `rotate(${spinning ? angle - 1080 : angle}deg)` }}
+        >
+          <svg viewBox="0 0 100 100" className="h-full w-full">
+            {segments.map((s) => {
+              const a0 = ((s.n * 36 - 90) * Math.PI) / 180;
+              const a1 = (((s.n + 1) * 36 - 90) * Math.PI) / 180;
+              const R = 48;
+              return (
+                <g key={s.n}>
+                  <path
+                    d={`M50 50 L${50 + Math.cos(a0) * R} ${50 + Math.sin(a0) * R} A${R} ${R} 0 0 1 ${50 + Math.cos(a1) * R} ${50 + Math.sin(a1) * R} Z`}
+                    fill={fill[s.colour]}
+                    opacity={0.92}
+                  />
+                  <text
+                    x={50 + Math.cos((a0 + a1) / 2) * 36}
+                    y={50 + Math.sin((a0 + a1) / 2) * 36 + 3}
+                    textAnchor="middle"
+                    fontSize="7"
+                    fontWeight="900"
+                    fill="#fff"
+                  >
+                    {s.n}
+                  </text>
+                </g>
+              );
+            })}
+            <circle cx="50" cy="50" r="9" fill="#0a0a0f" stroke="#e9c968" strokeWidth="1.2" />
+            <text x="50" y="53" textAnchor="middle" fontSize="7" fill="#e9c968" fontWeight="900">
+              {number ?? '?'}
+            </text>
+          </svg>
+        </div>
+        <div className="absolute -top-1 left-1/2 -translate-x-1/2 text-gold-300">▼</div>
+      </div>
+      <p className="mt-3 text-[11px] font-bold text-white/50">
+        {number !== null ? `${number} · ${colour === 'red' ? 'أحمر' : colour === 'green' ? 'أخضر' : 'بنفسجي'}` : bet === 'number' ? 'رهان على رقم' : 'رهان على لون'}
+      </p>
+    </div>
+  );
+}
+
+/* ── Coin flip ────────────────────────────────────────────────────── */
+
+export function CoinStage({ flipping, face }: { flipping: boolean; face: 'heads' | 'tails' | null }) {
+  return (
+    <div className="relative grid place-items-center gap-3 rounded-2xl border border-gold-500/25 bg-[radial-gradient(ellipse_at_50%_10%,rgba(212,175,55,.2),transparent_60%),linear-gradient(180deg,#171004,#06050b)] py-7">
+      <div className="[perspective:900px]">
+        <div
+          className={cn('relative h-28 w-28 transition-transform duration-700', flipping && 'animate-[spin_0.45s_linear_infinite]')}
+          style={{ transformStyle: 'preserve-3d', transform: flipping ? undefined : face === 'tails' ? 'rotateY(180deg)' : 'rotateY(0deg)' }}
+        >
+          {(['heads', 'tails'] as const).map((side, i) => (
+            <div
+              key={side}
+              className="absolute inset-0 grid place-items-center rounded-full border-[3px] border-gold-300/70 bg-[radial-gradient(circle_at_32%_28%,#fdf3c4,#d8b447_52%,#7a5f10)] shadow-[0_0_45px_rgba(212,175,55,.4)]"
+              style={{ transform: `rotateY(${i * 180}deg) translateZ(0.1px)`, backfaceVisibility: 'hidden' }}
+            >
+              <span className="font-display text-2xl font-black text-[#3a2a05]">{side === 'heads' ? 'صورة' : 'كتابة'}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <p className="text-[11px] text-white/40">{flipping ? 'العملة في الهوا' : face ? (face === 'heads' ? 'صورة' : 'كتابة') : 'اختار الوجه وابدأ'}</p>
+    </div>
+  );
+}

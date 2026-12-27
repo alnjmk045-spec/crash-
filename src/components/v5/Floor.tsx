@@ -1,100 +1,57 @@
 import Link from 'next/link';
 import type { GameEntry } from '@/lib/games/registry';
-import { points } from '@/lib/format/money';
 import type { Lang } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { GameArt } from '@/components/games/Art';
 
 /**
  * The casino floor.
  *
- * Dense, dark and lit from above: large tiles with their own art, gold rims and
- * a category rail per row. Nothing here invents numbers: the RTP badge is the
- * game's published return and the "new" ribbon is the set of games added in the
- * arcade wave.
+ * Full-bleed art per game, the published return on the tile, and a real count
+ * of players from the last hour. Nothing on this screen is invented: the counts
+ * come from settled rounds and the winners strip is a list of actual payouts.
  */
 
 const NEW_SLUGS = new Set(['coin-flip', 'andar-bahar', 'teen-patti', 'scratch-cards', 'color-prediction', 'aviator', 'dice']);
 
-function hash(slug: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < slug.length; i++) {
-    h ^= slug.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return Math.abs(h);
-}
-
-/** Deterministic sparkle layout, so a game's art is the same on every render. */
-function sparks(slug: string): { x: number; y: number; s: number; o: number }[] {
-  const h = hash(slug);
-  return Array.from({ length: 7 }, (_, i) => {
-    const n = (h >>> (i * 3)) % 1000;
-    return { x: 8 + ((n * 37) % 84), y: 6 + ((n * 61) % 70), s: 1 + ((n >> 2) % 3), o: 0.18 + ((n >> 4) % 5) / 12 };
-  });
-}
-
-export function TileArt({ game, big = false }: { game: GameEntry; big?: boolean }) {
-  const dots = sparks(game.slug);
-  return (
-    <div className="absolute inset-0 overflow-hidden">
-      <div className={cn('absolute inset-0 bg-gradient-to-br', game.accent)} />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-10%,rgba(255,255,255,.16),transparent_55%)]" />
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_35%,rgba(5,6,10,.55)_75%,rgba(5,6,10,.92))]" />
-      <div
-        className={cn(
-          'absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-gold-300/25',
-          big ? 'h-28 w-28' : 'h-20 w-20'
-        )}
-      />
-      <div
-        className={cn(
-          'absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/10',
-          big ? 'h-40 w-40' : 'h-28 w-28'
-        )}
-      />
-      {dots.map((d, i) => (
-        <span
-          key={i}
-          className="absolute rounded-full bg-gold-200"
-          style={{ left: `${d.x}%`, top: `${d.y}%`, width: d.s, height: d.s, opacity: d.o }}
-        />
-      ))}
-      <span
-        className={cn(
-          'absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_6px_18px_rgba(0,0,0,.6)]',
-          big ? 'text-6xl' : 'text-4xl'
-        )}
-      >
-        {game.icon}
-      </span>
-    </div>
-  );
-}
-
-export function GameTile({ game, lang, wide = false }: { game: GameEntry; lang: Lang; wide?: boolean }) {
+export function GameTile({
+  game,
+  lang,
+  wide = false,
+  live
+}: {
+  game: GameEntry;
+  lang: Lang;
+  wide?: boolean;
+  live?: number;
+}) {
   const ar = lang === 'ar';
   return (
     <Link
       href={`/v5/casino/${game.slug}`}
       className={cn(
-        'group relative block shrink-0 overflow-hidden rounded-2xl border border-gold-500/20 shadow-[0_18px_40px_-18px_rgba(0,0,0,.9)] transition duration-300 hover:-translate-y-0.5 hover:border-gold-400/50 hover:shadow-[0_22px_50px_-16px_rgba(212,175,55,.35)]',
-        wide ? 'aspect-[16/10] w-full' : 'aspect-[3/4] w-[132px]'
+        'group relative block shrink-0 overflow-hidden rounded-2xl border border-gold-500/25 shadow-[0_18px_40px_-18px_rgba(0,0,0,.95)] transition duration-300 hover:-translate-y-0.5 hover:border-gold-300/60 hover:shadow-[0_24px_55px_-16px_rgba(212,175,55,.45)]',
+        wide ? 'aspect-[16/10] w-full' : 'aspect-[3/4] w-[136px]'
       )}
     >
-      <TileArt game={game} big={wide} />
-      <span className="absolute end-2 top-2 rounded-full border border-gold-300/30 bg-black/45 px-1.5 py-0.5 text-[9px] font-bold text-gold-200 backdrop-blur">
+      <GameArt slug={game.slug} className="absolute inset-0 h-full w-full object-cover" />
+      <span className="absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-black/55 to-transparent" />
+      <span className="absolute end-1.5 top-1.5 rounded-md border border-gold-300/40 bg-black/55 px-1.5 py-0.5 text-[9px] font-bold text-gold-200 backdrop-blur">
         {game.rtp}
       </span>
       {NEW_SLUGS.has(game.slug) ? (
-        <span className="absolute start-2 top-2 rounded-full bg-gradient-to-r from-amber-300 to-yellow-500 px-1.5 py-0.5 text-[9px] font-black text-black">
+        <span className="absolute start-1.5 top-1.5 rounded-md bg-gradient-to-r from-amber-300 to-yellow-500 px-1.5 py-0.5 text-[9px] font-black text-black">
           {ar ? 'جديد' : 'NEW'}
         </span>
       ) : null}
-      <span className="absolute inset-x-0 bottom-0 p-2">
-        <span className="block truncate text-[12px] font-black leading-tight text-white">{ar ? game.titleAr : game.titleEn}</span>
-        <span className="mt-0.5 block truncate text-[9px] text-white/45">{ar ? game.taglineAr : game.taglineEn}</span>
+      <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent p-2 pt-6">
+        <span className="block text-[12.5px] font-black leading-tight text-white">{ar ? game.titleAr : game.titleEn}</span>
+        <span className="mt-1 flex items-center gap-1 text-[9px] font-bold text-emerald-300/90">
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,.9)]" />
+          {live && live > 0 ? `${live} ${ar ? 'لاعب' : 'playing'}` : ar ? 'متاح' : 'open'}
+        </span>
       </span>
-      <span className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100 bg-[linear-gradient(115deg,transparent_35%,rgba(255,255,255,.14)_48%,transparent_60%)]" />
+      <span className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100 bg-[linear-gradient(115deg,transparent_35%,rgba(255,255,255,.16)_48%,transparent_60%)]" />
     </Link>
   );
 }
@@ -103,19 +60,21 @@ export function Rail({
   title,
   games,
   lang,
-  href
+  href,
+  live
 }: {
   title: string;
   games: GameEntry[];
   lang: Lang;
   href?: string;
+  live?: Record<string, number>;
 }) {
   if (!games.length) return null;
   return (
     <section>
       <div className="mb-2 flex items-baseline justify-between px-0.5">
         <h2 className="flex items-center gap-2 text-[13px] font-black text-white">
-          <span className="inline-block h-3 w-1 rounded-full bg-gradient-to-b from-amber-300 to-yellow-600" />
+          <span className="inline-block h-3.5 w-1 rounded-full bg-gradient-to-b from-amber-200 to-yellow-600 shadow-[0_0_10px_rgba(212,175,55,.7)]" />
           {title}
         </h2>
         {href ? (
@@ -126,7 +85,7 @@ export function Rail({
       </div>
       <div className="-mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {games.map((g) => (
-          <GameTile key={g.slug} game={g} lang={lang} />
+          <GameTile key={g.slug} game={g} lang={lang} live={live?.[g.slug]} />
         ))}
       </div>
     </section>
@@ -143,7 +102,7 @@ export function CategoryChips({ lang, groups }: { lang: Lang; groups: { key: str
           className={cn(
             'shrink-0 rounded-full border px-3.5 py-1.5 text-[11px] font-bold transition',
             i === 0
-              ? 'border-gold-400/60 bg-gradient-to-r from-amber-300/20 to-yellow-500/10 text-gold-200'
+              ? 'border-gold-400/70 bg-gradient-to-r from-amber-300/25 to-yellow-500/10 text-gold-100 shadow-[0_0_18px_rgba(212,175,55,.25)]'
               : 'border-white/10 bg-white/[0.03] text-white/55'
           )}
         >
@@ -154,39 +113,44 @@ export function CategoryChips({ lang, groups }: { lang: Lang; groups: { key: str
   );
 }
 
+/** The flagship: the game's own art across the whole panel, with its name on it. */
 export function FloorHero({
-  balanceLabel,
-  playHref,
   lang,
-  featured
+  playHref,
+  featured,
+  badge
 }: {
-  balanceLabel?: string;
-  playHref: string;
   lang: Lang;
+  playHref: string;
   featured: GameEntry;
+  badge?: string;
 }) {
   const ar = lang === 'ar';
   return (
-    <section className="relative overflow-hidden rounded-3xl border border-gold-500/25 bg-[radial-gradient(ellipse_at_50%_-20%,rgba(212,175,55,.22),transparent_60%),linear-gradient(180deg,#0c0c11,#05060a)] p-4">
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold-300/60 to-transparent" />
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-gold-300/70">FORTRESS CASINO</p>
-          <p className="mt-1 font-display text-lg font-black leading-tight text-white">
-            {ar ? 'كازينو فورتريس' : 'The Fortress floor'}
-          </p>
+    <section className="relative overflow-hidden rounded-3xl border border-gold-500/30 shadow-[0_26px_60px_-24px_rgba(212,175,55,.35)]">
+      <div className="relative aspect-[16/11] w-full">
+        <GameArt slug={featured.slug} className="absolute inset-0 h-full w-full" />
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(5,6,10,.15)_0%,rgba(5,6,10,.35)_45%,rgba(5,6,10,.94)_100%)]" />
+        <div className="absolute inset-x-0 top-0 flex items-start justify-between p-3">
+          <span className="rounded-full border border-gold-300/40 bg-black/45 px-2 py-0.5 text-[9px] font-black uppercase tracking-[0.18em] text-gold-200 backdrop-blur">
+            {ar ? 'الأكثر لعبًا' : 'Top pick'}
+          </span>
+          {badge ? (
+            <span className="rounded-full border border-white/15 bg-black/45 px-2 py-0.5 text-[9px] font-bold text-white/70 backdrop-blur">
+              {badge}
+            </span>
+          ) : null}
         </div>
-        {balanceLabel ? <span className="rounded-full border border-gold-400/30 bg-black/40 px-2 py-1 text-[10px] font-bold text-gold-200">{balanceLabel}</span> : null}
-      </div>
-      <div className="mt-3 grid grid-cols-[1.35fr_1fr] gap-2">
-        <GameTile game={featured} lang={lang} wide />
-        <div className="flex flex-col justify-between rounded-2xl border border-white/10 bg-white/[0.03] p-2.5">
-          <p className="text-[10px] leading-relaxed text-white/50">
-            {ar ? 'كل لعبة نتيجتها بتتحسب على الخادم ببذرة معلنة، والنقاط ترفيهية بس.' : 'Every game settles on the server from a published seed. Points are for play only.'}
-          </p>
+        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-3">
+          <div className="min-w-0">
+            <p className="font-display text-xl font-black leading-tight text-white drop-shadow">{ar ? featured.titleAr : featured.titleEn}</p>
+            <p className="mt-0.5 text-[10px] text-gold-200/80">
+              {ar ? `عائد ${featured.rtp}` : `RTP ${featured.rtp}`}
+            </p>
+          </div>
           <Link
             href={playHref}
-            className="mt-2 block rounded-xl bg-gradient-to-r from-amber-300 to-yellow-500 py-2.5 text-center text-[13px] font-black text-black shadow-[0_10px_26px_rgba(212,175,55,.3)]"
+            className="shrink-0 rounded-xl bg-gradient-to-r from-amber-300 to-yellow-500 px-5 py-2.5 text-[13px] font-black text-black shadow-[0_12px_30px_rgba(212,175,55,.45)]"
           >
             {ar ? 'العب' : 'Play'}
           </Link>
@@ -196,7 +160,31 @@ export function FloorHero({
   );
 }
 
-/** Small helper so pages can quote the same figure. */
-export function pointsLabel(n: number, lang: Lang): string {
-  return points(n, lang);
+/** A moving strip of real payouts, newest first. */
+export function WinnersStrip({
+  rows,
+  lang
+}: {
+  rows: { game: string; amount: number; at: string }[];
+  lang: Lang;
+}) {
+  const ar = lang === 'ar';
+  if (!rows.length) return null;
+  const doubled = [...rows, ...rows];
+  return (
+    <div className="relative overflow-hidden rounded-xl border border-gold-500/20 bg-black/40 py-1.5">
+      <div className="pointer-events-none absolute inset-y-0 start-0 z-10 w-8 bg-gradient-to-r from-[#05060a] to-transparent" />
+      <div className="pointer-events-none absolute inset-y-0 end-0 z-10 w-8 bg-gradient-to-l from-[#05060a] to-transparent" />
+      <div className="flex w-max animate-[marquee_38s_linear_infinite] gap-4 whitespace-nowrap px-3 text-[10px]">
+        {doubled.map((r, i) => (
+          <span key={`${r.game}-${i}`} className="flex items-center gap-1.5 text-white/55">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400/90" />
+            <span className="font-bold text-white/75">{r.game}</span>
+            <span className="font-mono text-emerald-300">+{r.amount}</span>
+            <span className="text-white/25">{ar ? 'نقطة' : 'pts'}</span>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
 }

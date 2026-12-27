@@ -1550,3 +1550,8 @@ html { scroll-padding-top: 5rem; }
   padding-block: 0.22em;
   line-height: 1.4;
 }
+
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}

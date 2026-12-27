@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { V5_GAMES, V5_GAME_COUNT } from '@/lib/v5/games';
-import { Rail, CategoryChips, FloorHero } from '@/components/v5/Floor';
+import { Rail, CategoryChips, FloorHero, WinnersStrip } from '@/components/v5/Floor';
+import { floorSignals } from '@/lib/v5/floor-data';
 import type { Lang } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
@@ -18,9 +19,10 @@ const TABLES = new Set([
   'dragon-tiger'
 ]);
 
-export default function V5Play() {
+export default async function V5Play() {
   const lang: Lang = cookies().get('fortress_lang')?.value === 'en' ? 'en' : 'ar';
   const ar = lang === 'ar';
+  const signals = await floorSignals();
 
   const arcade = V5_GAMES.filter((g) => ARCADE.has(g.slug));
   const tables = V5_GAMES.filter((g) => TABLES.has(g.slug));
@@ -34,10 +36,12 @@ export default function V5Play() {
     <div className="space-y-5">
       <FloorHero
         lang={lang}
-        playHref="#floor"
-        featured={arcade[0] ?? V5_GAMES[0]}
-        balanceLabel={ar ? `${V5_GAME_COUNT} لعبة` : `${V5_GAME_COUNT} games`}
+        playHref={`/v5/casino/${(arcade[0] ?? V5_GAMES[0]).slug}`}
+        featured={arcade[5] ?? arcade[0] ?? V5_GAMES[0]}
+        badge={ar ? `${V5_GAME_COUNT} لعبة` : `${V5_GAME_COUNT} games`}
       />
+
+      <WinnersStrip rows={signals.winners} lang={lang} />
 
       <CategoryChips
         lang={lang}
@@ -51,16 +55,16 @@ export default function V5Play() {
       />
 
       <div id="new" />
-      <Rail title={ar ? 'وصل حديثًا' : 'New on the floor'} games={arcade} lang={lang} />
+      <Rail title={ar ? 'وصل حديثًا' : 'New on the floor'} games={arcade} lang={lang} live={signals.live} />
 
       <div id="quick" />
-      <Rail title={ar ? 'ألعاب سريعة' : 'Quick games'} games={quick} lang={lang} />
+      <Rail title={ar ? 'ألعاب سريعة' : 'Quick games'} games={quick} lang={lang} live={signals.live} />
 
       <div id="tables" />
-      <Rail title={ar ? 'طاولات وبكرات' : 'Tables and cards'} games={tables} lang={lang} />
+      <Rail title={ar ? 'طاولات وبكرات' : 'Tables and cards'} games={tables} lang={lang} live={signals.live} />
 
       <div id="reels" />
-      <Rail title={ar ? 'بكرات' : 'Reels'} games={reels} lang={lang} />
+      <Rail title={ar ? 'بكرات' : 'Reels'} games={reels} lang={lang} live={signals.live} />
 
       <div id="floor" />
       <section>

@@ -4,7 +4,8 @@ import { getCurrentUser } from '@/lib/auth';
 import { memberBalances } from '@/lib/v5/balance';
 import { V5_GAMES, V5_GAME_COUNT } from '@/lib/v5/games';
 import { BalancePair } from '@/components/v5/Balances';
-import { FloorHero, Rail, CategoryChips } from '@/components/v5/Floor';
+import { FloorHero, Rail, CategoryChips, WinnersStrip } from '@/components/v5/Floor';
+import { floorSignals } from '@/lib/v5/floor-data';
 import type { Lang } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
@@ -16,6 +17,7 @@ export default async function V5Home() {
   const ar = lang === 'ar';
   const me = await getCurrentUser().catch(() => null);
   const balances = me ? await memberBalances(me.id) : null;
+  const signals = await floorSignals();
 
   const arcade = V5_GAMES.filter((g) => ARCADE.has(g.slug));
   const popular = V5_GAMES.filter((g) => ['crash', 'plinko', 'mines', 'aviator', 'lucky-wheel', 'dragon-tiger'].includes(g.slug));
@@ -39,7 +41,14 @@ export default async function V5Home() {
         </Link>
       </section>
 
-      <FloorHero lang={lang} playHref="/v5/play" featured={arcade[3] ?? V5_GAMES[0]} balanceLabel={ar ? `${V5_GAME_COUNT} لعبة` : `${V5_GAME_COUNT} games`} />
+      <FloorHero
+        lang={lang}
+        playHref={`/v5/casino/${(arcade[5] ?? arcade[0] ?? V5_GAMES[0]).slug}`}
+        featured={arcade[5] ?? arcade[0] ?? V5_GAMES[0]}
+        badge={ar ? `${V5_GAME_COUNT} لعبة` : `${V5_GAME_COUNT} games`}
+      />
+
+      <WinnersStrip rows={signals.winners} lang={lang} />
 
       <CategoryChips
         lang={lang}
@@ -51,9 +60,9 @@ export default async function V5Home() {
         ]}
       />
 
-      <Rail title={ar ? 'وصل حديثًا' : 'New on the floor'} games={arcade} lang={lang} href="/v5/play#new" />
-      <Rail title={ar ? 'الأكثر لعبًا' : 'Most played'} games={popular} lang={lang} href="/v5/play" />
-      <Rail title={ar ? 'طاولات' : 'Tables'} games={tables} lang={lang} href="/v5/play#tables" />
+      <Rail title={ar ? 'وصل حديثًا' : 'New on the floor'} games={arcade} lang={lang} href="/v5/play#new" live={signals.live} />
+      <Rail title={ar ? 'الأكثر لعبًا' : 'Most played'} games={popular} lang={lang} href="/v5/play" live={signals.live} />
+      <Rail title={ar ? 'طاولات' : 'Tables'} games={tables} lang={lang} href="/v5/play#tables" live={signals.live} />
 
       <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
         <h2 className="text-sm font-bold text-white/80">{ar ? 'قبل ما تبدأ' : 'Before you start'}</h2>

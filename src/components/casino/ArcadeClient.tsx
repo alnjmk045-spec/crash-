@@ -5,6 +5,7 @@ import { api, fmt } from '@/lib/client';
 import { cn } from '@/lib/utils';
 import { sfx } from '@/lib/sfx';
 import { markPlayed } from '@/lib/play-signal';
+import { AviatorStage, ScratchStage, ColorStage, CoinStage } from './ArcadeStages';
 import { points } from '@/lib/format/money';
 import type { GameEntry } from '@/lib/games/registry';
 import type { Lang } from '@/lib/i18n';
@@ -75,6 +76,8 @@ export function ArcadeClient({
   const [sound, setSound] = useState(true);
   const [revealing, setRevealing] = useState(false);
   const [revealStep, setRevealStep] = useState(0);
+  const [phase, setPhase] = useState<'idle' | 'flying' | 'won' | 'lost'>('idle');
+  const [flipping, setFlipping] = useState(false);
 
   // per-game choices
   const [side, setSide] = useState<'heads' | 'tails'>('heads');
@@ -111,6 +114,8 @@ export function ArcadeClient({
     setError('');
     setRevealing(true);
     setRevealStep(0);
+    if (kind === 'AVIATOR') setPhase('flying');
+    if (kind === 'COIN_FLIP') setFlipping(true);
     try {
       const r = await api<PlayRes>('/api/casino/bet', {
         method: 'POST',
@@ -120,13 +125,15 @@ export function ArcadeClient({
       markPlayed();
       // The reveal runs before the outcome is printed, so the result is never
       // read off the screen before the animation lands.
-      const steps = kind === 'SCRATCH' ? 9 : kind === 'AVIATOR' ? 8 : 4;
+      const steps = kind === 'SCRATCH' ? 9 : kind === 'AVIATOR' ? 1 : 4;
       for (let i = 1; i <= steps; i++) {
         // eslint-disable-next-line no-await-in-loop
-        await new Promise((res) => setTimeout(res, kind === 'AVIATOR' ? 110 : 90));
+        await new Promise((res) => setTimeout(res, kind === 'AVIATOR' ? 0 : 90));
         setRevealStep(i);
       }
       setLast(r);
+      if (kind === 'AVIATOR') setPhase(r.payout > r.bet ? 'won' : 'lost');
+      if (kind === 'COIN_FLIP') setFlipping(false);
       sfx.chip();
       setHistory((h) =>
         [
@@ -138,6 +145,7 @@ export function ArcadeClient({
       setError(e instanceof Error ? e.message : ar ? 'حصل خطأ' : 'Something went wrong');
     } finally {
       setRevealing(false);
+      setFlipping(false);
       setBusy(false);
     }
   }, [ar, bet, kind, params]);
@@ -148,49 +156,34 @@ export function ArcadeClient({
   /* ── boards ─────────────────────────────────────────────────────── */
 
   const coinBoard = (
-    <div className="relative grid place-items-center gap-4 py-6">
-      <div className="relative h-32 w-32 [perspective:800px]">
-        <div
-          className={cn(
-            'absolute inset-0 grid place-items-center rounded-full border-4 border-gold-400/60 bg-[radial-gradient(circle_at_32%_28%,#f6e6a8,#c9a227_55%,#7a5f10)] text-2xl font-black text-black shadow-[0_0_45px_rgba(212,175,55,.45)] transition-transform duration-700',
-            revealing && 'animate-[spin_0.7s_linear_infinite]'
-          )}
-          style={{ transformStyle: 'preserve-3d' }}
-        >
-          {last && !revealing ? ((outcome.results as string[])?.[0] === 'heads' ? 'صورة' : 'كتابة') : '؟'}
-        </div>
-      </div>
-      {last && !revealing ? (
-        <p className="text-xs text-white/60">
-          {(outcome.results as string[])?.map((r) => (r === 'heads' ? 'صورة' : 'كتابة')).join(' · ')}
-        </p>
-      ) : null}
-      <div className="flex gap-2">
-        {(['heads', 'tails'] as const).map((s) => (
+    <div className="py-2">
+      <CoinStage
+        flipping={flipping}
+        face={last && !revealing ? (((outcome.results as string[])?.[0] ?? 'heads') as 'heads' | 'tails') : null}
+      />
+      <div className="mt-3 flex justify-center gap-2">
+        {(['heads', 'tails'] as const).map((sd) => (
           <button
-            key={s}
+            key={sd}
             type="button"
-            onClick={() => setSide(s)}
+            onClick={() => setSide(sd)}
             className={cn(
               'rounded-xl border px-5 py-2 text-sm font-bold transition',
-              side === s ? 'border-gold-400 bg-gold-500/20 text-gold-200' : 'border-white/10 bg-white/[0.04] text-white/60'
+              side === sd ? 'border-gold-400 bg-gold-500/20 text-gold-200' : 'border-white/10 bg-white/[0.04] text-white/60'
             )}
           >
-            {s === 'heads' ? 'صورة' : 'كتابة'}
+            {sd === 'heads' ? 'صورة' : 'كتابة'}
           </button>
         ))}
       </div>
-      <div className="flex items-center gap-2 text-[11px] text-white/50">
+      <div className="mt-3 flex items-center justify-center gap-2 text-[11px] text-white/50">
         <span>{ar ? 'عدد الجولات' : 'Flips'}</span>
         {[1, 2, 3, 4, 5].map((n) => (
           <button
             key={n}
             type="button"
             onClick={() => setFlips(n)}
-            className={cn(
-              'h-8 w-8 rounded-lg border text-xs font-bold',
-              flips === n ? 'border-gold-400 bg-gold-500/20 text-gold-200' : 'border-white/10 text-white/50'
-            )}
+            className={cn('h-8 w-8 rounded-lg border text-xs font-bold', flips === n ? 'border-gold-400 bg-gold-500/20 text-gold-200' : 'border-white/10 text-white/50')}
           >
             {n}
           </button>
@@ -276,60 +269,27 @@ export function ArcadeClient({
   );
 
   const scratchBoard = (
-    <div className="py-4">
-      <div className="mx-auto grid w-full max-w-[280px] grid-cols-3 gap-2">
-        {Array.from({ length: 9 }).map((_, i) => {
-          const grid = (outcome.grid as string[]) ?? [];
-          const symbol = grid[i];
-          const isLine = i === 3 || i === 4 || i === 5;
-          const shown = Boolean(symbol) && revealStep > i;
-          const emoji: Record<string, string> = { cherry: '🍒', lemon: '🍋', bell: '🔔', diamond: '💎', seven: '7️⃣' };
-          return (
-            <div
-              key={i}
-              className={cn(
-                'relative grid aspect-square place-items-center rounded-xl border text-3xl transition-all duration-300',
-                isLine ? 'border-gold-400/40' : 'border-white/10',
-                shown ? 'bg-white/[0.06]' : 'bg-[linear-gradient(135deg,#3a2f12,#191308)]'
-              )}
-            >
-              {shown ? (
-                <span className="drop-shadow">{emoji[symbol] ?? '🍒'}</span>
-              ) : (
-                <span className="text-[10px] font-bold uppercase tracking-widest text-gold-300/50">
-                  {ar ? 'اخدش' : 'scratch'}
-                </span>
-              )}
-            </div>
-          );
-        })}
-      </div>
-      <p className="mt-3 text-center text-[10px] text-white/40">
-        {ar ? 'خط الفوز هو الصف اللي في النص' : 'The middle row is the win line'}
-      </p>
-    </div>
+    <ScratchStage
+      grid={(outcome.grid as string[]) ?? []}
+      revealed={Boolean(last) && !revealing}
+      prize={last?.payout ?? 0}
+      multiplier={last?.multiplier ?? 0}
+    />
   );
 
   const colourBoard = (
-    <div className="grid gap-4 py-4">
-      <div className="grid place-items-center">
-        <div
-          className={cn(
-            'grid h-24 w-24 place-items-center rounded-full text-4xl font-black shadow-[0_0_60px_rgba(212,175,55,.35)] transition-all duration-500',
-            outcome.colour === 'red' && 'bg-[radial-gradient(circle,#ff5d5d,#7d1010)]',
-            outcome.colour === 'green' && 'bg-[radial-gradient(circle,#54e08a,#0d5c2c)]',
-            outcome.colour === 'violet' && 'bg-[radial-gradient(circle,#c084fc,#4c1d95)]',
-            !outcome.colour && 'bg-[radial-gradient(circle,#2a2a33,#0b0b10)] text-white/30'
-          )}
-        >
-          {typeof outcome.number === 'number' ? outcome.number : '?'}
-        </div>
-      </div>
+    <div className="grid gap-3 py-1">
+      <ColorStage
+        number={last && !revealing ? Number(outcome.number ?? null) : null}
+        colour={last && !revealing ? String(outcome.colour ?? '') : null}
+        spinning={revealing}
+        bet={colourBet}
+      />
       <div className="flex justify-center gap-2">
         {([
-          ['red', ar ? 'أحمر' : 'Red', '2.4×'],
-          ['green', ar ? 'أخضر' : 'Green', '2.4×'],
-          ['violet', ar ? 'بنفسجي' : 'Violet', '4.7×']
+          ['red', 'أحمر', '2.4×'],
+          ['green', 'أخضر', '2.4×'],
+          ['violet', 'بنفسجي', '4.7×']
         ] as const).map(([key, label, mult]) => (
           <button
             key={key}
@@ -349,15 +309,10 @@ export function ArcadeClient({
           <button
             key={n}
             type="button"
-            onClick={() => {
-              setColourBet('number');
-              setColourPick(n);
-            }}
+            onClick={() => { setColourBet('number'); setColourPick(n); }}
             className={cn(
               'h-9 w-9 rounded-lg border text-xs font-bold',
-              colourBet === 'number' && colourPick === n
-                ? 'border-gold-400 bg-gold-500/20 text-gold-200'
-                : 'border-white/10 bg-white/[0.03] text-white/60'
+              colourBet === 'number' && colourPick === n ? 'border-gold-400 bg-gold-500/20 text-gold-200' : 'border-white/10 bg-white/[0.03] text-white/60'
             )}
           >
             {n}
@@ -368,34 +323,21 @@ export function ArcadeClient({
   );
 
   const aviatorBoard = (
-    <div className="relative h-56 overflow-hidden rounded-2xl border border-white/10 bg-[radial-gradient(ellipse_at_50%_120%,rgba(212,175,55,.18),transparent_60%)]">
-      <div className="absolute inset-x-0 bottom-0 h-px bg-white/10" />
-      <div
-        className="absolute text-4xl transition-all duration-700 ease-out"
-        style={{
-          left: `${Math.min(78, 8 + revealStep * 9)}%`,
-          bottom: `${Math.min(70, revealStep * 8)}%`,
-          transform: 'rotate(-18deg)'
-        }}
-      >
-        ✈️
-      </div>
-      <div className="absolute inset-x-0 top-4 text-center">
-        <p className="font-display text-3xl font-black text-gold-300">
-          {last && !revealing ? `${Number(outcome.crashPoint ?? 1).toFixed(2)}×` : revealing ? `${(1 + revealStep * 0.4).toFixed(2)}×` : `${target.toFixed(2)}×`}
-        </p>
-        <p className="text-[10px] uppercase tracking-widest text-white/40">
-          {last && !revealing ? (outcome.jumped ? (ar ? 'قفزت في الوقت' : 'Jumped in time') : ar ? 'الطيارة طارت' : 'Flew away') : ar ? 'استهدف الارتفاع' : 'Target height'}
-        </p>
-      </div>
-      <div className="absolute inset-x-0 bottom-3 flex flex-wrap justify-center gap-1.5 px-3">
+    <div className="grid gap-3">
+      <AviatorStage
+        phase={phase}
+        crashPoint={Number(outcome.crashPoint ?? target)}
+        target={target}
+        payout={last?.payout ?? 0}
+      />
+      <div className="flex flex-wrap justify-center gap-1.5">
         {[1.5, 2, 3, 5, 10].map((t) => (
           <button
             key={t}
             type="button"
             onClick={() => setTarget(t)}
             className={cn(
-              'rounded-lg border px-2.5 py-1 text-[11px] font-bold',
+              'rounded-lg border px-3 py-1.5 text-[11px] font-bold',
               target === t ? 'border-gold-400 bg-gold-500/20 text-gold-200' : 'border-white/10 bg-black/30 text-white/55'
             )}
           >
