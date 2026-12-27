@@ -31,11 +31,26 @@ export const ADMOB_REWARDED_UNIT = (
   process.env.NEXT_PUBLIC_ADMOB_REWARDED_UNIT || FALLBACK_REWARDED_UNIT
 ).trim();
 
-/** Points credited for one fully-watched rewarded ad. */
-export const REWARDED_POINTS = 60;
+/**
+ * Points credited for one fully-watched rewarded ad.
+ *
+ * Economics (Kareem's decision, 2026-12-27). Points convert to money here
+ * (100 points = 1 EGP), so the reward has to sit below what the ad itself
+ * earns, with margin: a reward above the eCPM is a loss on every view, and the
+ * daily cap only limits how fast it drains. It was 60 points (0.6 EGP) a view
+ * with a 600-point day, which no Egyptian rewarded-video eCPM covers.
+ *
+ * 10 points (0.10 EGP) a view and 100 points (1 EGP) a day is a conservative
+ * PLACEHOLDER, not a measured figure: this build has no access to AdMob or
+ * Adsterra reporting (Adsterra is behind its kill switch and AdMob reporting
+ * needs a Google API connection that is not wired up), so nothing here was read
+ * off a dashboard. Replace it with the measured figure once reporting is
+ * reachable, and keep it under the eCPM rather than at it.
+ */
+export const REWARDED_POINTS = 10;
 
-/** Hard daily ceiling for rewarded ads (10 ads/day by default). */
-export const REWARDED_DAILY_CAP = 600;
+/** Hard daily ceiling for rewarded ads (10 ads/day, 1 EGP). */
+export const REWARDED_DAILY_CAP = 100;
 
 /** Minimum seconds between two rewarded ads for the same account. */
 export const REWARDED_MIN_INTERVAL_SEC = 45;

@@ -137,9 +137,9 @@ export function RewardedAdCard({ onCredited }: { onCredited?: () => void }) {
         <div>
           <h2 className="font-display text-lg font-bold text-white">شاهد إعلانًا واكسب نقاطًا</h2>
           <p className="mt-1 text-xs leading-relaxed text-white/50">
-            إعلان مكافأة واحد = <span className="font-bold text-gold-300">{status?.pointsPerAd ?? 60} نقطة</span>
+            إعلان مكافأة واحد = <span className="font-bold text-gold-300">{status?.pointsPerAd ?? 10} نقطة</span>
             {' · '}
-            الحد اليومي {status?.dailyCap ?? 600} نقطة
+            الحد اليومي {status?.dailyCap ?? 100} نقطة
           </p>
         </div>
         <span className="rounded-full border border-gold-500/30 bg-gold-500/10 px-3 py-1 text-[11px] font-bold text-gold-300">

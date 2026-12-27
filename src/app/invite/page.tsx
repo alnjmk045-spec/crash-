@@ -24,6 +24,7 @@ type Payload = {
   pendingActive: number;
   pointsEarned: number;
   rewards: { signup: number; verified: number; active: number; joinBonus: number; monthlyCap: number };
+  verificationAvailable: boolean;
   recent: Recent[];
 };
 
@@ -49,7 +50,15 @@ export default function InvitePage() {
     }
   }
 
-  const shareText = data ? encodeURIComponent(`انضم إليّ على FORTRESS واحصل على ${data.rewards.joinBonus} نقطة هدية 🎁`) : '';
+  // The gift lands on email verification, so the share text only names an
+  // amount when this deployment can actually pay it.
+  const shareText = data
+    ? encodeURIComponent(
+        data.verificationAvailable
+          ? `انضم إليّ على FORTRESS واحصل على ${data.rewards.joinBonus} نقطة هدية 🎁`
+          : 'انضم إليّ على FORTRESS 🎁'
+      )
+    : '';
   const shareUrl = data ? encodeURIComponent(data.link) : '';
 
   return (
@@ -124,17 +133,28 @@ export default function InvitePage() {
             <ul className="mt-3 space-y-2 text-xs text-white/60">
               <li className="flex justify-between border-b border-white/5 pb-2">
                 <span>لصديقك بعد ما يأكّد بريده</span>
-                <span className="font-bold text-gold-300">+{data.rewards.joinBonus}</span>
+                <span className="font-bold text-gold-300">
+                  {data.verificationAvailable ? `+${data.rewards.joinBonus}` : 'بعد تأكيد البريد'}
+                </span>
               </li>
               <li className="flex justify-between border-b border-white/5 pb-2">
                 <span>لك بعد ما صديقك يأكّد بريده</span>
-                <span className="font-bold text-gold-300">+{data.rewards.verified}</span>
+                <span className="font-bold text-gold-300">
+                  {data.verificationAvailable ? `+${data.rewards.verified}` : 'بعد تأكيد البريد'}
+                </span>
               </li>
               <li className="flex justify-between">
                 <span>ولك تاني لما يبقى نشط (يتفرّج / يلعب / ينشر)</span>
-                <span className="font-bold text-gold-300">+{data.rewards.active}</span>
+                <span className="font-bold text-gold-300">
+                  {data.verificationAvailable ? `+${data.rewards.active}` : 'بعد تأكيد البريد'}
+                </span>
               </li>
             </ul>
+            {!data.verificationAvailable && (
+              <p className="mt-2 text-[11px] text-gold-300/70">
+                تأكيد البريد مش متفعّل على النسخة دي، فلحد ما يتفعّل مفيش نقاط دعوات بتتصرف.
+              </p>
+            )}
             <p className="mt-3 text-[11px] text-white/30">
               النقاط مكافآت داخلية تُستخدم في الألعاب والمكافآت. {POINTS_VALUE_AR} الحد الأقصى من الدعوات {data.rewards.monthlyCap} نقطة في الشهر.
             </p>

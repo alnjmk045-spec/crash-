@@ -87,7 +87,7 @@ export default function WatchAdsPage() {
             </div>
             <div>
               <p className="muted text-[11px]">الحد اليومي</p>
-              <p className="font-black text-white">{pts(status.dailyCap ?? 600)} نقطة</p>
+              <p className="font-black text-white">{pts(status.dailyCap ?? 100)} نقطة</p>
             </div>
           </div>
           <p className="muted text-[11px]">

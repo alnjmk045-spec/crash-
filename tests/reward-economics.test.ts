@@ -47,3 +47,36 @@ describe('no per-action reward is worth farming', () => {
     expect(POINTS_RULES.GAME_COMPLETED).toBeLessThanOrEqual(10);
   });
 });
+
+describe('the ad reward sits under what the ad earns', () => {
+  it('pays a placeholder below any plausible eCPM, not the old 0.6 EGP a view', () => {
+    const admob = read('src/lib/admob.ts');
+    const points = Number(admob.match(/export const REWARDED_POINTS = (\d+);/)![1]);
+    const cap = Number(admob.match(/export const REWARDED_DAILY_CAP = (\d+);/)![1]);
+    // 100 points = 1 EGP. 10 points a view is 0.10 EGP; 100 a day is 1 EGP.
+    expect(points).toBeLessThanOrEqual(10);
+    expect(cap).toBeLessThanOrEqual(100);
+    expect(points * 10).toBe(cap);
+  });
+
+  it('says in the code that the number is a placeholder, not a measurement', () => {
+    const admob = read('src/lib/admob.ts');
+    expect(admob).toContain('PLACEHOLDER');
+    expect(admob).toContain('no access to AdMob or');
+  });
+});
+
+describe('an invite surface never prints a number it cannot pay', () => {
+  it('the invite dashboard knows whether verification is possible', () => {
+    expect(read('src/app/api/referral/route.ts')).toContain('verificationAvailable: emailConfigured()');
+    const page = read('src/app/invite/page.tsx');
+    expect(page).toContain('data.verificationAvailable ?');
+    expect(page).toContain('مفيش نقاط دعوات بتتصرف');
+  });
+
+  it('the join landing page drops the amount when mail is not configured', () => {
+    const page = read('src/app/join/[code]/page.tsx');
+    expect(page).toContain('emailConfigured()');
+    expect(page).toContain('بتتصرف بعد ما تأكّد بريدك الإلكتروني');
+  });
+});
