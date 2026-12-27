@@ -2,9 +2,13 @@ import { CASINO_LIMITS } from '@/lib/casino';
 import { CasinoClient } from '@/components/casino/CasinoClient';
 import ThemedSlotClient from '@/components/casino/ThemedSlotClient';
 import { OriginalsClient } from '@/components/casino/OriginalsClient';
+import { ArcadeClient } from '@/components/casino/ArcadeClient';
 import LiveCrashClient from '@/components/casino/LiveCrashClient';
 import type { GameEntry } from '@/lib/games/registry';
 import type { Lang } from '@/lib/i18n';
+
+/** The arcade games, each with its own board in ArcadeClient. */
+export const ARCADE_BOARDS = new Set(['COIN_FLIP', 'ANDAR_BAHAR', 'TEEN_PATTI', 'SCRATCH', 'COLOR_PREDICTION', 'AVIATOR']);
 
 /** Games that already have a bespoke board inside CasinoClient. */
 export const CLASSIC_BOARDS = new Set(['slots', 'european-roulette', 'blackjack', 'crash', 'plinko', 'dice']);
@@ -26,6 +30,18 @@ type Props = {
 export function GameBoard({ game, lang, chips, seedHash, clientSeed }: Props) {
   if (game.slug === 'crash') {
     return <LiveCrashClient initialBalance={chips} minBet={CASINO_LIMITS.minBet} maxBet={CASINO_LIMITS.maxBet} lang={lang} />;
+  }
+  if (game.casinoKind && ARCADE_BOARDS.has(game.casinoKind)) {
+    return (
+      <ArcadeClient
+        game={game}
+        initialBalance={chips}
+        limits={CASINO_LIMITS}
+        seedHash={seedHash}
+        clientSeed={clientSeed}
+        lang={lang}
+      />
+    );
   }
   if (game.casinoKind === 'OLYMPUS' || game.casinoKind === 'CRYSTAL') {
     return (

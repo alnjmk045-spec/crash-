@@ -22,6 +22,17 @@ import {
   type PokerBet,
   type DragonTigerBet
 } from './casino/originals';
+import {
+  playCoinFlip,
+  playAndarBahar,
+  playTeenPatti,
+  playScratch,
+  playColorPrediction,
+  playAviator,
+  type CoinSide,
+  type AndarBaharSide,
+  type ColorBet
+} from './casino/arcade';
 
 /**
  * FORTRESS CASINO — points-only skill/luck games.
@@ -53,7 +64,13 @@ export type CasinoGameKind =
   | 'DICE_ARENA'
   | 'TEXAS_HOLDEM'
   | 'OLYMPUS'
-  | 'CRYSTAL';
+  | 'CRYSTAL'
+  | 'COIN_FLIP'
+  | 'ANDAR_BAHAR'
+  | 'TEEN_PATTI'
+  | 'SCRATCH'
+  | 'COLOR_PREDICTION'
+  | 'AVIATOR';
 
 export const CASINO_LIMITS = {
   minBet: 10,
@@ -739,6 +756,24 @@ export async function playInstant(input: PlayInput): Promise<PlayOutput> {
       round = playLimbo(f, Number(params.target ?? 2));
       break;
     }
+    case 'COIN_FLIP':
+      round = playCoinFlip(f, String(params.side || 'heads') as CoinSide, Number(params.flips ?? 1));
+      break;
+    case 'ANDAR_BAHAR':
+      round = playAndarBahar(f, String(params.side || 'andar') as AndarBaharSide);
+      break;
+    case 'TEEN_PATTI':
+      round = playTeenPatti(f);
+      break;
+    case 'SCRATCH':
+      round = playScratch(f);
+      break;
+    case 'COLOR_PREDICTION':
+      round = playColorPrediction(f, String(params.bet || 'red') as ColorBet, params.pick as number | undefined);
+      break;
+    case 'AVIATOR':
+      round = playAviator(f, Number(params.target ?? 2));
+      break;
     default:
       throw new ApiError(422, 'هذه اللعبة لا تُلعب فورًا', 'NOT_INSTANT');
   }

@@ -27,7 +27,13 @@ const schema = z.object({
     'OLYMPUS',
     'CRYSTAL',
     'DRAGON_TIGER',
-    'LIMBO'
+    'LIMBO',
+    'COIN_FLIP',
+    'ANDAR_BAHAR',
+    'TEEN_PATTI',
+    'SCRATCH',
+    'COLOR_PREDICTION',
+    'AVIATOR'
   ]),
   bet: z.number().int(),
   params: z.record(z.unknown()).optional(),

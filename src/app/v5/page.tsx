@@ -4,20 +4,26 @@ import { getCurrentUser } from '@/lib/auth';
 import { memberBalances } from '@/lib/v5/balance';
 import { V5_GAMES, V5_GAME_COUNT } from '@/lib/v5/games';
 import { BalancePair } from '@/components/v5/Balances';
+import { FloorHero, Rail, CategoryChips } from '@/components/v5/Floor';
 import type { Lang } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
+
+const ARCADE = new Set(['coin-flip', 'andar-bahar', 'teen-patti', 'scratch-cards', 'color-prediction', 'aviator', 'dice']);
 
 export default async function V5Home() {
   const lang: Lang = cookies().get('fortress_lang')?.value === 'en' ? 'en' : 'ar';
   const ar = lang === 'ar';
   const me = await getCurrentUser().catch(() => null);
   const balances = me ? await memberBalances(me.id) : null;
-  const featured = V5_GAMES.slice(0, 6);
+
+  const arcade = V5_GAMES.filter((g) => ARCADE.has(g.slug));
+  const popular = V5_GAMES.filter((g) => ['crash', 'plinko', 'mines', 'aviator', 'lucky-wheel', 'dragon-tiger'].includes(g.slug));
+  const tables = V5_GAMES.filter((g) => ['blackjack', 'european-roulette', 'baccarat', 'teen-patti', 'sic-bo', 'andar-bahar'].includes(g.slug));
 
   return (
     <div className="space-y-5">
-      <section className="rounded-3xl border border-gold-500/25 bg-gradient-to-b from-gold-500/10 to-transparent p-4">
+      <section className="rounded-3xl border border-gold-500/25 bg-[radial-gradient(ellipse_at_50%_-20%,rgba(212,175,55,.18),transparent_60%),linear-gradient(180deg,#0c0c11,#05060a)] p-4">
         {balances ? (
           <BalancePair balances={balances} lang={lang} />
         ) : (
@@ -27,31 +33,27 @@ export default async function V5Home() {
         )}
         <Link
           href="/v5/play"
-          className="mt-4 block rounded-xl bg-gradient-to-r from-amber-300 to-yellow-500 py-3 text-center text-sm font-black text-black"
+          className="mt-4 block rounded-xl bg-gradient-to-r from-amber-300 to-yellow-500 py-3 text-center text-sm font-black text-black shadow-[0_12px_30px_rgba(212,175,55,.32)]"
         >
           {ar ? 'العب' : 'Play'}
         </Link>
       </section>
 
-      <section>
-        <div className="mb-2 flex items-baseline justify-between">
-          <h2 className="text-sm font-bold text-white/80">{ar ? 'ألعاب' : 'Games'}</h2>
-          <Link href="/v5/play" className="text-[11px] text-gold-300">
-            {ar ? `كل الـ${V5_GAME_COUNT} لعبة` : `All ${V5_GAME_COUNT}`}
-          </Link>
-        </div>
-        <ul className="grid grid-cols-2 gap-3">
-          {featured.map((g) => (
-            <li key={g.slug}>
-              <Link href={`/v5/casino/${g.slug}`} className="block rounded-2xl border border-white/10 bg-white/[0.03] p-3">
-                <span className="text-2xl">{g.icon}</span>
-                <p className="mt-2 text-sm font-bold">{ar ? g.titleAr : g.titleEn}</p>
-                <p className="mt-0.5 text-[10px] text-white/40">{ar ? g.taglineAr : g.taglineEn}</p>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <FloorHero lang={lang} playHref="/v5/play" featured={arcade[3] ?? V5_GAMES[0]} balanceLabel={ar ? `${V5_GAME_COUNT} لعبة` : `${V5_GAME_COUNT} games`} />
+
+      <CategoryChips
+        lang={lang}
+        groups={[
+          { key: 'new', label: ar ? 'جديد' : 'New', href: '/v5/play#new' },
+          { key: 'quick', label: ar ? 'ألعاب سريعة' : 'Quick', href: '/v5/play#quick' },
+          { key: 'tables', label: ar ? 'طاولات' : 'Tables', href: '/v5/play#tables' },
+          { key: 'all', label: ar ? 'كل الألعاب' : 'All games', href: '/v5/play' }
+        ]}
+      />
+
+      <Rail title={ar ? 'وصل حديثًا' : 'New on the floor'} games={arcade} lang={lang} href="/v5/play#new" />
+      <Rail title={ar ? 'الأكثر لعبًا' : 'Most played'} games={popular} lang={lang} href="/v5/play" />
+      <Rail title={ar ? 'طاولات' : 'Tables'} games={tables} lang={lang} href="/v5/play#tables" />
 
       <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
         <h2 className="text-sm font-bold text-white/80">{ar ? 'قبل ما تبدأ' : 'Before you start'}</h2>

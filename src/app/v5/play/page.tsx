@@ -1,51 +1,91 @@
-import Link from 'next/link';
 import { cookies } from 'next/headers';
-import { V5_GAMES, V5_GAME_COUNT, V5_GROUPS, groupOf } from '@/lib/v5/games';
+import { V5_GAMES, V5_GAME_COUNT } from '@/lib/v5/games';
+import { Rail, CategoryChips, FloorHero } from '@/components/v5/Floor';
 import type { Lang } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
+
+const ARCADE = new Set(['coin-flip', 'andar-bahar', 'teen-patti', 'scratch-cards', 'color-prediction', 'aviator', 'dice']);
+const TABLES = new Set([
+  'european-roulette',
+  'american-roulette',
+  'blackjack',
+  'baccarat',
+  'texas-holdem',
+  'sic-bo',
+  'teen-patti',
+  'andar-bahar',
+  'dragon-tiger'
+]);
 
 export default function V5Play() {
   const lang: Lang = cookies().get('fortress_lang')?.value === 'en' ? 'en' : 'ar';
   const ar = lang === 'ar';
 
-  return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-xl font-black">{ar ? 'الألعاب' : 'Games'}</h1>
-        <p className="mt-1 text-[11px] text-white/45">
-          {ar
-            ? `${V5_GAME_COUNT} لعبة، وكل واحدة فيهم بتفتح وبتحسب نتيجتها على السيرفر.`
-            : `${V5_GAME_COUNT} games, each one opens and settles its result on the server.`}
-        </p>
-      </header>
+  const arcade = V5_GAMES.filter((g) => ARCADE.has(g.slug));
+  const tables = V5_GAMES.filter((g) => TABLES.has(g.slug));
+  const quick = V5_GAMES.filter((g) => g.category === 'modern' && !ARCADE.has(g.slug));
+  const reels = V5_GAMES.filter((g) => ['slots', 'olympus', 'crystal'].includes(g.slug));
+  const everything = [...arcade, ...quick, ...tables, ...reels].filter(
+    (g, i, all) => all.findIndex((x) => x.slug === g.slug) === i
+  );
 
-      {V5_GROUPS.map((group) => {
-        const games = V5_GAMES.filter((g) => groupOf(g) === group.key);
-        if (!games.length) return null;
-        return (
-          <section key={group.key}>
-            <h2 className="mb-2 text-sm font-bold text-white/80">{ar ? group.ar : group.en}</h2>
-            <ul className="space-y-2">
-              {games.map((g) => (
-                <li key={g.slug}>
-                  <Link
-                    href={`/v5/casino/${g.slug}`}
-                    className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3"
-                  >
-                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/[0.06] text-2xl">{g.icon}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-bold">{ar ? g.titleAr : g.titleEn}</span>
-                      <span className="block truncate text-[10px] text-white/40">{ar ? g.taglineAr : g.taglineEn}</span>
-                    </span>
-                    <span className="shrink-0 text-[10px] text-gold-300/80">{ar ? 'عائد' : 'RTP'} {g.rtp}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
+  return (
+    <div className="space-y-5">
+      <FloorHero
+        lang={lang}
+        playHref="#floor"
+        featured={arcade[0] ?? V5_GAMES[0]}
+        balanceLabel={ar ? `${V5_GAME_COUNT} لعبة` : `${V5_GAME_COUNT} games`}
+      />
+
+      <CategoryChips
+        lang={lang}
+        groups={[
+          { key: 'all', label: ar ? 'الكل' : 'All', href: '#floor' },
+          { key: 'new', label: ar ? 'جديد' : 'New', href: '#new' },
+          { key: 'quick', label: ar ? 'ألعاب سريعة' : 'Quick', href: '#quick' },
+          { key: 'tables', label: ar ? 'طاولات' : 'Tables', href: '#tables' },
+          { key: 'reels', label: ar ? 'بكرات' : 'Reels', href: '#reels' }
+        ]}
+      />
+
+      <div id="new" />
+      <Rail title={ar ? 'وصل حديثًا' : 'New on the floor'} games={arcade} lang={lang} />
+
+      <div id="quick" />
+      <Rail title={ar ? 'ألعاب سريعة' : 'Quick games'} games={quick} lang={lang} />
+
+      <div id="tables" />
+      <Rail title={ar ? 'طاولات وبكرات' : 'Tables and cards'} games={tables} lang={lang} />
+
+      <div id="reels" />
+      <Rail title={ar ? 'بكرات' : 'Reels'} games={reels} lang={lang} />
+
+      <div id="floor" />
+      <section>
+        <h2 className="mb-2 flex items-center gap-2 text-[13px] font-black text-white">
+          <span className="inline-block h-3 w-1 rounded-full bg-gradient-to-b from-amber-300 to-yellow-600" />
+          {ar ? 'كل الألعاب' : 'Every game'}
+        </h2>
+        <ul className="grid grid-cols-3 gap-2">
+          {everything.map((g) => (
+            <li key={g.slug}>
+              <a
+                href={`/v5/casino/${g.slug}`}
+                className="block rounded-xl border border-white/10 bg-white/[0.03] px-2 py-2 text-center"
+              >
+                <span className="text-xl">{g.icon}</span>
+                <span className="mt-1 block truncate text-[10px] font-bold text-white/80">{ar ? g.titleAr : g.titleEn}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <p className="pb-2 text-center text-[10px] text-white/30">
+        {ar ? 'نقاط ترفيهية للعب فقط · لا قيمة نقدية · +18' : 'Entertainment points only · no cash value · 18+'}
+      </p>
     </div>
   );
 }

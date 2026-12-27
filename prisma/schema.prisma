@@ -216,6 +216,12 @@ enum CasinoGameKind {
   TEXAS_HOLDEM
   OLYMPUS
   CRYSTAL
+  COIN_FLIP
+  ANDAR_BAHAR
+  TEEN_PATTI
+  SCRATCH
+  COLOR_PREDICTION
+  AVIATOR
 }
 
 enum CasinoBetStatus {

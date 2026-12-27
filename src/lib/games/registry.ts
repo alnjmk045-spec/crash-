@@ -410,6 +410,104 @@ const RULES = {
       'Chips are entertainment only and never convert to money.'
     ]
   },
+  coinFlip: {
+    ar: [
+      'اختر الوجه: صورة أو كتابة.',
+      'تقدر تختار من جولة واحدة حتى 5 جولات متتالية بنفس الرهان.',
+      'كل جولة صح تضاعف المضاعف، وأي جولة غلط تخسر الرهان.',
+      'الجولة الواحدة تدفع 1.96×، والخمس جولات تدفع حتى 28.9×.'
+    ],
+    en: [
+      'Call the side: heads or tails.',
+      'Choose one flip up to a run of five on the same stake.',
+      'Every correct flip multiplies the payout; one wrong flip loses the stake.',
+      'A single flip pays 1.96x, a clean run of five pays up to 28.9x.'
+    ]
+  },
+  andarBahar: {
+    ar: [
+      'يُكشف جوكر أولًا ويحدد ورقة المطابقة.',
+      'الورق يُوزع بالتبادل بين أندار وباهار.',
+      'الجانب الذي يستقبل أول ورقة بنفس رتبة الجوكر يفوز.',
+      'الفائز يدفع 1.95× والجانب الآخر يخسر.'
+    ],
+    en: [
+      'A joker is turned face up and sets the matching rank.',
+      'Cards are dealt alternately to Andar and Bahar.',
+      'The side that first receives a card of the joker rank wins.',
+      'The winning side pays 1.95x; the other side loses.'
+    ]
+  },
+  teenPatti: {
+    ar: [
+      'تلات ورقات لك وتلات للبنك.',
+      'الترتيب من الأعلى: ثلاثة متشابهة، تسلسل لون واحد، تسلسل، لون واحد، زوج، أعلى ورقة.',
+      'الأقوى يفوز ويدفع 1.95×، والتعادل يرجّع الرهان.',
+      'كل جولة تُحسب على الخادم ببذرة عادلة.'
+    ],
+    en: [
+      'Three cards for you and three for the house.',
+      'Ranking, high to low: trail, pure sequence, sequence, colour, pair, high card.',
+      'The stronger hand wins and pays 1.95x; a tie returns the stake.',
+      'Every round is settled on the server from the provably-fair seed.'
+    ]
+  },
+  scratch: {
+    ar: [
+      'بطاقة من 9 خانات، كل خانة رمز من خمسة.',
+      'ثلاثة رموز متشابهة تدفع حسب الرمز: كرز 2×، ليمون 3×، جرس 5×، ألماسة 20×، سبعة 50×.',
+      'لا يوجد ثلاثة متشابهة يعني خسارة الرهان.',
+      'الرموز تُولد على الخادم قبل الكشف.'
+    ],
+    en: [
+      'A nine-square card, each square one of five symbols.',
+      'Three of a kind pays by symbol: cherry 2x, lemon 3x, bell 5x, diamond 20x, seven 50x.',
+      'No three of a kind loses the stake.',
+      'The symbols are generated on the server before the reveal.'
+    ]
+  },
+  color: {
+    ar: [
+      'يطلع رقم من 0 إلى 9.',
+      'أحمر: 1 و3 و7 و9 ويدفع 2.4×. أخضر: 2 و4 و6 و8 ويدفع 2.4×. بنفسجي: 0 و5 ويدفع 4.7×.',
+      'تقدر تراهن على رقم واحد بعينه ويدفع 9.5×.',
+      'الرقم يُسحب من بذرة الخادم، وتقدر تراجع كل جولة.'
+    ],
+    en: [
+      'A number from 0 to 9 is drawn.',
+      'Red covers 1, 3, 7 and 9 and pays 2.4x. Green covers 2, 4, 6 and 8 and pays 2.4x. Violet covers 0 and 5 and pays 4.7x.',
+      'You can also back an exact number, which pays 9.5x.',
+      'The number comes from the server seed and every round can be reviewed.'
+    ]
+  },
+  aviator: {
+    ar: [
+      'الطيارة تقلع والمضاعف بيزيد مع الارتفاع.',
+      'حدد الارتفاع اللي هتقفز عنده قبل الإقلاع.',
+      'لو الطيارة طارت قبله تخسر الرهان، ولو وصلته تاخد الرهان × المضاعف.',
+      'نقطة الطيران تُحسب على الخادم قبل الجولة.'
+    ],
+    en: [
+      'The plane takes off and the multiplier climbs with it.',
+      'Name the height you jump at before take-off.',
+      'If the plane flies away first the stake is lost; if it reaches your height you win stake × multiplier.',
+      'The flight point is computed on the server before the round starts.'
+    ]
+  },
+  dice: {
+    ar: [
+      'حجران من 1 إلى 6.',
+      'تراهن على مجموع أعلى من رقم أو أقل منه، أو على رقم بعينه.',
+      'المضاعف يُحسب من الاحتمال الحقيقي بحد أدنى للربح 2%.',
+      'كل رمية تُسجَّل ببصمة البذرة.'
+    ],
+    en: [
+      'Two dice from 1 to 6.',
+      'Back a total over or under a number, or an exact total.',
+      'The multiplier comes from the true probability with a 2% house edge.',
+      'Every roll is stored with its seed hash.'
+    ]
+  },
   puzzle: {
     ar: [
       'رتّب المربعات المرقّمة 1–15 في مكانها.',
@@ -484,6 +582,15 @@ export const GAMES: GameEntry[] = [
   entry('dragon-tiger', 'modern', 'casino', '🐉', 'from-red-500/30 via-rose-500/20 to-amber-500/10', 'التنين والنمر', 'Dragon Tiger', 'ورقة لكل جانب — الأعلى يفوز', 'One card each, high card wins', '96.7%', 'dragonTiger', { casinoKind: 'DRAGON_TIGER' }),
   entry('limbo', 'modern', 'casino', '📈', 'from-sky-500/30 via-cyan-500/20 to-emerald-500/10', 'ليمبو', 'Limbo', 'حدد المضاعف — الرقم لازم يوصله', 'Name the multiplier the number must reach', '99%', 'limbo', { casinoKind: 'LIMBO' }),
   entry('number-challenge', 'modern', 'casino', '🔟', 'from-teal-500/30 via-cyan-500/20 to-sky-500/10', 'تحدي الأرقام', 'Number Challenge', 'خاصيتان معًا بمضاعف 4×', 'Two properties combined for 4x', '97.3%', 'numberChallenge', { casinoKind: 'NUMBER_CHALLENGE' }),
+
+  /* ── Arcade: the games that were not on the platform before ─────── */
+  entry('coin-flip', 'modern', 'casino', '🪙', 'from-amber-400/30 via-yellow-500/20 to-orange-500/10', 'قلب العملة', 'Coin Flip', 'صورة أو كتابة — حتى 5 جولات متتالية', 'Heads or tails, up to five in a row', '98%', 'coinFlip', { casinoKind: 'COIN_FLIP' }),
+  entry('andar-bahar', 'classic', 'casino', '🃏', 'from-rose-500/30 via-red-500/20 to-amber-500/10', 'أندار باهار', 'Andar Bahar', 'جوكر وورق متبادل بين جانبين', 'A joker and cards dealt two ways', '97%', 'andarBahar', { casinoKind: 'ANDAR_BAHAR' }),
+  entry('teen-patti', 'classic', 'casino', '👑', 'from-fuchsia-500/30 via-rose-500/20 to-amber-500/10', 'تين باتي', 'Teen Patti', 'تلات ورقات — أقوى يد تفوز', 'Three cards, strongest hand wins', '96%', 'teenPatti', { casinoKind: 'TEEN_PATTI' }),
+  entry('scratch-cards', 'modern', 'casino', '🎟️', 'from-lime-400/30 via-emerald-500/20 to-teal-500/10', 'كروت الخدش', 'Scratch Cards', '9 خانات وخط فوز — حتى 120×', 'Nine squares, one win line, up to 120x', '95.5%', 'scratch', { casinoKind: 'SCRATCH' }),
+  entry('color-prediction', 'modern', 'casino', '🎨', 'from-violet-500/30 via-fuchsia-500/20 to-rose-500/10', 'توقع اللون', 'Colour Prediction', 'أحمر وأخضر وبنفسجي من 0 إلى 9', 'Red, green or violet from 0 to 9', '95%', 'color', { casinoKind: 'COLOR_PREDICTION' }),
+  entry('aviator', 'modern', 'casino', '✈️', 'from-sky-400/30 via-blue-500/20 to-indigo-500/10', 'أفياتور', 'Aviator', 'الطيارة بتطير — اقفز قبل ما تطير', 'The plane climbs, jump before it flies', '96.5%', 'aviator', { casinoKind: 'AVIATOR' }),
+  entry('dice', 'modern', 'casino', '🎲', 'from-cyan-400/30 via-sky-500/20 to-blue-500/10', 'النرد', 'Dice', 'فوق أو تحت — باحتمال حقيقي', 'Over or under on a true probability', '98%', 'dice', { casinoKind: 'DICE' }),
 
   /* ── Skill games ────────────────────────────────────────────────── */
   entry('chess', 'skill', 'skill', '♞', 'from-stone-400/30 via-amber-200/20 to-stone-600/10', 'شطرنج', 'Chess', 'محرك محلي — قواعد كاملة', 'Local engine — full rules', 'skill', 'chess'),
