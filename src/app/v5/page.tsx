@@ -16,8 +16,8 @@ export const dynamic = 'force-dynamic';
  * a board that does nothing is what gets rejected. The rest stay on /v5/play.
  */
 const NEW_RAIL = new Set(['coin-flip', 'scratch-cards', 'color-prediction', 'aviator']);
-const POPULAR_RAIL = new Set(['aviator', 'sic-bo', 'keno', 'dice']);
-const TABLE_RAIL = new Set(['baccarat', 'sic-bo']);
+const POPULAR_RAIL = new Set(['aviator', 'keno', 'dice']);
+const TABLE_RAIL = new Set(['sic-bo', 'baccarat']);
 
 export default async function V5Home() {
   const lang: Lang = cookies().get('fortress_lang')?.value === 'en' ? 'en' : 'ar';
