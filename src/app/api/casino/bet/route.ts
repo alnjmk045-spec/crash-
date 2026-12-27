@@ -3,6 +3,7 @@ import { ok, handleError, readJson, ApiError } from '@/lib/http';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { getSettings } from '@/lib/settings';
 import { playInstant, type CasinoGameKind } from '@/lib/casino';
+import { creditReferralOnActivity } from '@/lib/referral';
 import { z } from 'zod';
 
 export const runtime = 'nodejs';
@@ -58,6 +59,10 @@ export async function POST(req: Request) {
       params: body.params ?? {},
       requestId: body.requestId ?? req.headers.get('idempotency-key') ?? undefined
     });
+    // An invite pays once the invited account has played on three separate days.
+    // A settled round is the evidence, so the check runs here, after the settle,
+    // and a failure never costs the player his round.
+    await creditReferralOnActivity(user.id).catch(() => null);
     return ok(result);
   } catch (e) {
     return handleError(e);

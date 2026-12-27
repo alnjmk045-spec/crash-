@@ -38,11 +38,8 @@ export async function confirmVerification(token: string): Promise<{ username: st
     prisma.passwordResetToken.update({ where: { id: rec.id }, data: { usedAt: new Date() } }),
     prisma.user.update({ where: { id: rec.userId }, data: { emailVerified: true } })
   ]);
-  // An invite pays nothing until the invited account verifies, so this is where
-  // both sides are paid (idempotent per account). A failure here must not cost
-  // the member their verification, so it is reported nowhere and retried by the
-  // next confirmation attempt.
-  const { creditReferralOnVerification } = await import('./referral');
-  await creditReferralOnVerification(rec.userId).catch(() => null);
+  // The invite does not pay on verification any more: it pays when the invited
+  // account has been played for three separate days (see lib/referral.ts), so a
+  // build with no working mail can still run the invite programme.
   return { username: rec.user.username };
 }

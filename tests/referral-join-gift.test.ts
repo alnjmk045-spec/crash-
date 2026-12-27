@@ -31,19 +31,24 @@ describe('an invite pays a few points, on verification only', () => {
     expect(referral).toContain('export const REFERRAL_SIGNUP_POINTS = 0;');
   });
 
-  it('pays the invitee on verification, under its own reason, once per account', () => {
-    const block = referral.slice(referral.indexOf('export async function creditReferralOnVerification'), referral.indexOf('export async function creditReferrerForActivity'));
+  it('pays the invitee on play, under its own reason, once per account', () => {
+    const block = referral.slice(referral.indexOf('export async function creditReferralOnActivity'));
     expect(block).toContain('amount: REFERRAL_JOINEE_POINTS');
     expect(block).toContain("reason: 'REFERRAL_JOIN'");
     expect(block).toContain('idempotencyKey: `referral:join:${user.id}`');
-    expect(read('src/lib/email-verify.ts')).toContain('creditReferralOnVerification');
   });
 
-  it('pays the inviter nothing before the invitee verifies', () => {
-    const block = referral.slice(referral.indexOf('export async function creditReferrerForActivity'));
-    expect(block).toContain('if (!user.emailVerified && !user.verifiedAt) return { credited: false as const, unverified: true as const };');
-    expect(block).toContain("reason: 'REFERRAL'");
+  it('pays nothing until the invited account has played three separate days', () => {
+    const block = referral.slice(referral.indexOf('export async function creditReferralOnActivity'));
+    expect(block).toContain('if (days < REFERRAL_ACTIVE_DAYS) return { credited: false as const, days };');
     expect(block).toContain('referralHeadroom');
+    expect(referral).toContain('export const REFERRAL_ACTIVE_DAYS = 3;');
+    expect(read('src/app/api/casino/bet/route.ts')).toContain('creditReferralOnActivity');
+  });
+
+  it('does not depend on email delivery', () => {
+    expect(read('src/lib/email-verify.ts')).not.toContain('creditReferralOnVerification');
+    expect(read('src/app/api/referral/route.ts')).not.toContain('verificationMailReachable');
   });
 
   it('caps what one inviting account can earn per month', () => {

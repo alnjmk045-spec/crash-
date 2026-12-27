@@ -11,6 +11,28 @@ export default function ForgotPasswordPage() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
   const [devLink, setDevLink] = useState('');
+  // The way back in when mail cannot reach the member: the request becomes a
+  // support ticket and an admin hands over a single-use reset link.
+  const [supportOpen, setSupportOpen] = useState(false);
+  const [identifier, setIdentifier] = useState('');
+  const [note, setNote] = useState('');
+  const [supportBusy, setSupportBusy] = useState(false);
+  const [supportSent, setSupportSent] = useState(false);
+  const [supportError, setSupportError] = useState('');
+
+  async function askSupport(e: React.FormEvent) {
+    e.preventDefault();
+    setSupportError('');
+    setSupportBusy(true);
+    try {
+      await api('/api/auth/recovery-request', { method: 'POST', json: { identifier, note: note || undefined } });
+      setSupportSent(true);
+    } catch (err) {
+      setSupportError(err instanceof ApiClientError ? err.message : 'تعذّر إرسال الطلب للدعم');
+    } finally {
+      setSupportBusy(false);
+    }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -78,6 +100,45 @@ export default function ForgotPasswordPage() {
             </button>
           </form>
         )}
+
+        <div className="mt-6 rounded-xl border border-white/10 bg-black/20 p-4">
+          <p className="text-xs font-bold text-white/80">مش قادر تستقبل رسالة على بريدك؟</p>
+          <p className="mt-1 text-[11px] leading-relaxed text-white/50">
+            ابعت طلب للدعم من هنا. الإدارة بتصدر رابط استعادة وتبعته لك على قناة تقدر تفتحها.
+          </p>
+
+          {supportSent ? (
+            <p className="mt-3 rounded-lg border border-jade-500/30 bg-jade-500/10 px-3 py-2 text-[11px] text-jade-200">
+              طلبك وصل للدعم. هتلاقي الرد في الرسائل على حسابك، أو على نفس القناة اللي بتتواصل بيها مع الدعم.
+            </p>
+          ) : supportOpen ? (
+            <form onSubmit={askSupport} className="mt-3 space-y-2">
+              <input
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                className="input"
+                placeholder="بريدك أو اسم المستخدم"
+                required
+              />
+              <input
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                className="input"
+                placeholder="ملاحظة (اختياري): رقم واتساب أو تليجرام توصلك عليه"
+              />
+              {supportError && (
+                <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-[11px] text-red-300">{supportError}</p>
+              )}
+              <button type="submit" disabled={supportBusy} className="btn btn-ghost w-full text-xs">
+                {supportBusy ? 'جارٍ الإرسال…' : 'ابعت الطلب للدعم'}
+              </button>
+            </form>
+          ) : (
+            <button type="button" onClick={() => setSupportOpen(true)} className="btn btn-ghost mt-3 w-full text-xs">
+              اطلب من الدعم
+            </button>
+          )}
+        </div>
 
         <p className="mt-5 text-center text-xs text-white/45">
           تفتكرت كلمة المرور؟{' '}

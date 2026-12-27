@@ -4,7 +4,6 @@ import type { Metadata } from 'next';
 import { prisma } from '@/lib/db';
 import { resolveReferrer, REFERRAL_JOINEE_POINTS } from '@/lib/referral';
 import { OG_IMAGE, OG_IMAGE_URL } from '@/lib/site';
-import { verificationMailReachable } from '@/lib/email';
 import { Logo } from '@/components/Logo';
 
 type Params = { params: { code: string } };
@@ -16,11 +15,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const title = referrer ? `@${referrer.username} يدعوك إلى FORTRESS` : 'انضم إلى FORTRESS';
   return {
     title,
-    // The gift is paid on email verification. A deployment with no mail provider
-    // cannot pay it, so the description must not name an amount there.
-    description: verificationMailReachable()
-      ? `سجّل الآن وأكّد بريدك واحصل على ${REFERRAL_JOINEE_POINTS} نقطة إضافية هدية من الدعوة.`
-      : 'سجّل الآن من رابط الدعوة. مكافأة الدعوة بتتصرف بعد تأكيد البريد الإلكتروني.',
+    description: `سجّل الآن والعب 3 أيام واحصل على ${REFERRAL_JOINEE_POINTS} نقطة إضافية هدية من الدعوة.`,
     openGraph: {
       title,
       description: 'منصة الفيديو والألعاب — FORTRESS V4.0',
@@ -82,17 +77,8 @@ export default async function JoinPage({ params }: Params) {
             <p className="text-sm text-white/80">
               سجّل من رابط <strong className="text-[#f4d47c]">@{referrer.username}</strong> واحصل على
             </p>
-            {verificationMailReachable() ? (
-              <>
-                <p className="mt-1 text-2xl font-extrabold text-[#f4d47c]">+{REFERRAL_JOINEE_POINTS} نقطة</p>
-                <p className="mt-1 text-[11px] text-white/40">هدية إضافية فوق مكافأة التسجيل، بتتصرف بعد تأكيد بريدك</p>
-              </>
-            ) : (
-              <>
-                <p className="mt-1 text-2xl font-extrabold text-[#f4d47c]">هدية دعوة</p>
-                <p className="mt-1 text-[11px] text-white/40">بتتصرف بعد ما تأكّد بريدك الإلكتروني</p>
-              </>
-            )}
+            <p className="mt-1 text-2xl font-extrabold text-[#f4d47c]">+{REFERRAL_JOINEE_POINTS} نقطة</p>
+            <p className="mt-1 text-[11px] text-white/40">هدية إضافية فوق مكافأة التسجيل، بتتصرف بعد ما تلعب 3 أيام</p>
           </div>
 
           <Link

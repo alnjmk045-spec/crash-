@@ -25,12 +25,13 @@ describe('no per-action reward is worth farming', () => {
     expect(POLL_REWARD_MAX).toBeLessThanOrEqual(9);
   });
 
-  it('an invite pays at most 200 points in total, and only after verification', () => {
+  it('an invite pays at most 200 points in total, and only after three days of play', () => {
     expect(REFERRAL_SIGNUP_POINTS).toBe(0);
     expect(REFERRAL_JOINEE_POINTS + REFERRAL_VERIFIED_POINTS + REFERRAL_ACTIVE_POINTS).toBeLessThanOrEqual(200);
     expect(REFERRAL_MONTHLY_CAP).toBeLessThanOrEqual(200);
     const referral = read('src/lib/referral.ts');
-    expect(referral).toContain('if (!user.emailVerified && !user.verifiedAt)');
+    expect(referral).toContain('REFERRAL_ACTIVE_DAYS');
+    expect(referral).toContain('days < REFERRAL_ACTIVE_DAYS');
   });
 
   it('the stored poll reward is brought down by a migration, never raised', () => {
@@ -66,23 +67,24 @@ describe('the ad reward sits under what the ad earns', () => {
   });
 });
 
-describe('an invite surface never prints a number it cannot pay', () => {
-  it('the invite dashboard knows whether verification is possible', () => {
-    expect(read('src/app/api/referral/route.ts')).toContain('verificationAvailable: verificationMailReachable()');
+describe('the invite works on a build with no mail at all', () => {
+  it('the dashboard prints the numbers again', () => {
     const page = read('src/app/invite/page.tsx');
-    expect(page).toContain('data.verificationAvailable ?');
-    expect(page).toContain('مفيش نقاط دعوات بتتصرف');
+    expect(page).toContain('data.activeDays');
+    expect(page).toContain('+{data.rewards.joinBonus}');
   });
 
-  it('a provider key alone does not count as mail that reaches members', () => {
-    const email = read('src/lib/email.ts');
-    expect(email).toContain('export function verificationMailReachable');
-    expect(email).toContain("process.env.EMAIL_CAN_REACH_MEMBERS?.trim() === 'true'");
+  it('nothing in the invite path reads mail configuration', () => {
+    for (const file of ['src/app/api/referral/route.ts', 'src/app/join/[code]/page.tsx', 'src/app/invite/page.tsx', 'src/lib/referral.ts']) {
+      expect(read(file)).not.toContain('verificationMailReachable');
+      expect(read(file)).not.toContain('emailConfigured');
+    }
   });
 
-  it('the join landing page drops the amount when mail is not configured', () => {
-    const page = read('src/app/join/[code]/page.tsx');
-    expect(page).toContain('verificationMailReachable()');
-    expect(page).toContain('بتتصرف بعد ما تأكّد بريدك الإلكتروني');
+  it('the sign-in screen offers a recovery request that does not need mail', () => {
+    expect(read('src/app/forgot-password/page.tsx')).toContain('/api/auth/recovery-request');
+    const route = read('src/app/api/auth/recovery-request/route.ts');
+    expect(route).toContain('supportTicket.create');
+    expect(route).toContain('طلب استعادة كلمة مرور');
   });
 });
