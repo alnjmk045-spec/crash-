@@ -247,8 +247,8 @@ export function ScratchStage({
         <span>FORTRESS SCRATCH</span>
         <span>{revealed ? (multiplier > 0 ? `${multiplier}×` : 'لا جائزة') : 'بطاقة جديدة'}</span>
       </div>
-      <div className="relative mx-auto max-w-[300px]">
-        <div className="grid grid-cols-3 gap-1.5">
+      <div className="relative mx-auto my-3 max-w-[268px]">
+        <div className="grid grid-cols-3 gap-1">
           {Array.from({ length: 9 }).map((_, i) => {
             const sym = grid[i];
             const isLine = i === 3 || i === 4 || i === 5;

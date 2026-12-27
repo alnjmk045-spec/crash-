@@ -108,8 +108,8 @@ export function SicBoStage({
 
 export function KenoCage({ drawing, balls }: { drawing: boolean; balls: number[] }) {
   return (
-    <div className="flex items-center gap-3">
-      <div className="relative h-16 w-16 shrink-0">
+    <div className="flex items-center gap-3 rounded-xl border border-gold-500/25 bg-black/40 p-2">
+      <div className="relative h-[68px] w-[68px] shrink-0">
         <div
           className={cn(
             'absolute inset-0 rounded-full border-2 border-gold-400/70 bg-[conic-gradient(from_0deg,rgba(233,201,104,.28),rgba(0,0,0,.6),rgba(233,201,104,.28))] shadow-[0_0_22px_rgba(212,175,55,.35)]',
@@ -128,7 +128,7 @@ export function KenoCage({ drawing, balls }: { drawing: boolean; balls: number[]
       </div>
       <div className="flex min-h-[44px] flex-1 items-center gap-1.5 overflow-x-auto">
         {balls.length === 0 ? (
-          <span className="text-[11px] text-white/35">لسه مفيش أرقام</span>
+          <span className="whitespace-nowrap text-[11px] text-white/40">الأرقام هتنزل هنا</span>
         ) : (
           balls.map((b, i) => (
             <span
