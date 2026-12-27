@@ -161,7 +161,7 @@ export function GameArt({ slug, className }: Props) {
             <path d="M0 86% L100% 86%" stroke="#1d3a63" strokeWidth="1" opacity={0.7} />
             <path d="M-8% 96% Q 42% 74% 108% 6%" stroke="#ffd75e" strokeWidth="2.2" fill="none" opacity={0.9} />
             <path d="M-8% 96% Q 42% 74% 108% 6%" stroke="#ffd75e" strokeWidth="6" fill="none" opacity={0.18} />
-            <g transform="translate(66 34) rotate(-20) scale(1.9)">
+            <g transform="translate(62 30) rotate(-18) scale(0.95)">
               <path d="M-12 0 L16 -3 L20 0 L16 3 L-12 4 Z" fill="#f6ead0" />
               <path d="M-2 -2 L6 -14 L10 -13 L4 -2 Z" fill={GOLD} />
               <path d="M-2 3 L6 15 L10 14 L4 3 Z" fill={GOLD_DIM} />

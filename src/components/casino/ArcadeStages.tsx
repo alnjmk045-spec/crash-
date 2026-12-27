@@ -104,7 +104,7 @@ export function AviatorStage({
         className="absolute transition-transform duration-100"
         style={{ left: `${head.x}%`, top: `${head.y}%`, transform: 'translate(-50%,-50%) rotate(-22deg)' }}
       >
-        <svg width="46" height="30" viewBox="0 0 46 30">
+        <svg width="64" height="42" viewBox="0 0 46 30" className="drop-shadow-[0_6px_16px_rgba(0,0,0,.7)]">
           <path d="M2 16 L40 10 L44 14 L40 18 L2 20 Z" fill="#f4e7c3" />
           <path d="M16 14 L26 1 L32 3 L24 15 Z" fill="#e9c968" />
           <path d="M16 17 L26 29 L32 27 L24 16 Z" fill="#8a6f22" />
