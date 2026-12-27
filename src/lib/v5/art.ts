@@ -40,3 +40,20 @@ export function tileArt(slug: string): string | null {
 export function boardArt(slug: string): string | null {
   return GENERATED.has(slug) ? `/art/gen/board-${slug}.webp` : null;
 }
+
+/**
+ * The games that have a real stage, which is the only thing that earns a place
+ * in the floor's rails. Everything else stays reachable at /v5/play.
+ */
+export const STAGED_SLUGS = [
+  'aviator',
+  'sic-bo',
+  'keno',
+  'baccarat',
+  'dice',
+  'coin-flip',
+  'scratch-cards',
+  'color-prediction'
+] as const;
+
+export const STAGED = new Set<string>(STAGED_SLUGS);

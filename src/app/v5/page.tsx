@@ -6,11 +6,18 @@ import { V5_GAMES, V5_GAME_COUNT } from '@/lib/v5/games';
 import { BalancePair } from '@/components/v5/Balances';
 import { FloorHero, Rail, CategoryChips, WinnersStrip } from '@/components/v5/Floor';
 import { floorSignals } from '@/lib/v5/floor-data';
+import { STAGED } from '@/lib/v5/art';
 import type { Lang } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
 
-const ARCADE = new Set(['coin-flip', 'andar-bahar', 'teen-patti', 'scratch-cards', 'color-prediction', 'aviator', 'dice']);
+/**
+ * The floor carries only games whose board has a real stage. A tile is cheap;
+ * a board that does nothing is what gets rejected. The rest stay on /v5/play.
+ */
+const NEW_RAIL = new Set(['coin-flip', 'scratch-cards', 'color-prediction', 'aviator']);
+const POPULAR_RAIL = new Set(['aviator', 'sic-bo', 'keno', 'dice']);
+const TABLE_RAIL = new Set(['baccarat', 'sic-bo']);
 
 export default async function V5Home() {
   const lang: Lang = cookies().get('fortress_lang')?.value === 'en' ? 'en' : 'ar';
@@ -19,9 +26,10 @@ export default async function V5Home() {
   const balances = me ? await memberBalances(me.id) : null;
   const signals = await floorSignals();
 
-  const arcade = V5_GAMES.filter((g) => ARCADE.has(g.slug));
-  const popular = V5_GAMES.filter((g) => ['crash', 'plinko', 'mines', 'aviator', 'lucky-wheel', 'dragon-tiger'].includes(g.slug));
-  const tables = V5_GAMES.filter((g) => ['blackjack', 'european-roulette', 'baccarat', 'teen-patti', 'sic-bo', 'andar-bahar'].includes(g.slug));
+  const arcade = V5_GAMES.filter((g) => NEW_RAIL.has(g.slug));
+  const popular = V5_GAMES.filter((g) => POPULAR_RAIL.has(g.slug));
+  const tables = V5_GAMES.filter((g) => TABLE_RAIL.has(g.slug));
+  const featured = V5_GAMES.find((g) => g.slug === 'aviator') ?? V5_GAMES[0];
 
   return (
     <div className="space-y-5">
@@ -43,9 +51,9 @@ export default async function V5Home() {
 
       <FloorHero
         lang={lang}
-        playHref={`/v5/casino/${(arcade[5] ?? arcade[0] ?? V5_GAMES[0]).slug}`}
-        featured={arcade[5] ?? arcade[0] ?? V5_GAMES[0]}
-        badge={ar ? `${V5_GAME_COUNT} لعبة` : `${V5_GAME_COUNT} games`}
+        playHref={`/v5/casino/${featured.slug}`}
+        featured={featured}
+        badge={ar ? `${STAGED.size} على الأرض` : `${STAGED.size} on the floor`}
       />
 
       <WinnersStrip rows={signals.winners} lang={lang} />

@@ -55,7 +55,7 @@ export default async function V5Game({ params }: { params: { slug: string } }) {
             src={boardArt(game.slug) as string}
             alt=""
             aria-hidden
-            className="pointer-events-none absolute inset-x-0 top-0 h-[240px] w-full object-cover opacity-80 [mask-image:linear-gradient(180deg,#000_0%,#000_55%,transparent_100%)]"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[320px] w-full scale-105 object-cover opacity-95 [mask-image:linear-gradient(180deg,#000_0%,#000_62%,transparent_100%)]"
           />
         ) : null}
         <div className="relative">
