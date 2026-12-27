@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+
 import { cn } from '@/lib/utils';
 import { boardArt } from '@/lib/v5/art';
 
@@ -12,37 +12,31 @@ import { boardArt } from '@/lib/v5/art';
  * round is already settled on the server, these only decide how it lands.
  */
 
-const PIPS: Record<number, number[]> = {
-  1: [4],
-  2: [0, 8],
-  3: [0, 4, 8],
-  4: [0, 2, 6, 8],
-  5: [0, 2, 4, 6, 8],
-  6: [0, 2, 3, 5, 6, 8]
-};
-
-/** One die, drawn as pips on a real cube face. */
+/**
+ * One die.
+ *
+ * The face is a rendered die face, flat on, so the pip count is exactly the
+ * number that was rolled. A drawn pip grid next to photographed felt read as a
+ * different material in the same frame; a render with a contact shadow does not.
+ */
 export function Die({ value, rolling, delay = 0, size = 'md' }: { value: number; rolling: boolean; delay?: number; size?: 'md' | 'lg' }) {
-  const on = PIPS[value] ?? PIPS[1];
+  const face = Math.min(6, Math.max(1, Math.round(value) || 1));
   return (
     <div
       className={cn(
-        'relative grid grid-cols-3 grid-rows-3 gap-[3px] rounded-[16px] border border-black/40 bg-[linear-gradient(160deg,#fffdf4_0%,#efe7d2_45%,#c9bfa4_100%)] p-2.5 shadow-[0_18px_30px_-10px_rgba(0,0,0,.95),inset_0_2px_3px_rgba(255,255,255,.95),inset_0_-3px_6px_rgba(120,105,70,.45)]',
-        size === 'lg' ? 'h-[86px] w-[86px]' : 'h-[62px] w-[62px]',
+        'relative',
+        size === 'lg' ? 'h-[78px] w-[78px]' : 'h-[58px] w-[58px]',
         rolling && 'animate-[dice-tumble_.42s_linear_infinite]'
       )}
-      style={rolling ? { animationDelay: `${delay}ms` } : undefined}
-      aria-label={String(value)}
+      style={{
+        animationDelay: rolling ? `${delay}ms` : undefined,
+        transform: 'perspective(420px) rotateX(14deg) rotateY(-9deg)',
+        filter: 'drop-shadow(0 12px 14px rgba(0,0,0,.7))'
+      }}
+      aria-label={String(face)}
     >
-      {Array.from({ length: 9 }).map((_, i) => (
-        <span
-          key={i}
-          className={cn(
-            'rounded-full transition-opacity',
-            on.includes(i) ? 'bg-[radial-gradient(circle_at_35%_30%,#4a4a4a,#0a0a0a_70%)] opacity-100' : 'opacity-0'
-          )}
-        />
-      ))}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`/art/gen/face-${face}.png`} alt="" className="h-full w-full object-contain" />
     </div>
   );
 }
@@ -189,13 +183,16 @@ export function BaccaratStage({
             cards.map((c, i) => (
               <span
                 key={`${c}-${i}`}
-                className={cn(
-                  'grid h-[52px] w-[38px] place-items-center rounded-md border border-black/30 bg-[linear-gradient(160deg,#fffdf6,#e6dfcd)] text-[12px] font-black text-black shadow-[0_8px_16px_-8px_rgba(0,0,0,.9)]',
-                  revealing ? 'animate-[card-in_.34s_ease-out]' : ''
-                )}
+                className={cn('relative grid h-[58px] w-[42px] place-items-center', revealing ? 'animate-[card-in_.34s_ease-out]' : '')}
                 style={{ animationDelay: `${i * 90}ms` }}
               >
-                {c}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/art/gen/obj-card-face.png"
+                  alt=""
+                  className="absolute inset-0 h-full w-full object-fill drop-shadow-[0_8px_14px_rgba(0,0,0,.85)]"
+                />
+                <span className="relative text-[13px] font-black leading-none text-[#1a1206]">{c}</span>
               </span>
             ))
           )}
