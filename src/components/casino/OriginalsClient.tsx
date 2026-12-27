@@ -951,13 +951,17 @@ announceChips(r.balance);
 
           <div className="casino-card min-w-0 p-4">
             <h2 className="text-xs font-bold uppercase tracking-widest text-white/45">عادل وقابل للتحقق</h2>
-            {/* The hash has to be whole to verify anything, so it wraps inside the
-                card and the card grows with it, rather than being cut short. */}
-            <div className="mt-2 min-w-0">
-              <p dir="ltr" className="break-all font-mono text-[10px] leading-relaxed text-white/40 [overflow-wrap:anywhere]">{seedHash}</p>
-              <p dir="ltr" className="mt-1 break-all font-mono text-[10px] leading-relaxed text-white/40 [overflow-wrap:anywhere]">{clientSeed}</p>
-            </div>
-            <p className="mt-2 text-[11px] leading-relaxed text-white/45">{t.fair}</p>
+            {/* The fairness claim stays on the card; the seed does not. A 64-character
+                hex string on the board reads as a broken string, not as proof, so it
+                sits behind a tap for anyone who actually wants to verify a round. */}
+            <p className="mt-2 text-[11px] leading-relaxed text-white/55">{t.fair}</p>
+            <details className="mt-2">
+              <summary className="cursor-pointer text-[11px] font-bold text-gold-300/80">اعرض البذرة للتحقق</summary>
+              <div className="mt-2 min-w-0">
+                <p dir="ltr" className="break-all font-mono text-[10px] leading-relaxed text-white/40 [overflow-wrap:anywhere]">{seedHash}</p>
+                <p dir="ltr" className="mt-1 break-all font-mono text-[10px] leading-relaxed text-white/40 [overflow-wrap:anywhere]">{clientSeed}</p>
+              </div>
+            </details>
           </div>
 
           <div className="casino-card p-4">

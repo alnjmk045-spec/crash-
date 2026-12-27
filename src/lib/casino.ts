@@ -400,18 +400,45 @@ export function playRoulette(f: number[], betType: string, number?: number): Rou
   };
 }
 
+/**
+ * Two dice, thrown. The board shows the two faces, so the number on it has to be
+ * the sum of those faces and nothing else: a 0-100 roll with two decorative dice
+ * above it told the player one story and showed another, and he could not tell
+ * which number was his result.
+ *
+ * Target is the sum to beat, 3 to 11 so both sides of the bet are reachable.
+ * The multiplier is the exact chance of the winning side on a fair 36-outcome
+ * pair, less the same 1% the rest of the floor takes.
+ */
+export const DICE_MIN_TARGET = 3;
+export const DICE_MAX_TARGET = 11;
+
+/** How many of the 36 sums are strictly above (or below) the target. */
+export function diceWays(target: number, direction: 'over' | 'under'): number {
+  let ways = 0;
+  for (let a = 1; a <= 6; a++) {
+    for (let b = 1; b <= 6; b++) {
+      const sum = a + b;
+      if (direction === 'over' ? sum > target : sum < target) ways++;
+    }
+  }
+  return ways;
+}
+
 export function playDice(f: number[], target: number, direction: 'over' | 'under'): RoundResult {
-  const t = Math.min(98, Math.max(2, Math.round(target)));
-  const roll = Math.floor(f[0] * 10_000) / 100; // 0.00 .. 99.99
+  const t = Math.min(DICE_MAX_TARGET, Math.max(DICE_MIN_TARGET, Math.round(target)));
+  const dice = [1 + Math.floor(f[0] * 6), 1 + Math.floor(f[1] * 6)];
+  const roll = dice[0] + dice[1];
+  const ways = diceWays(t, direction);
+  const chance = Math.max(1, ways) / 36;
   const win = direction === 'over' ? roll > t : roll < t;
-  const chance = direction === 'over' ? (99.99 - t) / 100 : t / 100;
   const multiplier = win ? Math.round((0.99 / chance) * 100) / 100 : 0;
   return {
-    outcome: { roll, target: t, direction },
+    outcome: { dice, roll, target: t, direction, chance },
     multiplier,
     payout: 0,
-    detailAr: `النتيجة ${roll.toFixed(2)} — ${win ? `فوز ${multiplier}×` : 'خسارة'}`,
-    detailEn: `Roll ${roll.toFixed(2)} — ${win ? `win ${multiplier}x` : 'loss'}`
+    detailAr: `الزهر ${dice[0]} + ${dice[1]} = ${roll} — ${win ? `فوز ${multiplier}×` : 'خسارة'}`,
+    detailEn: `Dice ${dice[0]} + ${dice[1]} = ${roll} — ${win ? `win ${multiplier}x` : 'loss'}`
   };
 }
 
@@ -677,7 +704,7 @@ export async function playInstant(input: PlayInput): Promise<PlayOutput> {
       round = playRoulette(f, String(params.betType || 'red'), params.number as number | undefined);
       break;
     case 'DICE':
-      round = playDice(f, Number(params.target ?? 50), params.direction === 'under' ? 'under' : 'over');
+      round = playDice(f, Number(params.target ?? 7), params.direction === 'under' ? 'under' : 'over');
       break;
     case 'CRASH':
       round = playCrash(f, Number(params.autoCashout ?? 2));

@@ -522,16 +522,25 @@ function Roulette({ busy, onPlay, last }: { busy: boolean; onPlay: (p: Record<st
 /* -------------------------------- DICE -------------------------------- */
 
 function Dice({ busy, onPlay, last }: { busy: boolean; onPlay: (p: Record<string, unknown>) => Promise<PlayRes | null>; last: PlayRes | null }) {
-  const [target, setTarget] = useState(50);
+  const [target, setTarget] = useState(7);
   const [direction, setDirection] = useState<'over' | 'under'>('over');
   const roll = last?.outcome.roll as number | undefined;
+  const dice = (last?.outcome.dice as number[] | undefined) ?? [];
 
-  const chance = direction === 'over' ? (99.99 - target) / 100 : target / 100;
+  // The chance is the exact share of the 36 fair pairs on the chosen side, so
+  // the number under the board is the number the board pays.
+  let ways = 0;
+  for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) {
+    const sum = a + b;
+    if (direction === 'over' ? sum > target : sum < target) ways++;
+  }
+  const chance = ways / 36;
   const multiplier = Math.round((0.99 / chance) * 100) / 100;
 
   return (
     <div>
       <DiceStage
+        dice={dice}
         roll={roll ?? null}
         rolling={busy}
         won={last ? last.payout > last.bet : null}
@@ -540,7 +549,30 @@ function Dice({ busy, onPlay, last }: { busy: boolean; onPlay: (p: Record<string
         multiplier={last ? last.multiplier : null}
       />
 
-      <div className="mt-4 flex items-center gap-2">
+      <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/30 px-3 py-2">
+        <span className="text-xs text-white/55">الهدف</span>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setTarget((t) => Math.max(3, t - 1))}
+            className="grid h-8 w-8 place-items-center rounded-lg border border-white/15 text-lg font-black text-white/70"
+            aria-label="أنقص الهدف"
+          >
+            −
+          </button>
+          <span className="min-w-[2ch] text-center text-base font-black tabular-nums text-white">{target}</span>
+          <button
+            type="button"
+            onClick={() => setTarget((t) => Math.min(11, t + 1))}
+            className="grid h-8 w-8 place-items-center rounded-lg border border-white/15 text-lg font-black text-white/70"
+            aria-label="زوّد الهدف"
+          >
+            +
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-3 flex items-center gap-2">
         <button onClick={() => setDirection('under')} className={cn('chip-btn flex-1', direction === 'under' && 'chip-btn-active')}>
           أقل من {target}
         </button>
@@ -549,22 +581,9 @@ function Dice({ busy, onPlay, last }: { busy: boolean; onPlay: (p: Record<string
         </button>
       </div>
 
-      {/* The throw sits right under the over/under choice, above the slider:
-          on a 390x844 phone the board plus the slider pushed it below the fold,
-          and the action has to be on screen the way it is on the other seven
-          boards. The slider and the odds stay underneath as the fine control. */}
       <button onClick={() => onPlay({ target, direction })} disabled={busy} className="btn-gold mt-3 w-full">
         {busy ? 'بيرمي…' : 'ارمي النرد'}
       </button>
-
-      <input
-        type="range"
-        min={2}
-        max={98}
-        value={target}
-        onChange={(e) => setTarget(Number(e.target.value))}
-        className="mt-4 w-full accent-gold-400"
-      />
 
       <div className="mt-3 grid grid-cols-2 gap-2 text-center text-xs">
         <div className="casino-stat">
