@@ -58,10 +58,10 @@ export const PLAY_BLOCKED_PATHS: readonly string[] = [
   '/api/casino',
   '/api/club',
   // The v5 surface keeps its own game family: the same boards under a new
-  // frame. The store build loads this same domain, so the new paths have to be
-  // closed as tightly as the old ones.
-  '/v5/casino',
-  '/v5/play',
+  // frame, plus a lobby that lists them. The store build loads this same
+  // domain, so the whole family is closed, not just the two board paths: the
+  // lobby, the play frame and every board under it. Owner decision, 27 Dec.
+  '/v5',
   // The wheel is chance-based. The store build ships without it, on or off.
   '/wheel',
   '/api/wheel',

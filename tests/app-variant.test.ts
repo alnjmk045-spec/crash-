@@ -34,14 +34,17 @@ describe('paths the Play build must not reach', () => {
     expect(isPlayBlockedPath('/club/play/crash')).toBe(true);
     expect(isPlayBlockedPath('/api/casino/bet')).toBe(true);
     expect(isPlayBlockedPath('/api/club/deposit')).toBe(true);
-    // The v5 family reaches the same boards, so it is closed the same way.
-    expect(isPlayBlockedPath('/v5/casino')).toBe(true);
-    expect(isPlayBlockedPath('/v5/casino/blackjack')).toBe(true);
+    // The v5 family reaches the same boards from a new lobby, so the whole
+    // family is closed to the store build: the lobby, the play frame and every
+    // board under it, including the eight staged ones.
+    expect(isPlayBlockedPath('/v5')).toBe(true);
     expect(isPlayBlockedPath('/v5/play')).toBe(true);
-    // The rest of v5 is not gambling and stays open to the store build.
-    expect(isPlayBlockedPath('/v5')).toBe(false);
-    expect(isPlayBlockedPath('/v5/wallet')).toBe(false);
-    expect(isPlayBlockedPath('/v5/account')).toBe(false);
+    expect(isPlayBlockedPath('/v5/casino')).toBe(true);
+    for (const slug of ['aviator', 'sic-bo', 'keno', 'baccarat', 'dice', 'coin-flip', 'scratch-cards', 'color-prediction']) {
+      expect(isPlayBlockedPath(`/v5/casino/${slug}`)).toBe(true);
+    }
+    expect(isPlayBlockedPath('/v5/wallet')).toBe(true);
+    expect(isPlayBlockedPath('/v5/activity')).toBe(true);
   });
 
   it('leaves the paid clubs feature (points only) alone', () => {
