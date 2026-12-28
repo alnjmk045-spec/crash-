@@ -5,7 +5,6 @@ import { memberBalances } from '@/lib/v5/balance';
 import { V5_GAMES, V5_GAME_COUNT } from '@/lib/v5/games';
 import { FloorHero, Rail, CategoryChips, WinnersStrip } from '@/components/v5/Floor';
 import { floorSignals } from '@/lib/v5/floor-data';
-import { STAGED } from '@/lib/v5/art';
 import type { Lang } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
@@ -45,7 +44,9 @@ export default async function V5Home() {
         lang={lang}
         playHref={`/v5/casino/${featured.slug}`}
         featured={featured}
-        badge={ar ? `${STAGED.size} على الأرض` : `${STAGED.size} on the floor`}
+        /* The badge quotes the real catalogue, not the four games this screen
+           happens to stage: the floor says 8 while /v5/play lists 25. */
+        badge={ar ? `${V5_GAME_COUNT} لعبة` : `${V5_GAME_COUNT} games`}
       />
 
       <WinnersStrip rows={signals.winners} lang={lang} />

@@ -14,7 +14,7 @@ const TOP = 24;
  * parabolic hops. The server has already chosen the bucket, so the path is a
  * random left/right sequence with exactly that many right bounces.
  */
-export default function PlinkoBoard({ rows, multipliers, drop, onLand }: { rows: number; multipliers: number[]; drop: PlinkoDrop | null; onLand?: (bucket: number) => void }) {
+export default function PlinkoBoard({ rows, multipliers, drop, onLand, lang = 'ar' }: { rows: number; multipliers: number[]; drop: PlinkoDrop | null; onLand?: (bucket: number) => void; lang?: 'ar' | 'en' }) {
   const gap = (W - 30) / rows;
   const rowH = Math.min(22, 250 / rows + 6);
   const H = TOP + rows * rowH + 46;
@@ -109,7 +109,7 @@ export default function PlinkoBoard({ rows, multipliers, drop, onLand }: { rows:
           </g>
         )}
       </svg>
-      <p className={cn('text-center text-[10px] text-white/35')}>{rows} rows</p>
+      <p className={cn('text-center text-[10px] text-white/35')}>{rows} {lang === 'ar' ? 'صف' : 'rows'}</p>
     </div>
   );
 }

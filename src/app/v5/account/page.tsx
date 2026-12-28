@@ -5,6 +5,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { memberBalances } from '@/lib/v5/balance';
 import { BalancePair } from '@/components/v5/Balances';
 import { prisma } from '@/lib/db';
+import { V5_GAME_COUNT } from '@/lib/v5/games';
 import type { Lang } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
@@ -42,7 +43,7 @@ export default async function V5Account() {
         <h2 className="mb-2 text-sm font-bold text-white/80">{ar ? 'تقدر تعمل إيه' : 'What you can do'}</h2>
         <ul className="divide-y divide-white/5 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]">
           {[
-            { href: '/v5/play', ar: 'العب واحدة من الـ18 لعبة', en: 'Play one of the 18 games' },
+            { href: '/v5/play', ar: `العب واحدة من الـ${V5_GAME_COUNT} لعبة`, en: `Play one of the ${V5_GAME_COUNT} games` },
             { href: '/v5/wallet', ar: 'شوف رصيدك وحركاته', en: 'See your balances and history' },
             { href: '/v5/activity', ar: 'تابع كل نشاطك', en: 'Follow all your activity' },
             { href: '/v5/about', ar: 'اعرف المنصة دي إيه', en: 'Learn what this place is' },

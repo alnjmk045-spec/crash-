@@ -452,7 +452,9 @@ function Roulette({ busy, onPlay, last }: { busy: boolean; onPlay: (p: Record<st
     <div>
       <div className="casino-table">
         <div className="flex items-center justify-between">
-          <p className="text-xs uppercase tracking-widest text-emerald-200/70">European wheel · 37</p>
+          <p className="text-xs uppercase tracking-widest text-emerald-200/70">
+            {lang === 'ar' ? 'عجلة أوروبية · 37 جيب' : 'European wheel · 37'}
+          </p>
           <span className="chip-gold text-[10px]">عائد اللاعب 97.3%</span>
         </div>
         <div className="mt-3 grid place-items-center">
@@ -716,7 +718,7 @@ function Plinko({ busy, onPlay, last }: { busy: boolean; onPlay: (p: Record<stri
       {revealed && <ResultBanner last={last} />}
 
       <div className="mx-auto mt-3 w-full max-w-[520px]">
-        <PlinkoBoard rows={rows} multipliers={table} drop={drop} onLand={landed} />
+        <PlinkoBoard rows={rows} multipliers={table} drop={drop} onLand={landed} lang={lang} />
       </div>
 
       <button onClick={dropBall} disabled={busy || falling} className="btn-gold mt-3 w-full">
