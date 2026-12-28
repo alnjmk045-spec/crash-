@@ -14,6 +14,7 @@ const TABLES = new Set([
   'baccarat',
   'texas-holdem',
   'sic-bo',
+  'keno',
   'teen-patti',
   'andar-bahar',
   'dragon-tiger'
@@ -28,16 +29,22 @@ export default async function V5Play() {
   const tables = V5_GAMES.filter((g) => TABLES.has(g.slug));
   const quick = V5_GAMES.filter((g) => g.category === 'modern' && !ARCADE.has(g.slug));
   const reels = V5_GAMES.filter((g) => ['slots', 'olympus', 'crystal'].includes(g.slug));
-  const everything = [...arcade, ...quick, ...tables, ...reels].filter(
+  const grouped = [...arcade, ...quick, ...tables, ...reels].filter(
     (g, i, all) => all.findIndex((x) => x.slug === g.slug) === i
   );
+  /* Every game in the registry gets a tile. A game that no rail claims still
+     lands here instead of disappearing from the floor. */
+  const everything = [...grouped, ...V5_GAMES.filter((g) => !grouped.some((x) => x.slug === g.slug))];
+  const featured = arcade[5] ?? arcade[0] ?? V5_GAMES[0];
 
   return (
     <div className="space-y-5">
+      {/* The picture, the name and the Play button are one game: the hero used
+          to name one game and open another. */}
       <FloorHero
         lang={lang}
-        playHref={`/v5/casino/${(arcade[0] ?? V5_GAMES[0]).slug}`}
-        featured={arcade[5] ?? arcade[0] ?? V5_GAMES[0]}
+        playHref={`/v5/casino/${featured.slug}`}
+        featured={featured}
         badge={ar ? `${V5_GAME_COUNT} لعبة` : `${V5_GAME_COUNT} games`}
       />
 
