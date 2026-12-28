@@ -227,10 +227,10 @@ announceChips(r.balance);
               rtp="95%"
             />
           )}
-          {g === 'roulette' && <Roulette busy={busy} onPlay={(p) => play(p, true)} last={last} />}
+          {g === 'roulette' && <Roulette busy={busy} onPlay={(p) => play(p, true)} last={last} lang={lang} />}
           {g === 'dice' && <Dice busy={busy} onPlay={play} last={last} />}
           {g === 'crash' && <Crash busy={busy} onPlay={(p) => play(p, true)} last={last} />}
-          {g === 'plinko' && <Plinko busy={busy} onPlay={(p) => play(p, true)} last={last} />}
+          {g === 'plinko' && <Plinko busy={busy} onPlay={(p) => play(p, true)} last={last} lang={lang} />}
           {g === 'blackjack' && (
             <BlackjackBoard
               bet={bet}
@@ -406,7 +406,7 @@ function Slots({ bet, busy, onPlay, last }: { bet: number; busy: boolean; onPlay
 
 const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
 
-function Roulette({ busy, onPlay, last }: { busy: boolean; onPlay: (p: Record<string, unknown>) => Promise<PlayRes | null>; last: PlayRes | null }) {
+function Roulette({ busy, onPlay, last, lang = 'ar' }: { busy: boolean; onPlay: (p: Record<string, unknown>) => Promise<PlayRes | null>; last: PlayRes | null; lang?: 'ar' | 'en' }) {
   const [betType, setBetType] = useState('red');
   const [number, setNumber] = useState(7);
   const winning = last?.outcome.number as number | undefined;
@@ -664,7 +664,7 @@ const PLINKO: Record<number, number[]> = {
   16: [100, 40, 16, 7, 3.5, 1.6, 0.8, 0.4, 0.2, 0.4, 0.8, 1.6, 3.5, 7, 16, 40, 100]
 };
 
-function Plinko({ busy, onPlay, last }: { busy: boolean; onPlay: (p: Record<string, unknown>) => Promise<PlayRes | null>; last: PlayRes | null }) {
+function Plinko({ busy, onPlay, last, lang = 'ar' }: { busy: boolean; onPlay: (p: Record<string, unknown>) => Promise<PlayRes | null>; last: PlayRes | null; lang?: 'ar' | 'en' }) {
   const [rows, setRows] = useState<8 | 12 | 16>(12);
   const [drop, setDrop] = useState<PlinkoDrop | null>(null);
   const [falling, setFalling] = useState(false);
