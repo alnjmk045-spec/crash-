@@ -63,14 +63,16 @@ export async function cancelRegSession(telegramId: number): Promise<boolean> {
 export function guestHomeScreen(firstName: string, telegramId: number): ScreenWithKeys {
   return {
     text: [
-      `👋 أهلاً <b>${esc(firstName)}</b> في <b>فورتريــس</b> 🛡️`,
+      '🛡️ <b>أهلاً بيك في FORTRESS</b>',
+      `يا ${esc(firstName)}، منصتك للمحتوى والألعاب والمكافآت.`,
+      '━━━━━━━━━━━━━━━━',
       '',
-      'اللوحة كلها (النقاط، المكافأة اليومية، المحفظة، الكازينو) بتشتغل بعد ما يكون عندك حساب على المنصة.',
-      'اعمل حساب جديد في دقيقة من هنا، أو اربط حسابك لو عندك واحد 👇',
+      '<b>ابدأ رحلتك:</b>',
+      'أنشئ حسابك أو اربط حسابك الحالي عشان تظهر لك خدماتك الشخصية.',
       '',
-      '💼 قسم التوظيف متاح للجميع من غير حساب: /jobs',
+      '💼 <b>التوظيف:</b> اكتب /jobs لعرض الوظائف المتاحة.',
       '',
-      `🆔 آيدي تليجرام: <code>${telegramId}</code>`
+      `<code>ID: ${telegramId}</code>`
     ].join('\n'),
     keyboard: registerPromptScreen().keyboard
   };

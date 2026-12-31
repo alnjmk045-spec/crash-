@@ -24,6 +24,7 @@ export async function GET() {
         : null;
     return ok({
       botReady,
+      botUsername,
       linked,
       telegramId: me?.telegramId ?? null,
       code: activeCode,
