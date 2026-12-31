@@ -1,4 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { jwtVerify } from 'jose';
+import { LOCKDOWN } from '@/lib/lockdown';
 import { isBlockedCrossSite } from '@/lib/csrf';
 import { EMPTY_ROUTES_HIDDEN, isHiddenPath, isSportsPath } from '@/lib/feature-flags';
 import { normalizeRoute } from '@/lib/command/route-key';
@@ -15,8 +17,43 @@ export const config = {
   matcher: ['/((?!_next/static|_next/image|.*\\.(?:png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf)$).*)']
 };
 
-export function middleware(req: NextRequest) {
+async function ownerRequest(req: NextRequest): Promise<boolean> {
+  const token = req.cookies.get('fortress_session')?.value;
+  const secret = process.env.AUTH_SECRET;
+  if (!token || !secret || secret.length < 32) return false;
+  try {
+    const { payload } = await jwtVerify(token, new TextEncoder().encode(secret), { issuer: 'fortress-v3' });
+    return Boolean(payload.isRoot) || payload.role === 'ROOT_ADMIN';
+  } catch {
+    return false;
+  }
+}
+
+export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+
+  // The platform lock (owner decision, 31 Dec): every visitor gets the
+  // development screen and nothing else. Kareem's own session passes, and it
+  // runs ahead of every page, RSC payload and API handler.
+  // The sign-in route stays reachable so the owner can get back in if his
+  // session expires; a visitor who signs in still lands on the same screen.
+  // Registration is closed with everything else.
+  const lockExempt =
+    pathname === '/lockdown' ||
+    pathname === '/favicon.ico' ||
+    pathname === '/login' ||
+    (pathname.startsWith('/api/auth/') && pathname !== '/api/auth/register');
+  if (LOCKDOWN && !lockExempt) {
+    if (!(await ownerRequest(req))) {
+      if (pathname.startsWith('/api')) {
+        return NextResponse.json(
+          { ok: false, error: { message: 'The platform is under development', code: 'LOCKDOWN' } },
+          { status: 503 }
+        );
+      }
+      return NextResponse.rewrite(new URL('/lockdown', req.url));
+    }
+  }
 
   // The Google Play build: refuse the money and gambling surfaces before any
   // page or handler runs. Pages get the 404 page; API routes get a JSON 404.
