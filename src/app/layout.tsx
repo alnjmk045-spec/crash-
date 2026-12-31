@@ -16,6 +16,9 @@ import Splash from '@/components/Splash';
 import { AdSenseScript } from '@/components/AdSense';
 import { dir, type Lang } from '@/lib/i18n';
 import { getSettings } from '@/lib/settings';
+import { SESSION_COOKIE, readSessionToken } from '@/lib/auth';
+import { LOCKDOWN, isOwnerSession } from '@/lib/lockdown';
+import { Lockdown } from '@/components/Lockdown';
 import { SITE_URL, OG_IMAGE, OG_IMAGE_URL } from '@/lib/site';
 
 
@@ -73,6 +76,19 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const cookieLang = cookies().get('fortress_lang')?.value;
   const lang: Lang = cookieLang === 'en' ? 'en' : 'ar';
+  if (LOCKDOWN) {
+    const token = cookies().get(SESSION_COOKIE)?.value;
+    const session = token ? await readSessionToken(token).catch(() => null) : null;
+    if (!isOwnerSession(session)) {
+      return (
+        <html lang={lang} dir={dir(lang)} suppressHydrationWarning>
+          <body>
+            <Lockdown lang={lang} />
+          </body>
+        </html>
+      );
+    }
+  }
   // 'play' inside the Google Play build (see src/lib/app-variant.ts). The
   // website resolves to 'web' exactly as before.
   const variant = resolveVariant(headers());
