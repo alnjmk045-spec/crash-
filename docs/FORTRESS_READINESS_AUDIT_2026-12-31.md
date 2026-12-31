@@ -17,7 +17,7 @@ This audit is based on source inspection of the repository's `main` branch and t
 
 - Added the FORTRESS hub page at `/hub`, using existing destinations and feature availability.
 - Corrected the hub's messaging label and account destination.
-- Hardened shared crash-round secret handling: production now fails closed if neither `CRASH_ROUND_SECRET` nor `AUTH_SECRET` is configured; the predictable local fallback is retained only outside production.
+- Hardened shared crash-round secret handling: production now requires a dedicated `CRASH_ROUND_SECRET` of at least 32 characters; it no longer reuses the authentication/session secret, and the predictable local fallback is retained only outside production.
 - Added focused tests for the production crash-secret requirement.
 
 ## Blockers to calling the platform fully live
