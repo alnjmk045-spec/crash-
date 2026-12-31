@@ -39,20 +39,18 @@ export default async function V5Wallet() {
   const fmtDate = (d: Date) =>
     new Intl.DateTimeFormat(ar ? 'ar-EG-u-nu-latn' : 'en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(d);
 
-  const rowsFor = (rows: { id: string; amount: number; reason: string; createdAt: Date }[], label: (r: string, l: Lang) => string, glyph: string, tone: string) =>
+  const rowsFor = (rows: { id: string; amount: number; reason: string; createdAt: Date }[], label: (r: string, l: Lang) => string, glyph: string) =>
     rows.length === 0 ? (
-      <p className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 text-[11px] text-white/45">
-        {ar ? 'مفيش حركات لسه.' : 'No movements yet.'}
-      </p>
+      <p className="px-3 py-4 text-[11px] text-[#5b6b80]">{ar ? 'مفيش حركات لسه.' : 'No movements yet.'}</p>
     ) : (
-      <ul className="divide-y divide-white/5 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]">
+      <ul>
         {rows.map((r) => (
-          <li key={r.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
+          <li key={r.id} className="flex items-center justify-between gap-3 border-b border-[#e3e9f0] px-3 py-2 last:border-b-0">
             <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-white/80">{label(r.reason, lang)}</p>
-              <p className="text-[10px] text-white/35">{fmtDate(r.createdAt)}</p>
+              <p className="truncate text-[11.5px] font-bold text-[#12305e]">{label(r.reason, lang)}</p>
+              <p className="text-[10px] text-[#7a8798]">{fmtDate(r.createdAt)}</p>
             </div>
-            <span className={`shrink-0 text-xs font-black tabular-nums ${r.amount >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+            <span className={`shrink-0 text-[12px] font-black tabular-nums ${r.amount >= 0 ? 'text-[#1f7a1f]' : 'text-[#c0392b]'}`}>
               {r.amount >= 0 ? '+' : ''}
               {points(r.amount, lang)} {glyph}
             </span>
@@ -62,34 +60,45 @@ export default async function V5Wallet() {
     );
 
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-xl font-black">{ar ? 'رصيدي' : 'My balance'}</h1>
-        <p className="mt-1 text-[11px] text-white/45">{ar ? 'الشحن والسحب متوقفين حاليًا.' : 'Top up and cash out are paused for now.'}</p>
-      </header>
-
-      <section className="space-y-2">
-        <div className="flex items-baseline justify-between">
-          <h2 className="text-sm font-bold text-white/80">
-            {ar ? POINTS.ar : POINTS.en} <span className="text-gold-300">{POINTS.glyph}</span>
-          </h2>
-          <p className="text-lg font-black tabular-nums text-gold-300">{points(balances.points, lang)}</p>
+    <div className="space-y-2">
+      <div className="rounded-md bg-white text-[#12305e]">
+        <div className="flex items-center justify-between px-3 pb-2 pt-3">
+          <h1 className="text-[15px] font-black">{ar ? 'رصيدي' : 'My balance'}</h1>
+          <span className="text-[10px] text-[#5b6b80]">{ar ? 'الشحن والسحب متوقفين' : 'Top up and cash out paused'}</span>
         </div>
-        {rowsFor(earned, reasonLabel, POINTS.glyph, 'gold')}
-      </section>
 
-      <section className="space-y-2">
-        <div className="flex items-baseline justify-between">
-          <h2 className="text-sm font-bold text-white/80">
+        <div className="mx-3 flex overflow-hidden rounded-md border border-[#d5dfe9]">
+          <span className="flex-1 bg-[#276aa5] py-1.5 text-center text-[11px] font-black text-white">
+            {ar ? POINTS.ar : POINTS.en}
+          </span>
+          <span className="flex-1 bg-[#e9eef2] py-1.5 text-center text-[11px] font-bold text-[#224f7c]">
             {ar ? PLAY.ar : PLAY.en}
-          </h2>
-          <p className="text-lg font-black tabular-nums text-sky-300">{points(balances.chips, lang)}</p>
+          </span>
         </div>
-        <p className="text-[10px] text-white/35">{ar ? 'اللي بتلعب بيه. مبتتحولش لفلوس.' : 'What you play with. Never turns into money.'}</p>
-        {rowsFor(played, playReasonLabel, '', 'sky')}
-      </section>
 
-      <Link href="/v5/activity" className="block rounded-xl border border-white/10 py-3 text-center text-xs font-bold text-white/70">
+        <div className="flex items-baseline justify-between px-3 py-2.5">
+          <span className="text-[11px] font-bold text-[#5b6b80]">{ar ? POINTS.ar : POINTS.en}</span>
+          <span className="text-[20px] font-black tabular-nums text-[#12305e]">
+            {points(balances.points, lang)} <span className="text-[#7eac2f]">{POINTS.glyph}</span>
+          </span>
+        </div>
+        {rowsFor(earned, reasonLabel, POINTS.glyph)}
+      </div>
+
+      <div className="rounded-md bg-white text-[#12305e]">
+        <div className="flex items-baseline justify-between px-3 pb-1 pt-3">
+          <span className="text-[11px] font-bold text-[#5b6b80]">{ar ? PLAY.ar : PLAY.en}</span>
+          <span className="text-[20px] font-black tabular-nums text-[#12305e]">
+            {points(balances.chips, lang)} <span className="text-[#276aa5]">{PLAY.glyph}</span>
+          </span>
+        </div>
+        <p className="px-3 pb-1.5 text-[10px] text-[#7a8798]">
+          {ar ? 'اللي بتلعب بيه. مبتتحولش لفلوس.' : 'What you play with. Never turns into money.'}
+        </p>
+        {rowsFor(played, playReasonLabel, '')}
+      </div>
+
+      <Link href="/v5/activity" className="block rounded-md bg-[#7eac2f] py-2.5 text-center text-[12px] font-black text-white">
         {ar ? 'كل نشاطك' : 'Your full activity'}
       </Link>
     </div>
