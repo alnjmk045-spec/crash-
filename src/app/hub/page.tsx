@@ -86,7 +86,7 @@ export default async function FortressHubPage() {
   ];
   const secondary = [
     { href: '/offers', title: t.rewards, sub: t.rewardsSub },
-    { href: '/community', title: t.community, sub: t.communitySub },
+    { href: '/messages', title: t.community, sub: t.communitySub },
     { href: '/support', title: t.support, sub: t.supportSub },
     { href: me ? `/u/${me.username}` : '/login', title: t.account, sub: t.accountSub }
   ];
