@@ -28,20 +28,19 @@ export default function V5Terms() {
       ];
 
   return (
-    <div className="space-y-5">
-      <header>
-        <h1 className="text-xl font-black">{ar ? 'الشروط' : 'Terms'}</h1>
-        <p className="mt-1 text-[11px] text-white/45">{ar ? 'باختصار وبالعربي، من غير كلام قانوني.' : 'Short and plain, no legal padding.'}</p>
-      </header>
-
-      <ul className="space-y-3">
-        {sections.map((s) => (
-          <li key={s.t} className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
-            <p className="text-sm font-bold text-white/85">{s.t}</p>
-            <p className="mt-1 text-[11px] leading-relaxed text-white/50">{s.d}</p>
-          </li>
-        ))}
-      </ul>
+    <div className="space-y-2">
+      <div className="rounded-md bg-white p-3 text-[#12305e]">
+        <h1 className="font-sans text-[15px] font-black leading-tight">{ar ? 'الشروط' : 'Terms'}</h1>
+        <p className="mt-1 text-[10.5px] text-[#5b6b80]">{ar ? 'باختصار وبالعربي، من غير كلام قانوني.' : 'Short and plain, no legal padding.'}</p>
+        <ul className="mt-2">
+          {sections.map((sec) => (
+            <li key={sec.t} className="border-b border-[#e3e9f0] py-2 last:border-b-0">
+              <p className="text-[11.5px] font-bold text-[#12305e]">{sec.t}</p>
+              <p className="mt-0.5 text-[10px] leading-relaxed text-[#7a8798]">{sec.d}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

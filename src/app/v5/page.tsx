@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { getCurrentUser } from '@/lib/auth';
 import { V5_GAMES, V5_GAME_COUNT } from '@/lib/v5/games';
-import { DenseGrid, SectionHead } from '@/components/v5/Dense';
+import { DenseGrid, SectionHead, PromoStrip } from '@/components/v5/Dense';
 import { WinnersStrip } from '@/components/v5/Floor';
 import { floorSignals } from '@/lib/v5/floor-data';
 import { tileArt } from '@/lib/v5/art';
@@ -64,6 +64,13 @@ export default async function V5Home() {
         <SectionHead title={ar ? 'وصل حديثًا' : 'New'} href="/v5/play" />
         <DenseGrid games={arcade} lang={lang} />
       </section>
+
+      <PromoStrip
+        title={ar ? 'مكافأة الدخول اليومي' : 'Daily sign-in bonus'}
+        line={ar ? 'بتتضاف لوحدها أول ما تفتح كل يوم، ومجانية بالكامل.' : 'Added on its own the first time you open each day, and it is free.'}
+        cta={ar ? 'اعرف طرق النقاط' : 'How points work'}
+        href="/v5/earn"
+      />
 
       <section>
         <SectionHead title={ar ? 'الأكثر لعبًا' : 'Popular'} href="/v5/play" />

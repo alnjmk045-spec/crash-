@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { V5_GAMES, V5_GAME_COUNT } from '@/lib/v5/games';
-import { DenseGrid, SectionHead } from '@/components/v5/Dense';
+import { DenseGrid, SectionHead, PromoStrip } from '@/components/v5/Dense';
 import { floorSignals } from '@/lib/v5/floor-data';
 import { tileArt } from '@/lib/v5/art';
 import type { Lang } from '@/lib/i18n';
@@ -72,6 +72,13 @@ export default async function V5Play() {
         <SectionHead title={ar ? 'وصل حديثًا' : 'New'} />
         <DenseGrid games={arcade} lang={lang} />
       </section>
+
+      <PromoStrip
+        title={ar ? 'تحدي الأسبوع: أعلى مضاعف' : 'This week: highest multiplier'}
+        line={ar ? 'اللي يوصل أعلى مضاعف على كراش أو ليمبو يتصدر لوحة الأسبوع.' : 'The highest multiplier on Crash or Limbo tops the weekly board.'}
+        cta={ar ? 'خش العب' : 'Play now'}
+        href="/v5/casino/crash"
+      />
 
       <section>
         <SectionHead title={ar ? 'ألعاب سريعة' : 'Quick games'} />

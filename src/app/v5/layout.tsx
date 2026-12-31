@@ -46,7 +46,7 @@ export default async function V5Layout({ children }: { children: React.ReactNode
               <LiveHeaderBalances initial={balances} lang={lang} />
             )}
             <Link
-              href="/earn"
+              href="/v5/earn"
               className="rounded-md bg-[#7eac2f] px-3 py-1.5 text-[11px] font-black text-white active:bg-[#6d9726]"
             >
               {ar ? 'اكسب نقاط' : 'Get points'}

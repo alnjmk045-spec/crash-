@@ -26,24 +26,23 @@ export default function V5About() {
       ];
 
   return (
-    <div className="space-y-5">
-      <header>
-        <h1 className="text-xl font-black">{ar ? 'إيه المنصة دي' : 'What this is'}</h1>
-        <p className="mt-1 text-[11px] leading-relaxed text-white/45">
+    <div className="space-y-2">
+      <div className="rounded-md bg-white p-3 text-[#12305e]">
+        <h1 className="font-sans text-[15px] font-black leading-tight">{ar ? 'إيه المنصة دي' : 'What this is'}</h1>
+        <p className="mt-1 text-[10.5px] leading-relaxed text-[#5b6b80]">
           {ar ? 'مكان تلعب فيه بألعاب حقيقية الحساب، بنقاط ترفيهية ملهاش قيمة نقدية.' : 'A place to play real, server-settled games with play points that have no cash value.'}
         </p>
-      </header>
+        <ul className="mt-2">
+          {facts.map((f) => (
+            <li key={f.t} className="border-b border-[#e3e9f0] py-2 last:border-b-0">
+              <p className="text-[11.5px] font-bold text-[#12305e]">{f.t}</p>
+              <p className="mt-0.5 text-[10px] leading-relaxed text-[#7a8798]">{f.d}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
 
-      <ul className="space-y-3">
-        {facts.map((f) => (
-          <li key={f.t} className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
-            <p className="text-sm font-bold text-white/85">{f.t}</p>
-            <p className="mt-1 text-[11px] leading-relaxed text-white/50">{f.d}</p>
-          </li>
-        ))}
-      </ul>
-
-      <Link href="/v5/terms" className="block rounded-xl border border-white/10 py-3 text-center text-xs font-bold text-white/70">
+      <Link href="/v5/terms" className="block rounded-md bg-[#7eac2f] py-2.5 text-center text-[12px] font-black text-white">
         {ar ? 'الشروط' : 'Terms'}
       </Link>
     </div>

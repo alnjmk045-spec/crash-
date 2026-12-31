@@ -58,3 +58,29 @@ export function SectionHead({ title, href }: { title: string; href?: string }) {
     </div>
   );
 }
+
+/**
+ * The promo strip the reference keeps between rows: a blue card, one line of
+ * copy and a green action. House promotions only, nothing sold.
+ */
+export function PromoStrip({
+  title,
+  line,
+  cta,
+  href
+}: {
+  title: string;
+  line: string;
+  cta: string;
+  href: string;
+}) {
+  return (
+    <section className="overflow-hidden rounded-md bg-[linear-gradient(135deg,#014d8d_0%,#205583_60%,#1d4268_100%)] p-3">
+      <p className="text-[13px] font-black leading-tight text-white">{title}</p>
+      <p className="mt-0.5 text-[10px] leading-relaxed text-white/75">{line}</p>
+      <Link href={href} className="mt-2 inline-block rounded-md bg-[#7eac2f] px-4 py-1.5 text-[11px] font-black text-white">
+        {cta}
+      </Link>
+    </section>
+  );
+}
