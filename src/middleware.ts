@@ -51,7 +51,9 @@ export async function middleware(req: NextRequest) {
           { status: 503 }
         );
       }
-      return NextResponse.rewrite(new URL('/lockdown', req.url));
+      const headers = new Headers(req.headers);
+      headers.set('x-fp-lock', '1');
+      return NextResponse.rewrite(new URL('/lockdown', req.url), { request: { headers } });
     }
   }
 
