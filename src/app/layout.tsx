@@ -18,6 +18,7 @@ import { dir, type Lang } from '@/lib/i18n';
 import { getSettings } from '@/lib/settings';
 import { LOCKDOWN } from '@/lib/lockdown';
 import { Lockdown } from '@/components/Lockdown';
+import { Analytics } from '@vercel/analytics/next';
 import { SITE_URL, OG_IMAGE, OG_IMAGE_URL } from '@/lib/site';
 
 
@@ -126,6 +127,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </AppVariantProvider>
         <A11yBoot />
         <AdSenseScript />
+        <Analytics />
       </body>
     </html>
   );
