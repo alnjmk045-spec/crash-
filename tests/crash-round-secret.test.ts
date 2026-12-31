@@ -17,11 +17,25 @@ afterEach(() => {
 });
 
 describe('production crash round secret', () => {
-  it('fails closed when production has no configured secret', () => {
+  it('fails closed when production has no dedicated crash secret', () => {
     process.env.NODE_ENV = 'production';
     delete process.env.CRASH_ROUND_SECRET;
     delete process.env.AUTH_SECRET;
-    expect(() => roundDigest(42)).toThrow(/must be configured in production/);
+    expect(() => roundDigest(42)).toThrow(/CRASH_ROUND_SECRET must be configured/);
+  });
+
+  it('does not reuse the auth secret when the dedicated crash secret is missing', () => {
+    process.env.NODE_ENV = 'production';
+    delete process.env.CRASH_ROUND_SECRET;
+    process.env.AUTH_SECRET = 'auth-secret-that-is-long-enough-to-pass';
+    expect(() => roundDigest(42)).toThrow(/CRASH_ROUND_SECRET must be configured/);
+  });
+
+  it('rejects a short crash secret in production', () => {
+    process.env.NODE_ENV = 'production';
+    process.env.CRASH_ROUND_SECRET = 'short';
+    delete process.env.AUTH_SECRET;
+    expect(() => roundDigest(42)).toThrow(/at least 32 characters/);
   });
 
   it('uses the configured crash secret in production', () => {
