@@ -29,8 +29,8 @@ const copy = {
     videosSub: 'شاهد المقاطع واكتشف المحتوى الرائج من صناع المحتوى.',
     rewards: 'المكافآت والعروض',
     rewardsSub: 'تابع العروض والعضوية وبرامج المكافآت المتاحة.',
-    community: 'المجتمع',
-    communitySub: 'تواصل واكتشف المساحات الاجتماعية المتاحة داخل FORTRESS.',
+    community: 'الرسائل',
+    communitySub: 'تابع محادثاتك ورسائلك مع أعضاء FORTRESS.',
     support: 'المساعدة والدعم',
     supportSub: 'الوصول إلى مركز المساعدة وطرق التواصل مع فريق الدعم.',
     account: 'حسابك',
@@ -58,8 +58,8 @@ const copy = {
     videosSub: 'Watch clips and discover trending creator content.',
     rewards: 'Rewards & offers',
     rewardsSub: 'Explore available offers, membership and rewards programs.',
-    community: 'Community',
-    communitySub: 'Connect and discover the social spaces available inside FORTRESS.',
+    community: 'Messages',
+    communitySub: 'Continue your conversations and messages with FORTRESS members.',
     support: 'Help & support',
     supportSub: 'Find help resources and ways to contact the support team.',
     account: 'Your account',
@@ -88,7 +88,7 @@ export default async function FortressHubPage() {
     { href: '/offers', title: t.rewards, sub: t.rewardsSub },
     { href: '/messages', title: t.community, sub: t.communitySub },
     { href: '/support', title: t.support, sub: t.supportSub },
-    { href: me ? `/u/${me.username}` : '/login', title: t.account, sub: t.accountSub }
+    { href: me ? '/account' : '/login', title: t.account, sub: t.accountSub }
   ];
 
   return (
