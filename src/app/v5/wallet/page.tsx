@@ -63,7 +63,7 @@ export default async function V5Wallet() {
     <div className="space-y-2">
       <div className="rounded-md bg-white text-[#12305e]">
         <div className="px-3 pb-2 pt-3">
-          <h1 className="text-[15px] font-black leading-tight">{ar ? 'رصيدي' : 'My balance'}</h1>
+          <h1 className="font-sans text-[15px] font-black leading-tight">{ar ? 'رصيدي' : 'My balance'}</h1>
           <p className="mt-0.5 text-[10px] text-[#5b6b80]">{ar ? 'الشحن والسحب متوقفين حاليًا' : 'Top up and cash out are paused'}</p>
         </div>
 

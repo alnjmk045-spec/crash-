@@ -50,7 +50,7 @@ export default async function V5Activity() {
   return (
     <div className="space-y-4">
       <header>
-        <h1 className="text-xl font-black">{ar ? 'نشاطي' : 'My activity'}</h1>
+        <h1 className="font-sans text-xl font-black">{ar ? 'نشاطي' : 'My activity'}</h1>
         <p className="mt-1 text-[11px] text-white/45">
           {ar ? 'كل حركة على نقاطك ونقاطك الترفيهية.' : 'Every movement on your points and your play points.'}
         </p>
