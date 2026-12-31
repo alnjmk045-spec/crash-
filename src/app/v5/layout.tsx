@@ -31,7 +31,7 @@ export default async function V5Layout({ children }: { children: React.ReactNode
   const balances = me ? await memberBalances(me.id) : null;
 
   return (
-    <div dir={ar ? 'rtl' : 'ltr'} className="min-h-[100dvh] bg-[#242f4c] text-white">
+    <div dir={ar ? 'rtl' : 'ltr'} className="min-h-[100dvh] overflow-x-hidden bg-[#242f4c] text-white">
       <header className="sticky top-0 z-30 bg-[#1d4268] shadow-[0_1px_0_rgba(0,0,0,.35)]">
         <div className="mx-auto flex max-w-md items-center gap-2 px-3 py-2">
           <Link href="/v5" className="shrink-0 text-[15px] font-black tracking-tight text-white">

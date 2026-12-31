@@ -30,7 +30,10 @@ const nextConfig = {
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=()' }
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=()' },
+          // The preview toolbar's floating button sits on top of page content on
+          // phones; a review copy should show the product, not the tooling.
+          { key: 'x-vercel-skip-toolbar', value: '1' }
         ]
       }
     ];
