@@ -1,7 +1,9 @@
+import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { V5_GAMES, V5_GAME_COUNT } from '@/lib/v5/games';
-import { Rail, CategoryChips, FloorHero, WinnersStrip } from '@/components/v5/Floor';
+import { DenseGrid, SectionHead } from '@/components/v5/Dense';
 import { floorSignals } from '@/lib/v5/floor-data';
+import { tileArt } from '@/lib/v5/art';
 import type { Lang } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
@@ -20,6 +22,10 @@ const TABLES = new Set([
   'dragon-tiger'
 ]);
 
+/**
+ * The floor, in the shape Kareem picked on 31 Dec: one promo card, then rows of
+ * small tiles four to a line, each row headed by its title and a chevron.
+ */
 export default async function V5Play() {
   const lang: Lang = cookies().get('fortress_lang')?.value === 'en' ? 'en' : 'ar';
   const ar = lang === 'ar';
@@ -38,63 +44,56 @@ export default async function V5Play() {
   const featured = arcade[5] ?? arcade[0] ?? V5_GAMES[0];
 
   return (
-    <div className="space-y-5">
-      {/* The picture, the name and the Play button are one game: the hero used
-          to name one game and open another. */}
-      <FloorHero
-        lang={lang}
-        playHref={`/v5/casino/${featured.slug}`}
-        featured={featured}
-        badge={ar ? `${V5_GAME_COUNT} لعبة` : `${V5_GAME_COUNT} games`}
-      />
-
-      <WinnersStrip rows={signals.winners} lang={lang} />
-
-      <CategoryChips
-        lang={lang}
-        groups={[
-          { key: 'all', label: ar ? 'الكل' : 'All', href: '#floor' },
-          { key: 'new', label: ar ? 'جديد' : 'New', href: '#new' },
-          { key: 'quick', label: ar ? 'ألعاب سريعة' : 'Quick', href: '#quick' },
-          { key: 'tables', label: ar ? 'طاولات' : 'Tables', href: '#tables' },
-          { key: 'reels', label: ar ? 'بكرات' : 'Reels', href: '#reels' }
-        ]}
-      />
-
-      <div id="new" />
-      <Rail title={ar ? 'وصل حديثًا' : 'New on the floor'} games={arcade} lang={lang} live={signals.live} />
-
-      <div id="quick" />
-      <Rail title={ar ? 'ألعاب سريعة' : 'Quick games'} games={quick} lang={lang} live={signals.live} />
-
-      <div id="tables" />
-      <Rail title={ar ? 'طاولات وبكرات' : 'Tables and cards'} games={tables} lang={lang} live={signals.live} />
-
-      <div id="reels" />
-      <Rail title={ar ? 'بكرات' : 'Reels'} games={reels} lang={lang} live={signals.live} />
-
-      <div id="floor" />
-      <section>
-        <h2 className="mb-2 flex items-center gap-2 text-[13px] font-black text-white">
-          <span className="inline-block h-3 w-1 rounded-full bg-gradient-to-b from-amber-300 to-yellow-600" />
-          {ar ? 'كل الألعاب' : 'Every game'}
-        </h2>
-        <ul className="grid grid-cols-3 gap-2">
-          {everything.map((g) => (
-            <li key={g.slug}>
-              <a
-                href={`/v5/casino/${g.slug}`}
-                className="block rounded-xl border border-white/10 bg-white/[0.03] px-2 py-2 text-center"
-              >
-                <span className="text-xl">{g.icon}</span>
-                <span className="mt-1 block truncate text-[10px] font-bold text-white/80">{ar ? g.titleAr : g.titleEn}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
+    <div className="space-y-3">
+      <section className="relative overflow-hidden rounded-md">
+        <div className="relative aspect-[16/9] w-full">
+          {tileArt(featured.slug) ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={tileArt(featured.slug) as string} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          ) : null}
+          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(1,25,48,.92)_0%,rgba(1,25,48,.55)_55%,rgba(1,25,48,.15)_100%)]" />
+          <div className="absolute inset-0 flex flex-col justify-center gap-1.5 p-3">
+            <span className="text-[9px] font-bold uppercase tracking-wide text-white/60">
+              {ar ? `الأكثر لعبًا · ${V5_GAME_COUNT} لعبة` : `Top pick · ${V5_GAME_COUNT} games`}
+            </span>
+            <p className="text-[19px] font-black leading-tight text-white">{ar ? featured.titleAr : featured.titleEn}</p>
+            <p className="text-[10px] text-white/70">{ar ? `عائد ${featured.rtp}` : `RTP ${featured.rtp}`}</p>
+            <Link
+              href={`/v5/casino/${featured.slug}`}
+              className="mt-1 w-fit rounded-md bg-[#7eac2f] px-5 py-1.5 text-[12px] font-black text-white"
+            >
+              {ar ? 'العب' : 'Play'}
+            </Link>
+          </div>
+        </div>
       </section>
 
-      <p className="pb-2 text-center text-[10px] text-white/30">
+      <section>
+        <SectionHead title={ar ? 'وصل حديثًا' : 'New'} />
+        <DenseGrid games={arcade} lang={lang} />
+      </section>
+
+      <section>
+        <SectionHead title={ar ? 'ألعاب سريعة' : 'Quick games'} />
+        <DenseGrid games={quick} lang={lang} />
+      </section>
+
+      <section id="tables">
+        <SectionHead title={ar ? 'طاولات وبكرات' : 'Tables'} />
+        <DenseGrid games={tables} lang={lang} />
+      </section>
+
+      <section>
+        <SectionHead title={ar ? 'بكرات' : 'Reels'} />
+        <DenseGrid games={reels} lang={lang} />
+      </section>
+
+      <section id="new">
+        <SectionHead title={ar ? 'كل الألعاب' : 'Every game'} />
+        <DenseGrid games={everything} lang={lang} />
+      </section>
+
+      <p className="pb-1 pt-1 text-center text-[9px] text-white/35">
         {ar ? 'نقاط ترفيهية للعب فقط · لا قيمة نقدية · +18' : 'Entertainment points only · no cash value · 18+'}
       </p>
     </div>

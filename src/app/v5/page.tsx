@@ -1,27 +1,27 @@
 import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { getCurrentUser } from '@/lib/auth';
-import { memberBalances } from '@/lib/v5/balance';
 import { V5_GAMES, V5_GAME_COUNT } from '@/lib/v5/games';
-import { FloorHero, Rail, CategoryChips, WinnersStrip } from '@/components/v5/Floor';
+import { DenseGrid, SectionHead } from '@/components/v5/Dense';
+import { WinnersStrip } from '@/components/v5/Floor';
 import { floorSignals } from '@/lib/v5/floor-data';
+import { tileArt } from '@/lib/v5/art';
 import type { Lang } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * The floor carries only games whose board has a real stage. A tile is cheap;
- * a board that does nothing is what gets rejected. The rest stay on /v5/play.
- */
 const NEW_RAIL = new Set(['coin-flip', 'scratch-cards', 'color-prediction', 'aviator']);
-const POPULAR_RAIL = new Set(['aviator', 'keno', 'dice']);
-const TABLE_RAIL = new Set(['sic-bo', 'baccarat']);
+const POPULAR_RAIL = new Set(['aviator', 'keno', 'dice', 'crash', 'plinko', 'mines']);
+const TABLE_RAIL = new Set(['sic-bo', 'baccarat', 'european-roulette', 'blackjack']);
 
+/**
+ * Home, in the shape Kareem picked on 31 Dec: a promo card at the top, then
+ * tight rows of small tiles with a chevron after every section title.
+ */
 export default async function V5Home() {
   const lang: Lang = cookies().get('fortress_lang')?.value === 'en' ? 'en' : 'ar';
   const ar = lang === 'ar';
   const me = await getCurrentUser().catch(() => null);
-  const balances = me ? await memberBalances(me.id) : null;
   const signals = await floorSignals();
 
   const arcade = V5_GAMES.filter((g) => NEW_RAIL.has(g.slug));
@@ -30,54 +30,56 @@ export default async function V5Home() {
   const featured = V5_GAMES.find((g) => g.slug === 'aviator') ?? V5_GAMES[0];
 
   return (
-    <div className="space-y-5">
-      {/* The pinned header already carries both balances. Repeating them in a
-          card under it, with a second gold Play button beside the hero's own,
-          read as two headers and two actions on one screen. */}
-      {balances ? null : (
-        <p className="text-center text-sm text-white/60">
-          {ar ? 'ادخل عشان تلعب وتحفظ نقاطك.' : 'Sign in to play and keep your points.'}
-        </p>
+    <div className="space-y-3">
+      <section className="relative overflow-hidden rounded-md">
+        <div className="relative aspect-[16/9] w-full">
+          {tileArt(featured.slug) ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={tileArt(featured.slug) as string} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          ) : null}
+          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(1,25,48,.92)_0%,rgba(1,25,48,.55)_55%,rgba(1,25,48,.15)_100%)]" />
+          <div className="absolute inset-0 flex flex-col justify-center gap-1.5 p-3">
+            <span className="text-[9px] font-bold uppercase tracking-wide text-white/60">
+              {ar ? `${V5_GAME_COUNT} لعبة · نقاط فقط` : `${V5_GAME_COUNT} games · points only`}
+            </span>
+            <p className="text-[19px] font-black leading-tight text-white">{ar ? featured.titleAr : featured.titleEn}</p>
+            <p className="text-[10px] text-white/70">{ar ? `عائد ${featured.rtp}` : `RTP ${featured.rtp}`}</p>
+            <Link
+              href={`/v5/casino/${featured.slug}`}
+              className="mt-1 w-fit rounded-md bg-[#7eac2f] px-5 py-1.5 text-[12px] font-black text-white"
+            >
+              {ar ? 'العب' : 'Play'}
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {me ? null : (
+        <Link href="/login?next=/v5" className="block rounded-md bg-[#205583] px-3 py-2 text-center text-[11px] font-bold text-white">
+          {ar ? 'ادخل عشان تلعب وتحفظ نقاطك' : 'Sign in to play and keep your points'}
+        </Link>
       )}
 
-      <FloorHero
-        lang={lang}
-        playHref={`/v5/casino/${featured.slug}`}
-        featured={featured}
-        /* The badge quotes the real catalogue, not the four games this screen
-           happens to stage: the floor says 8 while /v5/play lists 25. */
-        badge={ar ? `${V5_GAME_COUNT} لعبة` : `${V5_GAME_COUNT} games`}
-      />
+      <section>
+        <SectionHead title={ar ? 'وصل حديثًا' : 'New'} href="/v5/play" />
+        <DenseGrid games={arcade} lang={lang} />
+      </section>
+
+      <section>
+        <SectionHead title={ar ? 'الأكثر لعبًا' : 'Popular'} href="/v5/play" />
+        <DenseGrid games={popular} lang={lang} />
+      </section>
+
+      <section>
+        <SectionHead title={ar ? 'طاولات' : 'Tables'} href="/v5/play#tables" />
+        <DenseGrid games={tables} lang={lang} />
+      </section>
 
       <WinnersStrip rows={signals.winners} lang={lang} />
 
-      <CategoryChips
-        lang={lang}
-        groups={[
-          { key: 'new', label: ar ? 'جديد' : 'New', href: '/v5/play#new' },
-          { key: 'quick', label: ar ? 'ألعاب سريعة' : 'Quick', href: '/v5/play#quick' },
-          { key: 'tables', label: ar ? 'طاولات' : 'Tables', href: '/v5/play#tables' },
-          { key: 'all', label: ar ? 'كل الألعاب' : 'All games', href: '/v5/play' }
-        ]}
-      />
-
-      <Rail title={ar ? 'وصل حديثًا' : 'New on the floor'} games={arcade} lang={lang} href="/v5/play#new" live={signals.live} />
-      <Rail title={ar ? 'الأكثر لعبًا' : 'Most played'} games={popular} lang={lang} href="/v5/play" live={signals.live} />
-      <Rail title={ar ? 'طاولات' : 'Tables'} games={tables} lang={lang} href="/v5/play#tables" live={signals.live} />
-
-      <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
-        <h2 className="text-sm font-bold text-white/80">{ar ? 'قبل ما تبدأ' : 'Before you start'}</h2>
-        <ul className="mt-2 space-y-1.5 text-[11px] leading-relaxed text-white/50">
-          <li>{ar ? 'بتلعب بالنقاط الترفيهية، ولو خلصت فيه تعبئة مجانية كل يوم.' : 'You play with play points, and there is a free refill every day.'}</li>
-          <li>{ar ? 'النقاط الترفيهية مبتتحولش لفلوس، ومفيش سحب.' : 'Play points never turn into money, and there is no cash out.'}</li>
-          <li>{ar ? 'الشحن متوقف حاليًا.' : 'Top up is paused for now.'}</li>
-        </ul>
-      </section>
-
-      <nav className="flex items-center justify-center gap-4 pb-2 text-[11px] text-white/35">
-        <Link href="/v5/about">{ar ? 'إيه المنصة دي' : 'What this is'}</Link>
-        <Link href="/v5/terms">{ar ? 'الشروط' : 'Terms'}</Link>
-      </nav>
+      <p className="pb-1 text-center text-[9px] text-white/35">
+        {ar ? 'نقاط ترفيهية للعب فقط · لا قيمة نقدية · +18' : 'Entertainment points only · no cash value · 18+'}
+      </p>
     </div>
   );
 }

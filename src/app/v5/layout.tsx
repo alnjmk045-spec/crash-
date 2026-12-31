@@ -1,13 +1,28 @@
 import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { getCurrentUser } from '@/lib/auth';
-import { memberBalances, POINTS, PLAY } from '@/lib/v5/balance';
-import { points } from '@/lib/format/money';
+import { memberBalances } from '@/lib/v5/balance';
 import { V5Nav } from '@/components/v5/Nav';
 import { LiveHeaderBalances } from '@/components/v5/LiveHeaderBalances';
 import type { Lang } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
+
+/**
+ * The shell.
+ *
+ * Kareem asked on 31 Dec for the platform to carry the shape he uses every day:
+ * a deep blue bar with the balances and the way to earn points, a second bar of
+ * categories under it, and a dark navy page. Colours are taken from the
+ * reference he pointed at; nothing of its brand is used here.
+ */
+const CATS = [
+  { href: '/v5/play', ar: 'الألعاب', en: 'Games', key: 'games' },
+  { href: '/v5/play#tables', ar: 'كازينو', en: 'Casino', key: 'casino' },
+  { href: '/v5/play#new', ar: 'وصل حديثًا', en: 'New', key: 'new' },
+  { href: '/v5/wallet', ar: 'نقاطي', en: 'Points', key: 'points' },
+  { href: '/v5/account', ar: 'حسابي', en: 'Account', key: 'account' }
+];
 
 export default async function V5Layout({ children }: { children: React.ReactNode }) {
   const lang: Lang = cookies().get('fortress_lang')?.value === 'en' ? 'en' : 'ar';
@@ -16,23 +31,46 @@ export default async function V5Layout({ children }: { children: React.ReactNode
   const balances = me ? await memberBalances(me.id) : null;
 
   return (
-    <div dir={ar ? 'rtl' : 'ltr'} className="min-h-[100dvh] bg-[#05060a] text-white">
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#05060a]/90 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-md items-center justify-between gap-3 px-4 py-2.5">
-          <Link href="/v5" className="shrink-0 font-display text-base font-black tracking-tight">
+    <div dir={ar ? 'rtl' : 'ltr'} className="min-h-[100dvh] bg-[#242f4c] text-white">
+      <header className="sticky top-0 z-30 bg-[#1d4268] shadow-[0_1px_0_rgba(0,0,0,.35)]">
+        <div className="mx-auto flex max-w-md items-center gap-2 px-3 py-2">
+          <Link href="/v5" className="shrink-0 text-[15px] font-black tracking-tight text-white">
             FORTRESS
           </Link>
-          {balances === null ? (
-            <Link href="/login?next=/v5" className="rounded-xl border border-gold-400/40 px-3 py-1.5 text-xs font-bold text-gold-200">
-              {ar ? 'دخول' : 'Sign in'}
+          <div className="ms-auto flex items-center gap-2">
+            {balances === null ? (
+              <Link href="/login?next=/v5" className="rounded-md border border-white/25 px-3 py-1.5 text-[11px] font-bold text-white">
+                {ar ? 'دخول' : 'Sign in'}
+              </Link>
+            ) : (
+              <LiveHeaderBalances initial={balances} lang={lang} />
+            )}
+            <Link
+              href="/earn"
+              className="rounded-md bg-[#7eac2f] px-3 py-1.5 text-[11px] font-black text-white active:bg-[#6d9726]"
+            >
+              {ar ? 'اكسب نقاط' : 'Get points'}
             </Link>
-          ) : (
-            <LiveHeaderBalances initial={balances} lang={lang} />
-          )}
+          </div>
         </div>
+
+        <nav className="bg-[#205583]">
+          <ul className="mx-auto flex max-w-md items-center gap-4 overflow-x-auto px-3 py-[7px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {CATS.map((c) => (
+              <li key={c.key} className="shrink-0">
+                <Link href={c.href} className="flex items-center gap-1 text-[11px] font-bold text-white/95">
+                  {ar ? c.ar : c.en}
+                  <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" className="text-white/55">
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </header>
 
-      <main className="mx-auto w-full max-w-md px-4 pb-28 pt-4">{children}</main>
+      <main className="mx-auto w-full max-w-md px-2.5 pb-24 pt-2.5">{children}</main>
 
       <V5Nav lang={lang} />
     </div>
