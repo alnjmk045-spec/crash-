@@ -9,6 +9,8 @@ import { gameBySlug } from '@/lib/v5/games';
 import { GameBoard } from '@/components/casino/GameBoard';
 import { LiveChipsLine } from '@/components/v5/LiveChipsLine';
 import { boardArt } from '@/lib/v5/art';
+import { V5_GAMES } from '@/lib/v5/games';
+import { DenseGrid, SectionHead } from '@/components/v5/Dense';
 import type { Lang } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
@@ -37,7 +39,7 @@ export default async function V5Game({ params }: { params: { slug: string } }) {
 
 
   return (
-    <div className="-mx-4 -mt-4 flex h-[calc(100dvh-51px-65px)] flex-col">
+    <div className="-mx-2.5 -mt-2.5 flex min-h-[calc(100dvh-96px-60px)] flex-col">
       {/* The shell header above already shows the game and the way back to the
           lobby; a second title row here slides under the pinned bar and peeks out
           above it. Only the payout line stays. */}
@@ -63,7 +65,15 @@ export default async function V5Game({ params }: { params: { slug: string } }) {
         </p>
         {/* Room below the board so its own stake bar never sits on top of the
             board's primary action while the member scrolls. Frame only. */}
-        <div aria-hidden className="h-40" />
+        <div aria-hidden className="h-6" />
+        <section className="mt-2">
+          <SectionHead title={ar ? 'ألعاب تانية' : 'More games'} href="/v5/play" />
+          <DenseGrid
+            games={V5_GAMES.filter((g) => g.slug !== game.slug).slice(0, 8)}
+            lang={lang}
+          />
+        </section>
+        <div aria-hidden className="h-24" />
       </div>
     </div>
   );
