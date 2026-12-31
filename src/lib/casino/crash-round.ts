@@ -56,7 +56,14 @@ export function roundStartMs(roundId: number): number {
 }
 
 function secret(): string {
-  return process.env.CRASH_ROUND_SECRET || process.env.AUTH_SECRET || 'fortress-local-round-secret';
+  const configured = process.env.CRASH_ROUND_SECRET;
+  // Use a dedicated, high-entropy key; do not silently reuse the auth/session key.
+  if (configured && configured.length >= 32) return configured;
+  // Never let production rounds share a public, predictable fallback secret.
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('CRASH_ROUND_SECRET must be configured with at least 32 characters in production');
+  }
+  return 'fortress-local-round-secret';
 }
 
 /** The commitment for one round. Deterministic: the same round always has it. */
