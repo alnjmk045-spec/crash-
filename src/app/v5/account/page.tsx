@@ -21,16 +21,16 @@ export default async function V5Account() {
   const name = profile?.displayName || me.username;
 
   return (
-    <div className="space-y-5">
-      <section className="rounded-3xl border border-white/10 bg-white/[0.03] p-4">
+    <div className="space-y-2">
+      <section className="rounded-md bg-white p-3 text-[#12305e]">
         <div className="flex items-start gap-3">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-gold-400/50 bg-gold-500/15 text-xl font-black text-gold-300">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-[#276aa5] text-lg font-black text-white">
             {name.slice(0, 1).toUpperCase()}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-base font-black leading-tight">{name}</p>
-            <p className="mt-0.5 truncate text-[11px] leading-tight text-white/45">@{me.username}</p>
-            <p className="mt-1 truncate text-[10px] leading-tight text-white/30" dir="ltr">
+            <p className="truncate text-[14px] font-black leading-tight text-[#12305e]">{name}</p>
+            <p className="mt-0.5 truncate text-[11px] leading-tight text-[#5b6b80]">@{me.username}</p>
+            <p className="mt-1 truncate text-[10px] leading-tight text-[#7a8798]" dir="ltr">
               {me.email}
             </p>
           </div>

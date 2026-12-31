@@ -48,13 +48,13 @@ export default async function V5Activity() {
     new Intl.DateTimeFormat(ar ? 'ar-EG-u-nu-latn' : 'en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(d);
 
   return (
-    <div className="space-y-4">
-      <header>
-        <h1 className="font-sans text-xl font-black">{ar ? 'نشاطي' : 'My activity'}</h1>
-        <p className="mt-1 text-[11px] text-white/45">
+    <div className="space-y-2">
+      <div className="rounded-md bg-white px-3 py-2.5 text-[#12305e]">
+        <h1 className="font-sans text-[15px] font-black leading-tight">{ar ? 'نشاطي' : 'My activity'}</h1>
+        <p className="mt-0.5 text-[10px] text-[#5b6b80]">
           {ar ? 'كل حركة على نقاطك ونقاطك الترفيهية.' : 'Every movement on your points and your play points.'}
         </p>
-      </header>
+      </div>
 
       {rows.length === 0 ? (
         <p className="rounded-md bg-white p-4 text-[11px] leading-relaxed text-[#5b6b80]">
