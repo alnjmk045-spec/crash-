@@ -56,7 +56,13 @@ export function roundStartMs(roundId: number): number {
 }
 
 function secret(): string {
-  return process.env.CRASH_ROUND_SECRET || process.env.AUTH_SECRET || 'fortress-local-round-secret';
+  const configured = process.env.CRASH_ROUND_SECRET || process.env.AUTH_SECRET;
+  if (configured) return configured;
+  // Never let production rounds share a public, predictable fallback secret.
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('CRASH_ROUND_SECRET or AUTH_SECRET must be configured in production');
+  }
+  return 'fortress-local-round-secret';
 }
 
 /** The commitment for one round. Deterministic: the same round always has it. */
