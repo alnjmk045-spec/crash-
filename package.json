@@ -1,8 +1,8 @@
 {
-  "name": "fortress-v3",
-  "version": "3.0.0",
+  "name": "fortress-v4",
+  "version": "4.0.0",
   "private": true,
-  "description": "FORTRESS V3.0 — social, gaming and advertising platform",
+  "description": "FORTRESS V4.0 — social, entertainment and advertising platform",
   "scripts": {
     "dev": "next dev",
     "build": "prisma generate && next build",
