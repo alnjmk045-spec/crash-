@@ -57,20 +57,20 @@ export default async function V5Activity() {
       </header>
 
       {rows.length === 0 ? (
-        <p className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 text-[11px] leading-relaxed text-white/45">
+        <p className="rounded-md bg-white p-4 text-[11px] leading-relaxed text-[#5b6b80]">
           {ar ? 'لسه مفيش حركات. أول لعبة أو مكافأة هتظهر هنا.' : 'Nothing yet. Your first game or bonus will appear here.'}
         </p>
       ) : (
-        <ul className="divide-y divide-white/5 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]">
+        <ul className="divide-y divide-[#e3e9f0] overflow-hidden rounded-md bg-white text-[#12305e]">
           {rows.map((r) => (
-            <li key={r.id} className="flex items-center justify-between gap-3 px-4 py-3">
+            <li key={r.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
               <div className="min-w-0">
-                <p className="truncate text-xs font-semibold text-white/80">{r.label}</p>
-                <p className="text-[10px] text-white/35">
-                  {fmtDate(r.at)} <span className={r.tone}>· {r.store}</span>
+                <p className="truncate text-[11.5px] font-bold text-[#12305e]">{r.label}</p>
+                <p className="text-[10px] text-[#7a8798]">
+                  {fmtDate(r.at)} <span className={'text-[#5b6b80]'}>· {r.store}</span>
                 </p>
               </div>
-              <span className={`shrink-0 text-xs font-black tabular-nums ${r.amount >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+              <span className={`shrink-0 text-xs font-black tabular-nums ${r.amount >= 0 ? 'text-[#1f7a1f]' : 'text-[#c0392b]'}`}>
                 {r.amount >= 0 ? '+' : ''}
                 {points(r.amount, lang)}
               </span>

@@ -40,8 +40,8 @@ export default async function V5Account() {
       <BalancePair balances={balances} lang={lang} />
 
       <section>
-        <h2 className="mb-2 text-sm font-bold text-white/80">{ar ? 'تقدر تعمل إيه' : 'What you can do'}</h2>
-        <ul className="divide-y divide-white/5 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]">
+        <h2 className="mb-1.5 text-[12px] font-black text-white/85">{ar ? 'تقدر تعمل إيه' : 'What you can do'}</h2>
+        <ul className="divide-y divide-[#e3e9f0] overflow-hidden rounded-md bg-white text-[#12305e]">
           {[
             { href: '/v5/play', ar: `العب واحدة من الـ${V5_GAME_COUNT} لعبة`, en: `Play one of the ${V5_GAME_COUNT} games` },
             { href: '/v5/wallet', ar: 'شوف رصيدك وحركاته', en: 'See your balances and history' },
@@ -50,16 +50,16 @@ export default async function V5Account() {
             { href: '/v5/terms', ar: 'اقرأ الشروط', en: 'Read the terms' }
           ].map((it) => (
             <li key={it.href}>
-              <Link href={it.href} className="flex items-center justify-between px-4 py-3 text-sm text-white/80">
+              <Link href={it.href} className="flex items-center justify-between px-3 py-2.5 text-[12px] font-bold text-[#12305e]">
                 <span>{ar ? it.ar : it.en}</span>
-                <span className="text-white/30">‹</span>
+                <span className="text-[#7eac2f]">‹</span>
               </Link>
             </li>
           ))}
         </ul>
       </section>
 
-      <p className="px-1 text-[10px] leading-relaxed text-white/30">
+      <p className="px-1 text-[10px] leading-relaxed text-white/45">
         {ar
           ? 'النقاط الترفيهية للعب بس، وملهاش قيمة نقدية ومبتتحولش لفلوس.'
           : 'Play points are for playing only: no cash value, and they never turn into money.'}

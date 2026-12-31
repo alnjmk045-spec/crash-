@@ -89,7 +89,7 @@ export default async function V5Wallet() {
         <div className="flex items-baseline justify-between px-3 pb-1 pt-3">
           <span className="text-[11px] font-bold text-[#5b6b80]">{ar ? PLAY.ar : PLAY.en}</span>
           <span className="text-[20px] font-black tabular-nums text-[#12305e]">
-            {points(balances.chips, lang)} <span className="text-[#276aa5]">{PLAY.glyph}</span>
+            {points(balances.chips, lang)} <span className="text-[#276aa5]">◈</span>
           </span>
         </div>
         <p className="px-3 pb-1.5 text-[10px] text-[#7a8798]">
