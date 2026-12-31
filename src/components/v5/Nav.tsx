@@ -14,7 +14,7 @@ export function V5Nav({ lang }: { lang: 'ar' | 'en' }) {
   const path = usePathname() ?? '';
   const ar = lang === 'ar';
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#07080d]/95 backdrop-blur-xl">
+    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-black/40 bg-[#1d4268] backdrop-blur-xl">
       <ul className="mx-auto flex max-w-md items-stretch justify-between px-2 pb-[env(safe-area-inset-bottom)]">
         {ITEMS.map((it) => {
           const active = it.href === '/v5' ? path === '/v5' : path.startsWith(it.href);
@@ -23,7 +23,7 @@ export function V5Nav({ lang }: { lang: 'ar' | 'en' }) {
               <Link
                 href={it.href}
                 className={`flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold ${
-                  active ? 'text-gold-300' : 'text-white/45'
+                  active ? 'text-[#a9d34a]' : 'text-white/55'
                 }`}
               >
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">

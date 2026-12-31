@@ -37,9 +37,9 @@ export default async function V5Home() {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={tileArt(featured.slug) as string} alt="" className="absolute inset-0 h-full w-full object-cover" />
           ) : null}
-          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(1,25,48,.92)_0%,rgba(1,25,48,.55)_55%,rgba(1,25,48,.15)_100%)]" />
+          <div className="absolute inset-0 bg-[linear-gradient(270deg,rgba(1,25,48,.97)_0%,rgba(1,25,48,.82)_45%,rgba(1,25,48,.35)_100%)]" />
           <div className="absolute inset-0 flex flex-col justify-center gap-1.5 p-3">
-            <span className="text-[9px] font-bold uppercase tracking-wide text-white/60">
+            <span className="text-[9px] font-bold uppercase tracking-wide text-white/75">
               {ar ? `${V5_GAME_COUNT} لعبة · نقاط فقط` : `${V5_GAME_COUNT} games · points only`}
             </span>
             <p className="text-[19px] font-black leading-tight text-white">{ar ? featured.titleAr : featured.titleEn}</p>
