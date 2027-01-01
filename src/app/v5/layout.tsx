@@ -31,9 +31,12 @@ export default async function V5Layout({ children }: { children: React.ReactNode
   const balances = me ? await memberBalances(me.id) : null;
 
   return (
-    <div dir={ar ? 'rtl' : 'ltr'} className="min-h-[100dvh] overflow-x-hidden bg-[#242f4c] text-white">
+    <div dir={ar ? 'rtl' : 'ltr'} className="min-h-[100dvh] overflow-x-hidden bg-[#1d4268] text-white">
+      {/* The page colour has to reach the browser chrome too, or the rubber band
+          at the top and bottom flashes black. */}
+      <style>{`html,body{background:#1d4268}`}</style>
       <header className="sticky top-0 z-30 bg-[#1d4268] shadow-[0_1px_0_rgba(0,0,0,.35)]">
-        <div className="mx-auto flex max-w-md items-center gap-2 px-3 py-2">
+        <div className="mx-auto flex h-12 max-w-md items-center gap-2 px-3">
           <Link href="/v5" className="shrink-0 text-[15px] font-black tracking-tight text-white">
             FORTRESS
           </Link>
@@ -55,7 +58,7 @@ export default async function V5Layout({ children }: { children: React.ReactNode
         </div>
 
         <nav className="bg-[#205583]">
-          <ul className="mx-auto flex max-w-md items-center gap-4 overflow-x-auto px-3 py-[7px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <ul className="mx-auto flex h-12 max-w-md items-center gap-4 overflow-x-auto px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {CATS.map((c) => (
               <li key={c.key} className="shrink-0">
                 <Link href={c.href} className="flex items-center gap-1 text-[11px] font-bold text-white/95">
@@ -70,7 +73,7 @@ export default async function V5Layout({ children }: { children: React.ReactNode
         </nav>
       </header>
 
-      <main className="mx-auto w-full max-w-md px-2.5 pb-24 pt-2.5">{children}</main>
+      <main className="mx-auto w-full max-w-md px-2 pb-24 pt-2">{children}</main>
 
       <V5Nav lang={lang} />
     </div>

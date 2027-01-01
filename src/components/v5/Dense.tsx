@@ -15,11 +15,11 @@ import { tileArt } from '@/lib/v5/art';
 export function DenseGrid({ games, lang }: { games: GameEntry[]; lang: Lang }) {
   const ar = lang === 'ar';
   return (
-    <ul className="grid grid-cols-4 gap-[6px]">
+    <ul className="grid grid-cols-4 gap-2">
       {games.map((g) => (
         <li key={g.slug}>
           <Link href={`/v5/casino/${g.slug}`} className="group block">
-            <span className="relative block aspect-video overflow-hidden rounded-md bg-[#1b3350]">
+            <span className="relative block aspect-[3/4] overflow-hidden rounded-md bg-[#1b3350]">
               {tileArt(g.slug) ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={tileArt(g.slug) as string} alt="" className="absolute inset-0 h-full w-full object-cover" />
@@ -31,7 +31,7 @@ export function DenseGrid({ games, lang }: { games: GameEntry[]; lang: Lang }) {
               </span>
               <span className="absolute inset-x-0 bottom-0 h-5 bg-gradient-to-t from-black/75 to-transparent" />
             </span>
-            <span className="mt-[3px] block truncate text-[10px] font-bold leading-tight text-white/90">
+            <span className="mt-1 block truncate text-[10px] font-bold leading-tight text-white/90">
               {ar ? g.titleAr : g.titleEn}
             </span>
           </Link>
@@ -44,7 +44,7 @@ export function DenseGrid({ games, lang }: { games: GameEntry[]; lang: Lang }) {
 /** A section title with the small chevron the reference puts after every one. */
 export function SectionHead({ title, href }: { title: string; href?: string }) {
   const body = (
-    <span className="flex items-center gap-1 text-[13px] font-black text-white">
+    <span className="flex items-center gap-1 text-[16px] font-bold text-white">
       <span className="inline-block h-[10px] w-[3px] rounded-sm bg-[#7eac2f]" />
       {title}
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" className="text-white/50 rtl:rotate-180">
