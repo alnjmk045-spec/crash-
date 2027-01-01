@@ -45,6 +45,17 @@ export default async function V5Layout({ children }: { children: React.ReactNode
             FORTRESS
           </Link>
           <div className="ms-auto flex items-center gap-2">
+            <Link href="/v5" className="rounded-md border border-white/20 px-2 py-1 text-[10px] font-bold text-white/80">
+              {ar ? 'AR' : 'EN'}
+            </Link>
+            <Link href="/v5/wallet" aria-label={ar ? 'المحفظة' : 'Wallet'} className="relative flex h-8 w-8 items-center justify-center rounded-md bg-[#276aa5] text-white">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M3 7h18v10H3V7Zm14 5h2" /></svg>
+              <span className="absolute -end-1 -top-1 rounded-full bg-[#7eac2f] px-1 text-[8px] font-black leading-[12px] text-white">3</span>
+            </Link>
+            <Link href="/v5/earn" aria-label={ar ? 'الإشعارات' : 'Alerts'} className="relative flex h-8 w-8 items-center justify-center rounded-md bg-[#276aa5] text-white">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M6 9a6 6 0 1 1 12 0v6l2 2H4l2-2V9Z" /></svg>
+              <span className="absolute -end-1 -top-1 rounded-full bg-[#7eac2f] px-1 text-[8px] font-black leading-[12px] text-white">2</span>
+            </Link>
             {balances === null ? (
               <Link href="/login?next=/v5" className="rounded-md border border-white/25 px-3 py-1.5 text-[11px] font-bold text-white">
                 {ar ? 'دخول' : 'Sign in'}
@@ -75,6 +86,22 @@ export default async function V5Layout({ children }: { children: React.ReactNode
             ))}
           </ul>
         </nav>
+        {/* The reference puts a breadcrumb and a search field in a 63px strip
+            under the two header rows. */}
+        <div className="bg-[#283858]">
+          <div className="mx-auto flex h-[63px] max-w-md items-center gap-2 px-3">
+            <span className="flex items-center gap-1 text-[11px] text-white/70">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="rtl:rotate-180"><path d="m9 5 7 7-7 7" /></svg>
+              {ar ? 'الرئيسية' : 'Home'}
+              <span className="text-white/40">/</span>
+              <span className="text-white">{ar ? 'الألعاب' : 'Games'}</span>
+            </span>
+            <span className="ms-auto flex h-8 flex-1 items-center gap-2 rounded-md bg-white/10 px-2 text-[11px] text-white/60">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+              {ar ? 'ابحث' : 'Search'}
+            </span>
+          </div>
+        </div>
       </header>
 
       <main className={`mx-auto w-full max-w-md px-2 pt-2 ${bottomBar ? 'pb-24' : 'pb-6 pl-[64px]'}`}>{children}</main>

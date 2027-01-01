@@ -26,7 +26,7 @@ export function V5Rail({ lang }: { lang: 'ar' | 'en' }) {
   return (
     <nav
       aria-label={ar ? 'التنقل' : 'Navigation'}
-      className="fixed bottom-0 left-0 top-24 z-20 flex w-14 flex-col items-center gap-1 border-e border-black/25 bg-[#1d4268] py-2"
+      className="fixed bottom-0 left-0 top-[159px] z-20 flex w-14 flex-col items-center gap-1 border-e border-black/25 bg-[#1d4268] py-2"
     >
       {ITEMS.map((it) => {
         const active = it.href === '/v5' ? path === '/v5' : path.startsWith(it.href);

@@ -15,7 +15,7 @@ import { tileArt } from '@/lib/v5/art';
 export function DenseGrid({ games, lang }: { games: GameEntry[]; lang: Lang }) {
   const ar = lang === 'ar';
   return (
-    <ul className="grid grid-cols-4 gap-2">
+    <ul className="grid grid-cols-6 gap-[6px]">
       {games.map((g) => (
         <li key={g.slug}>
           <Link href={`/v5/casino/${g.slug}`} className="group block">
@@ -26,12 +26,12 @@ export function DenseGrid({ games, lang }: { games: GameEntry[]; lang: Lang }) {
               ) : (
                 <GameArt slug={g.slug} className="absolute inset-0 h-full w-full object-cover" />
               )}
-              <span className="absolute start-0 top-0 m-[3px] rounded-sm bg-[#7eac2f] px-1 text-[8px] font-black leading-[13px] text-white">
+              <span className="absolute start-0 top-0 m-[3px] rounded-sm bg-[#7eac2f] px-1 text-[7px] font-black leading-[11px] text-white">
                 {g.rtp}
               </span>
               <span className="absolute inset-x-0 bottom-0 h-5 bg-gradient-to-t from-black/75 to-transparent" />
             </span>
-            <span className="mt-1 block truncate text-[10px] font-bold leading-tight text-white/90">
+            <span className="mt-[3px] block truncate text-[9px] font-bold leading-tight text-white/90">
               {ar ? g.titleAr : g.titleEn}
             </span>
           </Link>

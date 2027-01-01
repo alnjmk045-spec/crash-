@@ -32,7 +32,7 @@ export default async function V5Home() {
   return (
     <div className="space-y-3">
       <section className="relative overflow-hidden rounded-md">
-        <div className="relative aspect-[16/9] w-full">
+        <div className="relative aspect-[16/10] w-full">
           {tileArt(featured.slug) ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={tileArt(featured.slug) as string} alt="" className="absolute inset-0 h-full w-full object-cover" />
