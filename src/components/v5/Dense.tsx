@@ -14,9 +14,11 @@ import { tileArt } from '@/lib/v5/art';
 
 export function DenseGrid({ games, lang }: { games: GameEntry[]; lang: Lang }) {
   const ar = lang === 'ar';
+  // Whole rows only: a lone tile at the end of a row reads as a fault.
+  const shown = games.length >= 6 ? games.slice(0, Math.floor(games.length / 6) * 6) : games;
   return (
     <ul className="grid grid-cols-6 gap-[6px]">
-      {games.map((g) => (
+      {shown.map((g) => (
         <li key={g.slug}>
           <Link href={`/v5/casino/${g.slug}`} className="group block">
             <span className="relative block aspect-[3/4] overflow-hidden rounded-md bg-[#1b3350]">
@@ -31,7 +33,7 @@ export function DenseGrid({ games, lang }: { games: GameEntry[]; lang: Lang }) {
               </span>
               <span className="absolute inset-x-0 bottom-0 h-5 bg-gradient-to-t from-black/75 to-transparent" />
             </span>
-            <span className="mt-[3px] block truncate text-[9px] font-bold leading-tight text-white/90">
+            <span className="mt-[3px] block min-h-[22px] text-[9px] font-bold leading-[1.2] text-white/90 [display:-webkit-box] [-webkit-line-clamp:2] [-webkit-box-orient:vertical] overflow-hidden">
               {ar ? g.titleAr : g.titleEn}
             </span>
           </Link>

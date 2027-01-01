@@ -50,12 +50,10 @@ export default async function V5Layout({ children }: { children: React.ReactNode
             </Link>
             <Link href="/v5/wallet" aria-label={ar ? 'المحفظة' : 'Wallet'} className="relative flex h-8 w-8 items-center justify-center rounded-md bg-[#276aa5] text-white">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M3 7h18v10H3V7Zm14 5h2" /></svg>
-              <span className="absolute -end-1 -top-1 rounded-full bg-[#7eac2f] px-1 text-[8px] font-black leading-[12px] text-white">3</span>
-            </Link>
+                          </Link>
             <Link href="/v5/earn" aria-label={ar ? 'الإشعارات' : 'Alerts'} className="relative flex h-8 w-8 items-center justify-center rounded-md bg-[#276aa5] text-white">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M6 9a6 6 0 1 1 12 0v6l2 2H4l2-2V9Z" /></svg>
-              <span className="absolute -end-1 -top-1 rounded-full bg-[#7eac2f] px-1 text-[8px] font-black leading-[12px] text-white">2</span>
-            </Link>
+                          </Link>
             {balances === null ? (
               <Link href="/login?next=/v5" className="rounded-md border border-white/25 px-3 py-1.5 text-[11px] font-bold text-white">
                 {ar ? 'دخول' : 'Sign in'}
