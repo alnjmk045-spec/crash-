@@ -579,3 +579,13 @@ body { overflow-x: clip; }
 .v5-board .casino-card {
   background: #283858 !important;
 }
+
+/* The stake bar carries its own near-black panel; on the member's page it is
+   the same card as the stage. */
+.v5-board .casino-bar-solid,
+.v5-board .casino-shell {
+  background: #283858 !important;
+  background-image: none !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  box-shadow: none !important;
+}
