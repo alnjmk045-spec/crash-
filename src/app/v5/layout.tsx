@@ -40,22 +40,25 @@ export default async function V5Layout({ children }: { children: React.ReactNode
           at the top and bottom flashes black. */}
       <style>{`html,body{background:#1d4268}`}</style>
       <header className="sticky top-0 z-30 bg-[#1d4268] shadow-[0_1px_0_rgba(0,0,0,.35)]">
-        <div className="mx-auto flex h-12 max-w-md items-center gap-2 px-3">
-          <Link href="/v5" className="shrink-0 text-[15px] font-black tracking-tight text-white">
+        <div className="mx-auto flex h-12 max-w-md items-center gap-1.5 px-2.5">
+          <Link href="/v5" className="shrink-0 text-[14px] font-black tracking-tight text-white">
             FORTRESS
           </Link>
-          <div className="ms-auto flex items-center gap-2">
-            <Link href="/v5" className="rounded-md border border-white/20 px-2 py-1 text-[10px] font-bold text-white/80">
+          {/* One row, always. The balance pill, the two icons and the green
+              action have to share 390 with the wordmark, so the icons are 28px
+              and nothing here is allowed to wrap. */}
+          <div className="ms-auto flex shrink-0 items-center gap-1.5">
+            <Link href="/v5" className="rounded-md border border-white/20 px-1.5 py-1 text-[10px] font-bold text-white/80">
               {ar ? 'AR' : 'EN'}
             </Link>
-            <Link href="/v5/wallet" aria-label={ar ? 'المحفظة' : 'Wallet'} className="relative flex h-8 w-8 items-center justify-center rounded-md bg-[#276aa5] text-white">
+            <Link href="/v5/wallet" aria-label={ar ? 'المحفظة' : 'Wallet'} className="relative flex h-7 w-7 items-center justify-center rounded-md bg-[#276aa5] text-white">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M3 7h18v10H3V7Zm14 5h2" /></svg>
                           </Link>
-            <Link href="/v5/earn" aria-label={ar ? 'الإشعارات' : 'Alerts'} className="relative flex h-8 w-8 items-center justify-center rounded-md bg-[#276aa5] text-white">
+            <Link href="/v5/earn" aria-label={ar ? 'الإشعارات' : 'Alerts'} className="relative flex h-7 w-7 items-center justify-center rounded-md bg-[#276aa5] text-white">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M6 9a6 6 0 1 1 12 0v6l2 2H4l2-2V9Z" /></svg>
                           </Link>
             {balances === null ? (
-              <Link href="/login?next=/v5" className="rounded-md border border-white/25 px-3 py-1.5 text-[11px] font-bold text-white">
+              <Link href="/login?next=/v5" className="rounded-md border border-white/25 px-2 py-1 text-[10px] font-bold text-white">
                 {ar ? 'دخول' : 'Sign in'}
               </Link>
             ) : (
@@ -63,7 +66,7 @@ export default async function V5Layout({ children }: { children: React.ReactNode
             )}
             <Link
               href="/v5/earn"
-              className="rounded-md bg-[#7eac2f] px-3 py-1.5 text-[11px] font-black text-white active:bg-[#6d9726]"
+              className="shrink-0 rounded-md bg-[#7eac2f] px-2 py-1 text-[10px] font-black text-white active:bg-[#6d9726]"
             >
               {ar ? 'اكسب نقاط' : 'Get points'}
             </Link>

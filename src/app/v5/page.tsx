@@ -11,9 +11,21 @@ import type { Lang } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
 
-const NEW_RAIL = new Set(['coin-flip', 'scratch-cards', 'color-prediction', 'aviator']);
-const POPULAR_RAIL = new Set(['aviator', 'keno', 'dice', 'crash', 'plinko', 'mines']);
-const TABLE_RAIL = new Set(['sic-bo', 'baccarat', 'european-roulette', 'blackjack']);
+/**
+ * Six tiles to a row on the phone, so every rail here is written out as six
+ * slugs. A rail built from four slugs left a four-wide row with a chopped name
+ * under the last tile (Kareem, 1 Jan); a short rail is a broken row, not a row.
+ */
+const NEW_RAIL = ['coin-flip', 'scratch-cards', 'color-prediction', 'aviator', 'dice', 'limbo'];
+const POPULAR_RAIL = ['crash', 'keno', 'plinko', 'mines', 'lucky-wheel', 'dragon-tiger'];
+const TABLE_RAIL = ['sic-bo', 'baccarat', 'european-roulette', 'blackjack', 'american-roulette', 'texas-holdem'];
+
+/** Registry order is not rail order: keep the order written above. */
+function rail(slugs: string[]) {
+  return slugs
+    .map((slug) => V5_GAMES.find((g) => g.slug === slug))
+    .filter((g): g is (typeof V5_GAMES)[number] => Boolean(g));
+}
 
 /**
  * Home, in the shape Kareem picked on 31 Dec: a promo card at the top, then
@@ -25,9 +37,9 @@ export default async function V5Home() {
   const me = await getCurrentUser().catch(() => null);
   const signals = await floorSignals();
 
-  const arcade = V5_GAMES.filter((g) => NEW_RAIL.has(g.slug));
-  const popular = V5_GAMES.filter((g) => POPULAR_RAIL.has(g.slug));
-  const tables = V5_GAMES.filter((g) => TABLE_RAIL.has(g.slug));
+  const arcade = rail(NEW_RAIL);
+  const popular = rail(POPULAR_RAIL);
+  const tables = rail(TABLE_RAIL);
   const featured = V5_GAMES.find((g) => g.slug === 'aviator') ?? V5_GAMES[0];
 
   return (

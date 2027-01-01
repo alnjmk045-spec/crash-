@@ -108,6 +108,9 @@ export function Shell({
   // The v5 member surface brings its own shell: it is the rebuild, and it must
   // not inherit the chrome it is replacing.
   if (/^\/v5(\/|$)/.test(path ?? '')) return <>{children}</>;
+  // Sign-in wears the same shell as the floor it leads into. It is the first
+  // screen anyone sees, and it was still the gold chrome (Kareem, 1 Jan).
+  if (/^\/login\/?$/.test(path ?? '')) return <>{children}</>;
   if (/^\/club(\/|$)/.test(path ?? '')) return <>{children}</>;
   // The admin panel brings its own header, its own drawer and its own alerts.
   // The member header, the quick rail and the bottom bar above it are not just

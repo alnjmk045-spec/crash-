@@ -6,13 +6,18 @@ import { points } from '@/lib/format/money';
 import type { Lang } from '@/lib/i18n';
 
 /**
- * The two numbers in the pinned header.
+ * The two numbers in the pinned header, on one line.
  *
  * The server renders them once, but a round settles on the client. Without
  * this the header kept the pre-round value until a reload, so a member could
  * see 950 in the header and 1,000 in the bet bar on the same screen. The board
  * announces the settled balance and the header takes it, so the two numbers are
  * always the same number.
+ *
+ * The two stacked columns it used to be were wider than the bar has room for at
+ * 390: the balance, the icons and the green action could not share one row, so
+ * the row wrapped and the header grew a second line (seen on the game screen,
+ * 1 Jan). Same numbers, one pill.
  */
 export function LiveHeaderBalances({ initial, lang }: { initial: Balances; lang: Lang }) {
   const ar = lang === 'ar';
@@ -37,17 +42,14 @@ export function LiveHeaderBalances({ initial, lang }: { initial: Balances; lang:
   }, []);
 
   return (
-    <div className="flex items-center gap-3 text-end">
-      <div>
-        <p className="text-[9px] leading-none text-white/40">{ar ? POINTS.ar : POINTS.en}</p>
-        <p className="mt-1 text-sm font-black leading-none tabular-nums text-gold-300">
-          {points(pts, lang)} <span className="text-[10px]">{POINTS.glyph}</span>
-        </p>
-      </div>
-      <div className="border-s border-white/10 ps-3">
-        <p className="text-[9px] leading-none text-white/40">{ar ? PLAY.ar : PLAY.en}</p>
-        <p className="mt-1 text-sm font-black leading-none tabular-nums text-sky-300">{points(chips, lang)}</p>
-      </div>
-    </div>
+    <span
+      className="flex shrink-0 items-center gap-1 rounded-md bg-white/10 px-1.5 py-1 leading-none"
+      title={`${ar ? POINTS.ar : POINTS.en} ${points(pts, lang)} · ${ar ? PLAY.ar : PLAY.en} ${points(chips, lang)}`}
+    >
+      <span className="text-[11px] font-black tabular-nums text-white">{points(pts, lang)}</span>
+      <span className="text-[8px] text-white/50">{POINTS.glyph}</span>
+      <span className="mx-0.5 h-2.5 w-px bg-white/25" />
+      <span className="text-[10px] font-bold tabular-nums text-sky-300">{points(chips, lang)}</span>
+    </span>
   );
 }

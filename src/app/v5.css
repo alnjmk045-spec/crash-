@@ -492,3 +492,52 @@ body { overflow-x: clip; }
     box-shadow: none !important;
   }
 }
+
+/* ── The game board, re-tinted for the v5 page ───────────────────────────────
+   The boards were built for the gold room and carry their own gold classes. The
+   member's page is the reference's blue now, and gold buttons and gold borders
+   sitting inside a #283858 card read as two products. Nothing structural
+   changes here: gold text goes to a light ink, gold fills become the reference
+   green (#7EAC2F), gold hairlines become a white one. Scoped to .v5-board so
+   /casino keeps the room it shipped with. */
+.v5-board [class*='text-gold-'] {
+  color: #e6f0fb !important;
+}
+.v5-board [class*='border-gold-'] {
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+.v5-board [class~='bg-gold-500'],
+.v5-board [class~='bg-gold-400'],
+.v5-board [class~='bg-gold-300'] {
+  background-color: #7eac2f !important;
+  background-image: none !important;
+  color: #fff !important;
+}
+.v5-board [class*='bg-gold-']:not([class~='bg-gold-500']):not([class~='bg-gold-400']):not([class~='bg-gold-300']) {
+  background-color: rgba(126, 172, 47, 0.18) !important;
+}
+.v5-board .btn-luxe {
+  background: #7eac2f !important;
+  background-image: none !important;
+  border-color: #8fbf3e !important;
+  color: #fff !important;
+  box-shadow: 0 8px 18px -10px rgba(0, 0, 0, 0.8) !important;
+}
+.v5-board .btn-luxe::after {
+  display: none;
+}
+.v5-board .panel,
+.v5-board .luxe-flat {
+  background: #1f3450 !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  box-shadow: none !important;
+}
+.v5-board .gold-text,
+.v5-board .gold-text * {
+  background: none !important;
+  -webkit-background-clip: initial !important;
+  background-clip: initial !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  filter: none !important;
+}
