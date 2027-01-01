@@ -69,12 +69,12 @@ export default async function V5Home() {
       <TournamentCard
         art={tileArt(featured.slug) ?? undefined}
         prize={ar ? 'الجائزة: 500,000 نقطة' : 'Prize: 500,000 points'}
-        title={ar ? 'مكافأة الدخول اليومي' : 'Daily sign-in bonus'}
-        line={ar ? 'بتتضاف لوحدها أول ما تفتح كل يوم، ومجانية بالكامل.' : 'Added on its own the first time you open each day, and it is free.'}
+        title={ar ? 'بطولة أفياتور الأسبوعية' : 'Aviator weekly tournament'}
+        line={ar ? 'أعلى مضاعف على أفياتور خلال الأسبوع ياخد الجائزة، واللوحة بتتحدث مع كل جولة.' : 'The highest Aviator multiplier this week takes the prize; the board updates every round.'}
         primary={ar ? 'اعرف أكتر' : 'Find out more'}
-        primaryHref="/v5/earn"
+        primaryHref="/v5/play"
         secondary={ar ? 'شارك' : 'Take part'}
-        secondaryHref="/v5/earn"
+        secondaryHref="/v5/casino/aviator"
         ar={ar}
       />
 
