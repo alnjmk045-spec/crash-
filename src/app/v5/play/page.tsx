@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { V5_GAMES, V5_GAME_COUNT } from '@/lib/v5/games';
 import { DenseGrid, SectionHead } from '@/components/v5/Dense';
+import { TournamentCard } from '@/components/v5/TournamentCard';
 import { floorSignals } from '@/lib/v5/floor-data';
 import { tileArt } from '@/lib/v5/art';
 import type { Lang } from '@/lib/i18n';
