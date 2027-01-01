@@ -38,7 +38,10 @@ export default async function V5Layout({ children }: { children: React.ReactNode
     <div dir={ar ? 'rtl' : 'ltr'} className="min-h-[100dvh] overflow-x-hidden bg-[#1d4268] text-white">
       {/* The page colour has to reach the browser chrome too, or the rubber band
           at the top and bottom flashes black. */}
-      <style>{`html,body{background:#1d4268}`}</style>
+      {/* v5.css paints the body near-black for the gold room with !important;
+          on this surface the page colour has to win, or the rubber band at the
+          top and bottom flashes black. */}
+      <style>{`html,body{background:#1d4268!important}`}</style>
       <header className="sticky top-0 z-30 bg-[#1d4268] shadow-[0_1px_0_rgba(0,0,0,.35)]">
         <div className="mx-auto flex h-12 max-w-md items-center gap-1.5 px-2.5">
           <Link href="/v5" className="shrink-0 text-[14px] font-black tracking-tight text-white">
