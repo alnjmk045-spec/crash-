@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { getCurrentUser } from '@/lib/auth';
 import { V5_GAMES, V5_GAME_COUNT } from '@/lib/v5/games';
-import { DenseGrid, SectionHead, PromoStrip } from '@/components/v5/Dense';
+import { DenseGrid, SectionHead } from '@/components/v5/Dense';
+import { TournamentCard } from '@/components/v5/TournamentCard';
 import { WinnersStrip } from '@/components/v5/Floor';
 import { floorSignals } from '@/lib/v5/floor-data';
 import { tileArt } from '@/lib/v5/art';
@@ -65,11 +66,16 @@ export default async function V5Home() {
         <DenseGrid games={arcade} lang={lang} />
       </section>
 
-      <PromoStrip
+      <TournamentCard
+        art={tileArt(featured.slug) ?? undefined}
+        prize={ar ? 'الجائزة: 500,000 نقطة' : 'Prize: 500,000 points'}
         title={ar ? 'مكافأة الدخول اليومي' : 'Daily sign-in bonus'}
         line={ar ? 'بتتضاف لوحدها أول ما تفتح كل يوم، ومجانية بالكامل.' : 'Added on its own the first time you open each day, and it is free.'}
-        cta={ar ? 'اعرف طرق النقاط' : 'How points work'}
-        href="/v5/earn"
+        primary={ar ? 'اعرف أكتر' : 'Find out more'}
+        primaryHref="/v5/earn"
+        secondary={ar ? 'شارك' : 'Take part'}
+        secondaryHref="/v5/earn"
+        ar={ar}
       />
 
       <section>
