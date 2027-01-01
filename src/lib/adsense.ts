@@ -9,11 +9,11 @@
  *
  * The publisher id comes from the environment only. It used to default to
  * ca-pub-5883534617644283, committed on 2026-11-29 by an earlier builder with a
- * setup document that called it "this account's publisher id" - but nothing in
- * the record ties it to the owner, and on 2026-12-27 AdSense answered "access
+ * setup guide that called it "this account's publisher id" - but nothing in the
+ * record ties it to the owner, and on 2026-12-27 AdSense answered "access
  * denied" for that id under the platform's own Google identity. An id we cannot
- * account for must not sit in the build, so /ads.txt says "not configured" and
- * no AdSense script loads until NEXT_PUBLIC_ADSENSE_CLIENT is set to an id we
+ * account for must not sit in the build, so /ads.txt reports "not configured"
+ * and no AdSense script loads until NEXT_PUBLIC_ADSENSE_CLIENT names an id we
  * hold.
  */
 

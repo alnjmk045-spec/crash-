@@ -16,6 +16,9 @@ import Splash from '@/components/Splash';
 import { AdSenseScript } from '@/components/AdSense';
 import { dir, type Lang } from '@/lib/i18n';
 import { getSettings } from '@/lib/settings';
+import { LOCKDOWN } from '@/lib/lockdown';
+import { Lockdown } from '@/components/Lockdown';
+import { Analytics } from '@vercel/analytics/next';
 import { SITE_URL, OG_IMAGE, OG_IMAGE_URL } from '@/lib/site';
 
 
@@ -73,6 +76,18 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const cookieLang = cookies().get('fortress_lang')?.value;
   const lang: Lang = cookieLang === 'en' ? 'en' : 'ar';
+  // The middleware marks the requests it turned away, so the shell never
+  // renders around the development screen. /login stays a real form: the owner
+  // has to be able to sign back in.
+  if (LOCKDOWN && headers().get('x-fp-lock') === '1') {
+    return (
+      <html lang={lang} dir={dir(lang)} suppressHydrationWarning>
+        <body>
+          <Lockdown lang={lang} />
+        </body>
+      </html>
+    );
+  }
   // 'play' inside the Google Play build (see src/lib/app-variant.ts). The
   // website resolves to 'web' exactly as before.
   const variant = resolveVariant(headers());
@@ -112,6 +127,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </AppVariantProvider>
         <A11yBoot />
         <AdSenseScript />
+        <Analytics />
       </body>
     </html>
   );
