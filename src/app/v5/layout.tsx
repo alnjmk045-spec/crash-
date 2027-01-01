@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { getCurrentUser } from '@/lib/auth';
 import { memberBalances } from '@/lib/v5/balance';
 import { V5Nav } from '@/components/v5/Nav';
+import { V5Rail } from '@/components/v5/Rail';
 import { LiveHeaderBalances } from '@/components/v5/LiveHeaderBalances';
 import type { Lang } from '@/lib/i18n';
 
@@ -29,6 +30,9 @@ export default async function V5Layout({ children }: { children: React.ReactNode
   const ar = lang === 'ar';
   const me = await getCurrentUser().catch(() => null);
   const balances = me ? await memberBalances(me.id) : null;
+
+  // The rail is the default; the bottom bar comes back with one env var.
+  const bottomBar = process.env.NEXT_PUBLIC_V5_BOTTOM_BAR === '1';
 
   return (
     <div dir={ar ? 'rtl' : 'ltr'} className="min-h-[100dvh] overflow-x-hidden bg-[#1d4268] text-white">
@@ -73,9 +77,9 @@ export default async function V5Layout({ children }: { children: React.ReactNode
         </nav>
       </header>
 
-      <main className="mx-auto w-full max-w-md px-2 pb-24 pt-2">{children}</main>
+      <main className={`mx-auto w-full max-w-md px-2 pt-2 ${bottomBar ? 'pb-24' : 'pb-6 pl-[64px]'}`}>{children}</main>
 
-      <V5Nav lang={lang} />
+      {bottomBar ? <V5Nav lang={lang} /> : <V5Rail lang={lang} />}
     </div>
   );
 }
