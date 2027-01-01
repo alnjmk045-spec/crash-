@@ -79,7 +79,7 @@ export default async function V5Game({ params }: { params: { slug: string } }) {
         <LiveChipsLine chips={chips} lang={lang} />
       </div>
 
-      <div className="v5-board relative overflow-hidden rounded-lg bg-[#283858] p-2">
+      <div className="v5-board relative overflow-hidden rounded-lg bg-[#1d4268] p-1">
         {boardArt(game.slug) ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -90,7 +90,7 @@ export default async function V5Game({ params }: { params: { slug: string } }) {
           />
         ) : null}
         <div className="relative">
-          <GameBoard game={game} lang={lang} chips={chips} seedHash={seed.serverSeedHash} clientSeed={seed.clientSeed} />
+          <GameBoard game={game} lang={lang} chips={chips} seedHash={seed.serverSeedHash} clientSeed={seed.clientSeed} v5 />
         </div>
       </div>
 

@@ -60,7 +60,8 @@ export function ArcadeClient({
   limits,
   seedHash,
   clientSeed,
-  lang
+  lang,
+  v5
 }: {
   game: GameEntry;
   initialBalance: number;
@@ -68,6 +69,10 @@ export function ArcadeClient({
   seedHash: string;
   clientSeed: string;
   lang: Lang;
+  /** The member's page puts the game's name and art in its own row above, and
+      wants the stake set out one way: the number big, the quick values under
+      it, and one green action under the stage. */
+  v5?: boolean;
 }) {
   const ar = lang === 'ar';
   const kind = game.casinoKind ?? '';
@@ -373,6 +378,9 @@ announceChips(r.balance);
     <div className="casino-stage-layout flex min-h-[calc(100dvh-8rem)] w-full flex-col gap-4">
       <div className="casino-shell casino-bar-solid z-30 order-first border border-gold-400/20 shadow-2xl backdrop-blur-xl sticky top-0">
         <div className="relative flex flex-wrap items-center justify-between gap-3">
+          {v5 ? (
+            <p className="text-[11px] font-bold text-white/55">{ar ? 'الرهان' : 'Stake'}</p>
+          ) : (
           <div className="flex items-center gap-3">
             <span className="relative grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-2xl border border-gold-500/30">
               <GameArt slug={game.slug} className="absolute inset-0 h-full w-full" />
@@ -384,6 +392,7 @@ announceChips(r.balance);
               </h1>
             </div>
           </div>
+          )}
           <button
             type="button"
             onClick={() => setSound((s) => { localStorage.setItem('fortress_sound', s ? 'off' : 'on'); return !s; })}
@@ -395,8 +404,8 @@ announceChips(r.balance);
           </button>
         </div>
 
-        <div className="relative mt-4 flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-black/40 p-1">
+        <div className={cn('relative mt-2', v5 ? 'grid gap-2' : 'flex flex-wrap items-center gap-2')}>
+          <div className={cn('flex items-center gap-1 rounded-xl border border-white/10 bg-black/40 p-1', v5 && 'rounded-lg border-white/15 bg-[#1b3350] px-2 py-1.5')}>
             <button
               type="button"
               className="grid h-8 w-8 place-items-center rounded-lg text-white/70 hover:bg-white/10"
@@ -410,7 +419,7 @@ announceChips(r.balance);
               min={limits.minBet}
               max={limits.maxBet}
               onChange={(e) => setBet(Math.max(limits.minBet, Math.min(limits.maxBet, Number(e.target.value) || limits.minBet)))}
-              className="w-20 bg-transparent text-center text-sm font-bold text-white outline-none"
+              className={cn('bg-transparent text-center font-bold text-white outline-none', v5 ? 'min-w-0 flex-1 text-[22px] font-black' : 'w-20 text-sm')}
               aria-label={ar ? 'الرهان' : 'Stake'}
             />
             <button
@@ -421,6 +430,7 @@ announceChips(r.balance);
               +
             </button>
           </div>
+          <div className={cn(v5 && 'grid grid-cols-7 gap-1.5')}>
           {quick.map((v) => (
             <button key={v} type="button" className={cn('bet-chip', bet === v && 'ring-1 ring-gold-300')} onClick={() => setBet(v)}>
               {points(v, lang)}
@@ -429,6 +439,7 @@ announceChips(r.balance);
           <button type="button" className="bet-chip" onClick={() => setBet(Math.min(limits.maxBet, balance))}>
             {ar ? 'الكل' : 'Max'}
           </button>
+          </div>
         </div>
 
         {error ? (
@@ -446,7 +457,11 @@ announceChips(r.balance);
             onClick={play}
             className={cn(
               'mt-3 w-full rounded-xl py-3 text-sm font-black transition',
-              busy ? 'bg-white/10 text-white/40' : 'bg-gradient-to-r from-amber-300 to-yellow-500 text-black shadow-[0_10px_30px_rgba(212,175,55,.35)]'
+              busy
+                ? 'bg-white/10 text-white/40'
+                : v5
+                  ? 'bg-[#7eac2f] text-white active:bg-[#6d9726]'
+                  : 'bg-gradient-to-r from-amber-300 to-yellow-500 text-black shadow-[0_10px_30px_rgba(212,175,55,.35)]'
             )}
           >
             {busy ? (ar ? 'بتحسب…' : 'Settling…') : ar ? 'العب' : 'Play'}

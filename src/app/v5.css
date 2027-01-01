@@ -561,3 +561,21 @@ body { overflow-x: clip; }
   background: #1b3350 !important;
   border-color: rgba(255, 255, 255, 0.1) !important;
 }
+
+/* No pure black on the member's game screen: the stage and the panels around
+   it take the reference's two blues. */
+.v5-board [class*='bg-black'] {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+}
+.v5-board [class*='bg-[#0'],
+.v5-board [class*='bg-[#1'] {
+  background-color: #283858 !important;
+}
+.v5-board [class*='bg-[radial-gradient'],
+.v5-board [class*='bg-[linear-gradient'] {
+  background-image: none !important;
+  background-color: #283858 !important;
+}
+.v5-board .casino-card {
+  background: #283858 !important;
+}

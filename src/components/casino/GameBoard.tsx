@@ -19,6 +19,7 @@ type Props = {
   chips: number;
   seedHash: string;
   clientSeed: string;
+  v5?: boolean;
 };
 
 /**
@@ -27,7 +28,7 @@ type Props = {
  * Both the old casino page and the v5 game screen render this, so a game looks
  * and settles the same wherever it is opened. Nothing here decides an outcome.
  */
-export function GameBoard({ game, lang, chips, seedHash, clientSeed }: Props) {
+export function GameBoard({ game, lang, chips, seedHash, clientSeed, v5 }: Props) {
   if (game.slug === 'crash') {
     return <LiveCrashClient initialBalance={chips} minBet={CASINO_LIMITS.minBet} maxBet={CASINO_LIMITS.maxBet} lang={lang} />;
   }
@@ -40,6 +41,7 @@ export function GameBoard({ game, lang, chips, seedHash, clientSeed }: Props) {
         seedHash={seedHash}
         clientSeed={clientSeed}
         lang={lang}
+        v5={v5}
       />
     );
   }
