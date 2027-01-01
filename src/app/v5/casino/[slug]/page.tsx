@@ -74,8 +74,6 @@ export default async function V5Game({ params }: { params: { slug: string } }) {
           <p className="truncate text-[14px] font-bold leading-tight text-white">{name}</p>
           <p className="mt-0.5 truncate text-[10px] leading-tight text-white/55">
             {ar ? `عائد اللاعب ${game.rtp}` : `RTP ${game.rtp}`}
-            <span className="mx-1 text-white/25">·</span>
-            {ar ? 'بالنقاط الترفيهية فقط' : 'Play points only'}
           </p>
         </div>
         <LiveChipsLine chips={chips} lang={lang} />
