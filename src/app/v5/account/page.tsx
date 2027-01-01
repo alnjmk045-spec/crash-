@@ -22,14 +22,14 @@ export default async function V5Account() {
 
   return (
     <div className="space-y-2">
-      <section className="rounded-md bg-white p-3 text-[#12305e]">
+      <section className="rounded-lg bg-[#283858] p-3 text-white">
         <div className="flex items-start gap-3">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-[#276aa5] text-lg font-black text-white">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-[#276aa5] text-lg font-black text-white">
             {name.slice(0, 1).toUpperCase()}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[14px] font-black leading-tight text-[#12305e]">{name}</p>
-            <p className="mt-0.5 truncate text-[11px] leading-tight text-[#5b6b80]">@{me.username}</p>
+            <p className="truncate text-[14px] font-black leading-tight text-white">{name}</p>
+            <p className="mt-0.5 truncate text-[11px] leading-tight text-[#c3c8d5]">@{me.username}</p>
             <p className="mt-1 truncate text-[10px] leading-tight text-[#7a8798]" dir="ltr">
               {me.email}
             </p>
@@ -41,7 +41,7 @@ export default async function V5Account() {
 
       <section>
         <h2 className="mb-1.5 text-[12px] font-black text-white/85">{ar ? 'تقدر تعمل إيه' : 'What you can do'}</h2>
-        <ul className="divide-y divide-[#e3e9f0] overflow-hidden rounded-md bg-white text-[#12305e]">
+        <ul className="divide-y divide-white/10 overflow-hidden rounded-lg bg-[#283858] text-white">
           {[
             { href: '/v5/play', ar: `العب واحدة من الـ${V5_GAME_COUNT} لعبة`, en: `Play one of the ${V5_GAME_COUNT} games` },
             { href: '/v5/wallet', ar: 'شوف رصيدك وحركاته', en: 'See your balances and history' },
@@ -50,7 +50,7 @@ export default async function V5Account() {
             { href: '/v5/terms', ar: 'اقرأ الشروط', en: 'Read the terms' }
           ].map((it) => (
             <li key={it.href}>
-              <Link href={it.href} className="flex items-center justify-between px-3 py-2.5 text-[12px] font-bold text-[#12305e]">
+              <Link href={it.href} className="flex items-center justify-between px-3 py-2.5 text-[12px] font-bold text-white">
                 <span>{ar ? it.ar : it.en}</span>
                 <span className="text-[#7eac2f]">‹</span>
               </Link>

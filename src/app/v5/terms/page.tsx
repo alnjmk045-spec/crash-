@@ -29,13 +29,13 @@ export default function V5Terms() {
 
   return (
     <div className="space-y-2">
-      <div className="rounded-md bg-white p-3 text-[#12305e]">
+      <div className="rounded-lg bg-[#283858] p-3 text-white">
         <h1 className="font-sans text-[15px] font-black leading-tight">{ar ? 'الشروط' : 'Terms'}</h1>
-        <p className="mt-1 text-[10.5px] text-[#5b6b80]">{ar ? 'باختصار وبالعربي، من غير كلام قانوني.' : 'Short and plain, no legal padding.'}</p>
+        <p className="mt-1 text-[10.5px] text-[#c3c8d5]">{ar ? 'باختصار وبالعربي، من غير كلام قانوني.' : 'Short and plain, no legal padding.'}</p>
         <ul className="mt-2">
           {sections.map((sec) => (
             <li key={sec.t} className="border-b border-[#e3e9f0] py-2 last:border-b-0">
-              <p className="text-[11.5px] font-bold text-[#12305e]">{sec.t}</p>
+              <p className="text-[11.5px] font-bold text-white">{sec.t}</p>
               <p className="mt-0.5 text-[10px] leading-relaxed text-[#7a8798]">{sec.d}</p>
             </li>
           ))}

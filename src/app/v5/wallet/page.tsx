@@ -41,13 +41,13 @@ export default async function V5Wallet() {
 
   const rowsFor = (rows: { id: string; amount: number; reason: string; createdAt: Date }[], label: (r: string, l: Lang) => string, glyph: string) =>
     rows.length === 0 ? (
-      <p className="px-3 py-4 text-[11px] text-[#5b6b80]">{ar ? 'مفيش حركات لسه.' : 'No movements yet.'}</p>
+      <p className="px-3 py-4 text-[11px] text-[#c3c8d5]">{ar ? 'مفيش حركات لسه.' : 'No movements yet.'}</p>
     ) : (
       <ul>
         {rows.map((r) => (
           <li key={r.id} className="flex items-center justify-between gap-3 border-b border-[#e3e9f0] px-3 py-2 last:border-b-0">
             <div className="min-w-0">
-              <p className="truncate text-[11.5px] font-bold text-[#12305e]">{label(r.reason, lang)}</p>
+              <p className="truncate text-[11.5px] font-bold text-white">{label(r.reason, lang)}</p>
               <p className="text-[10px] text-[#7a8798]">{fmtDate(r.createdAt)}</p>
             </div>
             <span className={`shrink-0 text-[12px] font-black tabular-nums ${r.amount >= 0 ? 'text-[#1f7a1f]' : 'text-[#c0392b]'}`}>
@@ -61,34 +61,34 @@ export default async function V5Wallet() {
 
   return (
     <div className="space-y-2">
-      <div className="rounded-md bg-white text-[#12305e]">
+      <div className="rounded-lg bg-[#283858] text-white">
         <div className="px-3 pb-2 pt-3">
           <h1 className="font-sans text-[15px] font-black leading-tight">{ar ? 'رصيدي' : 'My balance'}</h1>
-          <p className="mt-0.5 text-[10px] text-[#5b6b80]">{ar ? 'الشحن والسحب متوقفين حاليًا' : 'Top up and cash out are paused'}</p>
+          <p className="mt-0.5 text-[10px] text-[#c3c8d5]">{ar ? 'الشحن والسحب متوقفين حاليًا' : 'Top up and cash out are paused'}</p>
         </div>
 
-        <div className="mx-3 flex overflow-hidden rounded-md border border-[#d5dfe9]">
+        <div className="mx-3 flex overflow-hidden rounded-lg border border-[#d5dfe9]">
           <span className="flex-1 bg-[#276aa5] py-1.5 text-center text-[11px] font-black text-white">
             {ar ? POINTS.ar : POINTS.en}
           </span>
-          <span className="flex-1 bg-[#e9eef2] py-1.5 text-center text-[11px] font-bold text-[#224f7c]">
+          <span className="flex-1 bg-white/10 py-1.5 text-center text-[11px] font-bold text-white/70">
             {ar ? PLAY.ar : PLAY.en}
           </span>
         </div>
 
         <div className="flex items-baseline justify-between px-3 py-2.5">
-          <span className="text-[11px] font-bold text-[#5b6b80]">{ar ? POINTS.ar : POINTS.en}</span>
-          <span className="text-[20px] font-black tabular-nums text-[#12305e]">
+          <span className="text-[11px] font-bold text-[#c3c8d5]">{ar ? POINTS.ar : POINTS.en}</span>
+          <span className="text-[20px] font-black tabular-nums text-white">
             {points(balances.points, lang)} <span className="text-[#7eac2f]">{POINTS.glyph}</span>
           </span>
         </div>
         {rowsFor(earned, reasonLabel, POINTS.glyph)}
       </div>
 
-      <div className="rounded-md bg-white text-[#12305e]">
+      <div className="rounded-lg bg-[#283858] text-white">
         <div className="flex items-baseline justify-between px-3 pb-1 pt-3">
-          <span className="text-[11px] font-bold text-[#5b6b80]">{ar ? PLAY.ar : PLAY.en}</span>
-          <span className="text-[20px] font-black tabular-nums text-[#12305e]">
+          <span className="text-[11px] font-bold text-[#c3c8d5]">{ar ? PLAY.ar : PLAY.en}</span>
+          <span className="text-[20px] font-black tabular-nums text-white">
             {points(balances.chips, lang)} <span className="text-[#276aa5]">◈</span>
           </span>
         </div>
@@ -98,7 +98,7 @@ export default async function V5Wallet() {
         {rowsFor(played, playReasonLabel, '')}
       </div>
 
-      <Link href="/v5/activity" className="block rounded-md bg-[#7eac2f] py-2.5 text-center text-[12px] font-black text-white">
+      <Link href="/v5/activity" className="block rounded-lg bg-[#7eac2f] py-2.5 text-center text-[12px] font-black text-white">
         {ar ? 'كل نشاطك' : 'Your full activity'}
       </Link>
     </div>

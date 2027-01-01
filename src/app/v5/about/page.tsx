@@ -27,22 +27,22 @@ export default function V5About() {
 
   return (
     <div className="space-y-2">
-      <div className="rounded-md bg-white p-3 text-[#12305e]">
+      <div className="rounded-lg bg-[#283858] p-3 text-white">
         <h1 className="font-sans text-[15px] font-black leading-tight">{ar ? 'إيه المنصة دي' : 'What this is'}</h1>
-        <p className="mt-1 text-[10.5px] leading-relaxed text-[#5b6b80]">
+        <p className="mt-1 text-[10.5px] leading-relaxed text-[#c3c8d5]">
           {ar ? 'مكان تلعب فيه بألعاب حقيقية الحساب، بنقاط ترفيهية ملهاش قيمة نقدية.' : 'A place to play real, server-settled games with play points that have no cash value.'}
         </p>
         <ul className="mt-2">
           {facts.map((f) => (
             <li key={f.t} className="border-b border-[#e3e9f0] py-2 last:border-b-0">
-              <p className="text-[11.5px] font-bold text-[#12305e]">{f.t}</p>
+              <p className="text-[11.5px] font-bold text-white">{f.t}</p>
               <p className="mt-0.5 text-[10px] leading-relaxed text-[#7a8798]">{f.d}</p>
             </li>
           ))}
         </ul>
       </div>
 
-      <Link href="/v5/terms" className="block rounded-md bg-[#7eac2f] py-2.5 text-center text-[12px] font-black text-white">
+      <Link href="/v5/terms" className="block rounded-lg bg-[#7eac2f] py-2.5 text-center text-[12px] font-black text-white">
         {ar ? 'الشروط' : 'Terms'}
       </Link>
     </div>

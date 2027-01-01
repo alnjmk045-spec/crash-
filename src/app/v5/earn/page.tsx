@@ -35,27 +35,27 @@ export default async function V5Earn() {
 
   return (
     <div className="space-y-2">
-      <div className="rounded-md bg-white text-[#12305e]">
+      <div className="rounded-lg bg-[#283858] text-white">
         <div className="px-3 pb-2 pt-3">
           <h1 className="font-sans text-[15px] font-black leading-tight">{ar ? 'النقاط' : 'Points'}</h1>
-          <p className="mt-0.5 text-[10px] text-[#5b6b80]">
+          <p className="mt-0.5 text-[10px] text-[#c3c8d5]">
             {ar ? 'الشحن بالفلوس متوقف. كل الطرق هنا مجانية.' : 'Paid top-up is closed. Every way here is free.'}
           </p>
         </div>
 
-        <div className="mx-3 flex overflow-hidden rounded-md border border-[#d5dfe9]">
+        <div className="mx-3 flex overflow-hidden rounded-lg border border-[#d5dfe9]">
           <span className="flex-1 bg-[#276aa5] py-1.5 text-center text-[11px] font-black text-white">
             {ar ? 'مجاني' : 'Free'}
           </span>
-          <span className="flex-1 bg-[#e9eef2] py-1.5 text-center text-[11px] font-bold text-[#224f7c]">
+          <span className="flex-1 bg-white/10 py-1.5 text-center text-[11px] font-bold text-white/70">
             {ar ? 'بالفلوس' : 'Paid'}
           </span>
         </div>
 
         {balances ? (
           <div className="flex items-baseline justify-between px-3 py-2.5">
-            <span className="text-[11px] font-bold text-[#5b6b80]">{ar ? POINTS.ar : POINTS.en}</span>
-            <span className="text-[20px] font-black tabular-nums text-[#12305e]">
+            <span className="text-[11px] font-bold text-[#c3c8d5]">{ar ? POINTS.ar : POINTS.en}</span>
+            <span className="text-[20px] font-black tabular-nums text-white">
               {points(balances.points, lang)} <span className="text-[#7eac2f]">{POINTS.glyph}</span>
             </span>
           </div>
@@ -64,14 +64,14 @@ export default async function V5Earn() {
         <ul>
           {ways.map((w) => (
             <li key={w.t} className="border-b border-[#e3e9f0] px-3 py-2 last:border-b-0">
-              <p className="text-[11.5px] font-bold text-[#12305e]">{w.t}</p>
+              <p className="text-[11.5px] font-bold text-white">{w.t}</p>
               <p className="mt-0.5 text-[10px] leading-relaxed text-[#7a8798]">{w.d}</p>
             </li>
           ))}
         </ul>
       </div>
 
-      <div className="rounded-md bg-white p-3 text-[#12305e]">
+      <div className="rounded-lg bg-[#283858] p-3 text-white">
         <p className="text-[11px] font-bold">{ar ? 'الشحن بالفلوس' : 'Paid top-up'}</p>
         <p className="mt-1 text-[10px] leading-relaxed text-[#7a8798]">
           {ar
@@ -80,7 +80,7 @@ export default async function V5Earn() {
         </p>
       </div>
 
-      <Link href="/v5/play" className="block rounded-md bg-[#7eac2f] py-2.5 text-center text-[12px] font-black text-white">
+      <Link href="/v5/play" className="block rounded-lg bg-[#7eac2f] py-2.5 text-center text-[12px] font-black text-white">
         {ar ? 'روح العب' : 'Go and play'}
       </Link>
       <p className="pb-1 text-center text-[9px] text-white/35">
