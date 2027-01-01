@@ -589,3 +589,16 @@ body { overflow-x: clip; }
   border-color: rgba(255, 255, 255, 0.1) !important;
   box-shadow: none !important;
 }
+
+/* The phone reset above pins the game bar to a near-black gradient with a
+   three-class selector; on the member's page the bar is the same card as the
+   stage, so this has to out-weigh it. */
+.v5-board .casino-stage-layout .casino-shell.casino-bar-solid,
+.v5-board .casino-stage-layout .casino-shell {
+  background: #283858 !important;
+  background-image: none !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  box-shadow: none !important;
+  padding: 0.5rem !important;
+  border-radius: 0.5rem !important;
+}
